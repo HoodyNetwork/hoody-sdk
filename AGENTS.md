@@ -38,7 +38,7 @@ import { HoodyClient } from 'hoody-sdk';
 
 const hoody = new HoodyClient({
   baseURL: 'https://api.hoody.com',
-  token: process.env.HOODY_TOKEN,
+  token: process.env.HOODY_TOKEN!,
 });
 
 const computers = (await hoody.api.computers.list()).data?.computers ?? [];
@@ -420,8 +420,8 @@ const redirectUrl =
 
 ```bash
 hoody open display
-hoody display screenshots save --out-file ./display.png
-hoody browser screenshots save --out-file ./browser.png
+hoody display screenshots save --out-file /tmp/display.png
+hoody browser screenshots save --out-file /tmp/browser.png
 ```
 
 The URL is the capability; gate it before showing it to users.
@@ -495,7 +495,7 @@ const launched = await box.daemon.ephemeralPrograms.start({
   command: 'claude --print "refactor src/"',
 });
 const logs = await box.daemon.ephemeralPrograms.getLogs(
-  launched.data!.temporary_id,
+  launched.data!.temporary_id!,
 );
 
 await box.cron.entries.create('user', {

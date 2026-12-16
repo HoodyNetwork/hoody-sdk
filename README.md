@@ -482,6 +482,7 @@ Run it from the CLI: `hoody -c <computerId> exec api-hello --query-param name=Ad
 Start Firefox, then click, type and capture screenshots:
 
 ```typescript
+// A generated kit method takes the wire name terminal_id; the hand-written box.terminal.run() takes terminalId.
 await box.terminal.commands.run(
   { command: 'firefox https://hoody.com &', wait: false },
   { terminal_id: '100' },                                   // a new terminal: terminal 100 draws on display 100
@@ -653,7 +654,7 @@ npx skills add HoodyNetwork/hoody-sdk              # the Skill and all its pages
 The built-in agent works beside your files and keeps running after you disconnect.
 
 - **Account sign-in:** For account access, run `hoody agent login -c <computerId>` once with an API token from the [Hub](https://hub.hoody.com).
-- **HTTP and SDK API:** Control sessions, turns, models and Bots with `box.agent.*` (<!-- ref:agent-sdk-methods -->403<!-- /ref:agent-sdk-methods --> methods, plus a few SDK helpers).
+- **HTTP and SDK API:** Control sessions, turns, models and Bots with `box.agent.*` (<!-- ref:agent-sdk-methods -->422<!-- /ref:agent-sdk-methods --> methods, plus a few SDK helpers).
 
 <details>
 <summary><b>Open an agent session</b></summary>
@@ -821,7 +822,7 @@ On Linux x86-64 and arm64, from the npm package with an older Node.js or with Bu
 
 ### Namespaces
 
-The SDK has <!-- ref:sdk-namespaces -->21<!-- /ref:sdk-namespaces --> namespaces and <!-- ref:sdk-methods -->1420<!-- /ref:sdk-methods --> typed methods. The CLI covers most of them through <!-- ref:cli-commands -->1184<!-- /ref:cli-commands --> commands.
+The SDK has <!-- ref:sdk-namespaces -->21<!-- /ref:sdk-namespaces --> namespaces and <!-- ref:sdk-methods -->1650<!-- /ref:sdk-methods --> typed methods. The CLI covers most of them through <!-- ref:cli-commands -->1359<!-- /ref:cli-commands --> commands.
 
 | Group | Namespaces |
 |---|---|
