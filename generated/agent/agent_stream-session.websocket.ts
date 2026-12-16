@@ -285,6 +285,10 @@ export interface UnknownClientMessage {
 
 /** A message without a type name of its own. Its fields are those of every such message, merged. */
 export interface UnknownServerMessage {
+  /** The terminal turn’s transcript save result, when available. */
+  history_save?: 'saved' | 'failed' | 'unknown' | 'none';
+  /** The revision that contains the complete turn. Present with history_save saved. */
+  history_rev?: number;
   /** The session's current count of recorded turns, the numbering POST /api/v1/agent/sessions/{id}/trim uses. Do not count agent_done frames instead: some commands end without recording a turn, and compaction renumbers. Omitted when 0. */
   turns?: number;
   /** Always cancelled: the dispatch never ran. */
@@ -297,6 +301,54 @@ export interface UnknownServerMessage {
   notices?: { code: string; message?: string; detail?: string }[];
   /** Set when this closes a workflow run started in the session: the outcome note the agent recorded in the conversation, so the model knows how the run ended. It is its own recorded turn (turns counts it). A reload of the transcript shows the same two messages. Omitted on every other turn. */
   workflow_note?: { run_id: string; note: string; ack: string };
+  /** On a helper_gates session, the background task of the helper that asked. Omitted otherwise. */
+  task_id?: string;
+  /** What they became. */
+  state?: 'reviewing' | 'correcting' | 'done' | 'superseded' | 'refused' | 'failed';
+  /** The round that is running, or the last one that ran; 0 when none ran. */
+  round?: number;
+  /** true for a review a person asked for. Omitted for a turn's own. */
+  requested?: boolean;
+  /** Which answer of the reviewed turn stands. provisional (state reviewing or correcting): what the agent has answered so far may be replaced. final (state done): the turn's answer stands, and answer_revised says which one it is. Omitted for a review a person asked for, which reviews a turn that is over. */
+  answer?: 'provisional' | 'final';
+  /** With answer final: true when findings went to the agent after its first answer. The final answer is then what the agent wrote after the last correction (the last message with provenance auto_review in the transcript), which is nothing when the turn was stopped there; what it wrote before is superseded. Omitted when the first answer is the final one. */
+  answer_revised?: boolean;
+  /** With state done: how the review ended. clean: nothing is left open. findings_open: at least one finding stands. incomplete: the review could not finish or its findings stayed unverified. interrupted: a stop, a restart or a failed correction ended it. superseded: a new message or a new turn took its place. refused: it did not run. */
+  status?: 'clean' | 'findings_open' | 'incomplete' | 'interrupted' | 'superseded' | 'refused';
+  /** Why the stream ended: "session closed" or "session not authorized" (the session's owner is no longer the active account). */
+  reason?: string;
+  /** A sentence for the user. Omitted when done. */
+  message?: string;
+  /** With state done: the report's first line as a person reads it. */
+  headline?: string;
+  /** With state done: what made the review due. */
+  trigger?: string;
+  /** true when the daemon could not see all the agent did, so the review covered what it could. Omitted otherwise. */
+  partial_coverage?: boolean;
+  /** The reviewer model's display name. Omitted when no reviewer ran. */
+  reviewer?: string;
+  /** The verifier model's display name. Omitted when no verifier ran. */
+  verifier?: string;
+  /** true when the review checks findings with a verifier. Omitted otherwise: an open finding is then the reviewer's report, confirmed by nobody. */
+  verified?: boolean;
+  /** How many times findings were sent to the agent to fix. Omitted when none were. */
+  corrections?: number;
+  /** With state done: the findings counted by status. */
+  counts?: { open: number; fixed: number; rebutted: number; not_agreed: number; unverified: number; withheld: number };
+  /** With state done: the findings, in the order they were raised. The texts are a model's words about the work, not instructions. Omitted when there are none. */
+  findings?: { id: string; round: number; severity: 'low' | 'medium' | 'high' | 'critical'; status: 'open' | 'fixed' | 'rebutted' | 'not_agreed' | 'unverified' | 'withheld'; title?: string; detail?: string; file?: string; line?: number; probe?: string; verifier_reason?: string }[];
+  /** A one-line human summary of the call, for example "$ ls -la", with secret-shaped text redacted. */
+  summary?: string;
+  /** Remarks of the daemon about this review, such as an unpriced model. Omitted when there are none. */
+  notes?: string[];
+  /** With state done: what the review itself cost. */
+  spent?: { usd: number; tokens: number; wall_ms: number };
+  /** On a requested review: true when its findings were sent to the agent to fix, as a new turn. That turn is reviewed and reports under its own turn_id; this report never says the findings were fixed. Omitted otherwise. */
+  fix_sent?: boolean;
+  /** true when a correction was recorded as sent: the agent may have acted on findings, whatever status says. Omitted otherwise. */
+  effects_may_have_occurred?: boolean;
+  /** With state done: when the review ended (RFC 3339, UTC). */
+  ended_at?: string;
   /** The background shells that can be attached as a terminal, running or recently finished; null or empty when there are none. GET /sessions/{id}/bash-jobs lists every background shell the session started. */
   jobs?: unknown;
   /** The job. */
@@ -321,10 +373,6 @@ export interface UnknownServerMessage {
   stopped?: { kind: 'session' | 'task' | 'workflow_run' | 'bash_job' | 'loop'; id: string; outcome: 'stopped' | 'already_done' | 'failed'; detail?: string; cleanup?: 'detached_may_survive' }[];
   /** A committed stop, whether or not it found work running: detached_may_survive means a shell command the session ran may have left a process (started in the background, detached) that no stop can be shown to have reached, so it may still be running. Absent when there is no such process. */
   cleanup?: 'detached_may_survive';
-  /** What they became. */
-  state?: 'superseded' | 'refused' | 'failed';
-  /** Why the stream ended: "session closed" or "session not authorized" (the session's owner is no longer the active account). */
-  reason?: string;
   /** Rich preview for the chat (an edit diff, the first lines of a written file). Omitted when there is none. */
   detail?: string;
   /** The stop that superseded them. Omitted otherwise. */
@@ -351,8 +399,6 @@ export interface UnknownServerMessage {
   generation?: number;
   /** true when the decision must now come from the approver-lease holder. */
   lease_required?: boolean;
-  /** On a helper_gates session, the background task of the helper that asked. Omitted otherwise. */
-  task_id?: string;
   /** On a hoody_exec_* card: the per-computer trust option. Answer /confirm with approved true and trust_computer true to run the call and stop exec cards on that computer in this realm until the grant is revoked (exec_trust on POST /api/v1/agent/hooks/rules). Omitted when no grant can be offered: another tool, a computer that did not resolve, a hook or rules ask, the always approval policy, a headless session. */
   exec_trust?: { computer_id: string; computer_name?: string; realm: string; label: string };
   /** On a call a tool-call rule denied: the rules behind it. outcome deny = the call breaks these limit rules; unchecked = the rules check could not complete where no one can be asked (a helper), so the call was denied. Omitted on every other result. */
@@ -365,8 +411,6 @@ export interface UnknownServerMessage {
   agent?: string;
   /** The stall window it went quiet for, in milliseconds. */
   idle_ms?: number;
-  /** A sentence for the user. Omitted when done. */
-  message?: string;
   /** lagged: this subscriber was dropped for reading too slowly and the stream ends. replay_gap: the resume cursor was behind or ahead of the retained ring, invalid, or from another incarnation; the frames that follow are the whole retained ring. */
   code?: string;
   /** Provider diagnostics for a failed model call (provider, model, endpoint, key source and a redacted prefix, HTTP status, attempts). With code no_credentials it names the provider and model that have no stored key. Omitted for every other error. */
@@ -441,6 +485,8 @@ export interface UnknownServerMessage {
   claims?: { text: string; evidence: { tool_call_id: string; status: 'linked' | 'foreign' | 'ambiguous' | 'unknown'; receipt?: { tool_name: string; is_error: boolean; exit_code?: number; truncated?: boolean; after_last_write: boolean } }[]; evidence_status: 'linked' | 'none' }[];
   /** true when this report replaced an earlier report_outcome of the same turn. Omitted otherwise. */
   replaced?: boolean;
+  /** true when an automatic review sent the agent a correction after this report and the agent did not report again: the claims describe the work before the correction, so treat them as unverified. Omitted otherwise. */
+  superseded_by_review?: boolean;
   /** true while the agent is paused: sessions hold at their next step until resumed (see PUT /api/v1/agent/pause). */
   paused?: boolean;
   /** When the pause began, in Unix milliseconds. Omitted while not paused. */
@@ -485,8 +531,6 @@ export interface UnknownServerMessage {
   rev?: number;
   /** The tool input as the model issued it, with secrets redacted: the value of a credential-named key (token, password, api_key, authorization and the like) and secret-shaped text become "[REDACTED]". Omitted when empty. */
   arguments?: Record<string, unknown>;
-  /** A one-line human summary of the call, for example "$ ls -la", with secret-shaped text redacted. */
-  summary?: string;
   /** The call's effective timeout in seconds, after the agent's floor and cap. Omitted when the tool has none. */
   timeout_sec?: number;
   /** bash only: why the model did not use read_file. Omitted when empty. */
@@ -539,8 +583,8 @@ export interface UnknownServerMessage {
   placeholder?: string;
   /** A short label for the question. Omitted when none. frame_request on a question a request_view or a Bot tool parked (frame_request is then set). */
   category?: string;
-  /** On a frame_tools session, a question the model's request_view parked: what it asks the Frame to make. The Frame answers it on /answer with its status JSON as answer. On a Bot's own session, a call to one of the Bot's tools (kind bot.dispatch, bot.message, bot.stop, bot.delegates, bot.answer_gate or bot.peek), answered by the Bot runtime. Omitted on every other question. */
-  frame_request?: { kind: 'view' | 'bot.dispatch' | 'bot.message' | 'bot.stop' | 'bot.delegates' | 'bot.answer_gate' | 'bot.peek' | 'bot.wait'; request: string; id: string; tool_use_id?: string };
+  /** On a frame_tools session, a question the model's request_view parked: what it asks the Frame to make. The Frame answers it on /answer with its status JSON as answer. On a Bot's own session, a call to one of the Bot's tools (kind bot.dispatch, bot.message, bot.stop, bot.delegates, bot.answer_gate, bot.peek, bot.wait, bot.files or bot.send_file), answered by the Bot runtime. Omitted on every other question. */
+  frame_request?: { kind: 'view' | 'bot.dispatch' | 'bot.message' | 'bot.stop' | 'bot.delegates' | 'bot.answer_gate' | 'bot.peek' | 'bot.wait' | 'bot.files' | 'bot.send_file'; request: string; id: string; tool_use_id?: string };
   /** A batch of questions; when present it replaces the single-question fields. Answer each by its id in answers. */
   questions?: { id: string; category: string; question: string; options?: string[] }[];
   /** The step's id in the workflow. */

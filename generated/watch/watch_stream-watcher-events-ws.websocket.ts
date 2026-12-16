@@ -1,5 +1,5 @@
 /**
- * WebSocket client for watch_streamWatcherEventsWs
+ * WebSocket client for Stream a watcher's events over WebSocket
  * 
  * Generated from AsyncAPI specification
  * Protocol: unknown

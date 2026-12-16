@@ -13,4 +13,6 @@ export { SessionsService } from './sessions.service.js';
 export { StorageService } from './storage.service.js';
 export { CurlService } from './curl.service.js';
 export { CurlChannelConnectWebSocket } from './curl_ws-request-channel.websocket.js';
+export type { ICurlChannelConnectWebSocket } from './curl_ws-request-channel.websocket.js';
 export { CurlJobsConnectWebSocket } from './curl_ws-job-events.websocket.js';
+export type { ICurlJobsConnectWebSocket } from './curl_ws-job-events.websocket.js';

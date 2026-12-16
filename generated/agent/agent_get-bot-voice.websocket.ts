@@ -421,6 +421,8 @@ export interface TranscriptFinalServerMessage {
   text: string;
   /** The Bot message it became. */
   message_id?: string;
+  /** Present only for an utterance spoken on an earlier connection before this one took over: that connection's id (its session conn), and utt is that connection's number, not this one's. */
+  conn?: string;
   /** Nothing was said: vad (too little speech). */
   no_speech?: string;
   /** Not sent: too_long (over the utterance limit), frame_loss (input frames missing), busy (the agent had no room for it), stt_suspect (the transcript was empty or does not fit the audio), or another reason the Bot refused it. */
@@ -541,8 +543,8 @@ export interface TextResultServerMessage {
   state: 'posted' | 'queued' | 'dropped' | 'refused' | 'unknown';
   /** With posted, queued or dropped: the message's id. With refused idempotency_key_reused: the message the key took. */
   message_id?: string;
-  /** On dropped: access_revoked (the chat-app sender is no longer allowed to send it) or key_conflict (the Bot could not deliver it). */
-  reason?: 'access_revoked' | 'key_conflict';
+  /** On dropped: access_revoked (the chat-app sender lost access), key_conflict (the Bot could not deliver it), file_unavailable (the Bot could not prepare its files), file_busy (a file is used by too many pending messages or tasks), file_too_large (send fewer or smaller pictures), or outcome_unknown (delivery could not be confirmed). */
+  reason?: 'access_revoked' | 'key_conflict' | 'file_unavailable' | 'file_busy' | 'file_too_large' | 'outcome_unknown';
   /** With refused: bad_request (an empty text, one over 64 KiB, or a bad key), busy (no room now; send it again), idempotency_key_reused (the key was used for other text, or through another door), idempotency_keys_exhausted (the Bot remembers too many recent keys), service_unavailable (the Bot could not take it now; send it again). */
   code?: 'bad_request' | 'busy' | 'idempotency_key_reused' | 'idempotency_keys_exhausted' | 'service_unavailable';
   /** What happened. */

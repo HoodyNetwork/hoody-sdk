@@ -14,3 +14,4 @@ export { WorkloadsService } from './workloads.service.js';
 export { KeysService } from './keys.service.js';
 export { DropsService } from './drops.service.js';
 export { TerminalSessionsConnectWebSocket } from './terminal_connect-terminal-web-socket.websocket.js';
+export type { ITerminalSessionsConnectWebSocket } from './terminal_connect-terminal-web-socket.websocket.js';

@@ -1,5 +1,5 @@
 /**
- * WebSocket client for cron_streamEventsWs
+ * WebSocket client for Stream cron events over WebSocket
  * 
  * Generated from AsyncAPI specification
  * Protocol: unknown

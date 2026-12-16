@@ -972,12 +972,19 @@ export class HoodyClient {
       tokens: api.AuthTokensService;
       twoFactor: api.AuthTwoFactorService;
     };
+    botPeers: api.BotPeersService;
     botUrls: api.BotUrlsService & {
       keys: api.BotUrlsKeysService;
     };
     computers: api.ComputersService & {
       env: api.ComputersEnvService;
       proxy: api.ComputersProxyService;
+    };
+    domains: api.DomainsService & {
+      contacts: api.DomainsContactsService;
+      dns: api.DomainsDnsService;
+      orders: api.DomainsOrdersService;
+      tlds: api.DomainsTldsService;
     };
     events: api.EventsService;
     firewall: api.FirewallService & {
@@ -987,6 +994,35 @@ export class HoodyClient {
     images: api.ImagesService;
     inbox: api.InboxService;
     ip: api.IpService;
+    mail: api.MailService & {
+      account: api.MailAccountService;
+      addresses: api.MailAddressesService;
+      aiFilter: api.MailAiFilterService;
+      autoReply: api.MailAutoReplyService;
+      codes: api.MailCodesService;
+      domains: api.MailDomainsService;
+      exports: api.MailExportsService;
+      forwarding: {
+        destinations: api.MailForwardingDestinationsService;
+        rules: api.MailForwardingRulesService;
+      };
+      hooks: api.MailHooksService;
+      mailboxes: api.MailMailboxesService;
+      messages: api.MailMessagesService & {
+        attachments: api.MailMessagesAttachmentsService;
+      };
+      optouts: api.MailOptoutsService;
+      pgpKeys: api.MailPgpKeysService;
+      plans: api.MailPlansService;
+      requests: api.MailRequestsService;
+      senderRules: api.MailSenderRulesService;
+      sends: api.MailSendsService;
+      subdomain: api.MailSubdomainService;
+      tags: api.MailTagsService;
+      threads: api.MailThreadsService;
+      trash: api.MailTrashService;
+      uploads: api.MailUploadsService;
+    };
     meta: api.MetaService;
     network: api.NetworkService;
     pools: api.PoolsService & {
@@ -998,7 +1034,9 @@ export class HoodyClient {
       proxy: api.ProjectsProxyService;
     };
     proxy: {
-      aliases: api.ProxyAliasesService;
+      aliases: api.ProxyAliasesService & {
+        customDomains: api.ProxyAliasesCustomDomainsService;
+      };
     };
     realms: api.RealmsService;
     referrals: api.ReferralsService & {
@@ -1027,10 +1065,13 @@ export class HoodyClient {
 
   public readonly browser: {
     cookies: browser.CookiesService;
+    events: browser.EventsService;
+    frames: browser.FramesService;
     history: browser.HistoryService;
     instances: browser.InstancesService;
     kit: browser.KitService;
     logs: browser.LogsService;
+    operations: browser.OperationsService;
     page: browser.PageService;
     tabs: browser.TabsService;
     viewport: browser.ViewportService;
@@ -1222,7 +1263,9 @@ export class HoodyClient {
     audio: agent.AudioService;
     bots: agent.BotsService & {
       channels: agent.BotsChannelsService;
+      files: agent.BotsFilesService;
       messages: agent.BotsMessagesService;
+      peers: agent.BotsPeersService;
     };
     changes: agent.ChangesService;
     completions: agent.CompletionsService;
@@ -1265,7 +1308,9 @@ export class HoodyClient {
       approverLease: agent.SessionsApproverLeaseService;
       attachments: agent.SessionsAttachmentsService;
       autoReply: agent.SessionsAutoReplyService;
+      autoReview: agent.SessionsAutoReviewService;
       commands: agent.SessionsCommandsService;
+      parallelHelpers: agent.SessionsParallelHelpersService;
       tasks: agent.SessionsTasksService;
       tools: agent.SessionsToolsService;
       turns: agent.SessionsTurnsService;
@@ -1563,12 +1608,19 @@ export class HoodyClient {
         tokens: new api.AuthTokensService(apiHttp, 'api', this.realmId),
         twoFactor: new api.AuthTwoFactorService(apiHttp, 'api', this.realmId),
       }),
+      botPeers: new api.BotPeersService(apiHttp, 'api', this.realmId),
       botUrls: Object.assign(new api.BotUrlsService(apiHttp, 'api', this.realmId), {
         keys: new api.BotUrlsKeysService(apiHttp, 'api', this.realmId),
       }),
       computers: Object.assign(new api.ComputersService(apiHttp, 'api', this.realmId), {
         env: new api.ComputersEnvService(apiHttp, 'api', this.realmId),
         proxy: new api.ComputersProxyService(apiHttp, 'api', this.realmId),
+      }),
+      domains: Object.assign(new api.DomainsService(apiHttp, 'api', this.realmId), {
+        contacts: new api.DomainsContactsService(apiHttp, 'api', this.realmId),
+        dns: new api.DomainsDnsService(apiHttp, 'api', this.realmId),
+        orders: new api.DomainsOrdersService(apiHttp, 'api', this.realmId),
+        tlds: new api.DomainsTldsService(apiHttp, 'api', this.realmId),
       }),
       events: new api.EventsService(apiHttp, 'api', this.realmId),
       firewall: Object.assign(new api.FirewallService(apiHttp, 'api', this.realmId), {
@@ -1578,6 +1630,35 @@ export class HoodyClient {
       images: new api.ImagesService(apiHttp, 'api', this.realmId),
       inbox: new api.InboxService(apiHttp, 'api', this.realmId),
       ip: new api.IpService(apiHttp, 'api', this.realmId),
+      mail: Object.assign(new api.MailService(apiHttp, 'api', this.realmId), {
+        account: new api.MailAccountService(apiHttp, 'api', this.realmId),
+        addresses: new api.MailAddressesService(apiHttp, 'api', this.realmId),
+        aiFilter: new api.MailAiFilterService(apiHttp, 'api', this.realmId),
+        autoReply: new api.MailAutoReplyService(apiHttp, 'api', this.realmId),
+        codes: new api.MailCodesService(apiHttp, 'api', this.realmId),
+        domains: new api.MailDomainsService(apiHttp, 'api', this.realmId),
+        exports: new api.MailExportsService(apiHttp, 'api', this.realmId),
+        forwarding: {
+          destinations: new api.MailForwardingDestinationsService(apiHttp, 'api', this.realmId),
+          rules: new api.MailForwardingRulesService(apiHttp, 'api', this.realmId),
+        },
+        hooks: new api.MailHooksService(apiHttp, 'api', this.realmId),
+        mailboxes: new api.MailMailboxesService(apiHttp, 'api', this.realmId),
+        messages: Object.assign(new api.MailMessagesService(apiHttp, 'api', this.realmId), {
+          attachments: new api.MailMessagesAttachmentsService(apiHttp, 'api', this.realmId),
+        }),
+        optouts: new api.MailOptoutsService(apiHttp, 'api', this.realmId),
+        pgpKeys: new api.MailPgpKeysService(apiHttp, 'api', this.realmId),
+        plans: new api.MailPlansService(apiHttp, 'api', this.realmId),
+        requests: new api.MailRequestsService(apiHttp, 'api', this.realmId),
+        senderRules: new api.MailSenderRulesService(apiHttp, 'api', this.realmId),
+        sends: new api.MailSendsService(apiHttp, 'api', this.realmId),
+        subdomain: new api.MailSubdomainService(apiHttp, 'api', this.realmId),
+        tags: new api.MailTagsService(apiHttp, 'api', this.realmId),
+        threads: new api.MailThreadsService(apiHttp, 'api', this.realmId),
+        trash: new api.MailTrashService(apiHttp, 'api', this.realmId),
+        uploads: new api.MailUploadsService(apiHttp, 'api', this.realmId),
+      }),
       meta: new api.MetaService(apiHttp, 'api', this.realmId),
       network: new api.NetworkService(apiHttp, 'api', this.realmId),
       pools: Object.assign(new api.PoolsService(apiHttp, 'api', this.realmId), {
@@ -1589,7 +1670,9 @@ export class HoodyClient {
         proxy: new api.ProjectsProxyService(apiHttp, 'api', this.realmId),
       }),
       proxy: {
-        aliases: new api.ProxyAliasesService(apiHttp, 'api', this.realmId),
+        aliases: Object.assign(new api.ProxyAliasesService(apiHttp, 'api', this.realmId), {
+          customDomains: new api.ProxyAliasesCustomDomainsService(apiHttp, 'api', this.realmId),
+        }),
       },
       realms: new api.RealmsService(apiHttp, 'api', this.realmId),
       referrals: Object.assign(new api.ReferralsService(apiHttp, 'api', this.realmId), {
@@ -1618,10 +1701,13 @@ export class HoodyClient {
 
     this.browser = {
       cookies: new browser.CookiesService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'] as any, this.getKitUrlTemplatePattern('browser')),
+      events: new browser.EventsService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'] as any, this.getKitUrlTemplatePattern('browser')),
+      frames: new browser.FramesService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'] as any, this.getKitUrlTemplatePattern('browser')),
       history: new browser.HistoryService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'] as any, this.getKitUrlTemplatePattern('browser')),
       instances: new browser.InstancesService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'] as any, this.getKitUrlTemplatePattern('browser')),
       kit: new browser.KitService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'] as any, this.getKitUrlTemplatePattern('browser')),
       logs: new browser.LogsService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'] as any, this.getKitUrlTemplatePattern('browser')),
+      operations: new browser.OperationsService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'] as any, this.getKitUrlTemplatePattern('browser')),
       page: new browser.PageService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'] as any, this.getKitUrlTemplatePattern('browser')),
       tabs: new browser.TabsService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'] as any, this.getKitUrlTemplatePattern('browser')),
       viewport: new browser.ViewportService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'] as any, this.getKitUrlTemplatePattern('browser')),
@@ -1813,7 +1899,9 @@ export class HoodyClient {
       audio: new agent.AudioService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
       bots: Object.assign(new agent.BotsService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')), {
         channels: new agent.BotsChannelsService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
+        files: new agent.BotsFilesService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
         messages: new agent.BotsMessagesService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
+        peers: new agent.BotsPeersService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
       }),
       changes: new agent.ChangesService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
       completions: new agent.CompletionsService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
@@ -1856,7 +1944,9 @@ export class HoodyClient {
         approverLease: new agent.SessionsApproverLeaseService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
         attachments: new agent.SessionsAttachmentsService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
         autoReply: new agent.SessionsAutoReplyService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
+        autoReview: new agent.SessionsAutoReviewService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
         commands: new agent.SessionsCommandsService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
+        parallelHelpers: new agent.SessionsParallelHelpersService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
         tasks: new agent.SessionsTasksService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
         tools: new agent.SessionsToolsService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
         turns: new agent.SessionsTurnsService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'] as any, this.getKitUrlTemplatePattern('agent')),
@@ -3145,13 +3235,10 @@ export class HoodyClient {
       }
       rawKit = placeholder[1]!;
     }
-    // proxyLogs must normalize to 'logs' here, matching
-    // resolveKitNamespaceSegment. Without this, getKitUrl('proxyLogs', ...)
-    // produces a URL subdomain like proxyLogs-1 instead of logs-1.
-    const normalizedKit =
-      rawKit === 'notifications' ? 'n'
-      : rawKit === 'proxylogs' ? 'logs'
-      : rawKit;
+    // Every name the kit catalogue publishes for a kit (lib/kit-catalog.ts kitUrlSegmentAliases: 'proxyLogs',
+    // 'proxy-logs', 'tun', 'notifications', ...) builds the URL of its host segment, never a 'proxyLogs-1' host.
+    const kitAliases: Record<string, string> = {"notifications":"n","kv":"sqlite","db":"sqlite","note":"notes","proxy-logs":"logs","proxylogs":"logs","tun":"tunnel"};
+    const normalizedKit = Object.prototype.hasOwnProperty.call(kitAliases, rawKit) ? kitAliases[rawKit]! : rawKit;
     if (!/^[a-z0-9][a-z0-9-]*$/.test(normalizedKit)) {
       throw new Error(`Invalid kit name for a kit URL: ${kit}`);
     }
@@ -3229,7 +3316,7 @@ export class HoodyClient {
    * Get the Hoody IP check base URL (https://ip.hoody.com).
    *
    * Useful for verifying the exit IP of a computer proxy.
-   * Example: `curl -x ${client.getKitUrl('proxy', computer)} ${client.getIpUrl()}`
+   * Example: `curl -x ${client.getKitUrl('egress', computer)} ${client.getIpUrl()}`
    */
   getIpUrl(): string {
     return `https://${this.resolveIpDomain()}`;
