@@ -285,7 +285,9 @@ export class CrontabsServiceBase {
         return current;
     }
     /**
+     * List users&#x27; raw crontabs
      *
+     * Lists users' crontab text, one item per user.
      */
     async list(options, _templateVars) {
         const { page, limit, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -515,6 +517,21 @@ export class CrontabsServiceBase {
             if (totalCount !== undefined)
                 largestTotal = largestTotal === undefined ? totalCount : Math.max(largestTotal, totalCount);
             if (pageItems.length === 0) {
+                // A cursor page can be empty and still not be the end: a server that filters the rows of a scanned
+                // window (by access, or by a status) may return none of them together with a cursor past the window.
+                // Follow it when the page says more follow, or (no such field) when it carries a new cursor.
+                if (advanceMode === 'cursor' && nextCursorPath !== null) {
+                    const emptyHasMore = hasMorePath === null ? undefined : this.getPathValue(response, hasMorePath);
+                    const emptyNext = this.getPathValue(response, nextCursorPath);
+                    const moved = isCursor(emptyNext) && emptyNext !== cursor;
+                    if (emptyHasMore === true && !moved) {
+                        throw new Error(`listIterator: the response says more items follow but carries no new cursor at "${nextCursorPath}".`);
+                    }
+                    if (moved && emptyHasMore !== false) {
+                        cursor = emptyNext;
+                        continue;
+                    }
+                }
                 // An empty page ends the walk; a total that says rows remain makes it an error, not a short result.
                 // Only a cursor walk holds `total` to its rows. A page/offset total may be counted differently
                 // (a list may count the rows of a join), so there an empty page simply ends the walk.
@@ -624,7 +641,9 @@ export class CrontabsServiceBase {
         return items;
     }
     /**
+     * Get a user&#x27;s raw crontab
      *
+     * Returns the user's crontab text and its ETag.
      */
     async get(user, _templateVars, requestOptions) {
         this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'cron.crontabs.get');
@@ -710,7 +729,9 @@ export class CrontabsServiceBase {
         return this.http.get(requestUrl, requestData);
     }
     /**
+     * Replace a user&#x27;s raw crontab
      *
+     * Replaces the user's crontab.
      */
     async set(user, data, options, _templateVars) {
         const { ifMatch, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};

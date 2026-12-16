@@ -246,7 +246,7 @@ export declare abstract class RecipesServiceBase {
         maxResponseBytes?: number;
     }): Promise<RunRecipesSearchResponse>;
     /**
-     * Run using a saved recipe
+     * Resolve with a saved recipe
      *
      * Resolve and optionally select a candidate from a saved recipe after applying allowed overrides.
      */

@@ -94,9 +94,10 @@ export declare abstract class ExtractionsServiceBase {
      * List active extractions
      *
      * Get progress of currently running archive extractions from or into the directory requested. Lists only the jobs whose every path (directory and file, or archive and destination) the caller may read. A rule that lets the caller only list a folder does not count: an account limited to `/alice:rw` may list the root but not read it, so it sees only the jobs whose paths all lie under `/alice`.
+     * @deprecated Use list(); it returns the same extractions.
      */
     listByDirectory(options: {
-        extractions: "";
+        extractions: boolean | "";
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -181,7 +182,7 @@ export declare abstract class ExtractionsServiceBase {
      * Get history of past extractions (successful and failed), wherever they ran. Lists only the jobs whose every path (directory and file, or archive and destination) the caller may read. A rule that lets the caller only list a folder does not count: an account limited to `/alice:rw` may list the root but not read it, so it sees only the jobs whose paths all lie under `/alice`.
      */
     protected __getExtractionHistory(options: {
-        extraction_history: "";
+        extraction_history: boolean | "";
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;

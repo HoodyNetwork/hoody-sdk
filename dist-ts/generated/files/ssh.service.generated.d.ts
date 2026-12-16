@@ -114,6 +114,7 @@ export declare abstract class SshServiceBase {
      * Upload file via SSH/SFTP
      *
      * Upload file to remote SSH server
+     * @param options.contentType - Content-Type of the request body (the bytes sent). It takes one value, 'application/octet-stream', which is also the default.
      */
     upload(path: string, data: Blob | ArrayBuffer | Uint8Array | ReadableStream<Uint8Array> | string, options: {
         server: string;

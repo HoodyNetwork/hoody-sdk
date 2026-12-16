@@ -77,6 +77,22 @@ export declare abstract class AbuseNoticesServiceBase {
         maxResponseBytes?: number;
     }): Promise<ApiAbuseNoticesListResponse>;
     /**
+     * Async iterator helper for paginated operation list.
+     * Advances option `page` (page); starts where the caller's arguments say.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     */
+    listIterator(...args: Parameters<AbuseNoticesServiceBase['list']>): AsyncGenerator<(NonNullable<ApiAbuseNoticesListResponse> extends {
+        data?: infer T0;
+    } ? (NonNullable<T0> extends readonly (infer TItem)[] ? TItem : unknown) : unknown), void, unknown>;
+    /**
+     * Fetch every item across all pages for operation list, as one array.
+     * Use listIterator to read page by page.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     */
+    listAll(...args: Parameters<AbuseNoticesServiceBase['list']>): Promise<(NonNullable<ApiAbuseNoticesListResponse> extends {
+        data?: infer T0;
+    } ? (NonNullable<T0> extends readonly (infer TItem)[] ? TItem : unknown) : unknown)[]>;
+    /**
      * Read one notice with every message
      *
      * The notice text and every message in order (Hoody's and yours). Reading writes nothing. An auth token needs `resources.read_account`; one limited to realms is refused (403). Base host only.

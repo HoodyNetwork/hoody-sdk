@@ -7,8 +7,8 @@
  * To add custom methods, extend this class in ComputersService.
  */
 import { HttpClient } from '../http-client.js';
-import type { ApiComputersListByProjectResponse, ApiComputersCreateRequest, ApiComputersCreateResponse, ApiComputersListResponse, ApiComputersGetResponse, ApiComputersUpdateRequest, ApiComputersUpdateResponse, ApiComputersDeleteResponse, ApiComputersListStatusHistoryResponse, ApiComputersCopyRequest, ApiComputersCopyResponse, ApiComputersSyncResponse, ApiComputersCreateClaimResponse, ApiComputersGetStatsResponse } from '../types.js';
-import type { SetComputerKvmPatchRequest, SetComputerKvmPatchResponse, ManageComputerRequest, ManageComputerResponse } from '../types.internal.js';
+import type { ApiComputersListByProjectResponse, ApiComputersCreateRequest, ApiComputersCreateResponse, ApiComputersListResponse, ApiComputersGetResponse, ApiComputersUpdateRequest, ApiComputersUpdateResponse, ApiComputersDeleteResponse, ApiComputersListStatusHistoryResponse, ApiComputersCopyRequest, ApiComputersCopyResponse, ApiComputersSyncResponse, ApiComputersCreateClaimResponse, ApiComputersSetDefaultResponse, ApiComputersListDefaultCandidatesResponse, ApiComputersGetStatsResponse } from '../types.js';
+import type { SetComputerKvmRequest, SetComputerKvmResponse, ManageComputerRequest, ManageComputerResponse } from '../types.internal.js';
 import type { FacadeWithout, FacadeBodyArgs } from '../facade-types.js';
 export declare abstract class ComputersServiceBase {
     protected readonly http: HttpClient;
@@ -257,7 +257,7 @@ export declare abstract class ComputersServiceBase {
     /**
      * Delete a computer
      *
-     * Delete a computer. When this call answers, the computer's service URLs (files, terminal, `http-<port>` and the rest) already answer `404` with error code `MAPPING_NOT_FOUND`, unless the computer's server could not be reached or did not confirm in time; then they stop answering a little later. A `GET` of the computer can answer `404` before its URLs do, usually by under a second, and longer when its server is slow or cannot be reached. The computer and its data are then removed from its server. Your default computer cannot be deleted (403) unless its server has expired.
+     * Delete a computer. When this call answers, the computer's service URLs (files, terminal, `http-<port>` and the rest) already answer `404` with error code `MAPPING_NOT_FOUND`, unless the computer's server could not be reached or did not confirm in time; then they stop answering a little later. A `GET` of the computer can answer `404` before its URLs do, usually by under a second, and longer when its server is slow or cannot be reached. The computer and its data are then removed from its server. Your default computer cannot be deleted while it is live: 403 `COMPUTER_IS_DEFAULT` (make another computer your default first with POST /api/v1/computers/{id}/make-default); an expired default can be deleted. Your free server must keep one working computer: deleting the last running, stopped or paused computer on it answers 409 `LAST_COMPUTER_ON_FREE_SERVER` (computers still being created, failed or expired do not count). A quarantined computer answers 403, one being set up 409 `computer_finalizing`.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     delete(id: string, options?: {
@@ -306,6 +306,26 @@ export declare abstract class ComputersServiceBase {
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
     }): Promise<ApiComputersListStatusHistoryResponse>;
+    /**
+     * Async iterator helper for paginated operation listStatusHistory.
+     * Advances option `page` (page); starts where the caller's arguments say.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     */
+    listStatusHistoryIterator(...args: Parameters<ComputersServiceBase['listStatusHistory']>): AsyncGenerator<(NonNullable<ApiComputersListStatusHistoryResponse> extends {
+        data?: infer T0;
+    } ? (NonNullable<T0> extends {
+        logs?: infer T1;
+    } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown), void, unknown>;
+    /**
+     * Fetch every item across all pages for operation listStatusHistory, as one array.
+     * Use listStatusHistoryIterator to read page by page.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     */
+    listStatusHistoryAll(...args: Parameters<ComputersServiceBase['listStatusHistory']>): Promise<(NonNullable<ApiComputersListStatusHistoryResponse> extends {
+        data?: infer T0;
+    } ? (NonNullable<T0> extends {
+        logs?: infer T1;
+    } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown)[]>;
     /**
      * Copy a computer
      *
@@ -401,6 +421,50 @@ export declare abstract class ComputersServiceBase {
         maxResponseBytes?: number;
     }): Promise<ApiComputersCreateClaimResponse>;
     /**
+     * Make a computer your default
+     *
+     * Make a computer your default computer. Your default computer is the one `hoody login` selects for you. Any computer you own can be your default, on any server you own (your free server, an extra free server, a paid subserver or a server you rent), as long as it is in your First project and is running, stopped or paused. Your previous default stays as it is, under its own name; it is only no longer the default. Calling this on your current default changes nothing and answers `changed: false`. Only from a sign-in session on the base host: an auth token, a realm host or an impersonated session is refused (403). Nothing on any server is changed. A refusal answers 409 with a code naming the reason; `GET /api/v1/computers/default-candidates` lists each computer with the same reason before you try.
+     */
+    setDefault(id: string, options?: {
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }): Promise<ApiComputersSetDefaultResponse>;
+    /**
+     * List the computers that can be your default
+     *
+     * Lists every computer you own and can see, in all your projects, and says for each whether it can become your default computer (`eligible`) and, if not, why (`reason`: the same code `POST /api/v1/computers/{id}/make-default` would answer). `delete_blocked` says what a delete of that computer would still be refused for, leaving out the default refusal itself: `LAST_COMPUTER_ON_FREE_SERVER` (409), `SUBSERVER_DORMANT` (409), `COMPUTER_SERVER_MISSING` (409), `COMPUTER_QUARANTINED` (the delete answers 403) or `COMPUTER_FINALIZING` (the delete answers 409 `computer_finalizing`). `current_default` is your First project's default (`valid: false` when it no longer works, for example expired; null when there is none, and also when you cannot see it), and `switch_blocked` is set when no switch is possible right now. Order: your First project first, then your free server, extra free servers, paid subservers and rented servers, running computers first, then the oldest. Not cached. Only from a sign-in session on the base host.
+     */
+    listDefaultCandidates(options?: {
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }): Promise<ApiComputersListDefaultCandidatesResponse>;
+    /**
      * Get computer resource statistics
      *
      * Get real-time resource usage statistics for a computer including CPU, memory, disk, and network metrics. Useful for monitoring performance and troubleshooting resource issues.
@@ -427,10 +491,10 @@ export declare abstract class ComputersServiceBase {
     /**
      * Enable or disable /dev/kvm (run VMs in the computer)
      *
-     * Enable or disable hardware virtualization passthrough (/dev/kvm) so the computer can run full virtual machines. Available on rented/dedicated (bare-metal) servers only, never on free-tier servers. The computer must be STOPPED. Send `kvm: true` to enable or `kvm: false` to disable; `dev_kvm` is accepted as an alias of `kvm`.
+     * Enable or disable hardware virtualization passthrough (/dev/kvm) so the computer can run full virtual machines. Available on rented dedicated (bare-metal) servers only: free-tier servers and paid subservers are refused (403). The computer must be STOPPED. Send `kvm: true` to enable or `kvm: false` to disable; `dev_kvm` is accepted as an alias of `kvm`.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
-    protected __setComputerKvm(id: string, data: SetComputerKvmPatchRequest, options?: {
+    protected __setComputerKvm(id: string, data: SetComputerKvmRequest, options?: {
         _realm?: string | null;
         signal?: AbortSignal;
         timeoutMs?: number;
@@ -447,7 +511,7 @@ export declare abstract class ComputersServiceBase {
         keyedInProgressWait?: boolean;
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
-    }): Promise<SetComputerKvmPatchResponse>;
+    }): Promise<SetComputerKvmResponse>;
     /**
      * Manage computer
      *

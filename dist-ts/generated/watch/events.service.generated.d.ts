@@ -79,7 +79,9 @@ export declare abstract class EventsServiceBase {
      */
     protected getPathValue(input: unknown, path: string): unknown;
     /**
+     * List a watcher&#x27;s past events
      *
+     * Returns events from the watcher's history.
      */
     list(id: string, options?: {
         since_id?: number | null;
@@ -128,7 +130,9 @@ export declare abstract class EventsServiceBase {
         items?: infer T1;
     } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown)[]>;
     /**
+     * Stream a watcher&#x27;s events over SSE
      *
+     * Streams the watcher's file events over Server-Sent Events.
      */
     stream(id: string, options?: {
         since_id?: number | null;
@@ -156,7 +160,9 @@ export declare abstract class EventsServiceBase {
         server?: string;
     }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<WatchEventsStreamFrames>>>;
     /**
+     * Stream a watcher&#x27;s events over WebSocket
      *
+     * Streams the watcher's file events over a WebSocket.
      * @param wsOptions - The socket's own settings: `reconnect` (default true), `connectTimeoutMs`
      * (1 to 600000, default 30000), `transport` ("ws" opens with the `ws` package only, which
      * shows the status and body of a refused upgrade; default "auto").

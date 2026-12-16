@@ -331,9 +331,6 @@ export class ImagesServiceBase {
         }
         // Runtime constraint validation for thumbnail
         if (thumbnail !== undefined && thumbnail !== null) {
-            if (![''].includes(thumbnail)) {
-                throw new ValidationError('thumbnail must be one of: ""', 'thumbnail');
-            }
         }
         // Runtime constraint validation for format
         if (format !== undefined && format !== null) {
@@ -434,9 +431,6 @@ export class ImagesServiceBase {
         }
         // Runtime constraint validation for grayscale
         if (grayscale !== undefined && grayscale !== null) {
-            if (![''].includes(grayscale)) {
-                throw new ValidationError('grayscale must be one of: ""', 'grayscale');
-            }
         }
         // Runtime constraint validation for bg
         if (bg !== undefined && bg !== null) {
@@ -447,8 +441,12 @@ export class ImagesServiceBase {
         const requestData = {};
         // Build query params, filtering out undefined values (allows proxy auto-population)
         requestData.query = {};
-        if (thumbnail !== undefined) {
-            requestData.query['thumbnail'] = thumbnail;
+        // A bare marker: true (or "") sends ?thumbnail with no value, false leaves it out.
+        if (thumbnail === true || thumbnail === '') {
+            requestData.query['thumbnail'] = '';
+        }
+        else if (thumbnail !== undefined && thumbnail !== null && thumbnail !== false) {
+            throw new ValidationError('thumbnail must be one of: "" (or true to send it, false to leave it out)', 'thumbnail');
         }
         if (format !== undefined) {
             requestData.query['format'] = format;
@@ -474,8 +472,12 @@ export class ImagesServiceBase {
         if (blur !== undefined) {
             requestData.query['blur'] = blur;
         }
-        if (grayscale !== undefined) {
-            requestData.query['grayscale'] = grayscale;
+        // A bare marker: true (or "") sends ?grayscale with no value, false leaves it out.
+        if (grayscale === true || grayscale === '') {
+            requestData.query['grayscale'] = '';
+        }
+        else if (grayscale !== undefined && grayscale !== null && grayscale !== false) {
+            throw new ValidationError('grayscale must be one of: "" (or true to send it, false to leave it out)', 'grayscale');
         }
         if (bg !== undefined) {
             requestData.query['bg'] = bg;

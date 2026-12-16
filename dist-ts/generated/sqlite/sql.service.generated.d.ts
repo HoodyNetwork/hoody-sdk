@@ -85,6 +85,7 @@ export declare abstract class SqlServiceBase {
         db: string;
         create_db_if_missing?: boolean;
         timeout?: number;
+        queryHistory?: string; /** @deprecated Use queryHistory. */
         history?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
@@ -117,6 +118,7 @@ export declare abstract class SqlServiceBase {
         db: string;
         sql: string;
         timeout?: number;
+        queryHistory?: string; /** @deprecated Use queryHistory. */
         history?: string;
         signal?: AbortSignal;
         timeoutMs?: number;

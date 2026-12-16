@@ -196,7 +196,7 @@ export declare abstract class ArchivesServiceBase {
      */
     protected __postFileOperation(path: string, options?: {
         backend?: string;
-        mkdir?: "";
+        mkdir?: boolean | "";
         extract?: string;
         dest?: string;
         download_from?: string;

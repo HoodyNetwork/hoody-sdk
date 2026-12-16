@@ -84,6 +84,13 @@ export const SENSITIVE_FLAGS = new Set([
     '--key-pem', '--auth-header', '--sse-customer-key-base64', '--comments-tokens', '--cookies',
     // `hoody signup --challenge <token>.<secret>`: carries on with a browser check.
     '--challenge',
+    // The names lib/redact.ts calls secret that no rule above matches: OAuth device and PKCE values and one-time
+    // codes (auth device poll, auth 2fa --code, the agent sign-ins), the approver lease of the agent (and its
+    // retired header spelling), an identity token and computer claims.
+    '--device-code', '--code-verifier', '--code-challenge', '--code',
+    '--totp-code', '--mfa-code', '--auth-code', '--authorization-code', '--verification-code', '--recovery-code', '--backup-code',
+    '--approver-lease', '--x-hoody-approver-lease', '--jwt',
+    '--computer-claim', '--container-claim', '--computer-claim-signed-data', '--container-claim-signed-data',
 ]);
 /**
  * Switches (no value) whose name ends in a credential word: the last-word rule of isSensitiveFlag
@@ -94,6 +101,8 @@ const NON_VALUE_FLAGS = new Set([
     '--ask-password', '--client-credentials', '--comments-cors-credentials', '--env-auth',
     '--exclude-creds', '--persist-credentials', '--pin-host-key', '--print-token', '--v2-auth',
     '--allow-ephemeral-token',
+    // A switch that asks the CLI to print a one-time secret; it takes no value.
+    '--with-secret',
 ]);
 // Matches the shared argv sanitizer literal for consistency across both redaction paths.
 export const REDACTED = '<REDACTED>';

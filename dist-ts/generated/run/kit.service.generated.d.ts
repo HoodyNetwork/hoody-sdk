@@ -7,7 +7,7 @@
  * To add custom methods, extend this class in KitService.
  */
 import { HttpClient } from '../http-client.js';
-import type { RunKitGetCapabilitiesResponse, RunKitGetConfigResponse } from '../types.js';
+import type { RunKitGetHealthResponse, RunKitGetCapabilitiesResponse, RunKitGetConfigResponse } from '../types.js';
 export declare abstract class KitServiceBase {
     private defaultUrlTemplateVariables?;
     protected readonly http: HttpClient;
@@ -76,6 +76,34 @@ export declare abstract class KitServiceBase {
      * Example: "data.items" or "data.pagination.total"
      */
     protected getPathValue(input: unknown, path: string): unknown;
+    /**
+     * Service health check
+     *
+     * Returns the standardized 9-field health response. Unauthenticated. Always returns HTTP 200 with application/json when the service is up.
+     */
+    getHealth(_templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }, requestOptions?: {
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }): Promise<RunKitGetHealthResponse>;
     /**
      * Resolve features of this service
      *

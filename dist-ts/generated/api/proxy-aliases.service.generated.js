@@ -470,6 +470,21 @@ export class ProxyAliasesServiceBase {
             if (totalCount !== undefined)
                 largestTotal = largestTotal === undefined ? totalCount : Math.max(largestTotal, totalCount);
             if (pageItems.length === 0) {
+                // A cursor page can be empty and still not be the end: a server that filters the rows of a scanned
+                // window (by access, or by a status) may return none of them together with a cursor past the window.
+                // Follow it when the page says more follow, or (no such field) when it carries a new cursor.
+                if (advanceMode === 'cursor' && nextCursorPath !== null) {
+                    const emptyHasMore = hasMorePath === null ? undefined : this.getPathValue(response, hasMorePath);
+                    const emptyNext = this.getPathValue(response, nextCursorPath);
+                    const moved = isCursor(emptyNext) && emptyNext !== cursor;
+                    if (emptyHasMore === true && !moved) {
+                        throw new Error(`listIterator: the response says more items follow but carries no new cursor at "${nextCursorPath}".`);
+                    }
+                    if (moved && emptyHasMore !== false) {
+                        cursor = emptyNext;
+                        continue;
+                    }
+                }
                 // An empty page ends the walk; a total that says rows remain makes it an error, not a short result.
                 // Only a cursor walk holds `total` to its rows. A page/offset total may be counted differently
                 // (a list may count the rows of a join), so there an empty page simply ends the walk.
@@ -748,7 +763,7 @@ export class ProxyAliasesServiceBase {
     /**
      * Update proxy alias
      *
-     * Update an existing proxy alias. Only provided fields will be updated. Changing the alias name changes the alias URL. A change is not instant: it usually reaches the alias URL within about 30 seconds and can take longer. Until then the alias keeps its previous behavior, and after a rename the old name may keep serving.
+     * Update an existing proxy alias. Only provided fields will be updated, with one exception: a change of program into "exec" or "curl" from a program outside that pair that leaves allow_path_override out also sets it to false. Changing the alias name changes the alias URL. A change is not instant: it usually reaches the alias URL within about 30 seconds and can take longer. Until then the alias keeps its previous behavior, and after a rename the old name may keep serving.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async update(id, data, options) {

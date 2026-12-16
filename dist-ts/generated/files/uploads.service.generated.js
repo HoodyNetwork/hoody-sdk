@@ -951,7 +951,7 @@ export class UploadsServiceBase {
     /**
      * Stop a running upload
      *
-     * Stop the uploads of an item in state uploading (files from before a service restart, or of a mount that was removed or changed, that are still being uploaded on their own, or still open), or a delivery of an item in state delivering. Their unsent files are kept as a pending upload in state pending, with reason stopped_by_request (or open_when_stopped for a file that was still open), to deliver, download or discard. Nothing is lost. Files still open on a removed or changed mount stop working. Use it when those uploads hold up a mount, a mount update or a backend change, or keep failing. The answer is 200 with the item.
+     * Stop the uploads of an item in state uploading (files from before a service restart, or of a mount that was removed or changed, that are still being uploaded on their own, or still open), or a delivery of an item in state delivering. Their unsent files are kept as a pending upload in state pending, with reason stopped_by_request (or open_when_stopped for a file that was still open), to deliver, download or discard. Nothing is lost. Files still open on a removed or changed mount stop working. Use it when those uploads hold up a mount, a mount update or a backend change, or keep failing. The answer is 200 with the item. An item already in state pending has nothing left running: its stop also answers 200 with the item, which is left as it is (409 while a delivery or a discard of it is being started).
      */
     async stop(id, _templateVars, requestOptions) {
         this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'files.uploads.stop');

@@ -7,8 +7,8 @@
  * To add custom methods, extend this class in DownloadsService.
  */
 import { HttpClient } from '../http-client.js';
-import type { FilesDownloadsListResponse, FilesDownloadsGetResponse, FilesDownloadsCancelResponse, FilesDownloadsListByDirectoryResponse } from '../types.js';
-import type { PostFileOperationResponse, DownloadFromUrlResponse, GetDownloadHistoryResponse } from '../types.internal.js';
+import type { FilesDownloadsListResponse, FilesDownloadsGetResponse, FilesDownloadsCancelResponse } from '../types.js';
+import type { PostFileOperationResponse, DownloadFromUrlResponse, GetDownloadHistoryResponse, ListActiveDownloadsResponse } from '../types.internal.js';
 import type { FacadeWithout, FacadeRequire } from '../facade-types.js';
 export declare abstract class DownloadsServiceBase {
     private defaultUrlTemplateVariables?;
@@ -175,35 +175,6 @@ export declare abstract class DownloadsServiceBase {
         maxResponseBytes?: number;
     }): Promise<FilesDownloadsCancelResponse>;
     /**
-     * List active downloads
-     *
-     * Get progress of currently running downloads into the directory requested. Lists only the jobs whose every path (directory and file, or archive and destination) the caller may read. A rule that lets the caller only list a folder does not count: an account limited to `/alice:rw` may list the root but not read it, so it sees only the jobs whose paths all lie under `/alice`. Unless the caller has read-write on `/`, each URL (`url`, and any URL in a past download's `error_message`) has its user, password, query and fragment removed: a presigned or `user:pass@` URL is a credential of whoever started the download.
-     */
-    listByDirectory(directory: string, options: {
-        downloads: "";
-        signal?: AbortSignal;
-        timeoutMs?: number;
-        retries?: number;
-        retryDelayMs?: number;
-        retryOnStatuses?: number[];
-        middlewareContext?: Record<string, unknown>;
-        authRetry?: boolean;
-        cache?: boolean | number;
-        rawResponse?: boolean;
-        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
-        headers?: Record<string, string>;
-        responseIsFinal?: boolean;
-        keyedInProgressWait?: boolean;
-        redactBodyKeys?: string[];
-        maxResponseBytes?: number;
-    }, _templateVars?: {
-        projectId?: string;
-        computerId?: string;
-        serviceIndex?: string | number;
-        serverName?: string;
-        server?: string;
-    }): Promise<FilesDownloadsListByDirectoryResponse>;
-    /**
      * File operations (mkdir, extract, download, move, copy)
      *
      * Perform various file operations: create directory, extract archive, download from URL, move, or copy
@@ -212,7 +183,7 @@ export declare abstract class DownloadsServiceBase {
      */
     protected __postFileOperation(path: string, options?: {
         backend?: string;
-        mkdir?: "";
+        mkdir?: boolean | "";
         extract?: string;
         dest?: string;
         download_from?: string;
@@ -286,7 +257,7 @@ export declare abstract class DownloadsServiceBase {
      * Get history of past downloads, wherever they ran. Lists only the jobs whose every path (directory and file, or archive and destination) the caller may read. A rule that lets the caller only list a folder does not count: an account limited to `/alice:rw` may list the root but not read it, so it sees only the jobs whose paths all lie under `/alice`. Unless the caller has read-write on `/`, each URL (`url`, and any URL in a past download's `error_message`) has its user, password, query and fragment removed: a presigned or `user:pass@` URL is a credential of whoever started the download.
      */
     protected __getDownloadHistory(options: {
-        download_history: "";
+        download_history: boolean | "";
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -310,6 +281,35 @@ export declare abstract class DownloadsServiceBase {
         server?: string;
     }): Promise<GetDownloadHistoryResponse>;
     /**
+     * List active downloads
+     *
+     * Get progress of currently running downloads into the directory requested. Lists only the jobs whose every path (directory and file, or archive and destination) the caller may read. A rule that lets the caller only list a folder does not count: an account limited to `/alice:rw` may list the root but not read it, so it sees only the jobs whose paths all lie under `/alice`. Unless the caller has read-write on `/`, each URL (`url`, and any URL in a past download's `error_message`) has its user, password, query and fragment removed: a presigned or `user:pass@` URL is a credential of whoever started the download.
+     */
+    protected __listActiveDownloads(directory: string, options: {
+        downloads: boolean | "";
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }): Promise<ListActiveDownloadsResponse>;
+    /**
      * Download file from remote URL
      *
      * By default this call waits up to 12 h 1 min for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
@@ -328,4 +328,10 @@ export declare abstract class DownloadsServiceBase {
     listHistory(options?: FacadeWithout<NonNullable<Parameters<DownloadsServiceBase['__getDownloadHistory']>[0]>, "download_history"> & {
         download_history?: NonNullable<Parameters<DownloadsServiceBase['__getDownloadHistory']>[0]>["download_history"];
     }, _templateVars?: Parameters<DownloadsServiceBase['__getDownloadHistory']>[1]): ReturnType<DownloadsServiceBase['__getDownloadHistory']>;
+    /**
+     * List the downloads running into one directory.
+     */
+    listByDirectory(directory: Parameters<DownloadsServiceBase['__listActiveDownloads']>[0], options?: FacadeWithout<NonNullable<Parameters<DownloadsServiceBase['__listActiveDownloads']>[1]>, "downloads"> & {
+        downloads?: NonNullable<Parameters<DownloadsServiceBase['__listActiveDownloads']>[1]>["downloads"];
+    }, _templateVars?: Parameters<DownloadsServiceBase['__listActiveDownloads']>[2]): ReturnType<DownloadsServiceBase['__listActiveDownloads']>;
 }

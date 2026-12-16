@@ -110,6 +110,24 @@ export declare abstract class JournalServiceBase {
         server?: string;
     }): Promise<FilesJournalListResponse>;
     /**
+     * Async iterator helper for paginated operation list.
+     * Advances option `after_id` (cursor); starts where the caller's arguments say.
+     */
+    listIterator(...args: Parameters<JournalServiceBase['list']>): AsyncGenerator<(NonNullable<FilesJournalListResponse> extends {
+        data?: infer T0;
+    } ? (NonNullable<T0> extends {
+        entries?: infer T1;
+    } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown), void, unknown>;
+    /**
+     * Fetch every item across all pages for operation list, as one array.
+     * Use listIterator to read page by page.
+     */
+    listAll(...args: Parameters<JournalServiceBase['list']>): Promise<(NonNullable<FilesJournalListResponse> extends {
+        data?: infer T0;
+    } ? (NonNullable<T0> extends {
+        entries?: infer T1;
+    } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown)[]>;
+    /**
      * Flush journal to disk
      *
      * Forces all pending journal entries to be written and fsynced to disk. Returns 200 with flushed=true if all entries were durably persisted, or 503 with flushed=false if flush failed or entries were lost.

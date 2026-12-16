@@ -10,6 +10,12 @@
  * well because the checked-in generated/errors.ts predates it.
  */
 export declare const RETRY_SAFE_CODES: readonly string[];
+/**
+ * Error codes whose refusal says the change may have been made (a domain change sent to the registry whose result is
+ * not known): never sent again by the client, whatever the method and status. The caller reads the resource first.
+ * The same list as RETRY_FINAL_CODES in the emitted errors.ts.
+ */
+export declare const RETRY_FINAL_CODES: readonly string[];
 /** Methods the retry rule may send again after a lost connection. */
 export declare const IDEMPOTENT_METHODS: readonly string[];
 /**
@@ -58,6 +64,18 @@ export interface IKeyedReplay {
  */
 export declare function keyedReplayOf(headers: Record<string, string>, declared: string | undefined, wire: unknown, encode: (value: unknown) => string, contentType?: string): IKeyedReplay | undefined;
 /**
+ * The wire body of a request keyed in its body (bodyCarriesIdempotencyKey), fixed as its first attempt
+ * sent it, so every later attempt sends the same bytes and so the same key: the same fixing as
+ * keyedReplayOf, without a header. `keyed` is read from those bytes, not from the body object: an
+ * object whose key does not reach the text (a `toJSON` that leaves it out, a non-enumerable key)
+ * sends no key, and such a request is not retried. undefined for a body that cannot be sent twice
+ * byte for byte; such a request is not retried either.
+ */
+export declare function pinnedWireOf(wire: unknown, encode: (value: unknown) => string, field: string | undefined): {
+    body: unknown;
+    keyed: boolean;
+} | undefined;
+/**
  * The headers of a later attempt of a keyed request: every spelling of the declared header is
  * removed and the first keyed attempt's name and value put back (keyedReplayOf). A form
  * encoded once goes out under its own multipart Content-Type (every other spelling removed),
@@ -77,6 +95,13 @@ export declare function encodedFormOf(wire: unknown): Promise<{
     body: Blob;
     contentType: string;
 } | undefined>;
+/**
+ * True when the request body carries the caller's own idempotency key under `field` (the
+ * operation's `x-idempotency-body-field`, set by the generated method or command): a non-blank
+ * string or a finite number on a plain JSON object. Its server answers a repeat with the first
+ * result, so the call is retried as a call keyed by header is. No key is ever filled in for it.
+ */
+export declare function bodyCarriesIdempotencyKey(body: unknown, field: string | undefined): boolean;
 /**
  * A fresh idempotency key (a random UUID). A generated POST method that declares an
  * `Idempotency-Key` header sends one per call when the caller gives none. Falls back to
@@ -256,7 +281,8 @@ export interface RetryableFailure {
 }
 /**
  * Whether a failed attempt may be sent again. One rule, in this order:
- *   1. The caller's abort, this client's own timeout, a refused redirect and a missing fetch are final.
+ *   1. The caller's abort, this client's own timeout, a refused redirect, a missing fetch and a
+ *      refusal whose code says the change may have been made (RETRY_FINAL_CODES) are final.
  *   2. A request that never reached a server (the connection could not be opened) ran
  *      nothing: any method goes again. A request the server answered with a 2xx, that then
  *      failed in the client (its body could not be read or parsed, a response middleware threw,

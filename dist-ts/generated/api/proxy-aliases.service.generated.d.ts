@@ -164,7 +164,7 @@ export declare abstract class ProxyAliasesServiceBase {
     /**
      * Update proxy alias
      *
-     * Update an existing proxy alias. Only provided fields will be updated. Changing the alias name changes the alias URL. A change is not instant: it usually reaches the alias URL within about 30 seconds and can take longer. Until then the alias keeps its previous behavior, and after a rename the old name may keep serving.
+     * Update an existing proxy alias. Only provided fields will be updated, with one exception: a change of program into "exec" or "curl" from a program outside that pair that leaves allow_path_override out also sets it to false. Changing the alias name changes the alias URL. A change is not instant: it usually reaches the alias URL within about 30 seconds and can take longer. Until then the alias keeps its previous behavior, and after a rename the old name may keep serving.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     update(id: string, data: ApiProxyAliasesUpdateRequest, options?: {

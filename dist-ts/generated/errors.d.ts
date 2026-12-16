@@ -78,6 +78,13 @@ export type RetryableApiError = ApiError & {
  * 409 for a path another operation holds ("nothing was changed").
  */
 export declare const RETRY_SAFE_CODES: readonly string[];
+/**
+ * Error codes whose refusal says the change may have been made, so the request is never sent
+ * again by the client, whatever its method and status: the caller reads the resource first.
+ * DOMAIN_CHANGE_UNCONFIRMED is hoody-api's 503 for a domain change sent to the registry whose
+ * result is not known. The same list as RETRY_FINAL_CODES in lib/http-wire.ts.
+ */
+export declare const RETRY_FINAL_CODES: readonly string[];
 export declare function isRetryableApiError(error: unknown): error is RetryableApiError;
 /**
  * Whether `error` is an ApiError carrying one of `codes`; narrows `code` to them.
@@ -115,3 +122,14 @@ export declare class RetiredOptionError extends ValidationError {
  * replaced it. Generated methods call it with their own table (sdk-option-names retiredOptionKeys).
  */
 export declare function refuseRetiredOptions(options: unknown, method: string, retired: ReadonlyArray<readonly [string, string]>): void;
+/**
+ * Warn once per process that something deprecated was used: a Node DeprecationWarning (process.emitWarning, so
+ * --no-deprecation and --throw-deprecation apply), console.warn where there is no process.
+ */
+export declare function warnDeprecatedOnce(code: string, message: string): void;
+/**
+ * Read the earlier option keys `options` carries as their current keys (generated methods pass their own table,
+ * sdk-option-names deprecatedOptionKeys): the copy has the current key, not the earlier one. The first use of each
+ * earlier key warns once per process; an earlier key beside its current key is refused, as the two would disagree.
+ */
+export declare function adoptDeprecatedOptions<T>(options: T, method: string, deprecated: ReadonlyArray<readonly [string, string]>): T;

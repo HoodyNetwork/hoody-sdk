@@ -77,7 +77,9 @@ export declare abstract class KitServiceBase {
      */
     protected getPathValue(input: unknown, path: string): unknown;
     /**
+     * Check service health
      *
+     * Reports whether the service is running.
      */
     getHealth(_templateVars?: {
         projectId?: string;

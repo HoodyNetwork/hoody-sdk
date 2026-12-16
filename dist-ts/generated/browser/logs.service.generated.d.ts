@@ -79,7 +79,7 @@ export declare abstract class LogsServiceBase {
     /**
      * Get console logs
      *
-     * Returns buffered browser console messages (console.log, console.error, page errors) from every tab, including tabs the page or a CDP client opened, from their first load on. Keeps the last 500 entries. Object arguments are recorded with their content (on Firefox a preview of at most 2000 characters each, read through the browser's debugger so that recording runs none of the page's code: no getter, toJSON, toString or valueOf, no Proxy trap and no built-in the page replaced; it lists an object's own enumerable properties, a getter reads as `undefined` and is never called, a Proxy shows as `[Proxy]`, and maps, sets, typed arrays (except `BigInt64Array`, `BigUint64Array` and `Float16Array`, which Firefox reports as plain objects), dates, errors and functions show by type only; a tab's previews are built one argument at a time, at most 16 wait and later ones keep the placeholder, and after an object holding a BigInt, a BigInt64Array or BigUint64Array included, the rest of that document's lines keep theirs). Full capture needs the standard engine: on a stealth instance (`stealth=true`, the default) only messages the browser reports itself are recorded (failed resource loads, Content Security Policy violations), never the page's `console.*` calls, uncaught errors or unhandled rejections, and the answer carries `capture: "partial"` with a `reason`; start the instance with `stealth=false` to record everything.
+     * Returns buffered browser console messages (console.log, console.error, page errors) from every tab, including tabs the page or a CDP client opened, from their first load on. Keeps the last 500 entries. Object arguments are recorded with their content (on Firefox a preview of at most 2000 characters each, read through the browser's debugger so that recording runs none of the page's code: no getter, toJSON, toString or valueOf, no Proxy trap and no built-in the page replaced; it lists an object's own enumerable properties, a getter reads as `undefined` and is never called, a Proxy shows as `[Proxy]`, and maps, sets, typed arrays (except `BigInt64Array`, `BigUint64Array` and `Float16Array`, which Firefox reports as plain objects), dates, errors and functions show by type only; a tab's previews are built one argument at a time, at most 16 wait and later ones keep the placeholder, and after an object holding a BigInt, a BigInt64Array or BigUint64Array included, the rest of that document's lines keep theirs). Full capture needs the standard engine: on a stealth instance (`stealth=true`, the default) only messages the browser reports itself are recorded (failed resource loads, Content Security Policy violations), never the page's `console.*` calls, uncaught errors or unhandled rejections, and the answer carries `capture: "partial"` with a `reason`; start the instance with `stealth=false` to record everything. Without after, rows are in arrival order and dropped counts losses since the last clear. With after, rows follow latest revision order. Replace overlapping rows by firstCursor. An update keeps that identity and receives a fresh cursor. Interval losses count only discarded rows by last revision. Beyond 1024 losses a partly overlapping older range counts in full. Clear resets the cumulative loss counter and preserves cursors. A cursor or generation disables autostart.
      */
     listConsole(options?: {
         browser_id?: string;
@@ -89,6 +89,8 @@ export declare abstract class LogsServiceBase {
         type?: string;
         since?: string;
         clear?: boolean;
+        after?: string;
+        limit?: number;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -114,7 +116,7 @@ export declare abstract class LogsServiceBase {
     /**
      * Get network logs
      *
-     * Returns buffered network request/response entries from every tab, including the first document request of a tab the page or a CDP client opened. Keeps the last 500 entries. `clear=true` also drops a new tab's first requests that are not listed yet.
+     * Returns buffered network request/response entries from every tab, including the first document request of a tab the page or a CDP client opened. Keeps the last 500 entries. `clear=true` also drops a new tab's first requests that are not listed yet. Without after, rows are in arrival order and dropped counts losses since the last clear. With after, rows follow latest revision order. Replace overlapping rows by requestId. An update keeps that identity and receives a fresh cursor. Interval losses count only discarded rows by last revision. Beyond 1024 losses a partly overlapping older range counts in full. Clear resets the cumulative loss counter and preserves cursors. A cursor or generation disables autostart.
      */
     listNetwork(options?: {
         browser_id?: string;
@@ -123,6 +125,8 @@ export declare abstract class LogsServiceBase {
         instanceGeneration?: string;
         since?: string;
         clear?: boolean;
+        after?: string;
+        limit?: number;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;

@@ -79,7 +79,7 @@ export declare abstract class ProvidersAccountsServiceBase {
     /**
      * List a provider&#x27;s OAuth account pool.
      *
-     * Lists the secret-free OAuth account pool for a provider: each account is {key, id, label, active, added_unix_ms, cooldown_until}, where added_unix_ms and cooldown_until are Unix times in milliseconds and cooldown_until is 0 when the account is usable. Never a token. Access is decided by the computer's proxy permission policy. 422 oauth_unsupported when the provider has no OAuth flow.
+     * Lists the secret-free OAuth account pool for a provider, including while its endpoint is disabled. Each account is {key, id, label, active, added_unix_ms, cooldown_until}, where added_unix_ms and cooldown_until are Unix times in milliseconds and cooldown_until is 0 when the account is usable. Never a token. Access is decided by the computer's proxy permission policy. 422 oauth_unsupported when the provider has no OAuth flow.
      */
     list(id: string, options?: {
         page?: number;
@@ -158,7 +158,7 @@ export declare abstract class ProvidersAccountsServiceBase {
     /**
      * Remove a pooled OAuth account.
      *
-     * Drops one pooled OAuth account for a provider. The {key} path value names the account. Access is decided by the computer's proxy permission policy. Returns the resulting secret-free account pool. 422 oauth_unsupported.
+     * Drops one pooled OAuth account for a provider, including while its endpoint is disabled. The {key} path value names the account. Access is decided by the computer's proxy permission policy. Returns the resulting secret-free account pool. 422 oauth_unsupported.
      */
     remove(id: string, key: string, _templateVars?: {
         projectId?: string;

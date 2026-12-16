@@ -7,7 +7,7 @@
  * To add custom methods, extend this class in TabsService.
  */
 import { HttpClient } from '../http-client.js';
-import type { BrowserTabsListResponse, BrowserTabsCloseRequest, BrowserTabsCloseResponse } from '../types.js';
+import type { BrowserTabsListResponse, BrowserTabsCloseRequest, BrowserTabsCloseResponse, BrowserTabsOpenRequest, BrowserTabsOpenResponse, BrowserTabsActivateRequest, BrowserTabsActivateResponse } from '../types.js';
 export declare abstract class TabsServiceBase {
     private defaultUrlTemplateVariables?;
     protected readonly http: HttpClient;
@@ -84,6 +84,7 @@ export declare abstract class TabsServiceBase {
     list(options?: {
         browser_id?: string;
         start?: boolean;
+        instanceGeneration?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -136,4 +137,64 @@ export declare abstract class TabsServiceBase {
         serverName?: string;
         server?: string;
     }): Promise<BrowserTabsCloseResponse>;
+    /**
+     * Open a new tab
+     *
+     * Opens a new tab and makes it the active one (unless `active=false`). Without `url` the tab shows `about:blank`. With `url` the call is a `/browse` that opens a new tab: the same URL rules (checked before an instance is started or a tab is opened), `waitUntil`, `timeoutMs`, history record, answer and errors. `tabId`, `onlyIfNotExists` and `ignoreGetParameters` are refused (`400 VALIDATION_ERROR`): this route always opens a tab; use `/browse` to navigate an open one. The answer has `/browse`'s shape; without `url`, `requestedUrl` and `httpStatus` are `null` and `title` is empty.
+     */
+    open(data?: BrowserTabsOpenRequest, options?: {
+        browser_id?: string;
+        start?: boolean;
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }): Promise<BrowserTabsOpenResponse>;
+    /**
+     * Make a tab the active one
+     *
+     * Makes a tab the instance's active tab (the one every call without `tabId` addresses) and brings it to the front of the browser window, so a person watching the display sees it. Nothing in the page changes, so it does not wait for the tab's mutation gate. `broughtToFront` is false when the browser did not confirm within 2 seconds; the tab is the active one either way. A tab that closes while it is brought to the front is `404 TAB_NOT_FOUND`, one that crashes `502 PAGE_CRASHED`; `isActive` is false when another activation won in the meantime.
+     */
+    activate(data: BrowserTabsActivateRequest, options?: {
+        browser_id?: string;
+        start?: boolean;
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }): Promise<BrowserTabsActivateResponse>;
 }

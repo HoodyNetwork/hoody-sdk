@@ -549,6 +549,21 @@ export class ComputersServiceBase {
             if (totalCount !== undefined)
                 largestTotal = largestTotal === undefined ? totalCount : Math.max(largestTotal, totalCount);
             if (pageItems.length === 0) {
+                // A cursor page can be empty and still not be the end: a server that filters the rows of a scanned
+                // window (by access, or by a status) may return none of them together with a cursor past the window.
+                // Follow it when the page says more follow, or (no such field) when it carries a new cursor.
+                if (advanceMode === 'cursor' && nextCursorPath !== null) {
+                    const emptyHasMore = hasMorePath === null ? undefined : this.getPathValue(response, hasMorePath);
+                    const emptyNext = this.getPathValue(response, nextCursorPath);
+                    const moved = isCursor(emptyNext) && emptyNext !== cursor;
+                    if (emptyHasMore === true && !moved) {
+                        throw new Error(`listByProjectIterator: the response says more items follow but carries no new cursor at "${nextCursorPath}".`);
+                    }
+                    if (moved && emptyHasMore !== false) {
+                        cursor = emptyNext;
+                        continue;
+                    }
+                }
                 // An empty page ends the walk; a total that says rows remain makes it an error, not a short result.
                 // Only a cursor walk holds `total` to its rows. A page/offset total may be counted differently
                 // (a list may count the rows of a join), so there an empty page simply ends the walk.
@@ -1073,6 +1088,21 @@ export class ComputersServiceBase {
             if (totalCount !== undefined)
                 largestTotal = largestTotal === undefined ? totalCount : Math.max(largestTotal, totalCount);
             if (pageItems.length === 0) {
+                // A cursor page can be empty and still not be the end: a server that filters the rows of a scanned
+                // window (by access, or by a status) may return none of them together with a cursor past the window.
+                // Follow it when the page says more follow, or (no such field) when it carries a new cursor.
+                if (advanceMode === 'cursor' && nextCursorPath !== null) {
+                    const emptyHasMore = hasMorePath === null ? undefined : this.getPathValue(response, hasMorePath);
+                    const emptyNext = this.getPathValue(response, nextCursorPath);
+                    const moved = isCursor(emptyNext) && emptyNext !== cursor;
+                    if (emptyHasMore === true && !moved) {
+                        throw new Error(`listIterator: the response says more items follow but carries no new cursor at "${nextCursorPath}".`);
+                    }
+                    if (moved && emptyHasMore !== false) {
+                        cursor = emptyNext;
+                        continue;
+                    }
+                }
                 // An empty page ends the walk; a total that says rows remain makes it an error, not a short result.
                 // Only a cursor walk holds `total` to its rows. A page/offset total may be counted differently
                 // (a list may count the rows of a join), so there an empty page simply ends the walk.
@@ -1410,7 +1440,7 @@ export class ComputersServiceBase {
     /**
      * Delete a computer
      *
-     * Delete a computer. When this call answers, the computer's service URLs (files, terminal, `http-<port>` and the rest) already answer `404` with error code `MAPPING_NOT_FOUND`, unless the computer's server could not be reached or did not confirm in time; then they stop answering a little later. A `GET` of the computer can answer `404` before its URLs do, usually by under a second, and longer when its server is slow or cannot be reached. The computer and its data are then removed from its server. Your default computer cannot be deleted (403) unless its server has expired.
+     * Delete a computer. When this call answers, the computer's service URLs (files, terminal, `http-<port>` and the rest) already answer `404` with error code `MAPPING_NOT_FOUND`, unless the computer's server could not be reached or did not confirm in time; then they stop answering a little later. A `GET` of the computer can answer `404` before its URLs do, usually by under a second, and longer when its server is slow or cannot be reached. The computer and its data are then removed from its server. Your default computer cannot be deleted while it is live: 403 `COMPUTER_IS_DEFAULT` (make another computer your default first with POST /api/v1/computers/{id}/make-default); an expired default can be deleted. Your free server must keep one working computer: deleting the last running, stopped or paused computer on it answers 409 `LAST_COMPUTER_ON_FREE_SERVER` (computers still being created, failed or expired do not count). A quarantined computer answers 403, one being set up 409 `computer_finalizing`.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async delete(id, options) {
@@ -1660,6 +1690,254 @@ export class ComputersServiceBase {
             requestData.maxResponseBytes = maxResponseBytes;
         }
         return this.http.get(requestUrl, requestData);
+    }
+    /**
+     * Async iterator helper for paginated operation listStatusHistory.
+     * Advances option `page` (page); starts where the caller's arguments say.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     */
+    async *listStatusHistoryIterator(...args) {
+        const paginationType = 'page-number';
+        const advanceMode = 'page';
+        const itemsPath = 'data.logs';
+        const itemsFallbackPath = null;
+        const totalPath = 'data.pagination.total';
+        const nextCursorPath = null;
+        const hasMorePath = null;
+        const advanceSlot = { kind: 'options', index: 1, key: 'page' };
+        const limitSlot = { kind: 'options', index: 1, key: 'limit' };
+        const defaultLimit = 10;
+        const maxPages = 1000;
+        const requestArgs = [...args];
+        const readSlot = (slot) => {
+            const holder = requestArgs[slot.index];
+            return holder && typeof holder === 'object' && !Array.isArray(holder)
+                ? holder[slot.key]
+                : undefined;
+        };
+        const writeSlot = (slot, value) => {
+            const holder = requestArgs[slot.index];
+            const copy = {};
+            if (holder && typeof holder === 'object' && !Array.isArray(holder)) {
+                const seen = new Set();
+                for (let level = holder; level !== null && level !== Object.prototype; level = Object.getPrototypeOf(level)) {
+                    for (const key of Object.getOwnPropertyNames(level)) {
+                        if (seen.has(key))
+                            continue;
+                        seen.add(key);
+                        const value = holder[key];
+                        if (value === undefined)
+                            continue;
+                        if (typeof value === 'function' && Object.getOwnPropertyDescriptor(level, key)?.enumerable !== true)
+                            continue;
+                        copy[key] = value;
+                    }
+                }
+            }
+            if (value === undefined)
+                delete copy[slot.key];
+            else
+                copy[slot.key] = value;
+            requestArgs[slot.index] = copy;
+        };
+        const asCount = (value) => {
+            if (typeof value === 'number' && Number.isFinite(value))
+                return value;
+            if (typeof value === 'string' && /^\d+$/.test(value.trim()))
+                return Number(value.trim());
+            return undefined;
+        };
+        // Start where the caller asked: their page / offset / cursor, else the first page.
+        const initialAdvance = advanceSlot === null ? undefined : readSlot(advanceSlot);
+        let position = advanceMode === 'page'
+            ? (asCount(initialAdvance) ?? 1)
+            : (asCount(initialAdvance) ?? 0);
+        // A cursor is an opaque string OR a number (for example `after_id` / `next_after_id`); it is sent
+        // back exactly as the caller or the server gave it, so its type always matches the parameter.
+        const isCursor = (value) => (typeof value === 'string' && value.length > 0) || (typeof value === 'number' && Number.isFinite(value));
+        let cursor = advanceMode === 'cursor' && isCursor(initialAdvance)
+            ? initialAdvance
+            : undefined;
+        if (limitSlot !== null && defaultLimit !== null && readSlot(limitSlot) === undefined) {
+            writeSlot(limitSlot, defaultLimit);
+        }
+        const startPosition = position;
+        const startCursor = cursor;
+        let firstPageLength;
+        // The page size the server reports it served (for example pagination.limit, after the server's own clamp), read
+        // from the first page. Only a page walk needs it: it is the size of the pages before the start.
+        const sizePaths = limitSlot === null || advanceMode !== 'page'
+            ? []
+            : ['', 'meta.', 'pagination.', 'data.', 'data.meta.', 'data.pagination.'].map((prefix) => prefix + limitSlot.key);
+        let reportedSize;
+        let fetchedCount = 0;
+        // Where a server echoes the position it served, two equal echoes mean it ignored the move.
+        const echoPaths = advanceSlot === null || advanceMode === 'cursor'
+            ? []
+            : ['', 'meta.', 'pagination.', 'data.', 'data.meta.', 'data.pagination.'].map((prefix) => prefix + advanceSlot.key);
+        let previousEcho;
+        let previousIdentities;
+        // A total can shrink mid-walk (rows already read deleted); rows beyond the LARGEST one seen are the evidence.
+        let largestTotal;
+        // Only a walk from the very first row can hold `total` to an exact count.
+        const fromFirstRow = advanceMode === 'cursor' ? startCursor === undefined : advanceMode === 'page' ? startPosition <= 1 : startPosition === 0;
+        for (let pageCount = 1;; pageCount += 1) {
+            if (pageCount > maxPages) {
+                throw new Error(`listStatusHistoryIterator: stopped after ${maxPages} pages without reaching the end of the collection (paginationType ${paginationType}); narrow the request or page manually.`);
+            }
+            // Honour a caller AbortSignal between pages; it may sit in any trailing argument.
+            for (const maybeOpts of requestArgs) {
+                const sig = maybeOpts?.signal;
+                if (sig && sig.aborted) {
+                    const reason = sig.reason;
+                    throw reason instanceof Error
+                        ? reason
+                        : new Error('Paginator aborted before fetching next page.');
+                }
+            }
+            if (advanceSlot !== null) {
+                writeSlot(advanceSlot, advanceMode === 'cursor' ? cursor : position);
+            }
+            const response = await this.listStatusHistory(...requestArgs);
+            let items = this.getPathValue(response, itemsPath);
+            if (!Array.isArray(items) && itemsFallbackPath !== null) {
+                const fallback = this.getPathValue(response, itemsFallbackPath);
+                if (Array.isArray(fallback))
+                    items = fallback;
+            }
+            if (items !== undefined && items !== null && !Array.isArray(items)) {
+                throw new Error(`listStatusHistoryIterator: the response field "${itemsPath}" is not a list, so this response is not a page of items.`);
+            }
+            const pageItems = (Array.isArray(items) ? items : []);
+            const total = totalPath === null ? undefined : this.getPathValue(response, totalPath);
+            if (advanceMode === 'single' && typeof total === 'number' && Number.isFinite(total) && pageItems.length < total) {
+                throw new Error(`listStatusHistoryIterator: the response holds ${pageItems.length} of ${total} items and the operation has no page, offset or cursor parameter to fetch the rest.`);
+            }
+            const totalCount = typeof total === 'number' && Number.isFinite(total) ? total : undefined;
+            if (totalCount !== undefined)
+                largestTotal = largestTotal === undefined ? totalCount : Math.max(largestTotal, totalCount);
+            if (pageItems.length === 0) {
+                // A cursor page can be empty and still not be the end: a server that filters the rows of a scanned
+                // window (by access, or by a status) may return none of them together with a cursor past the window.
+                // Follow it when the page says more follow, or (no such field) when it carries a new cursor.
+                if (advanceMode === 'cursor' && nextCursorPath !== null) {
+                    const emptyHasMore = hasMorePath === null ? undefined : this.getPathValue(response, hasMorePath);
+                    const emptyNext = this.getPathValue(response, nextCursorPath);
+                    const moved = isCursor(emptyNext) && emptyNext !== cursor;
+                    if (emptyHasMore === true && !moved) {
+                        throw new Error(`listStatusHistoryIterator: the response says more items follow but carries no new cursor at "${nextCursorPath}".`);
+                    }
+                    if (moved && emptyHasMore !== false) {
+                        cursor = emptyNext;
+                        continue;
+                    }
+                }
+                // An empty page ends the walk; a total that says rows remain makes it an error, not a short result.
+                // Only a cursor walk holds `total` to its rows. A page/offset total may be counted differently
+                // (a list may count the rows of a join), so there an empty page simply ends the walk.
+                if (advanceMode === 'cursor' && fromFirstRow && totalCount !== undefined && fetchedCount < totalCount) {
+                    throw new Error(`listStatusHistoryIterator: the server returned an empty page but reports ${totalCount} items and only ${fetchedCount} have been returned.`);
+                }
+                return;
+            }
+            // Non-progress. A server that reports the position it served and reports the same one twice
+            // ignored the move. Without such a report, two consecutive pages of the same >= 2 distinct
+            // `id`s with the same content cannot come from a moving walk. An id alone is not a row: a
+            // collection may repeat ids across a second key (notification ids can repeat across displays),
+            // so the whole rows are compared. Rows without ids (or repeating ids within a page) may
+            // legitimately be equal, and fall back to `total` and the page cap.
+            let echo;
+            for (const echoPath of echoPaths) {
+                echo = asCount(this.getPathValue(response, echoPath));
+                if (echo !== undefined)
+                    break;
+            }
+            if (echo !== undefined && previousEcho !== undefined && echo === previousEcho) {
+                throw new Error(`listStatusHistoryIterator: the server answered ${advanceSlot.key} ${echo} twice, so it does not honour ${advanceSlot.key}; stopping instead of returning duplicates.`);
+            }
+            previousEcho = echo;
+            const ids = pageItems.map((item) => (item !== null && typeof item === 'object' ? item.id : undefined));
+            const identities = advanceMode !== 'single' && ids.length >= 2
+                && ids.every((id) => typeof id === 'string' || typeof id === 'number')
+                && new Set(ids).size === ids.length
+                ? JSON.stringify(pageItems)
+                : undefined;
+            if (echo === undefined && identities !== undefined && identities === previousIdentities) {
+                throw new Error(`listStatusHistoryIterator: the same rows (by id) came back for two consecutive pages, so the list may have changed while it was being walked, or the server ignored ${advanceSlot === null ? 'the page parameter' : '"' + advanceSlot.key + '"'}; stopping instead of returning duplicates.`);
+            }
+            previousIdentities = identities;
+            fetchedCount += pageItems.length;
+            if (advanceMode !== 'single' && fromFirstRow && largestTotal !== undefined && fetchedCount > largestTotal) {
+                throw new Error(`listStatusHistoryIterator: the server has returned ${fetchedCount} rows but has reported at most ${largestTotal}, so it is not advancing through the collection.`);
+            }
+            if (firstPageLength === undefined) {
+                firstPageLength = pageItems.length;
+                for (const sizePath of sizePaths) {
+                    const size = asCount(this.getPathValue(response, sizePath));
+                    if (size !== undefined && size > 0) {
+                        reportedSize = size;
+                        break;
+                    }
+                }
+            }
+            for (const item of pageItems) {
+                yield item;
+            }
+            if (advanceMode === 'single')
+                return;
+            const hasMore = hasMorePath === null ? undefined : this.getPathValue(response, hasMorePath);
+            const nextCursor = nextCursorPath === null ? undefined : this.getPathValue(response, nextCursorPath);
+            let hasNext;
+            if (typeof hasMore === 'boolean') {
+                hasNext = hasMore;
+            }
+            else if (advanceMode === 'cursor') {
+                hasNext = isCursor(nextCursor);
+                // From the first page, `total` counts exactly what this walk should yield.
+                if (!hasNext && startCursor === undefined && typeof total === 'number' && Number.isFinite(total) && fetchedCount < total) {
+                    throw new Error(`listStatusHistoryIterator: the response carries no cursor at "${nextCursorPath}" but reports ${total} items and only ${fetchedCount} have been returned.`);
+                }
+            }
+            else if (typeof total === 'number' && Number.isFinite(total)) {
+                // Items before the caller's starting point count toward `total` too, at the size of the pages
+                // the server served. A size it reports is that size. Without one, the first page served is the
+                // only evidence, and it is a LOWER bound: every page before it was full, and it is at most full.
+                // A short one is ambiguous (the last page at the requested size, or a page the server clamped;
+                // `(start - 1) * requested + length === total` does not tell them apart), so it is never read as
+                // the end: the walk goes on until the rows collected reach `total` or an empty page ends it.
+                const servedSize = reportedSize ?? firstPageLength ?? 0;
+                const skipped = advanceMode === 'page'
+                    ? (startPosition - 1) * servedSize
+                    : startPosition;
+                hasNext = skipped + fetchedCount < total;
+            }
+            else {
+                hasNext = true;
+            }
+            if (!hasNext)
+                return;
+            if (advanceMode === 'cursor') {
+                if (!isCursor(nextCursor) || nextCursor === cursor) {
+                    throw new Error(`listStatusHistoryIterator: the response says more items follow but carries no new cursor at "${nextCursorPath}".`);
+                }
+                cursor = nextCursor;
+            }
+            else {
+                position += advanceMode === 'page' ? 1 : pageItems.length;
+            }
+        }
+    }
+    /**
+     * Fetch every item across all pages for operation listStatusHistory, as one array.
+     * Use listStatusHistoryIterator to read page by page.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     */
+    async listStatusHistoryAll(...args) {
+        const items = [];
+        for await (const item of this.listStatusHistoryIterator(...args)) {
+            items.push(item);
+        }
+        return items;
     }
     /**
      * Copy a computer
@@ -1984,6 +2262,151 @@ export class ComputersServiceBase {
         return this.http.post(requestUrl, requestData);
     }
     /**
+     * Make a computer your default
+     *
+     * Make a computer your default computer. Your default computer is the one `hoody login` selects for you. Any computer you own can be your default, on any server you own (your free server, an extra free server, a paid subserver or a server you rent), as long as it is in your First project and is running, stopped or paused. Your previous default stays as it is, under its own name; it is only no longer the default. Calling this on your current default changes nothing and answers `changed: false`. Only from a sign-in session on the base host: an auth token, a realm host or an impersonated session is refused (403). Nothing on any server is changed. A refusal answers 409 with a code naming the reason; `GET /api/v1/computers/default-candidates` lists each computer with the same reason before you try.
+     */
+    async setDefault(id, options) {
+        const { signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        // Validate required parameter: id
+        if (id === undefined || id === null) {
+            throw new ValidationError('id is required', 'id');
+        }
+        // Path parameter id reaches the URL through String(): refuse any other type than its own.
+        if (typeof id !== 'string' && (typeof id !== 'number' || !Number.isFinite(id))) {
+            throw new ValidationError('api.computers.setDefault(id): expected string, got ' + (id === null ? 'null' : Array.isArray(id) ? 'array' : typeof id === 'number' ? 'number ' + id : typeof id), 'id');
+        }
+        // Runtime constraint validation for id
+        if (id !== undefined && id !== null) {
+            if (typeof id === 'string' && !new RegExp('^[0-9a-f]{24}$').test(id)) {
+                throw new ValidationError('id must match pattern: ^[0-9a-f]{24}$', 'id');
+            }
+        }
+        const requestData = {};
+        let requestUrl = `/api/v1/computers/{id}/make-default`;
+        // Replace path parameters
+        requestUrl = requestUrl.replace('{' + 'id' + '}', () => {
+            const v = String(id);
+            let d = v;
+            try {
+                d = decodeURIComponent(v);
+            }
+            catch { /* malformed escape cannot decode to a dot segment */ }
+            // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+            if (v === '') {
+                throw new ValidationError('id must not be empty', 'id');
+            }
+            if (v === '.' || v === '..' || d === '.' || d === '..') {
+                throw new ValidationError('id must not be a "." or ".." path segment', 'id');
+            }
+            return encodeURIComponent(v);
+        });
+        // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+        this._mergeCallHeaders(requestData, __callHeaders);
+        if (signal) {
+            requestData.signal = signal;
+        }
+        if (timeoutMs !== undefined) {
+            requestData.timeoutMs = timeoutMs;
+        }
+        if (retries !== undefined) {
+            requestData.retries = retries;
+        }
+        if (retryDelayMs !== undefined) {
+            requestData.retryDelayMs = retryDelayMs;
+        }
+        if (retryOnStatuses !== undefined) {
+            requestData.retryOnStatuses = retryOnStatuses;
+        }
+        if (middlewareContext !== undefined) {
+            requestData.middlewareContext = middlewareContext;
+        }
+        if (authRetry !== undefined) {
+            requestData.authRetry = authRetry;
+        }
+        if (cache !== undefined) {
+            requestData.cache = cache;
+        }
+        if (rawResponse !== undefined) {
+            requestData.rawResponse = rawResponse;
+        }
+        if (responseType !== undefined) {
+            requestData.responseType = responseType;
+        }
+        // A caller may make any call final (never sent again once it may have arrived); an
+        // x-non-idempotent operation is final whatever the caller passes.
+        if (responseIsFinal === true) {
+            requestData.responseIsFinal = true;
+        }
+        if (keyedInProgressWait !== undefined) {
+            requestData.keyedInProgressWait = keyedInProgressWait;
+        }
+        if (redactBodyKeys !== undefined) {
+            requestData.redactBodyKeys = redactBodyKeys;
+        }
+        if (maxResponseBytes !== undefined) {
+            requestData.maxResponseBytes = maxResponseBytes;
+        }
+        return this.http.post(requestUrl, requestData);
+    }
+    /**
+     * List the computers that can be your default
+     *
+     * Lists every computer you own and can see, in all your projects, and says for each whether it can become your default computer (`eligible`) and, if not, why (`reason`: the same code `POST /api/v1/computers/{id}/make-default` would answer). `delete_blocked` says what a delete of that computer would still be refused for, leaving out the default refusal itself: `LAST_COMPUTER_ON_FREE_SERVER` (409), `SUBSERVER_DORMANT` (409), `COMPUTER_SERVER_MISSING` (409), `COMPUTER_QUARANTINED` (the delete answers 403) or `COMPUTER_FINALIZING` (the delete answers 409 `computer_finalizing`). `current_default` is your First project's default (`valid: false` when it no longer works, for example expired; null when there is none, and also when you cannot see it), and `switch_blocked` is set when no switch is possible right now. Order: your First project first, then your free server, extra free servers, paid subservers and rented servers, running computers first, then the oldest. Not cached. Only from a sign-in session on the base host.
+     */
+    async listDefaultCandidates(options) {
+        const { signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        const requestData = {};
+        let requestUrl = `/api/v1/computers/default-candidates`;
+        // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+        this._mergeCallHeaders(requestData, __callHeaders);
+        if (signal) {
+            requestData.signal = signal;
+        }
+        if (timeoutMs !== undefined) {
+            requestData.timeoutMs = timeoutMs;
+        }
+        if (retries !== undefined) {
+            requestData.retries = retries;
+        }
+        if (retryDelayMs !== undefined) {
+            requestData.retryDelayMs = retryDelayMs;
+        }
+        if (retryOnStatuses !== undefined) {
+            requestData.retryOnStatuses = retryOnStatuses;
+        }
+        if (middlewareContext !== undefined) {
+            requestData.middlewareContext = middlewareContext;
+        }
+        if (authRetry !== undefined) {
+            requestData.authRetry = authRetry;
+        }
+        if (cache !== undefined) {
+            requestData.cache = cache;
+        }
+        if (rawResponse !== undefined) {
+            requestData.rawResponse = rawResponse;
+        }
+        if (responseType !== undefined) {
+            requestData.responseType = responseType;
+        }
+        // A caller may make any call final (never sent again once it may have arrived); an
+        // x-non-idempotent operation is final whatever the caller passes.
+        if (responseIsFinal === true) {
+            requestData.responseIsFinal = true;
+        }
+        if (keyedInProgressWait !== undefined) {
+            requestData.keyedInProgressWait = keyedInProgressWait;
+        }
+        if (redactBodyKeys !== undefined) {
+            requestData.redactBodyKeys = redactBodyKeys;
+        }
+        if (maxResponseBytes !== undefined) {
+            requestData.maxResponseBytes = maxResponseBytes;
+        }
+        return this.http.get(requestUrl, requestData);
+    }
+    /**
      * Get computer resource statistics
      *
      * Get real-time resource usage statistics for a computer including CPU, memory, disk, and network metrics. Useful for monitoring performance and troubleshooting resource issues.
@@ -2081,7 +2504,7 @@ export class ComputersServiceBase {
     /**
      * Enable or disable /dev/kvm (run VMs in the computer)
      *
-     * Enable or disable hardware virtualization passthrough (/dev/kvm) so the computer can run full virtual machines. Available on rented/dedicated (bare-metal) servers only, never on free-tier servers. The computer must be STOPPED. Send `kvm: true` to enable or `kvm: false` to disable; `dev_kvm` is accepted as an alias of `kvm`.
+     * Enable or disable hardware virtualization passthrough (/dev/kvm) so the computer can run full virtual machines. Available on rented dedicated (bare-metal) servers only: free-tier servers and paid subservers are refused (403). The computer must be STOPPED. Send `kvm: true` to enable or `kvm: false` to disable; `dev_kvm` is accepted as an alias of `kvm`.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async __setComputerKvm(id, data, options) {

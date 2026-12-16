@@ -285,7 +285,9 @@ export class KitServiceBase {
         return current;
     }
     /**
+     * Check service health
      *
+     * Reports whether the service is running.
      */
     async getHealth(_templateVars, requestOptions) {
         this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'watch.kit.getHealth');

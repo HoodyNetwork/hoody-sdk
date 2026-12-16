@@ -287,10 +287,10 @@ export class LogsServiceBase {
     /**
      * Get console logs
      *
-     * Returns buffered browser console messages (console.log, console.error, page errors) from every tab, including tabs the page or a CDP client opened, from their first load on. Keeps the last 500 entries. Object arguments are recorded with their content (on Firefox a preview of at most 2000 characters each, read through the browser's debugger so that recording runs none of the page's code: no getter, toJSON, toString or valueOf, no Proxy trap and no built-in the page replaced; it lists an object's own enumerable properties, a getter reads as `undefined` and is never called, a Proxy shows as `[Proxy]`, and maps, sets, typed arrays (except `BigInt64Array`, `BigUint64Array` and `Float16Array`, which Firefox reports as plain objects), dates, errors and functions show by type only; a tab's previews are built one argument at a time, at most 16 wait and later ones keep the placeholder, and after an object holding a BigInt, a BigInt64Array or BigUint64Array included, the rest of that document's lines keep theirs). Full capture needs the standard engine: on a stealth instance (`stealth=true`, the default) only messages the browser reports itself are recorded (failed resource loads, Content Security Policy violations), never the page's `console.*` calls, uncaught errors or unhandled rejections, and the answer carries `capture: "partial"` with a `reason`; start the instance with `stealth=false` to record everything.
+     * Returns buffered browser console messages (console.log, console.error, page errors) from every tab, including tabs the page or a CDP client opened, from their first load on. Keeps the last 500 entries. Object arguments are recorded with their content (on Firefox a preview of at most 2000 characters each, read through the browser's debugger so that recording runs none of the page's code: no getter, toJSON, toString or valueOf, no Proxy trap and no built-in the page replaced; it lists an object's own enumerable properties, a getter reads as `undefined` and is never called, a Proxy shows as `[Proxy]`, and maps, sets, typed arrays (except `BigInt64Array`, `BigUint64Array` and `Float16Array`, which Firefox reports as plain objects), dates, errors and functions show by type only; a tab's previews are built one argument at a time, at most 16 wait and later ones keep the placeholder, and after an object holding a BigInt, a BigInt64Array or BigUint64Array included, the rest of that document's lines keep theirs). Full capture needs the standard engine: on a stealth instance (`stealth=true`, the default) only messages the browser reports itself are recorded (failed resource loads, Content Security Policy violations), never the page's `console.*` calls, uncaught errors or unhandled rejections, and the answer carries `capture: "partial"` with a `reason`; start the instance with `stealth=false` to record everything. Without after, rows are in arrival order and dropped counts losses since the last clear. With after, rows follow latest revision order. Replace overlapping rows by firstCursor. An update keeps that identity and receives a fresh cursor. Interval losses count only discarded rows by last revision. Beyond 1024 losses a partly overlapping older range counts in full. Clear resets the cumulative loss counter and preserves cursors. A cursor or generation disables autostart.
      */
     async listConsole(options, _templateVars) {
-        const { browser_id, tabId, start, instanceGeneration, type, since, clear, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        const { browser_id, tabId, start, instanceGeneration, type, since, clear, after, limit, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
         this._refuseTemplateVarsIn(options, 'options', 'browser.logs.listConsole');
         // Runtime constraint validation for browser_id
         if (browser_id !== undefined && browser_id !== null) {
@@ -326,6 +326,31 @@ export class LogsServiceBase {
         // Runtime constraint validation for clear
         if (clear !== undefined && clear !== null) {
         }
+        // Runtime constraint validation for after
+        if (after !== undefined && after !== null) {
+            if (typeof after === 'string' && !new RegExp('^gen_[0-9a-f]{16}:(0|[1-9][0-9]*)$').test(after)) {
+                throw new ValidationError('after must match pattern: ^gen_[0-9a-f]{16}:(0|[1-9][0-9]*)$', 'after');
+            }
+        }
+        // Runtime constraint validation for limit
+        if (limit !== undefined && limit !== null) {
+            // An integer written as a string ('42', an id read back from a response or a CLI argument)
+            // is the same value on the wire: it is checked as the integer it names.
+            const __named = typeof limit === 'string' && /^-?\d+$/.test(limit) ? Number(limit) : limit;
+            // Checked under the parameter's own name, shadowed by the number for this block.
+            {
+                const limit = __named;
+                if (typeof limit !== 'number' || !Number.isFinite(limit) || !Number.isInteger(limit)) {
+                    throw new ValidationError('limit must be an integer', 'limit');
+                }
+                if (limit < 1) {
+                    throw new ValidationError('limit must be >= 1', 'limit');
+                }
+                if (limit > 500) {
+                    throw new ValidationError('limit must be <= 500', 'limit');
+                }
+            }
+        }
         const requestData = {};
         // Build query params, filtering out undefined values (allows proxy auto-population)
         requestData.query = {};
@@ -349,6 +374,12 @@ export class LogsServiceBase {
         }
         if (clear !== undefined) {
             requestData.query['clear'] = clear;
+        }
+        if (after !== undefined) {
+            requestData.query['after'] = after;
+        }
+        if (limit !== undefined) {
+            requestData.query['limit'] = limit;
         }
         // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
         // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
@@ -407,10 +438,10 @@ export class LogsServiceBase {
     /**
      * Get network logs
      *
-     * Returns buffered network request/response entries from every tab, including the first document request of a tab the page or a CDP client opened. Keeps the last 500 entries. `clear=true` also drops a new tab's first requests that are not listed yet.
+     * Returns buffered network request/response entries from every tab, including the first document request of a tab the page or a CDP client opened. Keeps the last 500 entries. `clear=true` also drops a new tab's first requests that are not listed yet. Without after, rows are in arrival order and dropped counts losses since the last clear. With after, rows follow latest revision order. Replace overlapping rows by requestId. An update keeps that identity and receives a fresh cursor. Interval losses count only discarded rows by last revision. Beyond 1024 losses a partly overlapping older range counts in full. Clear resets the cumulative loss counter and preserves cursors. A cursor or generation disables autostart.
      */
     async listNetwork(options, _templateVars) {
-        const { browser_id, tabId, start, instanceGeneration, since, clear, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        const { browser_id, tabId, start, instanceGeneration, since, clear, after, limit, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
         this._refuseTemplateVarsIn(options, 'options', 'browser.logs.listNetwork');
         // Runtime constraint validation for browser_id
         if (browser_id !== undefined && browser_id !== null) {
@@ -443,6 +474,31 @@ export class LogsServiceBase {
         // Runtime constraint validation for clear
         if (clear !== undefined && clear !== null) {
         }
+        // Runtime constraint validation for after
+        if (after !== undefined && after !== null) {
+            if (typeof after === 'string' && !new RegExp('^gen_[0-9a-f]{16}:(0|[1-9][0-9]*)$').test(after)) {
+                throw new ValidationError('after must match pattern: ^gen_[0-9a-f]{16}:(0|[1-9][0-9]*)$', 'after');
+            }
+        }
+        // Runtime constraint validation for limit
+        if (limit !== undefined && limit !== null) {
+            // An integer written as a string ('42', an id read back from a response or a CLI argument)
+            // is the same value on the wire: it is checked as the integer it names.
+            const __named = typeof limit === 'string' && /^-?\d+$/.test(limit) ? Number(limit) : limit;
+            // Checked under the parameter's own name, shadowed by the number for this block.
+            {
+                const limit = __named;
+                if (typeof limit !== 'number' || !Number.isFinite(limit) || !Number.isInteger(limit)) {
+                    throw new ValidationError('limit must be an integer', 'limit');
+                }
+                if (limit < 1) {
+                    throw new ValidationError('limit must be >= 1', 'limit');
+                }
+                if (limit > 500) {
+                    throw new ValidationError('limit must be <= 500', 'limit');
+                }
+            }
+        }
         const requestData = {};
         // Build query params, filtering out undefined values (allows proxy auto-population)
         requestData.query = {};
@@ -463,6 +519,12 @@ export class LogsServiceBase {
         }
         if (clear !== undefined) {
             requestData.query['clear'] = clear;
+        }
+        if (after !== undefined) {
+            requestData.query['after'] = after;
+        }
+        if (limit !== undefined) {
+            requestData.query['limit'] = limit;
         }
         // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
         // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,

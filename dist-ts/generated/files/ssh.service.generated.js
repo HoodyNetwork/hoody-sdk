@@ -441,6 +441,7 @@ export class SshServiceBase {
      * Upload file via SSH/SFTP
      *
      * Upload file to remote SSH server
+     * @param options.contentType - Content-Type of the request body (the bytes sent). It takes one value, 'application/octet-stream', which is also the default.
      */
     async upload(path, data, options, _templateVars) {
         const { server, user, pass, key, passphrase, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};

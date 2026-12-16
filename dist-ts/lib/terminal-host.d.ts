@@ -32,3 +32,20 @@ export declare function terminalHostLabel(projectId: string, computerId: string,
  * run over every kit URL.
  */
 export declare function fitTerminalHost(url: string): string;
+/**
+ * The terminal a hand-written terminal helper was given: `terminalId` (the SDK spelling) or
+ * `terminal_id` (the API's). Both mean the same and are read the same way in every helper; an
+ * empty string counts as unset. Both set to different terminals is refused (TypeError), before
+ * any request.
+ */
+export declare function terminalIdOption(options: {
+    terminalId?: number | string;
+    terminal_id?: number | string;
+} | undefined, method: string): number | string | undefined;
+/** The options with the terminal under the API's `terminal_id` only (see terminalIdOption). */
+export declare function withWireTerminalId<T extends {
+    terminalId?: number | string;
+    terminal_id?: number | string;
+}>(options: T, method: string): Omit<T, 'terminalId' | 'terminal_id'> & {
+    terminal_id?: string;
+};

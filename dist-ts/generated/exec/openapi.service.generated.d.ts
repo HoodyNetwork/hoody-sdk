@@ -77,7 +77,7 @@ export declare abstract class OpenapiServiceBase {
      */
     protected getPathValue(input: unknown, path: string): unknown;
     /**
-     * Generate User Open A P I
+     * Generate User OpenAPI
      *
      * Generate OpenAPI specification from user scripts
      */
@@ -230,7 +230,7 @@ export declare abstract class OpenapiServiceBase {
         server?: string;
     }): Promise<ExecOpenapiGetResponse>;
     /**
-     * Merge Open A P I Specs
+     * Merge OpenAPI Specs
      *
      * Merge multiple OpenAPI specs into one
      */

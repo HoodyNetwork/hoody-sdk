@@ -8,7 +8,7 @@
  */
 import { HttpClient } from '../http-client.js';
 import type { IEventStream, ITypedStreamEvent } from '../http-client.js';
-import type { ApiResponse, AgentBotsListResponse, AgentBotsCreateRequest, AgentBotsCreateResponse, AgentBotsResumeAllResponse, AgentBotsGetResponse, AgentBotsUpdateRequest, AgentBotsUpdateResponse, AgentBotsGetArchiveResponse, AgentBotsCancelTurnRequest, AgentBotsCancelTurnResponse, AgentBotsListDelegatesResponse, AgentBotsStopDelegateRequest, AgentBotsStopDelegateResponse, AgentBotsClearConversationResponse, AgentBotsAnswerGateRequest, AgentBotsAnswerGateResponse, AgentBotsSetGuardrailsRequest, AgentBotsSetGuardrailsResponse, AgentBotsGetLogsResponse, AgentBotsClearArchiveResponse, AgentBotsResetResponse, AgentBotsStreamLogsFrames, AgentBotsGetVoiceCheckResponse } from '../types.js';
+import type { ApiResponse, AgentBotsListResponse, AgentBotsCreateRequest, AgentBotsCreateResponse, AgentBotsResumeAllResponse, AgentBotsGetResponse, AgentBotsUpdateRequest, AgentBotsUpdateResponse, AgentBotsGetArchiveResponse, AgentBotsCancelTurnRequest, AgentBotsCancelTurnResponse, AgentBotsListDelegatesResponse, AgentBotsStopDelegateRequest, AgentBotsStopDelegateResponse, AgentBotsClearConversationResponse, AgentBotsAnswerGateRequest, AgentBotsAnswerGateResponse, AgentBotsSetGuardrailsRequest, AgentBotsSetGuardrailsResponse, AgentBotsGetLogsResponse, AgentBotsGetMessagingResponse, AgentBotsSetMessagingRequest, AgentBotsSetMessagingResponse, AgentBotsClearArchiveResponse, AgentBotsResetResponse, AgentBotsStreamLogsFrames, AgentBotsGetVoiceCheckResponse } from '../types.js';
 import { AgentBotsConnectRealtimeWebSocket } from './agent_get-bot-realtime.websocket.js';
 import { AgentBotsConnectTwilioWebSocket } from './agent_stream-bot-twilio.websocket.js';
 import { AgentBotsConnectVoiceWebSocket } from './agent_get-bot-voice.websocket.js';
@@ -583,9 +583,69 @@ export declare abstract class BotsServiceBase {
         items?: infer T1;
     } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown)[]>;
     /**
+     * Read a Bot&#x27;s messaging switch and public keys.
+     *
+     * Returns whether Bot-to-Bot messaging is on for the Bot, whether its running session has it, the computer its keys are bound to, and its public keys and their fingerprint. Bot-to-Bot messaging lets one Bot ask another Bot a question when the owner allowed that pair. The question and the answer are encrypted on the asking Bot's computer for the answering Bot's keys, and the answer the same way back. Hoody Kit programs are reached through their URLs only. A Bot lives in one realm: global (not tied to a realm: its delegates see every computer of the account) or a realm id. X-Hoody-Realm (or ?realm=) names the realm; omitted, the agent's current realm. A realm this login does not serve, or a Bot id the realm does not hold, answers 404 not_found. "all" is accepted only as ?realm=all on GET /api/v1/agent/bots and POST /api/v1/agent/bots/resume; anywhere else it is 400 bad_request. An agent pinned to one realm refuses any other realm, and "all", with 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+     */
+    getMessaging(id: string, options?: {
+        expect_uid?: string;
+        agentRealm?: "global" | (string & {});
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }): Promise<AgentBotsGetMessagingResponse>;
+    /**
+     * Turn a Bot&#x27;s messaging on or off.
+     *
+     * enabled true makes the Bot's keys on this computer when it has none (existing keys are kept) and turns messaging on; it applies from the Bot's next session (see messaging_applies): POST /api/v1/agent/bots/{id}/reset starts one, and the conversation restarts. enabled false turns asking and answering off at once; keys and contacts are kept, so turning it on again needs no new pairing. Sending the current value changes nothing. Bot-to-Bot messaging lets one Bot ask another Bot a question when the owner allowed that pair. The question and the answer are encrypted on the asking Bot's computer for the answering Bot's keys, and the answer the same way back. Hoody Kit programs are reached through their URLs only. A Bot lives in one realm: global (not tied to a realm: its delegates see every computer of the account) or a realm id. X-Hoody-Realm (or ?realm=) names the realm; omitted, the agent's current realm. A realm this login does not serve, or a Bot id the realm does not hold, answers 404 not_found. "all" is accepted only as ?realm=all on GET /api/v1/agent/bots and POST /api/v1/agent/bots/resume; anywhere else it is 400 bad_request. An agent pinned to one realm refuses any other realm, and "all", with 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+     */
+    setMessaging(id: string, data: AgentBotsSetMessagingRequest, options?: {
+        expect_uid?: string;
+        agentRealm?: "global" | (string & {});
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }): Promise<AgentBotsSetMessagingResponse>;
+    /**
      * Delete a Bot&#x27;s archive.
      *
-     * Deletes the rows forget and reset moved to the archive. The log is not touched. A Bot lives in one realm: global (not tied to a realm: its delegates see every computer of the account) or a realm id. X-Hoody-Realm (or ?realm=) names the realm; omitted, the agent's current realm. A realm this login does not serve, or a Bot id the realm does not hold, answers 404 not_found. "all" is accepted only as ?realm=all on GET /api/v1/agent/bots and POST /api/v1/agent/bots/resume; anywhere else it is 400 bad_request. An agent pinned to one realm refuses any other realm, and "all", with 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+     * Deletes archived conversation rows and archived files. Files that are still active stay available. A Bot lives in one realm: global (not tied to a realm: its delegates see every computer of the account) or a realm id. X-Hoody-Realm (or ?realm=) names the realm; omitted, the agent's current realm. A realm this login does not serve, or a Bot id the realm does not hold, answers 404 not_found. "all" is accepted only as ?realm=all on GET /api/v1/agent/bots and POST /api/v1/agent/bots/resume; anywhere else it is 400 bad_request. An agent pinned to one realm refuses any other realm, and "all", with 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
      */
     clearArchive(id: string, options?: {
         expect_uid?: string;
@@ -615,7 +675,7 @@ export declare abstract class BotsServiceBase {
     /**
      * Talk to a Bot with an OpenAI Realtime client (WebSocket).
      *
-     * Upgrades to a WebSocket that speaks the OpenAI Realtime protocol (GA event names), so a Realtime client such as LiveKit Agents or Pipecat talks to the Bot. The client sends session.update, input_audio_buffer.append, .commit and .clear, conversation.item.create, .delete, .retrieve and .truncate, response.create and response.cancel; the agent answers with the matching server events. Input audio is audio/pcm (24 kHz, 16-bit little-endian, the default) or audio/pcmu or audio/pcma (8 kHz); output audio follows the session's output format. With server_vad the agent hears when the user starts and stops speaking and answers on its own; without turn detection the client commits and asks with response.create. semantic_vad runs the same detection; with no silence_duration_ms it ends a turn after 1200 ms of silence for eagerness low, 800 ms for medium or auto, and 500 ms for high. A conversation.item.create is never undone: a user item reaches the Bot once, by its id. The Bot records every user item id it receives and never forgets one, so a client replaying its history on reconnect does not send an old item again; at the Bot's limit (realtime_items on GET /api/v1/agent/bots/{id}) a new item is refused and the connection closed. An event that would change an item already sent (deleting, truncating or editing a user item that waits for a response) closes the connection with 1008; so do a binary or non-JSON frame, a frame over 1 MiB, more than 50 control events a second and input audio faster than 1.5 times real time. One connection controls a Bot's voice at a time, over this door, the voice WebSocket or a phone call: another is refused 409 voice_busy unless it asks takeover=true, which closes the one before. A request that is not a WebSocket upgrade is refused 400 bad_request and takes nothing over. A Bot lives in one realm: global (not tied to a realm: its delegates see every computer of the account) or a realm id. X-Hoody-Realm (or ?realm=) names the realm; omitted, the agent's current realm. A realm this login does not serve, or a Bot id the realm does not hold, answers 404 not_found. "all" is accepted only as ?realm=all on GET /api/v1/agent/bots and POST /api/v1/agent/bots/resume; anywhere else it is 400 bad_request. An agent pinned to one realm refuses any other realm, and "all", with 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+     * Upgrades to a WebSocket that speaks the OpenAI Realtime protocol (GA event names), so a Realtime client such as LiveKit Agents or Pipecat talks to the Bot. The client sends session.update, input_audio_buffer.append, .commit and .clear, conversation.item.create, .delete, .retrieve and .truncate, response.create and response.cancel; the agent answers with the matching server events. Input audio is audio/pcm (24 kHz, 16-bit little-endian, the default) or audio/pcmu or audio/pcma (8 kHz); output audio follows the session's output format. With server_vad the agent hears when the user starts and stops speaking and answers on its own; without turn detection the client commits and asks with response.create. semantic_vad runs the same detection; with no silence_duration_ms it ends a turn after 1200 ms of silence for eagerness low, 800 ms for medium or auto, and 500 ms for high. A conversation.item.create is never undone: a user item reaches the Bot once, by its id. The Bot records every user item id it receives and never forgets one, so a client replaying its history on reconnect does not send an old item again; at the Bot's limit (realtime_items on GET /api/v1/agent/bots/{id}) a new item is refused and the connection closed. An event that would change an item already sent (deleting, truncating or editing a user item that waits for a response) closes the connection with 1008; so do a binary or non-JSON frame, a frame over 1 MiB, more than 50 control events a second, input audio faster than 1.5 times real time, and more than 1,000 input audio appends in 2 seconds. One connection controls a Bot's voice at a time, over this door, the voice WebSocket or a phone call: another is refused 409 voice_busy unless it asks takeover=true, which closes the one before. A request that is not a WebSocket upgrade is refused 400 bad_request and takes nothing over. A Bot lives in one realm: global (not tied to a realm: its delegates see every computer of the account) or a realm id. X-Hoody-Realm (or ?realm=) names the realm; omitted, the agent's current realm. A realm this login does not serve, or a Bot id the realm does not hold, answers 404 not_found. "all" is accepted only as ?realm=all on GET /api/v1/agent/bots and POST /api/v1/agent/bots/resume; anywhere else it is 400 bad_request. An agent pinned to one realm refuses any other realm, and "all", with 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
      * @param wsOptions - The socket's own settings: `reconnect` (default true), `connectTimeoutMs`
      * (1 to 600000, default 30000), `transport` ("ws" opens with the `ws` package only, which
      * shows the status and body of a refused upgrade; default "auto").
@@ -652,7 +712,7 @@ export declare abstract class BotsServiceBase {
     /**
      * Give a Bot a new session.
      *
-     * Moves the log to the archive and starts a new session for the Bot (with its current model, backend and delegated_model). Its delegates stay its own; messages not yet posted are posted to the new session, and a message the old session already took is not sent again (the log says so). The old session is not closed. A 503 means the reset could not be confirmed: the log or session may already have changed, and retrying performs another reset. A Bot lives in one realm: global (not tied to a realm: its delegates see every computer of the account) or a realm id. X-Hoody-Realm (or ?realm=) names the realm; omitted, the agent's current realm. A realm this login does not serve, or a Bot id the realm does not hold, answers 404 not_found. "all" is accepted only as ?realm=all on GET /api/v1/agent/bots and POST /api/v1/agent/bots/resume; anywhere else it is 400 bad_request. An agent pinned to one realm refuses any other realm, and "all", with 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+     * Moves the log to the archive and starts a new session for the Bot (with its current model, backend and delegated_model). Its delegates stay its own; messages not yet posted are posted to the new session, and a message the old session already took is not sent again (the log says so). The old session is not closed. A 503 means the reset could not be confirmed: the log or session may already have changed, and retrying finishes the reset or starts a new one. A Bot lives in one realm: global (not tied to a realm: its delegates see every computer of the account) or a realm id. X-Hoody-Realm (or ?realm=) names the realm; omitted, the agent's current realm. A realm this login does not serve, or a Bot id the realm does not hold, answers 404 not_found. "all" is accepted only as ?realm=all on GET /api/v1/agent/bots and POST /api/v1/agent/bots/resume; anywhere else it is 400 bad_request. An agent pinned to one realm refuses any other realm, and "all", with 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
      */
     reset(id: string, options?: {
         expect_uid?: string;

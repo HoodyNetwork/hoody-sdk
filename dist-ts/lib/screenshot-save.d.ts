@@ -53,7 +53,10 @@ export interface BrowserScreenshotCaptureOptions {
     quality?: number;
 }
 export interface TerminalScreenshotCaptureOptions {
+    /** The terminal to capture, as `terminal_id` or `terminalId` (both set to different terminals is refused). */
     terminal_id?: string;
+    /** The same as `terminal_id`. */
+    terminalId?: number | string;
     foreground?: string;
     background?: string;
     /** Font size in pixels (the `fontsize` query of terminal.sessions.captureScreenshot). */

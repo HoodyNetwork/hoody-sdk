@@ -77,7 +77,9 @@ export declare abstract class KitServiceBase {
      */
     protected getPathValue(input: unknown, path: string): unknown;
     /**
+     * Check service health
      *
+     * Reports whether the service is running.
      */
     getHealth(_templateVars?: {
         projectId?: string;
@@ -103,7 +105,9 @@ export declare abstract class KitServiceBase {
         maxResponseBytes?: number;
     }): Promise<CronKitGetHealthResponse>;
     /**
+     * Get cron service information
      *
+     * Reports the service's time zone, the state of the cron daemon, run reports and run history, and the features the service offers.
      */
     getInfo(_templateVars?: {
         projectId?: string;

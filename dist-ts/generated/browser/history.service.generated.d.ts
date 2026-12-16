@@ -114,6 +114,26 @@ export declare abstract class HistoryServiceBase {
         server?: string;
     }): Promise<BrowserHistoryListResponse>;
     /**
+     * Async iterator helper for paginated operation list.
+     * Advances option `offset` (offset); starts where the caller's arguments say.
+     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     */
+    listIterator(...args: Parameters<HistoryServiceBase['list']>): AsyncGenerator<(NonNullable<BrowserHistoryListResponse> extends {
+        data?: infer T0;
+    } ? (NonNullable<T0> extends {
+        entries?: infer T1;
+    } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown), void, unknown>;
+    /**
+     * Fetch every item across all pages for operation list, as one array.
+     * Use listIterator to read page by page.
+     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     */
+    listAll(...args: Parameters<HistoryServiceBase['list']>): Promise<(NonNullable<BrowserHistoryListResponse> extends {
+        data?: infer T0;
+    } ? (NonNullable<T0> extends {
+        entries?: infer T1;
+    } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown)[]>;
+    /**
      * Delete browsing history
      *
      * Deletes browsing history entries matching the given filters. The only filters are `before` and `browser_id`, in the query or a JSON object body; any other parameter (`domain`, `since`, `limit`, `offset` filter `GET /api/v1/browser/history` only) is refused with `400 VALIDATION_ERROR`, and so is a JSON body that is not an object. The instance address parameters (`browser_host`, `browser_port`) and `start` are accepted and filter nothing; `display` is accepted only through a `browser-{N}` service hostname (the route's own) and is `400 VALIDATION_ERROR` elsewhere. Without filters, deletes all history. A filter that is present but empty (`?before=`, a JSON `null`) is refused with `400 VALIDATION_ERROR`; it never widens the delete.

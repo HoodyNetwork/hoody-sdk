@@ -324,7 +324,7 @@ export class BotUrlsKeysServiceBase {
     /**
      * Revoke every key
      *
-     * Permanently revokes every key of the Bot URL. The URL itself stays on. Owner only: the project owner; project members are refused. Auth tokens need resources.bot_urls.
+     * Permanently revokes every key of the Bot URL, its Bot-to-Bot peer keys included: every Bot-to-Bot pair answered through this Bot URL is removed (remove_reason "revoke_all"), so the paired Bots can no longer ask it until new pairs are made. The Link switch keeps its current setting. Panic also turns the Link off. revoked_count counts the Bot URL's own keys only. Owner only: the project owner; project members are refused. Auth tokens need resources.bot_urls.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async revokeAll(id, options) {

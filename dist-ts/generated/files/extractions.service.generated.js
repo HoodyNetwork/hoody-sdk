@@ -310,6 +310,7 @@ export class ExtractionsServiceBase {
      * List active extractions
      *
      * Get progress of currently running archive extractions from or into the directory requested. Lists only the jobs whose every path (directory and file, or archive and destination) the caller may read. A rule that lets the caller only list a folder does not count: an account limited to `/alice:rw` may list the root but not read it, so it sees only the jobs whose paths all lie under `/alice`.
+     * @deprecated Use list(); it returns the same extractions.
      */
     async listByDirectory(options, _templateVars) {
         const { extractions, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -320,15 +321,16 @@ export class ExtractionsServiceBase {
         }
         // Runtime constraint validation for extractions
         if (extractions !== undefined && extractions !== null) {
-            if (![''].includes(extractions)) {
-                throw new ValidationError('extractions must be one of: ""', 'extractions');
-            }
         }
         const requestData = {};
         // Build query params, filtering out undefined values (allows proxy auto-population)
         requestData.query = {};
-        if (extractions !== undefined) {
-            requestData.query['extractions'] = extractions;
+        // A bare marker: true (or "") sends ?extractions with no value, false leaves it out.
+        if (extractions === true || extractions === '') {
+            requestData.query['extractions'] = '';
+        }
+        else if (extractions !== undefined && extractions !== null && extractions !== false) {
+            throw new ValidationError('extractions must be one of: "" (or true to send it, false to leave it out)', 'extractions');
         }
         // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
         // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
@@ -546,15 +548,16 @@ export class ExtractionsServiceBase {
         }
         // Runtime constraint validation for extraction_history
         if (extraction_history !== undefined && extraction_history !== null) {
-            if (![''].includes(extraction_history)) {
-                throw new ValidationError('extraction_history must be one of: ""', 'extraction_history');
-            }
         }
         const requestData = {};
         // Build query params, filtering out undefined values (allows proxy auto-population)
         requestData.query = {};
-        if (extraction_history !== undefined) {
-            requestData.query['extraction_history'] = extraction_history;
+        // A bare marker: true (or "") sends ?extraction_history with no value, false leaves it out.
+        if (extraction_history === true || extraction_history === '') {
+            requestData.query['extraction_history'] = '';
+        }
+        else if (extraction_history !== undefined && extraction_history !== null && extraction_history !== false) {
+            throw new ValidationError('extraction_history must be one of: "" (or true to send it, false to leave it out)', 'extraction_history');
         }
         // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
         // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,

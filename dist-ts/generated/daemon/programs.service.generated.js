@@ -316,27 +316,15 @@ export class ProgramsServiceBase {
         this._refuseTemplateVarsIn(options, 'options', 'daemon.programs.list');
         // Runtime constraint validation for hoody_kit
         if (hoody_kit !== undefined && hoody_kit !== null) {
-            if (!['true', 'false'].includes(hoody_kit)) {
-                throw new ValidationError('hoody_kit must be one of: true, false', 'hoody_kit');
-            }
         }
         // Runtime constraint validation for lazy_load
         if (lazy_load !== undefined && lazy_load !== null) {
-            if (!['true', 'false'].includes(lazy_load)) {
-                throw new ValidationError('lazy_load must be one of: true, false', 'lazy_load');
-            }
         }
         // Runtime constraint validation for enabled
         if (enabled !== undefined && enabled !== null) {
-            if (!['true', 'false'].includes(enabled)) {
-                throw new ValidationError('enabled must be one of: true, false', 'enabled');
-            }
         }
         // Runtime constraint validation for boot
         if (boot !== undefined && boot !== null) {
-            if (!['true', 'false'].includes(boot)) {
-                throw new ValidationError('boot must be one of: true, false', 'boot');
-            }
         }
         // Runtime constraint validation for name
         if (name !== undefined && name !== null) {
@@ -403,15 +391,9 @@ export class ProgramsServiceBase {
         }
         // Runtime constraint validation for include_status
         if (include_status !== undefined && include_status !== null) {
-            if (!['true', 'false'].includes(include_status)) {
-                throw new ValidationError('include_status must be one of: true, false', 'include_status');
-            }
         }
         // Runtime constraint validation for include_stats
         if (include_stats !== undefined && include_stats !== null) {
-            if (!['true', 'false'].includes(include_stats)) {
-                throw new ValidationError('include_stats must be one of: true, false', 'include_stats');
-            }
         }
         const requestData = {};
         // Build query params, filtering out undefined values (allows proxy auto-population)
@@ -1882,9 +1864,6 @@ export class ProgramsServiceBase {
         }
         // Runtime constraint validation for include_stats
         if (include_stats !== undefined && include_stats !== null) {
-            if (!['true', 'false'].includes(include_stats)) {
-                throw new ValidationError('include_stats must be one of: true, false', 'include_stats');
-            }
         }
         const requestData = {};
         // Build query params, filtering out undefined values (allows proxy auto-population)

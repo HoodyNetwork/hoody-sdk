@@ -121,7 +121,7 @@ export declare abstract class SnapshotsServiceBase {
     /**
      * Restore computer from snapshot
      *
-     * Restore a computer from a snapshot. Send `expected_created_at` (the snapshot's `created_at` from the list) to make sure the snapshot restored is the one you chose and not a newer one with the same name. A restore the server confirmed is recorded on the computer as `last_restored_snapshot` and `last_restored_at` (computer reads and this answer); a copy made from a snapshot never changes them, so they tell your restore apart from another use of the snapshot.
+     * Restore a computer from a snapshot. Send `request_id` to make a retry safe (from the same account: a repeat gets the first answer, and never starts a second restore while one for it may still be running). Send `expected_created_at` (the snapshot's `created_at` from the list) to make sure the snapshot restored is the one you chose and not a newer one with the same name. A restore the server confirmed is recorded on the computer as `last_restored_snapshot` and `last_restored_at` (computer reads and this answer); a copy made from a snapshot never changes them, so they tell your restore apart from another use of the snapshot.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     restore(id: string, name: string, options?: {

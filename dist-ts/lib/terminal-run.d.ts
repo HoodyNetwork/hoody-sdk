@@ -31,10 +31,13 @@ export interface TerminalExecOptions {
      * into stdout, CRLF line endings, escape sequences removed, leading and trailing whitespace
      * trimmed).
      *
-     * `serviceIndex` and `terminal_id` are retired spellings and are refused: pass the same
-     * number as `terminalId` (a caller that passed `serviceIndex: 0` omits it).
+     * `terminal_id` (the API's spelling) is read the same way; both set to different terminals is
+     * refused. `serviceIndex` is a retired spelling and is refused: pass the same number as
+     * `terminalId` (a caller that passed `serviceIndex: 0` omits it).
      */
     terminalId?: number;
+    /** The same as `terminalId`, in the API's spelling. */
+    terminal_id?: number | string;
 }
 export interface TerminalExecResult {
     /** Standard output, as UTF-8 text (the exact bytes are in stdoutBytes) */

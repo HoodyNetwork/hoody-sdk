@@ -438,13 +438,36 @@ export class KvTableServiceBase {
     /**
      * Rollback entire table
      *
-     * Roll the KV table, or the keys named in the body, back to the state it had at to_timestamp. A real run needs confirm=yes; dry_run=true returns a preview instead and changes nothing. Keys with no recorded history are left as they are. With create_db_if_missing, the database's parent folder must already exist.
+     * Roll the KV table, or the keys named in the body, back to the state it had at to_timestamp. A real run needs confirm=yes; dry_run=true returns a preview instead and changes nothing. The preview carries a preview_token: send it in the body of the real run (same to_timestamp, keys and exclude_keys) to have it refused (412) instead of applied when a key it covers was written after the preview, or the run would now differ from what the preview showed. A real run without preview_token is refused with 428 and no value or history is changed, unless force=true asks to roll back without that check. Keys with no recorded history are left as they are. With create_db_if_missing, the database's parent folder must already exist.
      */
     async rollback(data, options, _templateVars) {
-        const { db, to_timestamp, table, dry_run, confirm, create_db_if_missing, timeout, idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        const { db, to_timestamp, table, dry_run, confirm, force, create_db_if_missing, timeout, idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
         // Retired option names are refused by name, never dropped.
         refuseRetiredOptions(options, 'sqlite.kv.table.rollback', [['IdempotencyKey', 'idempotencyKey']]);
         this._refuseTemplateVarsIn(options, 'options', 'sqlite.kv.table.rollback');
+        // A rollback guard given in the target (the last argument) would be sent as no guard: refused before any request.
+        if (_templateVars !== undefined && _templateVars !== null && typeof _templateVars === 'object') {
+            for (const __guardName of ['preview_token']) {
+                if (__guardName in _templateVars) {
+                    throw new ValidationError(__guardName + ' is a rollback guard and belongs in the request, not in the target (the last argument): leave it out to send no guard', __guardName);
+                }
+            }
+        }
+        // preview_token is a rollback guard of the request body. Given in the options it would be sent as no guard, so it is
+        // refused there; in the body, any value but a non-empty string (null, '', [], an object) is refused before any request.
+        if (options !== undefined && options !== null && typeof options === 'object' && 'preview_token' in options) {
+            throw new ValidationError('preview_token belongs in the request body (the first argument), not in the options: leave it out to send no guard', 'preview_token');
+        }
+        let __guard_preview_token;
+        if (data !== undefined && data !== null && typeof data === 'object') {
+            const __guardValue = data['preview_token'];
+            if (__guardValue !== undefined) {
+                if (typeof __guardValue !== 'string' || __guardValue === '') {
+                    throw new ValidationError('preview_token must be a non-empty string: leave it out to send no guard', 'preview_token');
+                }
+                __guard_preview_token = __guardValue;
+            }
+        }
         // Validate required parameter: db
         if (db === undefined || db === null) {
             throw new ValidationError('db is required', 'db');
@@ -481,6 +504,9 @@ export class KvTableServiceBase {
         // Runtime constraint validation for confirm
         if (confirm !== undefined && confirm !== null) {
         }
+        // Runtime constraint validation for force
+        if (force !== undefined && force !== null) {
+        }
         // Runtime constraint validation for create_db_if_missing
         if (create_db_if_missing !== undefined && create_db_if_missing !== null) {
         }
@@ -506,6 +532,16 @@ export class KvTableServiceBase {
         // when the request goes out as JSON, and sends it verbatim under a text or raw type.
         if (typeof data === 'string')
             requestData.jsonStringBody = true;
+        // The validated guard is written into a plain JSON copy of the body as its own field: a getter, an inherited property
+        // or a toJSON of the caller's object cannot drop it from what is sent.
+        if (__guard_preview_token !== undefined) {
+            const __plainBody = JSON.parse(JSON.stringify(requestData.body));
+            if (__plainBody === null || typeof __plainBody !== 'object' || Array.isArray(__plainBody)) {
+                throw new ValidationError('the request body must serialize to a JSON object to carry preview_token', 'preview_token');
+            }
+            __plainBody['preview_token'] = __guard_preview_token;
+            requestData.body = __plainBody;
+        }
         // Build query params, filtering out undefined values (allows proxy auto-population)
         requestData.query = {};
         if (db !== undefined) {
@@ -522,6 +558,9 @@ export class KvTableServiceBase {
         }
         if (confirm !== undefined) {
             requestData.query['confirm'] = confirm;
+        }
+        if (force !== undefined) {
+            requestData.query['force'] = force;
         }
         if (create_db_if_missing !== undefined) {
             requestData.query['create_db_if_missing'] = create_db_if_missing;

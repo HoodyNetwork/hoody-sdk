@@ -6,6 +6,7 @@
  * `stream` and the Node TerminalClient, and the browser build stubs it.
  */
 import { ApiError, isApiError, refuseRetiredOptions } from '../generated/errors.js';
+import { terminalIdOption } from './terminal-host.js';
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -164,8 +165,12 @@ async function runRaw(terminalApi, command, o, templateVars) {
 // ---------------------------------------------------------------------------
 async function execImpl(command, options) {
     assertComputerScoped(this);
-    refuseRetiredOptions(options, 'terminal.run', [['serviceIndex', 'terminalId'], ['terminal_id', 'terminalId']]);
-    const { cwd, shell: shellType, user, timeout = 0, env, signal, pollIntervalMs: userPollInterval = 250, terminalId: serviceIndex = 0, } = options || {};
+    refuseRetiredOptions(options, 'terminal.run', [['serviceIndex', 'terminalId']]);
+    const givenTerminal = terminalIdOption(options, 'terminal.run()');
+    const { cwd, shell: shellType, user, timeout = 0, env, signal, pollIntervalMs: userPollInterval = 250, } = options || {};
+    // `terminal_id` comes in the API's string form: only digits are a number.
+    const serviceIndex = givenTerminal === undefined ? 0
+        : typeof givenTerminal === 'string' ? (/^\d+$/.test(givenTerminal) ? Number(givenTerminal) : Number.NaN) : givenTerminal;
     const pollInterval = Math.max(100, userPollInterval);
     // Check if already aborted
     if (signal?.aborted) {
@@ -183,7 +188,7 @@ async function execImpl(command, options) {
         throw new TypeError("terminal.run(): shell 'tmux' is not supported for a one-shot command; run tmux itself, for example terminal.run(\"tmux new -d -s work 'make build'\")");
     }
     if (!Number.isInteger(serviceIndex) || serviceIndex < 0 || serviceIndex > 65535) {
-        throw new TypeError(`terminal.run(): terminalId must be an integer from 0 to 65535, got ${JSON.stringify(serviceIndex)}`);
+        throw new TypeError(`terminal.run(): terminalId must be an integer from 0 to 65535, got ${JSON.stringify(givenTerminal)}`);
     }
     // The host picks the terminal: the computers proxy sets terminal_id from its index.
     // terminal-0 (the default) runs the command in raw mode, with no terminal session; on

@@ -285,7 +285,7 @@ export class SdksServiceBase {
         return current;
     }
     /**
-     * Import S D K
+     * Import SDK
      *
      * POST /api/v1/exec/sdk/import
      */
@@ -354,7 +354,7 @@ export class SdksServiceBase {
         return this.http.post(requestUrl, requestData);
     }
     /**
-     * List S D Ks
+     * List SDKs
      *
      * GET /api/v1/exec/sdk/list
      */
@@ -414,7 +414,7 @@ export class SdksServiceBase {
         return this.http.get(requestUrl, requestData);
     }
     /**
-     * Get S D K
+     * Get SDK
      *
      * GET /api/v1/exec/sdk/{id}
      */
@@ -502,7 +502,7 @@ export class SdksServiceBase {
         return this.http.get(requestUrl, requestData);
     }
     /**
-     * Delete S D K
+     * Delete SDK
      *
      * Delete an SDK: its whole directory is removed recursively, files added after the import included, and every schedule inside it is unregistered.
      */

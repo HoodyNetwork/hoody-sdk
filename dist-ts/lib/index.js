@@ -139,6 +139,8 @@ export { runOpenCore } from './run-open.js';
 // -- Bot URLs, caller side (`new BotUrlClient({ url, key })`): a Bot's public doors, by named key --
 export { BotUrlClient, BotUrlError, isBotUrlError, isGateHandle, BOT_URL_ERRORS } from './bot-url-client.js';
 export { isValidBotLabel, isValidBotZone, botLabelOfHost, botLabelOfUrl, botZoneFor, botUrlZones, BOT_URL_ZONE } from './bot-label.js';
+// -- Bot-to-Bot pairs (one helper for the Hub and the CLI): messaging on a Bot, allow / finish / pause / resume / remove --
+export { allowBotPeer, botMessagingSupported, botPeerTransport, BotPeerError, BOT_MESSAGING_CAPABILITY, BOT_PEER_ERROR_TEXT, BOT_PEER_REASON_TEXT, BOT_PEER_STEP_NUMBER, BOT_PEER_KEY_SETTLE_MS, cleanupBotPeerContacts, finishBotPeer, formatBotFingerprint, getBotMessaging, getBotPeer, isBotPeerError, listBotPeers, pauseBotPeer, removeBotPeer, resumeBotPeer, setBotMessaging, } from './bot-peers.js';
 export { pipeTransportFromClient } from './pipe-transport.js';
 // -- Remote control of a live exec script: `exec.remote(url, { token })` --
 export { ExecRemoteError, ExecRemoteTokenError, ExecRemotePermissionError, ExecRemoteThrewError, ExecRemoteTimeoutError, ExecRemoteUnsupportedError, ExecRemoteConnectionError, isExecRemoteError, formatExecRemoteFix, createExecRemoteConnection, } from './exec-remote.js';
@@ -155,8 +157,11 @@ import { patchCurlChannelPrototype as _patchCurl } from './curl-channel-helper.j
 import { patchAgentConfigSyncPrototype as _patchACS } from './agent-config-sync.js';
 import { patchEmbedsPrototype as _patchEmbeds } from './embeds/attach.js';
 import { patchTunnelServiceExtensions as _patchTunnel } from './tunnel-service-extensions.js';
+// Methods a published release had, kept deprecated (api.auth.tokens.listAll / listIterator).
+import { patchDeprecatedMethods as _patchDeprecated } from './deprecated-methods.js';
 _patchSS(_HC);
 _patchTunnel();
+_patchDeprecated();
 _patchCurl();
 _patchACS();
 _patchEmbeds(_HC);

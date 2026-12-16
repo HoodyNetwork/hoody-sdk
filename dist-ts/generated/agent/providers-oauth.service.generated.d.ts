@@ -108,7 +108,7 @@ export declare abstract class ProvidersOauthServiceBase {
     /**
      * Remove a provider&#x27;s OAuth login.
      *
-     * Removes a provider's stored OAuth credentials. Idempotent. Returns the resulting secret-free auth status. Access is decided by the computer's proxy permission policy. 422 oauth_unsupported when the provider has no OAuth flow.
+     * Removes a provider's stored OAuth credentials, including while its endpoint is disabled. Idempotent. Returns the resulting secret-free auth status. Access is decided by the computer's proxy permission policy. 422 oauth_unsupported when the provider has no OAuth flow.
      */
     logout(id: string, _templateVars?: {
         projectId?: string;

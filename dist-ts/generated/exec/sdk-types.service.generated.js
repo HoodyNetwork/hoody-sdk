@@ -285,7 +285,7 @@ export class SdkTypesServiceBase {
         return current;
     }
     /**
-     * Get Sdk Types
+     * Get SDK Types
      *
      * Look up hoody-sdk methods, from the copy in `<scripts>/node_modules` that scripts load.
      */
@@ -322,9 +322,6 @@ export class SdkTypesServiceBase {
         }
         // Runtime constraint validation for raw
         if (raw !== undefined && raw !== null) {
-            if (!['true', 'false', '1', '0'].includes(raw)) {
-                throw new ValidationError('raw must be one of: true, false, 1, 0', 'raw');
-            }
         }
         const requestData = {};
         // Build query params, filtering out undefined values (allows proxy auto-population)

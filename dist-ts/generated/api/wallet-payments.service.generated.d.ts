@@ -127,6 +127,26 @@ export declare abstract class WalletPaymentsServiceBase {
         maxResponseBytes?: number;
     }): Promise<ApiWalletPaymentsListCardIntentsResponse>;
     /**
+     * Async iterator helper for paginated operation listCardIntents.
+     * Advances option `offset` (offset); starts where the caller's arguments say.
+     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     */
+    listCardIntentsIterator(...args: Parameters<WalletPaymentsServiceBase['listCardIntents']>): AsyncGenerator<(NonNullable<ApiWalletPaymentsListCardIntentsResponse> extends {
+        data?: infer T0;
+    } ? (NonNullable<T0> extends {
+        intents?: infer T1;
+    } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown), void, unknown>;
+    /**
+     * Fetch every item across all pages for operation listCardIntents, as one array.
+     * Use listCardIntentsIterator to read page by page.
+     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     */
+    listCardIntentsAll(...args: Parameters<WalletPaymentsServiceBase['listCardIntents']>): Promise<(NonNullable<ApiWalletPaymentsListCardIntentsResponse> extends {
+        data?: infer T0;
+    } ? (NonNullable<T0> extends {
+        intents?: infer T1;
+    } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown)[]>;
+    /**
      * Get a card payment intent
      *
      * Returns one of the authenticated user's card payment intents (poll after checkout redirect). Requires a first-party sign-in (auth tokens and HTTP Basic are refused with 403).
@@ -200,6 +220,26 @@ export declare abstract class WalletPaymentsServiceBase {
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
     }): Promise<ApiWalletPaymentsListCryptoIntentsResponse>;
+    /**
+     * Async iterator helper for paginated operation listCryptoIntents.
+     * Advances option `offset` (offset); starts where the caller's arguments say.
+     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     */
+    listCryptoIntentsIterator(...args: Parameters<WalletPaymentsServiceBase['listCryptoIntents']>): AsyncGenerator<(NonNullable<ApiWalletPaymentsListCryptoIntentsResponse> extends {
+        data?: infer T0;
+    } ? (NonNullable<T0> extends {
+        intents?: infer T1;
+    } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown), void, unknown>;
+    /**
+     * Fetch every item across all pages for operation listCryptoIntents, as one array.
+     * Use listCryptoIntentsIterator to read page by page.
+     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     */
+    listCryptoIntentsAll(...args: Parameters<WalletPaymentsServiceBase['listCryptoIntents']>): Promise<(NonNullable<ApiWalletPaymentsListCryptoIntentsResponse> extends {
+        data?: infer T0;
+    } ? (NonNullable<T0> extends {
+        intents?: infer T1;
+    } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown)[]>;
     /**
      * Get a crypto payment intent
      *

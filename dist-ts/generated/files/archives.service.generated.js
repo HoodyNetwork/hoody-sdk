@@ -427,6 +427,9 @@ export class ArchivesServiceBase {
         if (requestData.timeoutMs === undefined) {
             requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 43260000);
         }
+        // A repeat of this call applies it again (x-non-idempotent): once it may have reached the
+        // server, any answer or a lost connection is final; retries cover only a request that never did.
+        requestData.responseIsFinal = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -681,9 +684,6 @@ export class ArchivesServiceBase {
         }
         // Runtime constraint validation for mkdir
         if (mkdir !== undefined && mkdir !== null) {
-            if (![''].includes(mkdir)) {
-                throw new ValidationError('mkdir must be one of: ""', 'mkdir');
-            }
         }
         // Runtime constraint validation for extract
         if (extract !== undefined && extract !== null) {
@@ -740,8 +740,12 @@ export class ArchivesServiceBase {
         if (backend !== undefined) {
             requestData.query['backend'] = backend;
         }
-        if (mkdir !== undefined) {
-            requestData.query['mkdir'] = mkdir;
+        // A bare marker: true (or "") sends ?mkdir with no value, false leaves it out.
+        if (mkdir === true || mkdir === '') {
+            requestData.query['mkdir'] = '';
+        }
+        else if (mkdir !== undefined && mkdir !== null && mkdir !== false) {
+            throw new ValidationError('mkdir must be one of: "" (or true to send it, false to leave it out)', 'mkdir');
         }
         if (extract !== undefined) {
             requestData.query['extract'] = extract;
@@ -973,6 +977,9 @@ export class ArchivesServiceBase {
         if (requestData.timeoutMs === undefined) {
             requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 43260000);
         }
+        // A repeat of this call applies it again (x-non-idempotent): once it may have reached the
+        // server, any answer or a lost connection is final; retries cover only a request that never did.
+        requestData.responseIsFinal = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);

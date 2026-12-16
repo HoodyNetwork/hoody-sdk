@@ -21,3 +21,4 @@ export { RecordsService } from './records.service.js';
 export { MembersService } from './members.service.js';
 export { MutationsService } from './mutations.service.js';
 export { NotesSocketsConnectWebSocket } from './notes_open-socket.websocket.js';
+export type { INotesSocketsConnectWebSocket } from './notes_open-socket.websocket.js';

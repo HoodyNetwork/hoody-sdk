@@ -68,6 +68,8 @@ export { runOpenCore } from './run-open.js';
 // -- Bot URLs, caller side (`new BotUrlClient({ url, key })`): a Bot's public doors, by named key --
 export { BotUrlClient, BotUrlError, isBotUrlError, isGateHandle, BOT_URL_ERRORS } from './bot-url-client.js';
 export { isValidBotLabel, isValidBotZone, botLabelOfHost, botLabelOfUrl, botZoneFor, botUrlZones, BOT_URL_ZONE } from './bot-label.js';
+// -- Bot-to-Bot pairs (one helper for the Hub and the CLI): messaging on a Bot, allow / finish / pause / resume / remove --
+export { allowBotPeer, botMessagingSupported, botPeerTransport, BotPeerError, BOT_MESSAGING_CAPABILITY, BOT_PEER_ERROR_TEXT, BOT_PEER_REASON_TEXT, BOT_PEER_STEP_NUMBER, BOT_PEER_KEY_SETTLE_MS, cleanupBotPeerContacts, finishBotPeer, formatBotFingerprint, getBotMessaging, getBotPeer, isBotPeerError, listBotPeers, pauseBotPeer, removeBotPeer, resumeBotPeer, setBotMessaging, } from './bot-peers.js';
 // -- Pipe media streaming helpers (browser-only) --
 export { PipeMedia, mediaStreamToReadableStream } from './pipe-media.js';
 // -- Pipe browser data transfer: sendFile / receive / download / streamProgress --
@@ -86,6 +88,9 @@ export { createEmbeds } from './embeds/attach.js';
 // so the prototype object exists when patched.
 import { patchCurlChannelPrototype as _patchCurlBrowser } from './curl-channel-helper.js';
 _patchCurlBrowser();
+// Methods a published release had, kept deprecated (as in lib/index.ts).
+import { patchDeprecatedMethods as _patchDeprecatedBrowser } from './deprecated-methods.js';
+_patchDeprecatedBrowser();
 // Install `client.embeds` (a prototype getter; see lib/embeds/attach.ts).
 import { HoodyClient as _HCBrowser } from './hoody-client.js';
 import { patchEmbedsPrototype as _patchEmbedsBrowser } from './embeds/attach.js';

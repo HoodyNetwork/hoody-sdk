@@ -113,7 +113,7 @@ export declare abstract class KvTableServiceBase {
     /**
      * Rollback entire table
      *
-     * Roll the KV table, or the keys named in the body, back to the state it had at to_timestamp. A real run needs confirm=yes; dry_run=true returns a preview instead and changes nothing. Keys with no recorded history are left as they are. With create_db_if_missing, the database's parent folder must already exist.
+     * Roll the KV table, or the keys named in the body, back to the state it had at to_timestamp. A real run needs confirm=yes; dry_run=true returns a preview instead and changes nothing. The preview carries a preview_token: send it in the body of the real run (same to_timestamp, keys and exclude_keys) to have it refused (412) instead of applied when a key it covers was written after the preview, or the run would now differ from what the preview showed. A real run without preview_token is refused with 428 and no value or history is changed, unless force=true asks to roll back without that check. Keys with no recorded history are left as they are. With create_db_if_missing, the database's parent folder must already exist.
      */
     rollback(data: SqliteKvTableRollbackRequest | undefined, options: {
         db: string;
@@ -121,6 +121,7 @@ export declare abstract class KvTableServiceBase {
         table?: string;
         dry_run?: boolean;
         confirm?: string;
+        force?: boolean;
         create_db_if_missing?: boolean;
         timeout?: number;
         idempotencyKey?: string;

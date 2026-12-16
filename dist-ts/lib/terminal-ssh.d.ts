@@ -31,6 +31,8 @@ export interface SshTerminalOptions {
         pass?: string;
     };
     terminal_id?: string;
+    /** The same as `terminal_id`; both set to different terminals is refused. */
+    terminalId?: number | string;
     ephemeral?: boolean;
     shell?: string;
     cols?: number;
@@ -44,6 +46,8 @@ export interface SshTerminalOptions {
 }
 export interface LocalTerminalOptions {
     terminal_id?: string;
+    /** The same as `terminal_id`; both set to different terminals is refused. */
+    terminalId?: number | string;
     ephemeral?: boolean;
     shell?: string;
     cwd?: string;
@@ -53,7 +57,10 @@ export interface LocalTerminalOptions {
     serviceIndex?: number;
 }
 export interface DesktopTerminalOptions {
-    terminal_id: string;
+    /** The terminal; required here, as `terminal_id` or `terminalId` (both set to different terminals is refused). */
+    terminal_id?: string;
+    /** The same as `terminal_id`. */
+    terminalId?: number | string;
     desktop_env?: 'xfce' | 'mate';
     display?: string;
     shell?: string;
@@ -79,6 +86,8 @@ export interface SshExecOptions {
         pass?: string;
     };
     terminal_id?: string;
+    /** The same as `terminal_id`; both set to different terminals is refused. */
+    terminalId?: number | string;
     ephemeral?: boolean;
     timeout?: number;
     wait?: boolean;

@@ -538,6 +538,21 @@ export class LoopsServiceBase {
             if (totalCount !== undefined)
                 largestTotal = largestTotal === undefined ? totalCount : Math.max(largestTotal, totalCount);
             if (pageItems.length === 0) {
+                // A cursor page can be empty and still not be the end: a server that filters the rows of a scanned
+                // window (by access, or by a status) may return none of them together with a cursor past the window.
+                // Follow it when the page says more follow, or (no such field) when it carries a new cursor.
+                if (advanceMode === 'cursor' && nextCursorPath !== null) {
+                    const emptyHasMore = hasMorePath === null ? undefined : this.getPathValue(response, hasMorePath);
+                    const emptyNext = this.getPathValue(response, nextCursorPath);
+                    const moved = isCursor(emptyNext) && emptyNext !== cursor;
+                    if (emptyHasMore === true && !moved) {
+                        throw new Error(`listIterator: the response says more items follow but carries no new cursor at "${nextCursorPath}".`);
+                    }
+                    if (moved && emptyHasMore !== false) {
+                        cursor = emptyNext;
+                        continue;
+                    }
+                }
                 // An empty page ends the walk; a total that says rows remain makes it an error, not a short result.
                 // Only a cursor walk holds `total` to its rows. A page/offset total may be counted differently
                 // (a list may count the rows of a join), so there an empty page simply ends the walk.
@@ -772,7 +787,7 @@ export class LoopsServiceBase {
     /**
      * Update a loop.
      *
-     * Updates a loop by body shape: set EXACTLY ONE intent per request: its run state pause/resume/stop via a `paused` field; its expiry via an `expires_in` field; or a budget revive (sets/revives the cost/wall budgets only via max_cost_usd/max_wall_ms; it does NOT change interval or prompt in v1). A budget revive replaces both ceilings: the one the body leaves out becomes 0 (unlimited), so send both to keep a ceiling. A request that mixes more than one intent is rejected 400 rather than silently applying one and dropping the others, and so is a request that names none (an empty body, or only if_state / if_max_cost_usd / if_max_wall_ms preconditions): it is 400 bad_request and nothing changes. Realm: X-Hoody-Realm or ?realm= names the realm the session is looked up in ("global", not tied to a realm, or a 24-hex realm id); omitted, the agent's current realm. A session in another realm, or in a realm this login does not serve, is the plain 404.
+     * Updates a loop by body shape: set EXACTLY ONE intent per request: its run state pause/resume/stop via a `paused` field; its expiry via an `expires_in` field; or a budget revive (sets/revives the cost/wall budgets only via max_cost_usd/max_wall_ms; it does NOT change interval or prompt in v1). A budget revive replaces both ceilings: the one the body leaves out becomes 0 (unlimited), so send both to keep a ceiling. A request that mixes more than one intent is rejected 400 rather than silently applying one and dropping the others, and so is a request that names none (an empty body, or only if_state / if_max_cost_usd / if_max_wall_ms preconditions): it is 400 bad_request and nothing changes. A `paused` that is not true or false, or an `expires_in` that is not a string (a number or null), is 400 bad_request and nothing changes. A loop id that the path's session does not own is 404 not_found. Realm: X-Hoody-Realm or ?realm= names the realm the session is looked up in ("global", not tied to a realm, or a 24-hex realm id); omitted, the agent's current realm. A session in another realm, or in a realm this login does not serve, is the plain 404.
      */
     async update(id, loopId, data, options, _templateVars) {
         const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -1062,7 +1077,7 @@ export class LoopsServiceBase {
     /**
      * Run a loop immediately.
      *
-     * Fires a loop's next run within about a second, without waiting in the session's command queue. A loop you paused fires once and stays paused. A loop the circuit breaker paused after repeated errors is reset and resumes its schedule, since run-now is its retry. An unknown loop id (or a loop in another realm) is 404 not_found.
+     * Fires a loop's next run within about a second, without waiting in the session's command queue. A loop you paused fires once and stays paused. A loop the circuit breaker paused after repeated errors is reset and resumes its schedule, since run-now is its retry. An unknown loop id (or a loop in another realm, or one the path's session does not own) is 404 not_found.
      */
     async startRun(id, loopId, data, options, _templateVars) {
         const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};

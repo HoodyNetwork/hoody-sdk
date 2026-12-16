@@ -310,6 +310,7 @@ export class FilesServiceBase {
      * Append data to file
      *
      * Append binary data to end of an existing file. Creates the file if it does not exist. Auto-creates parent directories.
+     * @param options.contentType - Content-Type of the request body (the bytes sent). It takes one value, 'application/octet-stream', which is also the default.
      */
     async append(path, data, options, _templateVars) {
         const { owner, expectedLength, ifMatch, ifNoneMatch, ifUnmodifiedSince, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -710,9 +711,6 @@ export class FilesServiceBase {
         }
         // Runtime constraint validation for overwrite
         if (overwrite !== undefined && overwrite !== null) {
-            if (!['true', 'false'].includes(overwrite)) {
-                throw new ValidationError('overwrite must be one of: true, false', 'overwrite');
-            }
         }
         // Runtime constraint validation for owner
         if (owner !== undefined && owner !== null) {
@@ -1589,6 +1587,7 @@ export class FilesServiceBase {
      * Upload or append file
      *
      * Upload a file to the server or to a remote backend. Use ?append to append to existing file instead of overwriting. Use ?chmod to give a local file exact permission bits as part of the write. A new file is created no broader than the mode asked for. A replaced file is first narrowed to what both its current mode and the requested one allow; that is the restriction point. From then on its old content is readable under no broader bits than both modes allow, and the new content is published under the requested mode. A descriptor opened before the restriction point, including one opened while the body is being uploaded, keeps the access it was opened with. Uploads, appends and permission changes made through this server, by any name of the file, are serialized with the write; other processes writing the file directly are not. Servers that accept ?chmod list `put_chmod` in the `features` of GET /api/v1/version.
+     * @param options.contentType - Content-Type of the request body (the bytes sent). It takes one value, 'application/octet-stream', which is also the default.
      */
     async upload(path, data, options, _templateVars) {
         const { backend, append, chmod, owner, expectedLength, ifMatch, ifNoneMatch, ifUnmodifiedSince, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -1615,9 +1614,6 @@ export class FilesServiceBase {
         }
         // Runtime constraint validation for append
         if (append !== undefined && append !== null) {
-            if (![''].includes(append)) {
-                throw new ValidationError('append must be one of: ""', 'append');
-            }
         }
         // Runtime constraint validation for chmod
         if (chmod !== undefined && chmod !== null) {
@@ -1656,8 +1652,12 @@ export class FilesServiceBase {
         if (backend !== undefined) {
             requestData.query['backend'] = backend;
         }
-        if (append !== undefined) {
-            requestData.query['append'] = append;
+        // A bare marker: true (or "") sends ?append with no value, false leaves it out.
+        if (append === true || append === '') {
+            requestData.query['append'] = '';
+        }
+        else if (append !== undefined && append !== null && append !== false) {
+            throw new ValidationError('append must be one of: "" (or true to send it, false to leave it out)', 'append');
         }
         if (chmod !== undefined) {
             requestData.query['chmod'] = chmod;
@@ -2025,9 +2025,6 @@ export class FilesServiceBase {
         }
         // Runtime constraint validation for json
         if (json !== undefined && json !== null) {
-            if (![''].includes(json)) {
-                throw new ValidationError('json must be one of: ""', 'json');
-            }
         }
         // Runtime constraint validation for colorScheme
         if (colorScheme !== undefined && colorScheme !== null) {
@@ -2093,8 +2090,12 @@ export class FilesServiceBase {
         if (q !== undefined) {
             requestData.query['q'] = q;
         }
-        if (json !== undefined) {
-            requestData.query['json'] = json;
+        // A bare marker: true (or "") sends ?json with no value, false leaves it out.
+        if (json === true || json === '') {
+            requestData.query['json'] = '';
+        }
+        else if (json !== undefined && json !== null && json !== false) {
+            throw new ValidationError('json must be one of: "" (or true to send it, false to leave it out)', 'json');
         }
         if (colorScheme !== undefined) {
             requestData.query['colorScheme'] = colorScheme;
@@ -2229,9 +2230,6 @@ export class FilesServiceBase {
         }
         // Runtime constraint validation for history
         if (history !== undefined && history !== null) {
-            if (![''].includes(history)) {
-                throw new ValidationError('history must be one of: ""', 'history');
-            }
         }
         // Runtime constraint validation for at
         if (at !== undefined && at !== null) {
@@ -2254,9 +2252,6 @@ export class FilesServiceBase {
         }
         // Runtime constraint validation for diff
         if (diff !== undefined && diff !== null) {
-            if (![''].includes(diff)) {
-                throw new ValidationError('diff must be one of: ""', 'diff');
-            }
         }
         // Runtime constraint validation for from_seq
         if (from_seq !== undefined && from_seq !== null) {
@@ -2331,8 +2326,12 @@ export class FilesServiceBase {
         const requestData = {};
         // Build query params, filtering out undefined values (allows proxy auto-population)
         requestData.query = {};
-        if (history !== undefined) {
-            requestData.query['history'] = history;
+        // A bare marker: true (or "") sends ?history with no value, false leaves it out.
+        if (history === true || history === '') {
+            requestData.query['history'] = '';
+        }
+        else if (history !== undefined && history !== null && history !== false) {
+            throw new ValidationError('history must be one of: "" (or true to send it, false to leave it out)', 'history');
         }
         if (at !== undefined) {
             requestData.query['at'] = at;
@@ -2340,8 +2339,12 @@ export class FilesServiceBase {
         if (revision !== undefined) {
             requestData.query['revision'] = revision;
         }
-        if (diff !== undefined) {
-            requestData.query['diff'] = diff;
+        // A bare marker: true (or "") sends ?diff with no value, false leaves it out.
+        if (diff === true || diff === '') {
+            requestData.query['diff'] = '';
+        }
+        else if (diff !== undefined && diff !== null && diff !== false) {
+            throw new ValidationError('diff must be one of: "" (or true to send it, false to leave it out)', 'diff');
         }
         if (from_seq !== undefined) {
             requestData.query['from_seq'] = from_seq;
@@ -2653,9 +2656,6 @@ export class FilesServiceBase {
         }
         // Runtime constraint validation for mkdir
         if (mkdir !== undefined && mkdir !== null) {
-            if (![''].includes(mkdir)) {
-                throw new ValidationError('mkdir must be one of: ""', 'mkdir');
-            }
         }
         // Runtime constraint validation for extract
         if (extract !== undefined && extract !== null) {
@@ -2712,8 +2712,12 @@ export class FilesServiceBase {
         if (backend !== undefined) {
             requestData.query['backend'] = backend;
         }
-        if (mkdir !== undefined) {
-            requestData.query['mkdir'] = mkdir;
+        // A bare marker: true (or "") sends ?mkdir with no value, false leaves it out.
+        if (mkdir === true || mkdir === '') {
+            requestData.query['mkdir'] = '';
+        }
+        else if (mkdir !== undefined && mkdir !== null && mkdir !== false) {
+            throw new ValidationError('mkdir must be one of: "" (or true to send it, false to leave it out)', 'mkdir');
         }
         if (extract !== undefined) {
             requestData.query['extract'] = extract;
@@ -2852,39 +2856,21 @@ export class FilesServiceBase {
         }
         // Runtime constraint validation for hash
         if (hash !== undefined && hash !== null) {
-            if (![''].includes(hash)) {
-                throw new ValidationError('hash must be one of: ""', 'hash');
-            }
         }
         // Runtime constraint validation for sha256
         if (sha256 !== undefined && sha256 !== null) {
-            if (![''].includes(sha256)) {
-                throw new ValidationError('sha256 must be one of: ""', 'sha256');
-            }
         }
         // Runtime constraint validation for base64
         if (base64 !== undefined && base64 !== null) {
-            if (![''].includes(base64)) {
-                throw new ValidationError('base64 must be one of: ""', 'base64');
-            }
         }
         // Runtime constraint validation for preview
         if (preview !== undefined && preview !== null) {
-            if (![''].includes(preview)) {
-                throw new ValidationError('preview must be one of: ""', 'preview');
-            }
         }
         // Runtime constraint validation for contents
         if (contents !== undefined && contents !== null) {
-            if (![''].includes(contents)) {
-                throw new ValidationError('contents must be one of: ""', 'contents');
-            }
         }
         // Runtime constraint validation for stat
         if (stat !== undefined && stat !== null) {
-            if (![''].includes(stat)) {
-                throw new ValidationError('stat must be one of: ""', 'stat');
-            }
         }
         // Runtime constraint validation for thumbnail
         if (thumbnail !== undefined && thumbnail !== null) {
@@ -2969,9 +2955,6 @@ export class FilesServiceBase {
         }
         // Runtime constraint validation for grayscale
         if (grayscale !== undefined && grayscale !== null) {
-            if (![''].includes(grayscale)) {
-                throw new ValidationError('grayscale must be one of: ""', 'grayscale');
-            }
         }
         // Runtime constraint validation for bg
         if (bg !== undefined && bg !== null) {
@@ -3148,9 +3131,6 @@ export class FilesServiceBase {
         }
         // Runtime constraint validation for history
         if (history !== undefined && history !== null) {
-            if (![''].includes(history)) {
-                throw new ValidationError('history must be one of: ""', 'history');
-            }
         }
         // Runtime constraint validation for at
         if (at !== undefined && at !== null) {
@@ -3173,9 +3153,6 @@ export class FilesServiceBase {
         }
         // Runtime constraint validation for diff
         if (diff !== undefined && diff !== null) {
-            if (![''].includes(diff)) {
-                throw new ValidationError('diff must be one of: ""', 'diff');
-            }
         }
         // Runtime constraint validation for from_seq
         if (from_seq !== undefined && from_seq !== null) {
@@ -3249,9 +3226,6 @@ export class FilesServiceBase {
         }
         // Runtime constraint validation for zip
         if (zip !== undefined && zip !== null) {
-            if (![''].includes(zip)) {
-                throw new ValidationError('zip must be one of: ""', 'zip');
-            }
         }
         // Runtime constraint validation for range
         if (range !== undefined && range !== null) {
@@ -3265,23 +3239,47 @@ export class FilesServiceBase {
         if (backend !== undefined) {
             requestData.query['backend'] = backend;
         }
-        if (hash !== undefined) {
-            requestData.query['hash'] = hash;
+        // A bare marker: true (or "") sends ?hash with no value, false leaves it out.
+        if (hash === true || hash === '') {
+            requestData.query['hash'] = '';
         }
-        if (sha256 !== undefined) {
-            requestData.query['sha256'] = sha256;
+        else if (hash !== undefined && hash !== null && hash !== false) {
+            throw new ValidationError('hash must be one of: "" (or true to send it, false to leave it out)', 'hash');
         }
-        if (base64 !== undefined) {
-            requestData.query['base64'] = base64;
+        // A bare marker: true (or "") sends ?sha256 with no value, false leaves it out.
+        if (sha256 === true || sha256 === '') {
+            requestData.query['sha256'] = '';
         }
-        if (preview !== undefined) {
-            requestData.query['preview'] = preview;
+        else if (sha256 !== undefined && sha256 !== null && sha256 !== false) {
+            throw new ValidationError('sha256 must be one of: "" (or true to send it, false to leave it out)', 'sha256');
         }
-        if (contents !== undefined) {
-            requestData.query['contents'] = contents;
+        // A bare marker: true (or "") sends ?base64 with no value, false leaves it out.
+        if (base64 === true || base64 === '') {
+            requestData.query['base64'] = '';
         }
-        if (stat !== undefined) {
-            requestData.query['stat'] = stat;
+        else if (base64 !== undefined && base64 !== null && base64 !== false) {
+            throw new ValidationError('base64 must be one of: "" (or true to send it, false to leave it out)', 'base64');
+        }
+        // A bare marker: true (or "") sends ?preview with no value, false leaves it out.
+        if (preview === true || preview === '') {
+            requestData.query['preview'] = '';
+        }
+        else if (preview !== undefined && preview !== null && preview !== false) {
+            throw new ValidationError('preview must be one of: "" (or true to send it, false to leave it out)', 'preview');
+        }
+        // A bare marker: true (or "") sends ?contents with no value, false leaves it out.
+        if (contents === true || contents === '') {
+            requestData.query['contents'] = '';
+        }
+        else if (contents !== undefined && contents !== null && contents !== false) {
+            throw new ValidationError('contents must be one of: "" (or true to send it, false to leave it out)', 'contents');
+        }
+        // A bare marker: true (or "") sends ?stat with no value, false leaves it out.
+        if (stat === true || stat === '') {
+            requestData.query['stat'] = '';
+        }
+        else if (stat !== undefined && stat !== null && stat !== false) {
+            throw new ValidationError('stat must be one of: "" (or true to send it, false to leave it out)', 'stat');
         }
         if (thumbnail !== undefined) {
             requestData.query['thumbnail'] = thumbnail;
@@ -3307,8 +3305,12 @@ export class FilesServiceBase {
         if (blur !== undefined) {
             requestData.query['blur'] = blur;
         }
-        if (grayscale !== undefined) {
-            requestData.query['grayscale'] = grayscale;
+        // A bare marker: true (or "") sends ?grayscale with no value, false leaves it out.
+        if (grayscale === true || grayscale === '') {
+            requestData.query['grayscale'] = '';
+        }
+        else if (grayscale !== undefined && grayscale !== null && grayscale !== false) {
+            throw new ValidationError('grayscale must be one of: "" (or true to send it, false to leave it out)', 'grayscale');
         }
         if (bg !== undefined) {
             requestData.query['bg'] = bg;
@@ -3367,8 +3369,12 @@ export class FilesServiceBase {
         if (lines !== undefined) {
             requestData.query['lines'] = lines;
         }
-        if (history !== undefined) {
-            requestData.query['history'] = history;
+        // A bare marker: true (or "") sends ?history with no value, false leaves it out.
+        if (history === true || history === '') {
+            requestData.query['history'] = '';
+        }
+        else if (history !== undefined && history !== null && history !== false) {
+            throw new ValidationError('history must be one of: "" (or true to send it, false to leave it out)', 'history');
         }
         if (at !== undefined) {
             requestData.query['at'] = at;
@@ -3376,8 +3382,12 @@ export class FilesServiceBase {
         if (revision !== undefined) {
             requestData.query['revision'] = revision;
         }
-        if (diff !== undefined) {
-            requestData.query['diff'] = diff;
+        // A bare marker: true (or "") sends ?diff with no value, false leaves it out.
+        if (diff === true || diff === '') {
+            requestData.query['diff'] = '';
+        }
+        else if (diff !== undefined && diff !== null && diff !== false) {
+            throw new ValidationError('diff must be one of: "" (or true to send it, false to leave it out)', 'diff');
         }
         if (from_seq !== undefined) {
             requestData.query['from_seq'] = from_seq;
@@ -3397,8 +3407,12 @@ export class FilesServiceBase {
         if (limit !== undefined) {
             requestData.query['limit'] = limit;
         }
-        if (zip !== undefined) {
-            requestData.query['zip'] = zip;
+        // A bare marker: true (or "") sends ?zip with no value, false leaves it out.
+        if (zip === true || zip === '') {
+            requestData.query['zip'] = '';
+        }
+        else if (zip !== undefined && zip !== null && zip !== false) {
+            throw new ValidationError('zip must be one of: "" (or true to send it, false to leave it out)', 'zip');
         }
         // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
         // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
@@ -3488,6 +3502,7 @@ export class FilesServiceBase {
      * File operations
      *
      * Supports: Resumable upload and append to files, Change file permissions (Unix only), Change file ownership (Unix only), Rename file or directory
+     * @param options.contentType - Content-Type of the request body (the bytes sent). It takes one value, 'application/octet-stream', which is also the default.
      */
     async __patchFile(path, data, options, _templateVars) {
         const { updateRange, ifMatch, ifNoneMatch, ifUnmodifiedSince, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -3652,9 +3667,6 @@ export class FilesServiceBase {
         }
         // Runtime constraint validation for touch
         if (touch !== undefined && touch !== null) {
-            if (![''].includes(touch)) {
-                throw new ValidationError('touch must be one of: ""', 'touch');
-            }
         }
         // Runtime constraint validation for type
         if (type !== undefined && type !== null) {
@@ -3662,8 +3674,12 @@ export class FilesServiceBase {
         const requestData = {};
         // Build query params, filtering out undefined values (allows proxy auto-population)
         requestData.query = {};
-        if (touch !== undefined) {
-            requestData.query['touch'] = touch;
+        // A bare marker: true (or "") sends ?touch with no value, false leaves it out.
+        if (touch === true || touch === '') {
+            requestData.query['touch'] = '';
+        }
+        else if (touch !== undefined && touch !== null && touch !== false) {
+            throw new ValidationError('touch must be one of: "" (or true to send it, false to leave it out)', 'touch');
         }
         if (type !== undefined) {
             requestData.query['type'] = type;
@@ -3769,15 +3785,16 @@ export class FilesServiceBase {
         }
         // Runtime constraint validation for zip
         if (zip !== undefined && zip !== null) {
-            if (![''].includes(zip)) {
-                throw new ValidationError('zip must be one of: ""', 'zip');
-            }
         }
         const requestData = {};
         // Build query params, filtering out undefined values (allows proxy auto-population)
         requestData.query = {};
-        if (zip !== undefined) {
-            requestData.query['zip'] = zip;
+        // A bare marker: true (or "") sends ?zip with no value, false leaves it out.
+        if (zip === true || zip === '') {
+            requestData.query['zip'] = '';
+        }
+        else if (zip !== undefined && zip !== null && zip !== false) {
+            throw new ValidationError('zip must be one of: "" (or true to send it, false to leave it out)', 'zip');
         }
         // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
         // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,

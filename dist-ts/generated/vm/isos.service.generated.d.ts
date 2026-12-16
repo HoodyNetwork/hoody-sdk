@@ -198,6 +198,7 @@ export declare abstract class IsosServiceBase {
   When the stored `bytes` reach the declared total, call `POST /api/v1/vm/isos/{sha256}/finalize`. If an upload is interrupted mid-part, `bytes` is reported at the last part boundary and `next_part` names the part to send again. After any failure, read `GET /api/v1/vm/isos/{sha256}` to find where to resume.
      *
      * By default this call waits for the answer without a deadline, not the client's general request timeout; pass `timeoutMs` to set one.
+     * @param requestOptions.contentType - Content-Type of the request body (the bytes sent). It takes one value, 'application/octet-stream', which is also the default.
      */
     uploadPart(sha256: string, part: number, data: Blob | ArrayBuffer | Uint8Array | ReadableStream<Uint8Array> | string, _templateVars?: {
         projectId?: string;

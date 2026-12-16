@@ -449,6 +449,7 @@ export class FilesUploadsServiceBase {
      * Upload a chunk to a TUS upload
      *
      * TUS 1.0.0 resumable upload of the bytes of a file node (type file, status pending) created first through the node-creation endpoint; only the user who created the node may upload. Flow: POST to the upload URL with Upload-Length, then PATCH with Upload-Offset starting at 0 until the offset reaches Upload-Length; after an interruption HEAD returns the offset to resume from. The final chunk marks the file ready. This call appends one chunk at Upload-Offset; Content-Type must be application/offset+octet-stream. Chunks for one upload are taken one at a time: a chunk sent while another is being written gets 409 once that one moves the offset.
+     * @param options.contentType - Content-Type of the request body (the bytes sent). It takes one value, 'application/offset+octet-stream', which is also the default.
      */
     async writeChunk(notebookId, fileId, data, options, _templateVars) {
         const { tusResumable, uploadOffset, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};

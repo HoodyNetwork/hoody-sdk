@@ -23,7 +23,7 @@ import { HoodyClient } from './hoody-client.js';
 import { TerminalClient } from './terminal-client.js';
 import { assertComputerScoped } from './terminal-run.js';
 import { isProxyAuthPolicy } from './proxy-auth.js';
-import { terminalHostLabel } from './terminal-host.js';
+import { terminalHostLabel, terminalIdOption } from './terminal-host.js';
 import { retireAccessors } from './retired-accessor.js';
 import { refuseRetiredOptions } from '../generated/errors.js';
 // The `client.shell()` declaration lives in lib/index.ts (the Node entry), so the browser
@@ -523,8 +523,9 @@ retireAccessors(TerminalShellImpl.prototype, 'TerminalShell', {
 });
 function shellImpl(options) {
     assertComputerScoped(this);
-    refuseRetiredOptions(options, 'shell', [['serviceIndex', 'terminalId'], ['terminal_id', 'terminalId']]);
-    const { cwd, shell: shellType, user, env, cols = 80, rows = 24, terminalId, timeout = 30000, reconnect = false, } = options || {};
+    refuseRetiredOptions(options, 'shell', [['serviceIndex', 'terminalId']]);
+    const terminalId = terminalIdOption(options, 'shell()');
+    const { cwd, shell: shellType, user, env, cols = 80, rows = 24, timeout = 30000, reconnect = false, } = options || {};
     // The terminal id is the host index: the computers proxy takes terminal_id
     // from it and overwrites the query. Index 0 is "no terminal id"; the kit
     // serves it only with `ephemeral=true`, which is what gives each shell()

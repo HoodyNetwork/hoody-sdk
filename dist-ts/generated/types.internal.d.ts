@@ -3,7 +3,7 @@
  * names (use the `<Ns><Schema>` alias), and shapes of removed operations that another type still uses.
  * No barrel re-exports this file; a public method or type that uses one of these names its own alias.
  */
-import type { ArchiveContents, Base64ImageData, ChmodRequest, ChownRequest, CopyResponse, CurlRequest, DownloadResult, ExtractionResult, FileBase64Response, FileHashResponse, FileInfo, FileListing, FileStatResponse, GlobResults, GrepResults, HealthCacheSnapshot, JobKind, JobResultType, LastRun, MoveResponse, OverviewProgram, Program, RenameRequest, ResponseHeader, ResponseMetadata, ResponseTiming, ScreenshotInfo } from './types.js';
+import type { ArchiveContents, Base64ImageData, CaptureContext, CapturedImageData, ChmodRequest, ChownRequest, CopyResponse, CurlRequest, DownloadProgress, DownloadResult, ExtractionResult, FileBase64Response, FileHashResponse, FileInfo, FileListing, FileStatResponse, GlobResults, GrepResults, HealthCacheSnapshot, JobKind, JobResultType, LastRun, MoveResponse, OverviewProgram, Program, RenameRequest, ResponseHeader, ResponseMetadata, ResponseTiming, ScreenshotInfo } from './types.js';
 export interface AddProgramResponse2 {
     success: boolean;
     /** Not sent by this endpoint. `id` is omitted from the add response (the field is skipped when absent), so read the new id from `program.id`. It is carried by the responses that have no `program` to put it in, such as remove. */
@@ -11,7 +11,7 @@ export interface AddProgramResponse2 {
     program: Program;
 }
 /** The error codes agent_bootstrapHoodyToken documents (x-error-codes); see isApiErrorCode. */
-export type AgentBootstrapHoodyTokenErrorCode = "bad_request" | "realm_scope_unsupported" | "token_rejected" | "login_not_for_this_box" | "login_grant_insufficient" | "login_expiring" | "admin_login_refused" | "forbidden" | "not_found" | "credential_present" | "agent_login_conflict" | "agent_login_live" | "agent_work_running" | "bootstrap_in_progress" | "login_changed" | "payload_too_large" | "rate_limited" | "internal_error" | "commit_failed" | "service_unavailable" | "platform_starting" | "platform_unavailable";
+export type AgentBootstrapHoodyTokenErrorCode = "bad_request" | "realm_scope_unsupported" | "token_rejected" | "login_not_for_this_box" | "login_grant_insufficient" | "login_expiring" | "admin_login_refused" | "forbidden" | "not_found" | "credential_present" | "agent_login_conflict" | "agent_login_live" | "agent_work_running" | "bootstrap_in_progress" | "untrusted_setting" | "login_changed" | "realm_environment_unavailable" | "payload_too_large" | "rate_limited" | "internal_error" | "commit_failed" | "service_unavailable" | "platform_starting" | "platform_unavailable" | "not_home_owner";
 export interface AgentBootstrapHoodyTokenRequest {
     /** The raw Hoody platform token to install. Write-only; validated before install and never echoed. */
     token: string;
@@ -80,10 +80,12 @@ export interface AgentConfirmGateResponse {
         resolved?: Record<string, unknown>;
         session_scope_applied?: boolean;
         note?: string;
+        remember?: boolean;
+        remember_scope?: string;
     };
 }
 /** The error codes agent_createCompletion documents (x-error-codes); see isApiErrorCode. */
-export type AgentCreateCompletionErrorCode = "bad_request" | "unsupported_setting" | "realm_scope_unsupported" | "forbidden" | "payload_too_large" | "model_unavailable" | "rate_limited" | "internal_error" | "upstream_error" | "service_unavailable" | "timeout";
+export type AgentCreateCompletionErrorCode = "bad_request" | "unsupported_setting" | "realm_scope_unsupported" | "forbidden" | "untrusted_setting" | "payload_too_large" | "model_unavailable" | "provider_endpoint_disabled" | "rate_limited" | "internal_error" | "upstream_error" | "service_unavailable" | "timeout";
 export interface AgentCreateCompletionRequest {
     /** A provider/model spec, e.g. hoody-ai/hoody-free. The same policy as a session's model: the provider prefix must be catalogued, the model name after it need not be (an uncatalogued name is sent to the provider, which may reject it as upstream_error). An unknown provider or an empty model name is 422 model_unavailable (reason unknown_model); a fusion/ composite is 422 model_unavailable (reason fusion). */
     model: string;
@@ -154,10 +156,11 @@ export type AgentCreateHeadlessRunErrorCode = "bad_request" | "invalid_realm" | 
 export interface AgentCreateHeadlessRunEvents {
     /** Stream opened. The payload is the fixed marker {"format":"stream-json"}. It does NOT echo the prompt, workflow, model or any other request field, so there is nothing here to correlate against; it only tells you the SSE stream is live and the run has been dispatched. */
     "start": Record<string, unknown>;
-    /** The captured headless run. The output TEXT is the `result` field; there is no `text` field. `status` is ok, or cancelled when the run's turn was cancelled (a cancelled run is not a success: its partial output is kept). A failed run is sent as the `error` frame, not this one. `outcome` is the turn's terminal outcome. Also carries session_id (the only handle on the run afterwards), model, agent, is_error, error, error_code (the typed code when the run's own input or workflow was refused before any turn, e.g. realm_not_allowed or restriction_unknown, or the code the run's turn ended with; a failed run is sent as the error frame), num_turns, duration_ms, a `steps` list, and `usage` with input_tokens, output_tokens, cache_creation_tokens and cache_read_tokens. usage is NOT keyed tokens.input/tokens.output. */
+    /** The captured headless run. The output TEXT is the `result` field; there is no `text` field. `status` is ok, or cancelled when the run's turn was cancelled (a cancelled run is not a success: its partial output is kept). A failed run is sent as the `error` frame, not this one. `outcome` is the turn's terminal outcome. Also carries session_id (the only handle on the run afterwards), model, agent, is_error, error, error_code (the typed code when the run's own input or workflow was refused before any turn, e.g. realm_not_allowed or restriction_unknown, or the code the run's turn ended with; a failed run is sent as the error frame), num_turns, duration_ms, a `steps` list, `review` (how the turn's automatic review ended, omitted when the turn had none) and `usage` with input_tokens, output_tokens, cache_creation_tokens and cache_read_tokens. usage is NOT keyed tokens.input/tokens.output. */
     "result": {
         status?: "ok" | "cancelled";
         outcome?: "completed" | "failed" | "cancelled" | "";
+        review?: string;
     };
     /** The run failed/timed out; carries {code,message}. A failure after the stream opened arrives here, for example code:"timeout" when the run exceeds its bound, or code:"admin_unauthorized" when the agent was started with a separate administrator token, which an HTTP request cannot supply. These are NOT HTTP statuses on this operation: the run starts after the 200 SSE response. A run that ran and failed also ends here: code is its error_code when it has one (e.g. spend_cap or realm_not_allowed), else run_failed, and `result` carries the captured Result (status:"failed", is_error, error, outcome, session_id, usage). */
     "error": Record<string, unknown>;
@@ -168,10 +171,11 @@ export interface AgentCreateHeadlessRunEvents {
 export interface AgentCreateHeadlessRunFrames {
     /** Stream opened. The payload is the fixed marker {"format":"stream-json"}. It does NOT echo the prompt, workflow, model or any other request field, so there is nothing here to correlate against; it only tells you the SSE stream is live and the run has been dispatched. */
     "start": Record<string, unknown>;
-    /** The captured headless run. The output TEXT is the `result` field; there is no `text` field. `status` is ok, or cancelled when the run's turn was cancelled (a cancelled run is not a success: its partial output is kept). A failed run is sent as the `error` frame, not this one. `outcome` is the turn's terminal outcome. Also carries session_id (the only handle on the run afterwards), model, agent, is_error, error, error_code (the typed code when the run's own input or workflow was refused before any turn, e.g. realm_not_allowed or restriction_unknown, or the code the run's turn ended with; a failed run is sent as the error frame), num_turns, duration_ms, a `steps` list, and `usage` with input_tokens, output_tokens, cache_creation_tokens and cache_read_tokens. usage is NOT keyed tokens.input/tokens.output. */
+    /** The captured headless run. The output TEXT is the `result` field; there is no `text` field. `status` is ok, or cancelled when the run's turn was cancelled (a cancelled run is not a success: its partial output is kept). A failed run is sent as the `error` frame, not this one. `outcome` is the turn's terminal outcome. Also carries session_id (the only handle on the run afterwards), model, agent, is_error, error, error_code (the typed code when the run's own input or workflow was refused before any turn, e.g. realm_not_allowed or restriction_unknown, or the code the run's turn ended with; a failed run is sent as the error frame), num_turns, duration_ms, a `steps` list, `review` (how the turn's automatic review ended, omitted when the turn had none) and `usage` with input_tokens, output_tokens, cache_creation_tokens and cache_read_tokens. usage is NOT keyed tokens.input/tokens.output. */
     "result": {
         status?: "ok" | "cancelled";
         outcome?: "completed" | "failed" | "cancelled" | "";
+        review?: string;
     };
     /** The run failed/timed out; carries {code,message}. A failure after the stream opened arrives here, for example code:"timeout" when the run exceeds its bound, or code:"admin_unauthorized" when the agent was started with a separate administrator token, which an HTTP request cannot supply. These are NOT HTTP statuses on this operation: the run starts after the 200 SSE response. A run that ran and failed also ends here: code is its error_code when it has one (e.g. spend_cap or realm_not_allowed), else run_failed, and `result` carries the captured Result (status:"failed", is_error, error, outcome, session_id, usage). */
     "error": Record<string, unknown>;
@@ -195,7 +199,7 @@ export interface AgentCreateHeadlessRunRequest {
     timeout_ms?: number;
 }
 /** The error codes agent_createSpeech documents (x-error-codes); see isApiErrorCode. */
-export type AgentCreateSpeechErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "input_too_long" | "forbidden" | "not_found" | "realm_blocked" | "payload_too_large" | "model_unavailable" | "speech_not_configured" | "provider_refused" | "rate_limited" | "speech_quota_exceeded" | "internal_error" | "provider_auth" | "provider_error" | "service_unavailable" | "restriction_unknown" | "speech_unavailable" | "speech_busy" | "admission_write_failed" | "provider_timeout";
+export type AgentCreateSpeechErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "input_too_long" | "forbidden" | "not_found" | "realm_blocked" | "untrusted_setting" | "payload_too_large" | "model_unavailable" | "speech_not_configured" | "provider_refused" | "rate_limited" | "speech_quota_exceeded" | "internal_error" | "provider_auth" | "provider_error" | "service_unavailable" | "restriction_unknown" | "speech_unavailable" | "speech_busy" | "admission_write_failed" | "provider_timeout";
 export interface AgentCreateSpeechRequest {
     /** A speech model spec (GET /api/v1/agent/audio/models?capability=tts). Omitted: settings audio.tts_model, else the Hoody AI relay model (hoody-ai/hoody-tts) unless settings audio.relay_default is false; with that off and no model set the call is 422 speech_not_configured. */
     model?: string;
@@ -213,7 +217,7 @@ export interface AgentCreateSpeechRequest {
     stream_format?: "";
 }
 /** The error codes agent_createSpeechStream documents (x-error-codes); see isApiErrorCode. */
-export type AgentCreateSpeechStreamErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "input_too_long" | "forbidden" | "not_found" | "realm_blocked" | "payload_too_large" | "model_unavailable" | "speech_not_configured" | "provider_refused" | "rate_limited" | "speech_quota_exceeded" | "internal_error" | "provider_auth" | "provider_error" | "service_unavailable" | "restriction_unknown" | "speech_unavailable" | "speech_busy" | "admission_write_failed" | "provider_timeout";
+export type AgentCreateSpeechStreamErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "input_too_long" | "forbidden" | "not_found" | "realm_blocked" | "untrusted_setting" | "payload_too_large" | "model_unavailable" | "speech_not_configured" | "provider_refused" | "rate_limited" | "speech_quota_exceeded" | "internal_error" | "provider_auth" | "provider_error" | "service_unavailable" | "restriction_unknown" | "speech_unavailable" | "speech_busy" | "admission_write_failed" | "provider_timeout";
 /**
  * The event payloads of agent_createSpeechStream's stream, keyed by message title
  * (the message name when it has none), from the operation's x-async-api messages.
@@ -268,7 +272,7 @@ export interface AgentCreateSpeechStreamRequest {
     stream_format?: "";
 }
 /** The error codes agent_createTranscription documents (x-error-codes); see isApiErrorCode. */
-export type AgentCreateTranscriptionErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "realm_blocked" | "payload_too_large" | "audio_too_long" | "unsupported_audio" | "model_unavailable" | "speech_not_configured" | "provider_refused" | "stt_suspect" | "rate_limited" | "speech_quota_exceeded" | "internal_error" | "provider_auth" | "provider_error" | "service_unavailable" | "restriction_unknown" | "speech_unavailable" | "speech_busy" | "admission_write_failed" | "provider_timeout";
+export type AgentCreateTranscriptionErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "realm_blocked" | "untrusted_setting" | "payload_too_large" | "audio_too_long" | "unsupported_audio" | "model_unavailable" | "speech_not_configured" | "provider_refused" | "stt_suspect" | "rate_limited" | "speech_quota_exceeded" | "internal_error" | "provider_auth" | "provider_error" | "service_unavailable" | "restriction_unknown" | "speech_unavailable" | "speech_busy" | "admission_write_failed" | "provider_timeout";
 /**
  * The transcript.
  */
@@ -284,7 +288,7 @@ export interface AgentCreateTranscriptionResponse {
     };
 }
 /** The error codes agent_createTranscriptionStream documents (x-error-codes); see isApiErrorCode. */
-export type AgentCreateTranscriptionStreamErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "realm_blocked" | "payload_too_large" | "audio_too_long" | "unsupported_audio" | "model_unavailable" | "speech_not_configured" | "provider_refused" | "stt_suspect" | "rate_limited" | "speech_quota_exceeded" | "internal_error" | "provider_auth" | "provider_error" | "service_unavailable" | "restriction_unknown" | "speech_unavailable" | "speech_busy" | "admission_write_failed" | "provider_timeout";
+export type AgentCreateTranscriptionStreamErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "realm_blocked" | "untrusted_setting" | "payload_too_large" | "audio_too_long" | "unsupported_audio" | "model_unavailable" | "speech_not_configured" | "provider_refused" | "stt_suspect" | "rate_limited" | "speech_quota_exceeded" | "internal_error" | "provider_auth" | "provider_error" | "service_unavailable" | "restriction_unknown" | "speech_unavailable" | "speech_busy" | "admission_write_failed" | "provider_timeout";
 /**
  * The event payloads of agent_createTranscriptionStream's stream, keyed by message title
  * (the message name when it has none), from the operation's x-async-api messages.
@@ -321,7 +325,7 @@ export interface AgentCreateTranscriptionStreamFrames {
     "error": Record<string, unknown>;
 }
 /** The error codes agent_deleteSession documents (x-error-codes); see isApiErrorCode. */
-export type AgentDeleteSessionErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "session_live" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable" | "session_terminating" | "restriction_unknown";
+export type AgentDeleteSessionErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "session_live" | "untrusted_setting" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable" | "session_terminating" | "restriction_unknown";
 /**
  * Gateway acknowledgement of the delete. Composed by the gateway, not a daemon reply.
  */
@@ -335,7 +339,7 @@ export interface AgentDeleteSessionResponse {
     };
 }
 /** The error codes agent_disableAllHooks documents (x-error-codes); see isApiErrorCode. */
-export type AgentDisableAllHooksErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "write_intent_invalid" | "settings_key_ambiguous" | "payload_too_large" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable" | "restriction_unknown";
+export type AgentDisableAllHooksErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "write_intent_invalid" | "settings_key_ambiguous" | "untrusted_setting" | "payload_too_large" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable" | "restriction_unknown";
 export interface AgentDisableAllHooksRequest {
     /** Live session id (hooks are session-scoped). Required, either here or as the `session_id` query parameter; a non-empty value here wins over the query. */
     session_id: string;
@@ -343,7 +347,7 @@ export interface AgentDisableAllHooksRequest {
     nonce: string;
     /** Scope of the settings file to write: user, project or local. It must match the nonce's scope. */
     scope: "user" | "project" | "local";
-    /** New kill-switch state: true disables all hooks in this scope, false clears the setting and re-enables them. Required: a missing or non-boolean value is refused with 400 bad_request and nothing is written. */
+    /** New kill-switch state for this scope: true turns hooks off (every hook from the user scope; only the project settings' own hooks from the project or local scope), false clears the setting in this scope. Required: a missing or non-boolean value is refused with 400 bad_request and nothing is written. */
     value: boolean;
 }
 /**
@@ -355,9 +359,9 @@ export interface AgentDisableAllHooksResponse {
     data: Record<string, unknown>;
 }
 /** The error codes agent_githubCommit documents (x-error-codes); see isApiErrorCode. */
-export type AgentGithubCommitErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "admin_unauthorized" | "forbidden" | "not_found" | "unresolved_conflicts" | "nothing_to_commit" | "github_not_linked" | "github_store_corrupt" | "payload_too_large" | "rate_limited" | "internal_error" | "git_command_failed" | "service_unavailable" | "github_store_unavailable" | "restriction_unknown";
+export type AgentGithubCommitErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "admin_unauthorized" | "forbidden" | "not_found" | "unresolved_conflicts" | "nothing_to_commit" | "github_not_linked" | "github_store_corrupt" | "untrusted_setting" | "payload_too_large" | "rate_limited" | "internal_error" | "git_command_failed" | "service_unavailable" | "github_store_unavailable" | "restriction_unknown";
 /** The error codes agent_githubCommitPush documents (x-error-codes); see isApiErrorCode. */
-export type AgentGithubCommitPushErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "github_token_forbidden" | "forbidden" | "not_found" | "unresolved_conflicts" | "unsafe_transport_config" | "unsafe_push_config" | "detached_head" | "invalid_branch" | "invalid_remote" | "no_remote" | "ambiguous_remote" | "unsafe_push_destination" | "upstream_exists" | "github_not_linked" | "github_store_corrupt" | "github_token_invalid" | "payload_too_large" | "rate_limited" | "internal_error" | "git_command_failed" | "push_failed" | "service_unavailable" | "github_store_unavailable" | "restriction_unknown";
+export type AgentGithubCommitPushErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "github_token_forbidden" | "forbidden" | "not_found" | "unresolved_conflicts" | "unsafe_transport_config" | "unsafe_push_config" | "detached_head" | "invalid_branch" | "invalid_remote" | "no_remote" | "ambiguous_remote" | "unsafe_push_destination" | "upstream_exists" | "github_not_linked" | "github_store_corrupt" | "github_token_invalid" | "untrusted_setting" | "payload_too_large" | "rate_limited" | "internal_error" | "git_command_failed" | "push_failed" | "service_unavailable" | "github_store_unavailable" | "restriction_unknown";
 export interface AgentGithubCommitPushRequest {
     /** The commit message (required, non-blank). */
     message: string;
@@ -391,7 +395,7 @@ export interface AgentGithubCommitResponse {
     data: Record<string, unknown>;
 }
 /** The error codes agent_githubLogin documents (x-error-codes); see isApiErrorCode. */
-export type AgentGithubLoginErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "admin_unauthorized" | "forbidden" | "not_found" | "payload_too_large" | "github_token_rejected" | "rate_limited" | "internal_error" | "service_unavailable" | "github_store_unavailable" | "restriction_unknown";
+export type AgentGithubLoginErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "admin_unauthorized" | "forbidden" | "not_found" | "untrusted_setting" | "payload_too_large" | "github_token_rejected" | "rate_limited" | "internal_error" | "service_unavailable" | "github_store_unavailable" | "restriction_unknown";
 export interface AgentGithubLoginRequest {
     /** Optional PAT. When present the login validates + persists this token (no device flow); never returned. */
     token?: string;
@@ -409,7 +413,7 @@ export interface AgentGithubLoginResponse {
     data: Record<string, unknown>;
 }
 /** The error codes agent_hideWorkflow documents (x-error-codes); see isApiErrorCode. */
-export type AgentHideWorkflowErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "payload_too_large" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable" | "restriction_unknown";
+export type AgentHideWorkflowErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "untrusted_setting" | "payload_too_large" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable" | "restriction_unknown";
 export interface AgentHideWorkflowRequest {
     /** true (default, when omitted) to hide the workflow; false to un-hide it. A value that is not a boolean is refused 400 bad_request and nothing is written. */
     hidden?: boolean;
@@ -423,7 +427,7 @@ export interface AgentHideWorkflowResponse {
     data: Record<string, unknown>;
 }
 /** The error codes agent_postSessionMessage documents (x-error-codes); see isApiErrorCode. */
-export type AgentPostSessionMessageErrorCode = "bad_request" | "realm_scope_unsupported" | "empty_prompt" | "invalid_tool_mode" | "invalid_dir_scope" | "invalid_realm" | "realm_not_allowed" | "forbidden" | "not_found" | "gate_parked" | "turn_in_flight" | "turn_key_retired" | "payload_too_large" | "idempotency_key_reused" | "rate_limited" | "internal_error" | "service_unavailable" | "admission_unconfirmed" | "admission_write_failed" | "restriction_unknown" | "session_terminating";
+export type AgentPostSessionMessageErrorCode = "bad_request" | "realm_scope_unsupported" | "empty_prompt" | "invalid_tool_mode" | "invalid_dir_scope" | "invalid_realm" | "realm_not_allowed" | "forbidden" | "not_found" | "gate_parked" | "turn_in_flight" | "turn_key_retired" | "untrusted_setting" | "payload_too_large" | "idempotency_key_reused" | "rate_limited" | "internal_error" | "service_unavailable" | "admission_unconfirmed" | "admission_write_failed" | "restriction_unknown" | "session_terminating";
 export interface AgentPostSessionMessageRequest {
     /** Required (may be empty only with attachments). The user message text for this turn: empty or whitespace-only text with no attachments is refused (400 empty_prompt) and no turn runs. */
     text: string;
@@ -452,7 +456,7 @@ export interface AgentPostSessionMessageResponse {
     };
 }
 /** The error codes agent_promptStream documents (x-error-codes); see isApiErrorCode. */
-export type AgentPromptStreamErrorCode = "bad_request" | "realm_scope_unsupported" | "empty_prompt" | "invalid_tool_mode" | "invalid_dir_scope" | "invalid_realm" | "realm_not_allowed" | "forbidden" | "not_found" | "gate_parked" | "turn_in_flight" | "approval_policy_active" | "replay_unavailable" | "turn_key_retired" | "payload_too_large" | "idempotency_key_reused" | "rate_limited" | "internal_error" | "service_unavailable" | "admission_unconfirmed" | "admission_write_failed" | "restriction_unknown" | "session_terminating";
+export type AgentPromptStreamErrorCode = "bad_request" | "realm_scope_unsupported" | "empty_prompt" | "invalid_tool_mode" | "invalid_dir_scope" | "invalid_realm" | "realm_not_allowed" | "forbidden" | "not_found" | "gate_parked" | "turn_in_flight" | "approval_policy_active" | "replay_unavailable" | "turn_key_retired" | "untrusted_setting" | "payload_too_large" | "idempotency_key_reused" | "rate_limited" | "internal_error" | "service_unavailable" | "admission_unconfirmed" | "admission_write_failed" | "restriction_unknown" | "session_terminating";
 /**
  * The event payloads of agent_promptStream's stream, keyed by message title
  * (the message name when it has none), from the operation's x-async-api messages.
@@ -460,8 +464,10 @@ export type AgentPromptStreamErrorCode = "bad_request" | "realm_scope_unsupporte
 export interface AgentPromptStreamEvents {
     /** Provider account rotated mid-turn. */
     "event.account_rotated": Record<string, unknown>;
-    /** Turn complete: it ends a prompt turn. Carries the turn's typed outcome / error_code and notices [{code, message?, detail?}]. Notices are advisory, never an error: hook_skipped_by_policy when a configured user hook was skipped under the always policy, agent_compacts_itself when a Claude Code session's agent decides on its own when to compact its conversation, history_unsaved when a Claude Code session answered from a conversation Hoody could not save, spend_cap_warning when the session's spend file sets action warn and the turn ran over a spend cap (detail session_cap or turn_cap; one notice per cap) (open set). A turn a spend cap stopped fails with error_code spend_cap. */
+    /** Turn complete: it ends a prompt turn. Carries the turn's history_save result and, when saved, its history_rev. Also carries the turn's typed outcome / error_code and notices [{code, message?, detail?}]. Notices are advisory, never an error: hook_skipped_by_policy when a configured user hook was skipped under the always policy, agent_compacts_itself when a Claude Code session's agent decides on its own when to compact its conversation, history_unsaved when a Claude Code session answered from a conversation Hoody could not save, spend_cap_warning when the session's spend file sets action warn and the turn ran over a spend cap (detail session_cap or turn_cap; one notice per cap) (open set). A turn a spend cap stopped fails with error_code spend_cap. */
     "event.agent_done": {
+        history_save?: "saved" | "failed" | "unknown" | "none";
+        history_rev?: number;
         turns?: number;
         outcome?: "completed" | "failed" | "cancelled";
         turn_id?: string;
@@ -476,6 +482,56 @@ export interface AgentPromptStreamEvents {
             note: string;
             ack: string;
         };
+    };
+    /** Where the automatic review of a turn's work stands. state reviewing: a round is running and the agent's answer so far is provisional. state correcting: findings went to the agent, which is working on them. state done: the review is over and the event is its report (status, reason, counts, findings, models, spend), the same object the session keeps for its reports read. A review a person asked for sends the same events with requested true. Sent before event.agent_done of the reviewed turn. */
+    "event.auto_review": {
+        turn_id: string;
+        task_id?: string;
+        state: "reviewing" | "correcting" | "done";
+        round: number;
+        requested?: boolean;
+        answer?: "provisional" | "final";
+        answer_revised?: boolean;
+        status?: "clean" | "findings_open" | "incomplete" | "interrupted" | "superseded" | "refused";
+        reason?: string;
+        message?: string;
+        headline?: string;
+        trigger?: string;
+        partial_coverage?: boolean;
+        reviewer?: string;
+        verifier?: string;
+        verified?: boolean;
+        corrections?: number;
+        counts?: {
+            open: number;
+            fixed: number;
+            rebutted: number;
+            not_agreed: number;
+            unverified: number;
+            withheld: number;
+        };
+        findings?: ({
+            id: string;
+            round: number;
+            severity: "low" | "medium" | "high" | "critical";
+            status: "open" | "fixed" | "rebutted" | "not_agreed" | "unverified" | "withheld";
+            title?: string;
+            detail?: string;
+            file?: string;
+            line?: number;
+            probe?: string;
+            verifier_reason?: string;
+        })[];
+        summary?: string;
+        notes?: string[];
+        spent?: {
+            usd: number;
+            tokens: number;
+            wall_ms: number;
+        };
+        fix_sent?: boolean;
+        effects_may_have_occurred?: boolean;
+        ended_at?: string;
     };
     /** The session's approval policy (mode / lock / rules) changed; carries the new revision. */
     "event.approval_policy_changed": Record<string, unknown>;
@@ -765,6 +821,7 @@ export interface AgentPromptStreamEvents {
             evidence_status: "linked" | "none";
         })[];
         replaced?: boolean;
+        superseded_by_review?: boolean;
     };
     /** The agent was paused or resumed (PUT /api/v1/agent/pause, or the TUI's pause): sent to every attached session, since the pause covers every session of the agent. */
     "event.pause_state": {
@@ -772,7 +829,7 @@ export interface AgentPromptStreamEvents {
         since_ms?: number;
         gen: number;
     };
-    /** A session permission rule auto-applied (first time). */
+    /** A session permission rule or remembered file approval auto-applied (first time). */
     "event.permission_auto": Record<string, unknown>;
     /** Session permission rules snapshot. */
     "event.permission_rules": Record<string, unknown>;
@@ -805,7 +862,7 @@ export interface AgentPromptStreamEvents {
     "event.replay": Record<string, unknown>;
     /** Mid-turn join with an overflowed turn journal: the active turn's earlier output is elided (connection-local frame). */
     "event.replay_gap": Record<string, unknown>;
-    /** A model call is retried: attempt of max_retries, after wait_secs, with the cause in reason. With attempt 0 and max_retries 0 it is a one-off notice instead, its whole text in reason, to show as a status line and not as a retry: a Claude Code session reconnecting, a previous Claude Code conversation that could not be resumed (a new one was started), a fork or trim whose Claude Code conversation starts fresh with the history passed in as text, or the model an auto-reply round uses on a Claude Code session. */
+    /** A model call is retried: attempt of max_retries, after wait_secs, with the cause in reason. With attempt 0 and max_retries 0 it is a one-off notice instead, its whole text in reason, to show as a status line and not as a retry: a Claude Code session reconnecting, a previous Claude Code conversation that could not be resumed (a new one was started), a fork or trim whose Claude Code conversation starts fresh with the history passed in as text, the model an auto-reply round uses on a Claude Code session, or a note about a workflow step that runs on Antigravity (it waits for a free Antigravity slot, it continues another step's work from that step's prompts, answers and tool calls passed in as text, or it ran without a setting Antigravity cannot apply). */
     "event.retry": Record<string, unknown>;
     /** The session was archived for every attached client. */
     "event.session_closed": Record<string, unknown>;
@@ -969,7 +1026,7 @@ export interface AgentPromptStreamEvents {
         placeholder?: string;
         category?: string;
         frame_request?: {
-            kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait";
+            kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file";
             request: string;
             id: string;
             tool_use_id?: string;
@@ -1066,7 +1123,7 @@ export interface AgentPromptStreamFrames {
             data: Record<string, unknown>;
         };
     };
-    /** Turn complete: it ends a prompt turn. Carries the turn's typed outcome / error_code and notices [{code, message?, detail?}]. Notices are advisory, never an error: hook_skipped_by_policy when a configured user hook was skipped under the always policy, agent_compacts_itself when a Claude Code session's agent decides on its own when to compact its conversation, history_unsaved when a Claude Code session answered from a conversation Hoody could not save, spend_cap_warning when the session's spend file sets action warn and the turn ran over a spend cap (detail session_cap or turn_cap; one notice per cap) (open set). A turn a spend cap stopped fails with error_code spend_cap. */
+    /** Turn complete: it ends a prompt turn. Carries the turn's history_save result and, when saved, its history_rev. Also carries the turn's typed outcome / error_code and notices [{code, message?, detail?}]. Notices are advisory, never an error: hook_skipped_by_policy when a configured user hook was skipped under the always policy, agent_compacts_itself when a Claude Code session's agent decides on its own when to compact its conversation, history_unsaved when a Claude Code session answered from a conversation Hoody could not save, spend_cap_warning when the session's spend file sets action warn and the turn ran over a spend cap (detail session_cap or turn_cap; one notice per cap) (open set). A turn a spend cap stopped fails with error_code spend_cap. */
     "agent_done": {
         seq: number;
         incarnation: string;
@@ -1080,6 +1137,8 @@ export interface AgentPromptStreamFrames {
         event: {
             type: "event.agent_done";
             data: {
+                history_save?: "saved" | "failed" | "unknown" | "none";
+                history_rev?: number;
                 turns?: number;
                 outcome?: "completed" | "failed" | "cancelled";
                 turn_id?: string;
@@ -1094,6 +1153,70 @@ export interface AgentPromptStreamFrames {
                     note: string;
                     ack: string;
                 };
+            };
+        };
+    };
+    /** Where the automatic review of a turn's work stands. state reviewing: a round is running and the agent's answer so far is provisional. state correcting: findings went to the agent, which is working on them. state done: the review is over and the event is its report (status, reason, counts, findings, models, spend), the same object the session keeps for its reports read. A review a person asked for sends the same events with requested true. Sent before event.agent_done of the reviewed turn. */
+    "auto_review": {
+        seq: number;
+        incarnation: string;
+        turn_id?: string;
+        gate?: {
+            id: string;
+            generation: number;
+            type: string;
+            [key: string]: unknown;
+        };
+        event: {
+            type: "event.auto_review";
+            data: {
+                turn_id: string;
+                task_id?: string;
+                state: "reviewing" | "correcting" | "done";
+                round: number;
+                requested?: boolean;
+                answer?: "provisional" | "final";
+                answer_revised?: boolean;
+                status?: "clean" | "findings_open" | "incomplete" | "interrupted" | "superseded" | "refused";
+                reason?: string;
+                message?: string;
+                headline?: string;
+                trigger?: string;
+                partial_coverage?: boolean;
+                reviewer?: string;
+                verifier?: string;
+                verified?: boolean;
+                corrections?: number;
+                counts?: {
+                    open: number;
+                    fixed: number;
+                    rebutted: number;
+                    not_agreed: number;
+                    unverified: number;
+                    withheld: number;
+                };
+                findings?: ({
+                    id: string;
+                    round: number;
+                    severity: "low" | "medium" | "high" | "critical";
+                    status: "open" | "fixed" | "rebutted" | "not_agreed" | "unverified" | "withheld";
+                    title?: string;
+                    detail?: string;
+                    file?: string;
+                    line?: number;
+                    probe?: string;
+                    verifier_reason?: string;
+                })[];
+                summary?: string;
+                notes?: string[];
+                spent?: {
+                    usd: number;
+                    tokens: number;
+                    wall_ms: number;
+                };
+                fix_sent?: boolean;
+                effects_may_have_occurred?: boolean;
+                ended_at?: string;
             };
         };
     };
@@ -1929,6 +2052,7 @@ export interface AgentPromptStreamFrames {
                     evidence_status: "linked" | "none";
                 })[];
                 replaced?: boolean;
+                superseded_by_review?: boolean;
             };
         };
     };
@@ -1952,7 +2076,7 @@ export interface AgentPromptStreamFrames {
             };
         };
     };
-    /** A session permission rule auto-applied (first time). */
+    /** A session permission rule or remembered file approval auto-applied (first time). */
     "permission_auto": {
         seq: number;
         incarnation: string;
@@ -2125,7 +2249,7 @@ export interface AgentPromptStreamFrames {
             data: Record<string, unknown>;
         };
     };
-    /** A model call is retried: attempt of max_retries, after wait_secs, with the cause in reason. With attempt 0 and max_retries 0 it is a one-off notice instead, its whole text in reason, to show as a status line and not as a retry: a Claude Code session reconnecting, a previous Claude Code conversation that could not be resumed (a new one was started), a fork or trim whose Claude Code conversation starts fresh with the history passed in as text, or the model an auto-reply round uses on a Claude Code session. */
+    /** A model call is retried: attempt of max_retries, after wait_secs, with the cause in reason. With attempt 0 and max_retries 0 it is a one-off notice instead, its whole text in reason, to show as a status line and not as a retry: a Claude Code session reconnecting, a previous Claude Code conversation that could not be resumed (a new one was started), a fork or trim whose Claude Code conversation starts fresh with the history passed in as text, the model an auto-reply round uses on a Claude Code session, or a note about a workflow step that runs on Antigravity (it waits for a free Antigravity slot, it continues another step's work from that step's prompts, answers and tool calls passed in as text, or it ran without a setting Antigravity cannot apply). */
     "retry": {
         seq: number;
         incarnation: string;
@@ -2637,7 +2761,7 @@ export interface AgentPromptStreamFrames {
                 placeholder?: string;
                 category?: string;
                 frame_request?: {
-                    kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait";
+                    kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file";
                     request: string;
                     id: string;
                     tool_use_id?: string;
@@ -2860,7 +2984,7 @@ export interface AgentPromptStreamRequest {
     }[];
 }
 /** The error codes agent_runTool documents (x-error-codes); see isApiErrorCode. */
-export type AgentRunToolErrorCode = "bad_request" | "tool_mutation_refused" | "realm_scope_unsupported" | "invalid_tool_mode" | "invalid_dir_scope" | "invalid_realm" | "realm_not_allowed" | "forbidden" | "tool_not_found" | "not_found" | "tool_needs_confirmation" | "approver_lease_required" | "approver_lease_invalid" | "approver_lease_expired" | "payload_too_large" | "rate_limited" | "internal_error" | "restriction_unknown" | "daemon_paused";
+export type AgentRunToolErrorCode = "bad_request" | "tool_mutation_refused" | "realm_scope_unsupported" | "invalid_tool_mode" | "invalid_dir_scope" | "invalid_realm" | "realm_not_allowed" | "forbidden" | "tool_not_found" | "not_found" | "tool_needs_confirmation" | "approver_lease_required" | "approver_lease_invalid" | "approver_lease_expired" | "payload_too_large" | "cwd_not_found" | "rate_limited" | "internal_error" | "restriction_unknown" | "daemon_paused";
 export interface AgentRunToolRequest {
     /** The tool's input parameters (its JSON-Schema body). */
     params?: Record<string, unknown>;
@@ -2889,7 +3013,7 @@ export interface AgentRunToolResponse {
     };
 }
 /** The error codes agent_setACPEnabled documents (x-error-codes); see isApiErrorCode. */
-export type AgentSetACPEnabledErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "admin_unauthorized" | "forbidden" | "not_found" | "unknown_agent" | "payload_too_large" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable" | "restriction_unknown";
+export type AgentSetACPEnabledErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "admin_unauthorized" | "forbidden" | "not_found" | "unknown_agent" | "untrusted_setting" | "payload_too_large" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable" | "restriction_unknown";
 export interface AgentSetACPEnabledRequest {
     /** True arms the backend; false disarms it. Defaults to true when omitted. */
     enabled?: boolean;
@@ -2906,7 +3030,7 @@ export interface AgentSetACPEnabledResponse {
     };
 }
 /** The error codes agent_setMCPServerEnabled documents (x-error-codes); see isApiErrorCode. */
-export type AgentSetMCPServerEnabledErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "mcp_conflict" | "settings_key_ambiguous" | "payload_too_large" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+export type AgentSetMCPServerEnabledErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "mcp_conflict" | "settings_key_ambiguous" | "untrusted_setting" | "payload_too_large" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
 export interface AgentSetMCPServerEnabledRequest {
     /** Live session id. Required, either here or as the `session_id` query parameter; a non-empty value here wins over the query. */
     session_id: string;
@@ -2963,7 +3087,7 @@ export interface AgentSetMCPServerEnabledResponse {
     };
 }
 /** The error codes agent_setMemoryEnabled documents (x-error-codes); see isApiErrorCode. */
-export type AgentSetMemoryEnabledErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "settings_key_ambiguous" | "memory_setting_overridden" | "payload_too_large" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable" | "store_unavailable" | "restriction_unknown";
+export type AgentSetMemoryEnabledErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "settings_key_ambiguous" | "memory_setting_overridden" | "untrusted_setting" | "payload_too_large" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable" | "store_unavailable" | "restriction_unknown";
 export interface AgentSetMemoryEnabledRequest {
     /** Whether memory capture is enabled. */
     enabled: boolean;
@@ -3045,7 +3169,7 @@ export interface AgentSetSessionYoloResponse {
     };
 }
 /** The error codes agent_streamCompletion documents (x-error-codes); see isApiErrorCode. */
-export type AgentStreamCompletionErrorCode = "bad_request" | "unsupported_setting" | "realm_scope_unsupported" | "forbidden" | "payload_too_large" | "model_unavailable" | "rate_limited" | "internal_error" | "service_unavailable" | "timeout";
+export type AgentStreamCompletionErrorCode = "bad_request" | "unsupported_setting" | "realm_scope_unsupported" | "forbidden" | "untrusted_setting" | "payload_too_large" | "model_unavailable" | "provider_endpoint_disabled" | "rate_limited" | "internal_error" | "service_unavailable" | "timeout";
 /**
  * The event payloads of agent_streamCompletion's stream, keyed by message title
  * (the message name when it has none), from the operation's x-async-api messages.
@@ -3151,7 +3275,7 @@ export interface AgentStreamToolRequest {
     allow_mutations?: boolean;
 }
 /** The error codes agent_testHook documents (x-error-codes); see isApiErrorCode. */
-export type AgentTestHookErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "approval_policy_unsatisfiable" | "payload_too_large" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
+export type AgentTestHookErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "realm_not_allowed" | "forbidden" | "not_found" | "approval_policy_unsatisfiable" | "not_logged_in" | "hoody_auth_expired" | "untrusted_setting" | "hook_held" | "payload_too_large" | "rate_limited" | "internal_error" | "service_unavailable" | "restriction_unknown";
 export interface AgentTestHookRequest {
     /** Live session id (hooks are session-scoped). Required, either here or as the `session_id` query parameter; a non-empty value here wins over the query. */
     session_id: string;
@@ -3179,7 +3303,7 @@ export interface AgentTestHookResponse {
     data: Record<string, unknown>;
 }
 /** The error codes agent_toggleHook documents (x-error-codes); see isApiErrorCode. */
-export type AgentToggleHookErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "write_intent_invalid" | "settings_key_ambiguous" | "payload_too_large" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable" | "restriction_unknown";
+export type AgentToggleHookErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "write_intent_invalid" | "settings_key_ambiguous" | "untrusted_setting" | "payload_too_large" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable" | "restriction_unknown";
 export interface AgentToggleHookRequest {
     /** Live session id (hooks are session-scoped). Required, either here or as the `session_id` query parameter; a non-empty value here wins over the query. */
     session_id: string;
@@ -3209,7 +3333,7 @@ export interface AgentToggleHookResponse {
     data: Record<string, unknown>;
 }
 /** The error codes agent_toggleSkill documents (x-error-codes); see isApiErrorCode. */
-export type AgentToggleSkillErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "payload_too_large" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable" | "restriction_unknown";
+export type AgentToggleSkillErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "untrusted_setting" | "payload_too_large" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable" | "restriction_unknown";
 export interface AgentToggleSkillRequest {
     /** Effective skill name (NOT root/rel; toggle is name-scoped). */
     name: string;
@@ -3225,7 +3349,7 @@ export interface AgentToggleSkillResponse {
     data: Record<string, unknown>;
 }
 /** The error codes agent_trustSkill documents (x-error-codes); see isApiErrorCode. */
-export type AgentTrustSkillErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "payload_too_large" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable" | "restriction_unknown";
+export type AgentTrustSkillErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "untrusted_setting" | "payload_too_large" | "rate_limited" | "internal_error" | "store_failed" | "service_unavailable" | "restriction_unknown";
 export interface AgentTrustSkillRequest {
     /** Skill root directory (identity; alias: root). */
     root_dir: string;
@@ -3244,14 +3368,20 @@ export interface AgentTrustSkillResponse {
 }
 /** The error codes api_manageComputer documents (x-error-codes); see isApiErrorCode. */
 export type ApiManageComputerErrorCode = "OPERATION_STATE_CONFLICT" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "ACCESS_SUSPENDED" | "COMPUTER_NOT_FOUND" | "COMPUTER_OPERATION_IN_PROGRESS" | "COMPUTER_EXPIRED" | "computer_finalizing" | "SUBSERVER_DORMANT" | "COMPUTER_START_COOLDOWN" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "INTERNAL_SERVER_ERROR" | "COMPUTER_HOST_COMMAND_FAILED" | "COMPUTER_HOST_TIMEOUT";
-/** The error codes api_setComputerKvmPatch documents (x-error-codes); see isApiErrorCode. */
-export type ApiSetComputerKvmPatchErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "COMPUTER_OPERATION_IN_PROGRESS" | "OPERATION_STATE_CONFLICT" | "COMPUTER_EXPIRED" | "COMPUTER_CHANGED_DURING_REQUEST" | "KVM_HOST_UPGRADE_REQUIRED" | "KVM_NOT_AVAILABLE" | "KVM_HOST_STATE_UNKNOWN" | "KVM_CHANGE_IN_PROGRESS" | "KVM_CHANGE_TIMED_OUT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
+/** The error codes api_setComputerKvm documents (x-error-codes); see isApiErrorCode. */
+export type ApiSetComputerKvmErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "RESOURCE_NOT_FOUND" | "COMPUTER_OPERATION_IN_PROGRESS" | "OPERATION_STATE_CONFLICT" | "COMPUTER_EXPIRED" | "COMPUTER_CHANGED_DURING_REQUEST" | "KVM_HOST_UPGRADE_REQUIRED" | "KVM_NOT_AVAILABLE" | "KVM_HOST_STATE_UNKNOWN" | "KVM_CHANGE_IN_PROGRESS" | "KVM_CHANGE_TIMED_OUT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
+/** The error codes api_setDomainAutoRenew documents (x-error-codes); see isApiErrorCode. */
+export type ApiSetDomainAutoRenewErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "DOMAIN_PURCHASES_BLOCKED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "DOMAIN_NOT_FOUND" | "DOMAIN_HOLD_ACTIVE" | "DOMAIN_OPERATION_IN_PROGRESS" | "DOMAIN_AUTO_RENEW_CHANGED" | "DOMAIN_NOT_RENEWABLE" | "ACCOUNT_DELETION_IN_PROGRESS" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "DOMAINS_TEMPORARILY_UNAVAILABLE";
+/** The error codes api_setDomainTransferLock documents (x-error-codes); see isApiErrorCode. */
+export type ApiSetDomainTransferLockErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "DOMAIN_NOT_FOUND" | "DOMAIN_HOLD_ACTIVE" | "DOMAIN_TRANSFER_PROHIBITED" | "DOMAIN_ACTION_NOT_OFFERED" | "DOMAIN_OPERATION_IN_PROGRESS" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "DOMAINS_TEMPORARILY_UNAVAILABLE" | "DOMAIN_CHANGE_UNCONFIRMED";
+/** The error codes api_setDomainWhoisPrivacy documents (x-error-codes); see isApiErrorCode. */
+export type ApiSetDomainWhoisPrivacyErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "DOMAIN_NOT_FOUND" | "DOMAIN_ACTION_NOT_OFFERED" | "DOMAIN_OPERATION_IN_PROGRESS" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_setProxyAliasState documents (x-error-codes); see isApiErrorCode. */
 export type ApiSetProxyAliasStateErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "ALIAS_NOT_FOUND" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "SERVICE_UNAVAILABLE";
-/** The error codes api_setSubserverSubscriptionAutoRenewPatch documents (x-error-codes); see isApiErrorCode. */
-export type ApiSetSubserverSubscriptionAutoRenewPatchErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SUBSCRIPTION_NOT_FOUND" | "PLAN_NOT_AVAILABLE" | "PLAN_CHANGE_NOT_UPGRADE" | "SUBSCRIPTION_PERIOD_ENDED" | "SUBSCRIPTION_NOT_PAYABLE" | "SUBSERVER_WIPE_IN_PROGRESS" | "NO_PAID_CAPACITY" | "HOST_UNAVAILABLE" | "PAID_SUBSERVER_LIMIT_REACHED" | "SUBSERVER_DORMANT" | "IDEMPOTENCY_INTENT_MISMATCH" | "CHARGE_CONFIRMATION_REQUIRED" | "CHARGE_EXCEEDS_MAX" | "NO_PAID_CAPACITY_IN_REGION" | "SUBSCRIPTION_REGION_FIXED" | "BILLING_TERM_NOT_AVAILABLE" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
-/** The error codes api_setTokenGatePatch documents (x-error-codes); see isApiErrorCode. */
-export type ApiSetTokenGatePatchErrorCode = "OTP_REQUIRED" | "TWOFACTOR_NOT_ENABLED" | "MISSING_REQUIRED_FIELD" | "PASSWORD_NOT_SET" | "INVALID_OTP_CODE" | "INVALID_TOKEN" | "MISSING_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "CREDENTIALS_CHANGED" | "TWOFACTOR_RATE_LIMIT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
+/** The error codes api_setSubserverSubscriptionAutoRenew documents (x-error-codes); see isApiErrorCode. */
+export type ApiSetSubserverSubscriptionAutoRenewErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SUBSCRIPTION_NOT_FOUND" | "PLAN_NOT_AVAILABLE" | "PLAN_CHANGE_NOT_UPGRADE" | "SUBSCRIPTION_PERIOD_ENDED" | "SUBSCRIPTION_NOT_PAYABLE" | "SUBSERVER_WIPE_IN_PROGRESS" | "NO_PAID_CAPACITY" | "HOST_UNAVAILABLE" | "PAID_SUBSERVER_LIMIT_REACHED" | "SUBSERVER_DORMANT" | "IDEMPOTENCY_INTENT_MISMATCH" | "CHARGE_CONFIRMATION_REQUIRED" | "CHARGE_EXCEEDS_MAX" | "NO_PAID_CAPACITY_IN_REGION" | "SUBSCRIPTION_REGION_FIXED" | "BILLING_TERM_NOT_AVAILABLE" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
+/** The error codes api_setTokenGate documents (x-error-codes); see isApiErrorCode. */
+export type ApiSetTokenGateErrorCode = "OTP_REQUIRED" | "TWOFACTOR_NOT_ENABLED" | "MISSING_REQUIRED_FIELD" | "PASSWORD_NOT_SET" | "INVALID_OTP_CODE" | "INVALID_TOKEN" | "MISSING_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "CREDENTIALS_CHANGED" | "TWOFACTOR_RATE_LIMIT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_toggleEgressRule documents (x-error-codes); see isApiErrorCode. */
 export type ApiToggleEgressRuleErrorCode = "FIREWALL_UNKNOWN_FILTER" | "INVALID_RULE_DEFINITION" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "computer_finalizing" | "COMPUTER_EXPIRED" | "OPERATION_STATE_CONFLICT" | "COMPUTER_CHANGED_DURING_REQUEST" | "SUBSERVER_DORMANT" | "FIREWALL_FILTER_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "INTERNAL_SERVER_ERROR" | "FIREWALL_HOST_UNAVAILABLE";
 /** The error codes api_toggleIncomingShareMount documents (x-error-codes); see isApiErrorCode. */
@@ -3290,11 +3420,12 @@ export interface CaptureDisplayScreenshotResponse {
     message: string;
     data: {
         info: ScreenshotInfo;
-        image: Base64ImageData;
+        image: CapturedImageData;
         cursor?: {
             x: number;
             y: number;
         };
+        capture?: CaptureContext;
     };
 }
 export interface CreateDatabaseResponse2 {
@@ -3386,6 +3517,10 @@ export interface Error4 {
         reason?: "dependency_missing";
         state?: "x-live";
     };
+    /** Only on a 400 or 503 of `/input/act`, or a 503 of `/input/wait`, whose screenshot failed
+  after the action (or the wait) completed: what completed, as the 200 would carry it. Do
+  not repeat the request; take a fresh screenshot instead. */
+    action?: Record<string, unknown>;
 }
 export interface Error5 {
     /** Human-readable error message */
@@ -3496,6 +3631,8 @@ export type FilesGetDownloadHistoryErrorCode = "INVALID_PATH" | "ACCESS_FORBIDDE
 export type FilesGetExtractionHistoryErrorCode = "INVALID_PATH" | "ACCESS_FORBIDDEN" | "RESOURCE_NOT_FOUND";
 /** The error codes files_getFile documents (x-error-codes); see isApiErrorCode. */
 export type FilesGetFileErrorCode = "INVALID_PATH" | "ACCESS_FORBIDDEN" | "RESOURCE_NOT_FOUND" | "PATH_CONFLICT" | "ARCHIVE_TOO_LARGE" | "BACKEND_UNREACHABLE" | "MOUNT_STORAGE_UNAVAILABLE";
+/** The error codes files_listActiveDownloads documents (x-error-codes); see isApiErrorCode. */
+export type FilesListActiveDownloadsErrorCode = "INVALID_PATH" | "ACCESS_FORBIDDEN" | "RESOURCE_NOT_FOUND";
 /** The error codes files_patchFile documents (x-error-codes); see isApiErrorCode. */
 export type FilesPatchFileErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "ACCESS_FORBIDDEN" | "RESOURCE_NOT_FOUND" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "MOUNT_PATH_RESERVED" | "OWNER_NOT_APPLIED" | "PATH_CONFLICT" | "PERMISSIONS_NOT_APPLIED" | "PRECONDITION_FAILED" | "PAYLOAD_TOO_LARGE";
 /** The error codes files_postFileOperation documents (x-error-codes); see isApiErrorCode. */
@@ -3794,6 +3931,16 @@ export interface Job2 {
  * Current status of an async background job. done, error and cancelled are final; cancelled is set by POST /api/v1/run/jobs/{job_id}/cancel.
  */
 export type JobStatus2 = "queued" | "running" | "done" | "error" | "cancelled";
+/**
+ * List of currently running downloads
+ */
+export interface ListActiveDownloadsResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        downloads?: DownloadProgress[];
+    };
+}
 export interface LogResponse2 {
     name: string;
     source: "console" | "qemu" | "passt" | "swtpm" | "virtiofsd";
@@ -3915,13 +4062,13 @@ export interface RemoveProgramResponse2 {
     /** ID of the removed program */
     id: number;
 }
-export interface SetComputerKvmPatchRequest {
-    /** Enable (true) or disable (false) /dev/kvm passthrough (run VMs in the computer). Rented/dedicated servers only; the computer must be stopped. */
+export interface SetComputerKvmRequest {
+    /** Enable (true) or disable (false) /dev/kvm passthrough (run VMs in the computer). Rented dedicated servers only (never free-tier servers or paid subservers); the computer must be stopped. */
     kvm?: boolean;
     /** Accepted alias of `kvm` on input (`kvm` wins if both are sent and they must agree). */
     dev_kvm?: boolean;
 }
-export interface SetComputerKvmPatchResponse {
+export interface SetComputerKvmResponse {
     statusCode: number;
     message: string;
     data: {
@@ -3929,6 +4076,337 @@ export interface SetComputerKvmPatchResponse {
         name?: string;
         status?: string;
         kvm?: boolean;
+    };
+}
+export interface SetDomainAutoRenewRequest {
+    /** true: renew automatically before expiry. */
+    auto_renew: boolean;
+    /**
+     * How many days before expiry the renewal is charged (7 to 120).
+     * @minimum 7
+     * @maximum 120
+     */
+    renew_lead_days?: number;
+    /** Optional: the auto-renew setting as you last read it. When it was changed elsewhere since (another session), the call answers 409 DOMAIN_AUTO_RENEW_CHANGED and changes nothing, so a lead-time edit never turns back on an auto-renew someone turned off. */
+    expected_auto_renew?: boolean;
+}
+export interface SetDomainAutoRenewResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        domain?: {
+            id?: string;
+            name?: string;
+            tld?: string;
+            https_only?: boolean;
+            status?: "pending" | "active" | "expired" | "redemption" | "pending_delete" | "deleted" | "failed" | "transferred_out";
+            holds?: ({
+                kind?: "verification" | "abuse" | "payment_dispute" | "registry";
+                since?: string;
+            })[];
+            registration_mode?: "own_name" | "through_hoody";
+            registrant?: {
+                first_name?: string | null;
+                last_name?: string | null;
+                organization?: string | null;
+                email?: string | null;
+                country?: string | null;
+            };
+            created_at?: string;
+            registered_at?: string | null;
+            expires_at?: string | null;
+            transfer_lock?: boolean | null;
+            transfer_out?: {
+                method?: "code" | "by_request";
+                request?: {
+                    id?: string;
+                    status?: "requested" | "in_progress" | "sent" | "refused" | "completed";
+                    requested_at?: string;
+                    due_at?: string;
+                    masked_recipient?: string | null;
+                    code_works_after_unlock?: boolean;
+                    unlock_blocked?: boolean;
+                    can_cancel?: boolean;
+                    sent_at?: string | null;
+                } | null;
+            };
+            nameservers?: {
+                mode?: "hoody" | "custom";
+                hosts?: string[];
+                max_hosts?: number;
+            };
+            verification?: {
+                status?: "unverified" | "pending" | "verified" | "suspended" | "manual_review" | "not_required" | "not_reported" | null;
+                deadline_at?: string | null;
+                email_masked?: string | null;
+            };
+            whois_privacy?: {
+                enabled?: boolean;
+                status?: "active" | "updating" | "unavailable";
+            } | null;
+            renewal?: {
+                auto_renew?: boolean;
+                renew_lead_days?: number;
+                renews_at?: string | null;
+                charge_cents?: number | null;
+                years?: number | null;
+                will_renew?: boolean | null;
+                wallet_coverage?: "covers_term" | "covers_nothing" | null;
+                renewing?: boolean;
+                min_years?: number | null;
+                max_years?: number | null;
+                term_ceiling_years?: number | null;
+                grace_days?: number | null;
+                grace_renewal_online?: boolean | null;
+                grace_ends_at?: string | null;
+                restore_available?: boolean | null;
+                moved_away?: boolean;
+            };
+            dns?: {
+                zone_version?: number;
+                etag?: string;
+                publish_status?: "pending" | "published" | "failed";
+                published_at?: string | null;
+                record_types?: ("A" | "AAAA" | "CNAME" | "MX" | "SRV" | "TXT")[];
+                priority_min?: number;
+                priority_max?: number;
+                ttl_editable?: boolean;
+                ttl_min?: number;
+                ttl_max?: number;
+                ttl_default?: number;
+            };
+            point?: {
+                computer_id?: string;
+                host?: "www";
+                apex?: "redirect" | "none";
+                status?: "active" | "waiting_dns";
+                port?: number | null;
+                program?: string;
+                target_path?: string | null;
+            } | null;
+            mail?: {
+                status?: "pending" | "active" | "failing";
+            } | null;
+        };
+        renews_within_hour?: boolean | null;
+        id?: string;
+        auto_renew?: boolean;
+        renew_lead_days?: number;
+    };
+}
+export interface SetDomainTransferLockRequest {
+    /** true: refuse transfers to another registrar. false: allow them. */
+    transfer_lock: boolean;
+}
+export interface SetDomainTransferLockResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        domain?: {
+            id?: string;
+            name?: string;
+            tld?: string;
+            https_only?: boolean;
+            status?: "pending" | "active" | "expired" | "redemption" | "pending_delete" | "deleted" | "failed" | "transferred_out";
+            holds?: ({
+                kind?: "verification" | "abuse" | "payment_dispute" | "registry";
+                since?: string;
+            })[];
+            registration_mode?: "own_name" | "through_hoody";
+            registrant?: {
+                first_name?: string | null;
+                last_name?: string | null;
+                organization?: string | null;
+                email?: string | null;
+                country?: string | null;
+            };
+            created_at?: string;
+            registered_at?: string | null;
+            expires_at?: string | null;
+            transfer_lock?: boolean | null;
+            transfer_out?: {
+                method?: "code" | "by_request";
+                request?: {
+                    id?: string;
+                    status?: "requested" | "in_progress" | "sent" | "refused" | "completed";
+                    requested_at?: string;
+                    due_at?: string;
+                    masked_recipient?: string | null;
+                    code_works_after_unlock?: boolean;
+                    unlock_blocked?: boolean;
+                    can_cancel?: boolean;
+                    sent_at?: string | null;
+                } | null;
+            };
+            nameservers?: {
+                mode?: "hoody" | "custom";
+                hosts?: string[];
+                max_hosts?: number;
+            };
+            verification?: {
+                status?: "unverified" | "pending" | "verified" | "suspended" | "manual_review" | "not_required" | "not_reported" | null;
+                deadline_at?: string | null;
+                email_masked?: string | null;
+            };
+            whois_privacy?: {
+                enabled?: boolean;
+                status?: "active" | "updating" | "unavailable";
+            } | null;
+            renewal?: {
+                auto_renew?: boolean;
+                renew_lead_days?: number;
+                renews_at?: string | null;
+                charge_cents?: number | null;
+                years?: number | null;
+                will_renew?: boolean | null;
+                wallet_coverage?: "covers_term" | "covers_nothing" | null;
+                renewing?: boolean;
+                min_years?: number | null;
+                max_years?: number | null;
+                term_ceiling_years?: number | null;
+                grace_days?: number | null;
+                grace_renewal_online?: boolean | null;
+                grace_ends_at?: string | null;
+                restore_available?: boolean | null;
+                moved_away?: boolean;
+            };
+            dns?: {
+                zone_version?: number;
+                etag?: string;
+                publish_status?: "pending" | "published" | "failed";
+                published_at?: string | null;
+                record_types?: ("A" | "AAAA" | "CNAME" | "MX" | "SRV" | "TXT")[];
+                priority_min?: number;
+                priority_max?: number;
+                ttl_editable?: boolean;
+                ttl_min?: number;
+                ttl_max?: number;
+                ttl_default?: number;
+            };
+            point?: {
+                computer_id?: string;
+                host?: "www";
+                apex?: "redirect" | "none";
+                status?: "active" | "waiting_dns";
+                port?: number | null;
+                program?: string;
+                target_path?: string | null;
+            } | null;
+            mail?: {
+                status?: "pending" | "active" | "failing";
+            } | null;
+        };
+        id?: string;
+        transfer_lock?: boolean;
+    };
+}
+export interface SetDomainWhoisPrivacyRequest {
+    /** true: keep the owner's contact details private. false: they may be shown in public WHOIS. */
+    whois_privacy: boolean;
+}
+export interface SetDomainWhoisPrivacyResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        domain?: {
+            id?: string;
+            name?: string;
+            tld?: string;
+            https_only?: boolean;
+            status?: "pending" | "active" | "expired" | "redemption" | "pending_delete" | "deleted" | "failed" | "transferred_out";
+            holds?: ({
+                kind?: "verification" | "abuse" | "payment_dispute" | "registry";
+                since?: string;
+            })[];
+            registration_mode?: "own_name" | "through_hoody";
+            registrant?: {
+                first_name?: string | null;
+                last_name?: string | null;
+                organization?: string | null;
+                email?: string | null;
+                country?: string | null;
+            };
+            created_at?: string;
+            registered_at?: string | null;
+            expires_at?: string | null;
+            transfer_lock?: boolean | null;
+            transfer_out?: {
+                method?: "code" | "by_request";
+                request?: {
+                    id?: string;
+                    status?: "requested" | "in_progress" | "sent" | "refused" | "completed";
+                    requested_at?: string;
+                    due_at?: string;
+                    masked_recipient?: string | null;
+                    code_works_after_unlock?: boolean;
+                    unlock_blocked?: boolean;
+                    can_cancel?: boolean;
+                    sent_at?: string | null;
+                } | null;
+            };
+            nameservers?: {
+                mode?: "hoody" | "custom";
+                hosts?: string[];
+                max_hosts?: number;
+            };
+            verification?: {
+                status?: "unverified" | "pending" | "verified" | "suspended" | "manual_review" | "not_required" | "not_reported" | null;
+                deadline_at?: string | null;
+                email_masked?: string | null;
+            };
+            whois_privacy?: {
+                enabled?: boolean;
+                status?: "active" | "updating" | "unavailable";
+            } | null;
+            renewal?: {
+                auto_renew?: boolean;
+                renew_lead_days?: number;
+                renews_at?: string | null;
+                charge_cents?: number | null;
+                years?: number | null;
+                will_renew?: boolean | null;
+                wallet_coverage?: "covers_term" | "covers_nothing" | null;
+                renewing?: boolean;
+                min_years?: number | null;
+                max_years?: number | null;
+                term_ceiling_years?: number | null;
+                grace_days?: number | null;
+                grace_renewal_online?: boolean | null;
+                grace_ends_at?: string | null;
+                restore_available?: boolean | null;
+                moved_away?: boolean;
+            };
+            dns?: {
+                zone_version?: number;
+                etag?: string;
+                publish_status?: "pending" | "published" | "failed";
+                published_at?: string | null;
+                record_types?: ("A" | "AAAA" | "CNAME" | "MX" | "SRV" | "TXT")[];
+                priority_min?: number;
+                priority_max?: number;
+                ttl_editable?: boolean;
+                ttl_min?: number;
+                ttl_max?: number;
+                ttl_default?: number;
+            };
+            point?: {
+                computer_id?: string;
+                host?: "www";
+                apex?: "redirect" | "none";
+                status?: "active" | "waiting_dns";
+                port?: number | null;
+                program?: string;
+                target_path?: string | null;
+            } | null;
+            mail?: {
+                status?: "pending" | "active" | "failing";
+            } | null;
+        };
+        id?: string;
+        whois_privacy?: {
+            enabled?: boolean;
+            status?: "active" | "updating" | "unavailable";
+        };
     };
 }
 export interface SetProgramBootRequest {
@@ -3969,16 +4447,17 @@ export interface SetProxyAliasStateResponse {
         created_at?: string;
         updated_at?: string;
         url?: string | null;
+        managed_by_domain?: boolean;
         server_id?: string | null;
         server_name?: string | null;
         subserver_name?: string;
     };
 }
-export interface SetSubserverSubscriptionAutoRenewPatchRequest {
+export interface SetSubserverSubscriptionAutoRenewRequest {
     /** true renews the subscription from the wallet at the end of each paid period; false lets it stop when the current period ends. Only the account owner (signed in personally) or an auth token can turn it on. */
     auto_renew: boolean;
 }
-export interface SetSubserverSubscriptionAutoRenewPatchResponse {
+export interface SetSubserverSubscriptionAutoRenewResponse {
     statusCode: number;
     message: string;
     data: {
@@ -4051,7 +4530,7 @@ export interface SetSubserverSubscriptionAutoRenewPatchResponse {
         updated_at?: string | null;
     };
 }
-export interface SetTokenGatePatchRequest {
+export interface SetTokenGateRequest {
     /** true = require OTP for token mutations (default), false = skip OTP gate */
     enabled: boolean;
     /** Required from a signed-in session (JWT) setting enabled=false. A caller using HTTP Basic with the account password supplies the password and code through Basic authentication (username:password:otp) instead. */
@@ -4062,7 +4541,7 @@ export interface SetTokenGatePatchRequest {
      */
     otp_code?: string;
 }
-export interface SetTokenGatePatchResponse {
+export interface SetTokenGateResponse {
     statusCode: 200;
     message: string;
     data: {

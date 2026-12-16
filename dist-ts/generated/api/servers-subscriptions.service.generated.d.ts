@@ -8,7 +8,7 @@
  */
 import { HttpClient } from '../http-client.js';
 import type { ApiServersSubscriptionsListResponse, ApiServersSubscriptionsBuyRequest, ApiServersSubscriptionsBuyResponse, ApiServersSubscriptionsGetResponse, ApiServersSubscriptionsListPeriodsResponse, ApiServersSubscriptionsListHistoryResponse, ApiServersSubscriptionsQuoteResponse, ApiServersSubscriptionsUpgradeRequest, ApiServersSubscriptionsUpgradeResponse, ApiServersSubscriptionsPayRequest, ApiServersSubscriptionsPayResponse, ApiServersSubscriptionsSetBillingTermRequest, ApiServersSubscriptionsSetBillingTermResponse, ApiServersSubscriptionsCancelResponse } from '../types.js';
-import type { SetSubserverSubscriptionAutoRenewPatchRequest, SetSubserverSubscriptionAutoRenewPatchResponse } from '../types.internal.js';
+import type { SetSubserverSubscriptionAutoRenewRequest, SetSubserverSubscriptionAutoRenewResponse } from '../types.internal.js';
 import type { FacadeWithout, FacadeBodyArgs } from '../facade-types.js';
 export declare abstract class ServersSubscriptionsServiceBase {
     protected readonly http: HttpClient;
@@ -94,6 +94,22 @@ export declare abstract class ServersSubscriptionsServiceBase {
         maxResponseBytes?: number;
     }): Promise<ApiServersSubscriptionsListResponse>;
     /**
+     * Async iterator helper for paginated operation list.
+     * Advances option `offset` (offset); starts where the caller's arguments say.
+     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     */
+    listIterator(...args: Parameters<ServersSubscriptionsServiceBase['list']>): AsyncGenerator<(NonNullable<ApiServersSubscriptionsListResponse> extends {
+        data?: infer T0;
+    } ? (NonNullable<T0> extends readonly (infer TItem)[] ? TItem : unknown) : unknown), void, unknown>;
+    /**
+     * Fetch every item across all pages for operation list, as one array.
+     * Use listIterator to read page by page.
+     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     */
+    listAll(...args: Parameters<ServersSubscriptionsServiceBase['list']>): Promise<(NonNullable<ApiServersSubscriptionsListResponse> extends {
+        data?: infer T0;
+    } ? (NonNullable<T0> extends readonly (infer TItem)[] ? TItem : unknown) : unknown)[]>;
+    /**
      * Buy a paid subserver (charges immediately)
      *
      * Charges the first billing term (one month unless `term_months` names a longer term of the plan) from your wallet and starts delivering the subserver. Returns 202 with the operation to poll. Quote first and pass max_charge_cents; a retried request with the same idempotency_key returns the original operation without charging again. With `region` the subserver is placed in that region or the purchase is refused (409, nothing charged); without it Hoody chooses the region. A prepaid term is not refunded if you cancel: the subserver runs until paid_through.
@@ -169,6 +185,22 @@ export declare abstract class ServersSubscriptionsServiceBase {
         maxResponseBytes?: number;
     }): Promise<ApiServersSubscriptionsListPeriodsResponse>;
     /**
+     * Async iterator helper for paginated operation listPeriods.
+     * Advances option `offset` (offset); starts where the caller's arguments say.
+     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     */
+    listPeriodsIterator(...args: Parameters<ServersSubscriptionsServiceBase['listPeriods']>): AsyncGenerator<(NonNullable<ApiServersSubscriptionsListPeriodsResponse> extends {
+        data?: infer T0;
+    } ? (NonNullable<T0> extends readonly (infer TItem)[] ? TItem : unknown) : unknown), void, unknown>;
+    /**
+     * Fetch every item across all pages for operation listPeriods, as one array.
+     * Use listPeriodsIterator to read page by page.
+     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     */
+    listPeriodsAll(...args: Parameters<ServersSubscriptionsServiceBase['listPeriods']>): Promise<(NonNullable<ApiServersSubscriptionsListPeriodsResponse> extends {
+        data?: infer T0;
+    } ? (NonNullable<T0> extends readonly (infer TItem)[] ? TItem : unknown) : unknown)[]>;
+    /**
      * History of one of your paid subserver subscriptions
      *
      * What happened to this subscription, newest first: purchase, upgrades, payments, renewals (with the term billed and why it differs from the term asked for), billing term switches, auto-renew changes, holds, refunds, closing, and the notices sent about it. Pages of up to 100; pass next_cursor as cursor for the next page.
@@ -194,6 +226,24 @@ export declare abstract class ServersSubscriptionsServiceBase {
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
     }): Promise<ApiServersSubscriptionsListHistoryResponse>;
+    /**
+     * Async iterator helper for paginated operation listHistory.
+     * Advances option `cursor` (cursor); starts where the caller's arguments say.
+     */
+    listHistoryIterator(...args: Parameters<ServersSubscriptionsServiceBase['listHistory']>): AsyncGenerator<(NonNullable<ApiServersSubscriptionsListHistoryResponse> extends {
+        data?: infer T0;
+    } ? (NonNullable<T0> extends {
+        items?: infer T1;
+    } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown), void, unknown>;
+    /**
+     * Fetch every item across all pages for operation listHistory, as one array.
+     * Use listHistoryIterator to read page by page.
+     */
+    listHistoryAll(...args: Parameters<ServersSubscriptionsServiceBase['listHistory']>): Promise<(NonNullable<ApiServersSubscriptionsListHistoryResponse> extends {
+        data?: infer T0;
+    } ? (NonNullable<T0> extends {
+        items?: infer T1;
+    } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown)[]>;
     /**
      * Quote an upgrade, a payment or a billing term switch
      *
@@ -324,7 +374,7 @@ export declare abstract class ServersSubscriptionsServiceBase {
      * Turn auto-renew on or off
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
-    protected __setSubserverSubscriptionAutoRenew(id: string, data: SetSubserverSubscriptionAutoRenewPatchRequest, options?: {
+    protected __setSubserverSubscriptionAutoRenew(id: string, data: SetSubserverSubscriptionAutoRenewRequest, options?: {
         _realm?: string | null;
         signal?: AbortSignal;
         timeoutMs?: number;
@@ -341,7 +391,7 @@ export declare abstract class ServersSubscriptionsServiceBase {
         keyedInProgressWait?: boolean;
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
-    }): Promise<SetSubserverSubscriptionAutoRenewPatchResponse>;
+    }): Promise<SetSubserverSubscriptionAutoRenewResponse>;
     /**
      * Turn auto-renew on or off
      *

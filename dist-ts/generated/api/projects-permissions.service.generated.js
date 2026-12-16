@@ -500,6 +500,21 @@ export class ProjectsPermissionsServiceBase {
             if (totalCount !== undefined)
                 largestTotal = largestTotal === undefined ? totalCount : Math.max(largestTotal, totalCount);
             if (pageItems.length === 0) {
+                // A cursor page can be empty and still not be the end: a server that filters the rows of a scanned
+                // window (by access, or by a status) may return none of them together with a cursor past the window.
+                // Follow it when the page says more follow, or (no such field) when it carries a new cursor.
+                if (advanceMode === 'cursor' && nextCursorPath !== null) {
+                    const emptyHasMore = hasMorePath === null ? undefined : this.getPathValue(response, hasMorePath);
+                    const emptyNext = this.getPathValue(response, nextCursorPath);
+                    const moved = isCursor(emptyNext) && emptyNext !== cursor;
+                    if (emptyHasMore === true && !moved) {
+                        throw new Error(`listIterator: the response says more items follow but carries no new cursor at "${nextCursorPath}".`);
+                    }
+                    if (moved && emptyHasMore !== false) {
+                        cursor = emptyNext;
+                        continue;
+                    }
+                }
                 // An empty page ends the walk; a total that says rows remain makes it an error, not a short result.
                 // Only a cursor walk holds `total` to its rows. A page/offset total may be counted differently
                 // (a list may count the rows of a join), so there an empty page simply ends the walk.
@@ -709,6 +724,8 @@ export class ProjectsPermissionsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        // A 400 OTP_REQUIRED on this call is answered by one resend with the code onStepUp returns.
+        requestData.stepUpField = 'otp_code';
         return this.http.post(requestUrl, requestData);
     }
     /**
@@ -843,6 +860,8 @@ export class ProjectsPermissionsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        // A 400 OTP_REQUIRED on this call is answered by one resend with the code onStepUp returns.
+        requestData.stepUpField = 'otp_code';
         return this.http.put(requestUrl, requestData);
     }
     /**

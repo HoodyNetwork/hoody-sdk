@@ -76,7 +76,7 @@ export { HttpClient } from '../generated/http-client.js';
 export { nodeTransportInUse } from '../generated/http-client.js';
 export type { HoodyFetch, IEventStream, IStreamEvent, ITypedStreamEvent, IStreamEventsOptions, IStreamResponse, IStreamTurnEnd } from '../generated/http-client.js';
 export type * from '../generated/types.js';
-export type { IHttpClientConfig, IRequestData, IHttpClientMiddleware, IHttpClientMiddlewareRequestContext, IHttpClientMiddlewareResponseContext, IHttpClientMiddlewareErrorContext, } from '../generated/http-client.js';
+export type { IHttpClientConfig, IRequestData, IHttpClientMiddleware, IHttpClientMiddlewareRequestContext, IHttpClientMiddlewareResponseContext, IHttpClientMiddlewareErrorContext, IHttpClientTransportConfig, IForceIpv4CacheConfig, } from '../generated/http-client.js';
 export { listKits, } from './kit-catalog.js';
 export type { KitCatalogEntry, KitCatalogKind, KitCatalogOptions, } from './kit-catalog.js';
 export { normalizeComputerStatsResponse, normalizeProjectStatsResponse, } from './metrics.js';
@@ -180,6 +180,8 @@ export { BotUrlClient, BotUrlError, isBotUrlError, isGateHandle, BOT_URL_ERRORS 
 export { isValidBotLabel, isValidBotZone, botLabelOfHost, botLabelOfUrl, botZoneFor, botUrlZones, BOT_URL_ZONE } from './bot-label.js';
 export type { BotLabelOfUrlOptions } from './bot-label.js';
 export type { BotUrlAnswer, BotUrlAskOptions, BotUrlChatMessage, BotUrlChatOptions, BotUrlChatResult, BotUrlErrorInfo, BotUrlEvent, BotUrlStreamEventsOptions, BotUrlEventStream, BotUrlGateAnswer, BotUrlLocalCode, BotUrlModel, BotUrlClientOptions, BotUrlRetryOptions, BotUrlStatus, BotUrlUpdate, BotUrlUpdates, } from './bot-url-client.js';
+export { allowBotPeer, botMessagingSupported, botPeerTransport, BotPeerError, BOT_MESSAGING_CAPABILITY, BOT_PEER_ERROR_TEXT, BOT_PEER_REASON_TEXT, BOT_PEER_STEP_NUMBER, BOT_PEER_KEY_SETTLE_MS, cleanupBotPeerContacts, finishBotPeer, formatBotFingerprint, getBotMessaging, getBotPeer, isBotPeerError, listBotPeers, pauseBotPeer, removeBotPeer, resumeBotPeer, setBotMessaging, } from './bot-peers.js';
+export type { AgentBotMessaging, AgentBotMessagingKeys, AgentBotMessagingSet, AgentBotMessagingUnavailable, AgentBotPeerContact, AgentBotPeerContactIn, AgentBotPeerContactList, AgentBotPeerContactWithAck, AgentBotPeerIn, AgentBotPeerUnusableCode, AllowBotPeerOptions, BotDetachReason, BotMessagingChange, BotMessagingState, BotPeerAck, BotPeerAction, BotPeerActivateRequest, BotPeerAnswererSide, BotPeerCallOptions, BotPeerChange, BotPeerCleanupReceipt, BotPeerCleanupResult, BotPeerCleanupSide, BotPeerConfirmed, BotPeerConfirmedBot, BotPeerContactState, BotPeerCreateRequest, BotPeerDenyTarget, BotPeerEffect, BotPeerErrorCode, BotPeerHalfStep, BotPeerHostsState, BotPeerHttp, BotPeerHttpCall, BotPeerKeyInfo, BotPeerMethod, BotPeerNextAction, BotPeerOtpProvider, BotPeerPair, BotPeerPairingResult, BotPeerPairList, BotPeerPausedReason, BotPeerProgress, BotPeerPropagation, BotPeerRemoveReason, BotPeerRemoveResult, BotPeerSide, BotPeerSideCleanup, BotPeerSideView, BotPeerStatus, BotPeerStep, BotPeerStoppedStep, BotPeerTransport, BotPeerClock, BotPeerVerificationOptions, BotPeerVerificationRequest, BotPeerVerificationStep, BotPeerView, BotRef, ListBotPeersOptions, ResumeBotPeerOptions, SetBotMessagingOptions, } from './bot-peers.js';
 export { pipeTransportFromClient } from './pipe-transport.js';
 export type { PipeTransport, PipeTransportRequest } from './pipe-transport.js';
 export type { ExecScriptCallOptions, ExecScriptMethod } from './exec-script-execution.js';
@@ -192,5 +194,6 @@ export type { EmbedErrorCode, EmbedParamValue, EmbedQuery, EmbedComputerTarget, 
 export { createEmbeds } from './embeds/attach.js';
 export type { HoodyEmbeds, EmbedTargetArg, EmbedsHost } from './embeds/attach.js';
 export type { EmbedKit, EmbedViewId, EmbedViewParams, EmbedViewQuery, EmbedWrapperOptions, EmbedWrappers, EmbedsCatalog, } from '../generated/embeds.generated.js';
+export type { AuthToken, AuthTokensListOptions } from './deprecated-methods.js';
 export { AGENT_CONFIG_TOOLS, DEFAULT_SYNC_CATEGORIES, } from './agent-config-sync.js';
 export type { SyncCategory, AgentRoot, AgentConfigToolSpec, AgentConfigSyncOptions, SyncFileEntry, AgentConfigSyncResult, } from './agent-config-sync.js';

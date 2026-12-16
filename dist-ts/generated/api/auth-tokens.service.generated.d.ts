@@ -7,7 +7,7 @@
  * To add custom methods, extend this class in AuthTokensService.
  */
 import { HttpClient } from '../http-client.js';
-import type { ApiAuthTokensListResponse, ApiAuthTokensCreateRequest, ApiAuthTokensCreateResponse, ApiAuthTokensCopyRequest, ApiAuthTokensCopyResponse, ApiAuthTokensListTemplatesResponse, ApiAuthTokensGetCurrentResponse, ApiAuthTokensUpdatePublicProfileRequest, ApiAuthTokensUpdatePublicProfileResponse, ApiAuthTokensGetPublicProfileResponse, ApiAuthTokensGetResponse, ApiAuthTokensUpdateRequest, ApiAuthTokensUpdateResponse, ApiAuthTokensDeleteResponse, ApiAuthTokensAddRealmRequest, ApiAuthTokensAddRealmResponse, ApiAuthTokensRemoveRealmRequest, ApiAuthTokensRemoveRealmResponse } from '../types.js';
+import type { ApiAuthTokensListResponse, ApiAuthTokensCreateRequest, ApiAuthTokensCreateResponse, ApiAuthTokensCopyRequest, ApiAuthTokensCopyResponse, ApiAuthTokensListTemplatesResponse, ApiAuthTokensGetCurrentResponse, ApiAuthTokensRevokeCurrentResponse, ApiAuthTokensUpdatePublicProfileRequest, ApiAuthTokensUpdatePublicProfileResponse, ApiAuthTokensGetPublicProfileResponse, ApiAuthTokensGetResponse, ApiAuthTokensUpdateRequest, ApiAuthTokensUpdateResponse, ApiAuthTokensDeleteResponse, ApiAuthTokensAddRealmRequest, ApiAuthTokensAddRealmResponse, ApiAuthTokensRemoveRealmRequest, ApiAuthTokensRemoveRealmResponse } from '../types.js';
 export declare abstract class AuthTokensServiceBase {
     protected readonly http: HttpClient;
     protected readonly _kitNamespace: string | undefined;
@@ -76,20 +76,6 @@ export declare abstract class AuthTokensServiceBase {
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
     }): Promise<ApiAuthTokensListResponse>;
-    /**
-     * Async iterator helper for paginated operation list.
-     * The operation takes no page, offset or cursor parameter: this is ONE request for the whole collection.
-     */
-    listIterator(...args: Parameters<AuthTokensServiceBase['list']>): AsyncGenerator<(NonNullable<ApiAuthTokensListResponse> extends {
-        data?: infer T0;
-    } ? (NonNullable<T0> extends readonly (infer TItem)[] ? TItem : unknown) : unknown), void, unknown>;
-    /**
-     * Fetch every item across all pages for operation list, as one array.
-     * Use listIterator to read page by page.
-     */
-    listAll(...args: Parameters<AuthTokensServiceBase['list']>): Promise<(NonNullable<ApiAuthTokensListResponse> extends {
-        data?: infer T0;
-    } ? (NonNullable<T0> extends readonly (infer TItem)[] ? TItem : unknown) : unknown)[]>;
     /**
      * Create a new auth token
      *
@@ -186,6 +172,30 @@ export declare abstract class AuthTokensServiceBase {
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
     }): Promise<ApiAuthTokensGetCurrentResponse>;
+    /**
+     * Revoke current auth token
+     *
+     * Revoke the auth token this request is authenticated with. It stops working at once, and so do the keys it created (they hang off it). No grant is needed: any auth token can revoke itself, for example a key that leaked or is no longer used. This endpoint is allowed on base api.hoody.com for realm-scoped tokens. A session JWT is refused with 403 `This endpoint requires auth token authentication`; to delete another token, use `DELETE /api/v1/auth/tokens/{id}`.
+     * @param options._realm - Realm host-scope override (subdomain routing only)
+     */
+    revokeCurrent(options?: {
+        _realm?: string | null;
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }): Promise<ApiAuthTokensRevokeCurrentResponse>;
     /**
      * Update current auth token public profile
      *
@@ -285,7 +295,7 @@ export declare abstract class AuthTokensServiceBase {
     /**
      * Delete auth token
      *
-     * Delete an auth token. Once deleted, the token can no longer be used for authentication.
+     * Delete an auth token. Once deleted, the token can no longer be used for authentication. An auth token may delete itself by its own id without any grant (like `DELETE /api/v1/auth/tokens/me`, on a host the token is valid for; `/me` also works for a banned account, and from the base host for a realm-scoped key; this route refuses both); deleting another token from an auth token needs `resources.create_tokens` and only reaches tokens below it (ones it created, and ones those created); any other id answers 404.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     delete(id: string, options?: {

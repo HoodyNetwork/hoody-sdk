@@ -84,6 +84,7 @@ export declare abstract class CookiesServiceBase {
     list(options?: {
         browser_id?: string;
         start?: boolean;
+        instanceGeneration?: string;
         url?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
@@ -115,6 +116,7 @@ export declare abstract class CookiesServiceBase {
     setMany(data: BrowserCookiesSetManyRequest, options?: {
         browser_id?: string;
         start?: boolean;
+        instanceGeneration?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;

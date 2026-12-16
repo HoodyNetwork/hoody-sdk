@@ -421,6 +421,12 @@ export interface IRequestData {
      */
     declaredIdempotencyKeyHeader?: string;
     /**
+     * The body field that carries the caller's own idempotency key (the operation's
+     * `x-idempotency-body-field`), set by the generated method. A request whose body has a
+     * non-blank value there is retried as a request keyed by header is; no key is filled in.
+     */
+    idempotencyBodyField?: string;
+    /**
      * The X-Expected-Length header the operation declares, set by the generated method. Each attempt
      * whose body is bytes or a Blob, and carries no header of that name, declares the body's length
      * under it, read after request middleware (see _withExpectedLength).
@@ -444,6 +450,12 @@ export interface IRequestData {
      * set it on any call, never unset it on those.
      */
     responseIsFinal?: boolean;
+    /**
+     * Run none of the caller's middleware (request, response and error hooks) for this request, also any added while it
+     * runs; the SDK's own kit authentication middleware still runs. For calls that carry a credential (a key or a
+     * two-factor code): no hook of the application sees them.
+     */
+    skipCallerMiddlewares?: boolean;
     /**
      * Whether a keyed request answered 409 IDEMPOTENCY_REQUEST_IN_PROGRESS is asked again after
      * the answer's Retry-After (see IHttpClientConfig.keyedInProgressWait). Absent: the client's
@@ -1302,6 +1314,11 @@ export declare class HttpClient {
     private redirectRefusal;
     private applyResponseMiddleware;
     private applyErrorMiddleware;
+    /**
+     * The middleware a request runs: every one, or (skipCallerMiddlewares) only the SDK's own kit authentication
+     * middleware, taken when the request starts each step, so a caller hook added meanwhile is not among them.
+     */
+    private middlewaresFor;
     /** With a signal, an abort ends the wait early (sleepUnlessAborted). */
     private sleep;
     private nextRequestId;

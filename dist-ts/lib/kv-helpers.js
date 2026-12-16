@@ -101,10 +101,17 @@ function splitArgs(method, args, value) {
     }
     return { key, value: given, options };
 }
+/** Rollback guards: in the object form they belong in the first argument; in the target they would be sent as no guard. */
+const GUARDS = { rollback: ['expected_head', 'preview_token'] };
 function keyCall(method, positional) {
     return async function (first, ...rest) {
         if (!isArgsObject(first))
             return positional.call(this, first, ...rest);
+        for (const guard of GUARDS[method] ?? []) {
+            if (isArgsObject(rest[0]) && guard in rest[0]) {
+                throw new ValidationError(`sqlite.kv.${method}: ${guard} belongs in the first argument ({ key, db, ${guard} }), not in the target: leave it out to send no guard`, guard);
+            }
+        }
         const { key, options } = splitArgs(method, first, 'none');
         return positional.call(this, key, options, rest[0]);
     };

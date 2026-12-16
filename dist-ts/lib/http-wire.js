@@ -10,6 +10,12 @@
  * well because the checked-in generated/errors.ts predates it.
  */
 export const RETRY_SAFE_CODES = ['FILE_PATH_BUSY', 'PATH_BUSY'];
+/**
+ * Error codes whose refusal says the change may have been made (a domain change sent to the registry whose result is
+ * not known): never sent again by the client, whatever the method and status. The caller reads the resource first.
+ * The same list as RETRY_FINAL_CODES in the emitted errors.ts.
+ */
+export const RETRY_FINAL_CODES = ['DOMAIN_CHANGE_UNCONFIRMED'];
 /** Methods the retry rule may send again after a lost connection. */
 export const IDEMPOTENT_METHODS = ['GET', 'HEAD', 'OPTIONS', 'PUT', 'DELETE'];
 /**
@@ -84,6 +90,52 @@ export function keyedReplayOf(headers, declared, wire, encode, contentType) {
     }
 }
 /**
+ * The wire body of a request keyed in its body (bodyCarriesIdempotencyKey), fixed as its first attempt
+ * sent it, so every later attempt sends the same bytes and so the same key: the same fixing as
+ * keyedReplayOf, without a header. `keyed` is read from those bytes, not from the body object: an
+ * object whose key does not reach the text (a `toJSON` that leaves it out, a non-enumerable key)
+ * sends no key, and such a request is not retried. undefined for a body that cannot be sent twice
+ * byte for byte; such a request is not retried either.
+ */
+export function pinnedWireOf(wire, encode, field) {
+    const g = globalThis;
+    if (typeof g.FormData !== 'undefined' && wire instanceof g.FormData)
+        return undefined;
+    if (typeof g.ReadableStream !== 'undefined' && wire instanceof g.ReadableStream)
+        return undefined;
+    if (wire !== undefined && wire !== null && typeof wire[Symbol.asyncIterator] === 'function')
+        return undefined;
+    let body;
+    if (wire === undefined || wire === null || typeof wire === 'string')
+        body = wire;
+    else if (typeof g.Blob !== 'undefined' && wire instanceof g.Blob)
+        body = wire;
+    else if (wire instanceof Uint8Array)
+        body = new Uint8Array(wire);
+    else if (wire instanceof ArrayBuffer)
+        body = wire.slice(0);
+    else {
+        try {
+            body = encode(wire);
+        }
+        catch {
+            return undefined;
+        }
+        if (typeof body !== 'string')
+            return undefined;
+    }
+    let keyed = false;
+    if (typeof body === 'string') {
+        try {
+            keyed = bodyCarriesIdempotencyKey(JSON.parse(body), field);
+        }
+        catch {
+            keyed = false;
+        }
+    }
+    return { body, keyed };
+}
+/**
  * The headers of a later attempt of a keyed request: every spelling of the declared header is
  * removed and the first keyed attempt's name and value put back (keyedReplayOf). A form
  * encoded once goes out under its own multipart Content-Type (every other spelling removed),
@@ -126,6 +178,21 @@ export async function encodedFormOf(wire) {
     catch {
         return undefined;
     }
+}
+/**
+ * True when the request body carries the caller's own idempotency key under `field` (the
+ * operation's `x-idempotency-body-field`, set by the generated method or command): a non-blank
+ * string or a finite number on a plain JSON object. Its server answers a repeat with the first
+ * result, so the call is retried as a call keyed by header is. No key is ever filled in for it.
+ */
+export function bodyCarriesIdempotencyKey(body, field) {
+    if (typeof field !== 'string' || field.length === 0 || body === null || typeof body !== 'object')
+        return false;
+    const proto = Object.getPrototypeOf(body);
+    if (proto !== Object.prototype && proto !== null)
+        return false;
+    const value = body[field];
+    return (typeof value === 'string' && value.trim().length > 0) || (typeof value === 'number' && Number.isFinite(value));
 }
 /**
  * A fresh idempotency key (a random UUID). A generated POST method that declares an
@@ -418,7 +485,8 @@ export const RESPONSE_TOO_LARGE = 'RESPONSE_TOO_LARGE';
 export const STREAM_TOO_LARGE = 'STREAM_TOO_LARGE';
 /**
  * Whether a failed attempt may be sent again. One rule, in this order:
- *   1. The caller's abort, this client's own timeout, a refused redirect and a missing fetch are final.
+ *   1. The caller's abort, this client's own timeout, a refused redirect, a missing fetch and a
+ *      refusal whose code says the change may have been made (RETRY_FINAL_CODES) are final.
  *   2. A request that never reached a server (the connection could not be opened) ran
  *      nothing: any method goes again. A request the server answered with a 2xx, that then
  *      failed in the client (its body could not be read or parsed, a response middleware threw,
@@ -450,6 +518,9 @@ export function shouldRetryFailure(error, method, retryOnStatuses, responseIsFin
         return false;
     // The body outgrew the limit the caller set: a second download would outgrow it again.
     if (error.code === RESPONSE_TOO_LARGE || error.code === REQUEST_REFUSED)
+        return false;
+    // The change may have been made: it is read again before anything is sent again.
+    if (error.status > 0 && typeof error.code === 'string' && RETRY_FINAL_CODES.includes(error.code))
         return false;
     // A runtime with no fetch: the same answer on every attempt.
     if (error.status === 0 && error.cause?.code === 'FETCH_UNAVAILABLE')

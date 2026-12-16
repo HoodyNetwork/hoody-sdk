@@ -285,7 +285,9 @@ export class EntriesServiceBase {
         return current;
     }
     /**
+     * List entries across users
      *
+     * Lists managed entries and hand-written job lines across users.
      */
     async listForAllUsers(options, _templateVars) {
         const { user, page, limit, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -521,6 +523,21 @@ export class EntriesServiceBase {
             if (totalCount !== undefined)
                 largestTotal = largestTotal === undefined ? totalCount : Math.max(largestTotal, totalCount);
             if (pageItems.length === 0) {
+                // A cursor page can be empty and still not be the end: a server that filters the rows of a scanned
+                // window (by access, or by a status) may return none of them together with a cursor past the window.
+                // Follow it when the page says more follow, or (no such field) when it carries a new cursor.
+                if (advanceMode === 'cursor' && nextCursorPath !== null) {
+                    const emptyHasMore = hasMorePath === null ? undefined : this.getPathValue(response, hasMorePath);
+                    const emptyNext = this.getPathValue(response, nextCursorPath);
+                    const moved = isCursor(emptyNext) && emptyNext !== cursor;
+                    if (emptyHasMore === true && !moved) {
+                        throw new Error(`listForAllUsersIterator: the response says more items follow but carries no new cursor at "${nextCursorPath}".`);
+                    }
+                    if (moved && emptyHasMore !== false) {
+                        cursor = emptyNext;
+                        continue;
+                    }
+                }
                 // An empty page ends the walk; a total that says rows remain makes it an error, not a short result.
                 // Only a cursor walk holds `total` to its rows. A page/offset total may be counted differently
                 // (a list may count the rows of a join), so there an empty page simply ends the walk.
@@ -630,7 +647,9 @@ export class EntriesServiceBase {
         return items;
     }
     /**
+     * Check a schedule and preview its runs
      *
+     * Describes a schedule in words and previews its next run times, without saving anything.
      */
     async describeSchedule(data, _templateVars, requestOptions) {
         this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'cron.entries.describeSchedule');
@@ -697,7 +716,9 @@ export class EntriesServiceBase {
         return this.http.post(requestUrl, requestData);
     }
     /**
+     * List a user&#x27;s crontab entries
      *
+     * Lists the entries of the user's crontab.
      */
     async list(user, options, _templateVars) {
         const { page, limit, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -955,6 +976,21 @@ export class EntriesServiceBase {
             if (totalCount !== undefined)
                 largestTotal = largestTotal === undefined ? totalCount : Math.max(largestTotal, totalCount);
             if (pageItems.length === 0) {
+                // A cursor page can be empty and still not be the end: a server that filters the rows of a scanned
+                // window (by access, or by a status) may return none of them together with a cursor past the window.
+                // Follow it when the page says more follow, or (no such field) when it carries a new cursor.
+                if (advanceMode === 'cursor' && nextCursorPath !== null) {
+                    const emptyHasMore = hasMorePath === null ? undefined : this.getPathValue(response, hasMorePath);
+                    const emptyNext = this.getPathValue(response, nextCursorPath);
+                    const moved = isCursor(emptyNext) && emptyNext !== cursor;
+                    if (emptyHasMore === true && !moved) {
+                        throw new Error(`listIterator: the response says more items follow but carries no new cursor at "${nextCursorPath}".`);
+                    }
+                    if (moved && emptyHasMore !== false) {
+                        cursor = emptyNext;
+                        continue;
+                    }
+                }
                 // An empty page ends the walk; a total that says rows remain makes it an error, not a short result.
                 // Only a cursor walk holds `total` to its rows. A page/offset total may be counted differently
                 // (a list may count the rows of a join), so there an empty page simply ends the walk.
@@ -1064,7 +1100,9 @@ export class EntriesServiceBase {
         return items;
     }
     /**
+     * Create a managed entry
      *
+     * Adds a managed entry to the user's crontab.
      */
     async create(user, data, _templateVars, requestOptions) {
         this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'cron.entries.create');
@@ -1159,7 +1197,9 @@ export class EntriesServiceBase {
         return this.http.post(requestUrl, requestData);
     }
     /**
+     * Get a managed entry
      *
+     * Returns one managed entry of the user.
      */
     async get(user, id, _templateVars, requestOptions) {
         this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'cron.entries.get');
@@ -1272,7 +1312,9 @@ export class EntriesServiceBase {
         return this.http.get(requestUrl, requestData);
     }
     /**
+     * Update a managed entry
      *
+     * Changes the fields of a managed entry that the request sends.
      */
     async update(user, id, data, _templateVars, requestOptions) {
         this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'cron.entries.update');
@@ -1394,7 +1436,9 @@ export class EntriesServiceBase {
         return this.http.patch(requestUrl, requestData);
     }
     /**
+     * Delete a managed entry
      *
+     * Removes a managed entry from the user's crontab.
      */
     async delete(user, id, options, _templateVars) {
         const { expected_revision, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -1518,7 +1562,9 @@ export class EntriesServiceBase {
         return this.http.delete(requestUrl, requestData);
     }
     /**
+     * Run a managed entry now
      *
+     * Starts the entry's command once, now, as the entry's user.
      */
     async run(user, id, data, options, _templateVars) {
         const { idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};

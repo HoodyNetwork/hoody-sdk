@@ -218,7 +218,7 @@ export class AuthSessionsServiceBase {
     /**
      * List your sign-in sessions
      *
-     * Every place your account is signed in (browsers, the CLI, apps, device-code sign-ins), with when each started and was last confirmed, from which address and country, which client, and which one is this one. `state=active` (default) lists open sessions, this one first, then newest first. `state=ended` lists sessions that ended in the last 180 days (platform policy; older ones are deleted), newest ending first, with why and from which of your sessions. Pages of `limit` (default 50, at most 100); pass `next_cursor` back as `cursor`. `client`, `client_name` and `user_agent` are reported by the client and unverified; `method`, addresses and times are recorded by the server. An account can have up to 500 active sign-ins. At the limit, a new sign-in ends the one renewed longest ago (apps renew a sign-in regularly while they are in use). At most 300 new sign-ins can be started for one account per hour; for an account without a server, 20 an hour is checked before a sign-in spends its credential. Every ended sign-in shows when and why it ended. Ending a session signs that browser, CLI or app out at once. It does not delete the auth tokens (`hdy_…`) created while signed in with it: each session lists the ones it created; delete each under /api/v1/auth/tokens/{id}, which also ends the tokens they created in turn. Identity claims already issued stay valid until they expire (claims issued at sign-in last up to 30 days by default; re-issued ones at most 24 hours). An app that keeps your password and signs in again by itself stays out only if it stops when told its sign-in was ended (`SESSION_REVOKED`); changing the password ends every sign-in. Only your own sign-in can call this: auth tokens and HTTP Basic are refused. Works for a banned account.
+     * Every place your account is signed in (browsers, the CLI, apps, device-code sign-ins), with when each started and was last confirmed, from which address and country, which client, and which one is this one. `state=active` (default) lists open sessions, this one first, then newest first. `state=ended` lists sessions that ended in the last 180 days (platform policy; older ones are deleted), newest ending first, with why and from which of your sessions. Pages of `limit` (default 50, at most 100); pass `next_cursor` back as `cursor`. `client`, `client_name` and `user_agent` are reported by the client and unverified; `method`, addresses and times are recorded by the server. An account can have up to 500 active sign-ins. At the limit, a new sign-in ends the one renewed longest ago (apps renew a sign-in regularly while they are in use). At most 300 new sign-ins can be started for one account per hour; for an account without a server, 20 an hour is checked before a sign-in spends its credential. An administrator signing in from the configured admin network is not held by the hourly limit when the password login (or its 2FA step, from that network too) returns the tokens itself; hosted and device sign-ins keep it. Every ended sign-in shows when and why it ended. Ending a session signs that browser, CLI or app out at once. It does not delete the auth tokens (`hdy_…`) created while signed in with it: each session lists the ones it created; delete each under /api/v1/auth/tokens/{id}, which also ends the tokens they created in turn. Identity claims already issued stay valid until they expire (claims issued at sign-in last up to 30 days by default; re-issued ones at most 24 hours). An app that keeps your password and signs in again by itself stays out only if it stops when told its sign-in was ended (`SESSION_REVOKED`); changing the password ends every sign-in. Only your own sign-in can call this: auth tokens and HTTP Basic are refused. Works for a banned account.
      */
     async list(options) {
         const { state, limit, cursor, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -439,6 +439,21 @@ export class AuthSessionsServiceBase {
             if (totalCount !== undefined)
                 largestTotal = largestTotal === undefined ? totalCount : Math.max(largestTotal, totalCount);
             if (pageItems.length === 0) {
+                // A cursor page can be empty and still not be the end: a server that filters the rows of a scanned
+                // window (by access, or by a status) may return none of them together with a cursor past the window.
+                // Follow it when the page says more follow, or (no such field) when it carries a new cursor.
+                if (advanceMode === 'cursor' && nextCursorPath !== null) {
+                    const emptyHasMore = hasMorePath === null ? undefined : this.getPathValue(response, hasMorePath);
+                    const emptyNext = this.getPathValue(response, nextCursorPath);
+                    const moved = isCursor(emptyNext) && emptyNext !== cursor;
+                    if (emptyHasMore === true && !moved) {
+                        throw new Error(`listIterator: the response says more items follow but carries no new cursor at "${nextCursorPath}".`);
+                    }
+                    if (moved && emptyHasMore !== false) {
+                        cursor = emptyNext;
+                        continue;
+                    }
+                }
                 // An empty page ends the walk; a total that says rows remain makes it an error, not a short result.
                 // Only a cursor walk holds `total` to its rows. A page/offset total may be counted differently
                 // (a list may count the rows of a join), so there an empty page simply ends the walk.

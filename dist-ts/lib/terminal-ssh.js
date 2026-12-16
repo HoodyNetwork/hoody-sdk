@@ -20,7 +20,7 @@
 import { SessionsService } from '../generated/terminal/sessions.service.js';
 import { CommandsService } from '../generated/terminal/commands.service.js';
 import { ownerOf } from './service-owner.js';
-import { terminalHostLabel } from './terminal-host.js';
+import { terminalHostLabel, withWireTerminalId } from './terminal-host.js';
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -95,8 +95,9 @@ function getTerminalApi(client) {
 // ---------------------------------------------------------------------------
 // Implementations
 // ---------------------------------------------------------------------------
-async function createSshTerminalImpl(options) {
+async function createSshTerminalImpl(given) {
     assertComputerScoped(this);
+    const options = withWireTerminalId(given, 'terminal.sessions.createSsh()');
     const api = getTerminalApi(this);
     const si = terminalServiceIndex(options.serviceIndex, options.terminal_id);
     const response = await api.sessions.create({
@@ -127,7 +128,7 @@ async function createSshTerminalImpl(options) {
 async function createLocalTerminalImpl(options) {
     assertComputerScoped(this);
     const api = getTerminalApi(this);
-    const o = options || {};
+    const o = withWireTerminalId(options || {}, 'terminal.sessions.createLocal()');
     const si = terminalServiceIndex(o.serviceIndex, o.terminal_id);
     const response = await api.sessions.create({
         terminal_id: o.terminal_id,
@@ -147,8 +148,13 @@ async function createLocalTerminalImpl(options) {
         status: String(data?.status ?? 'ok'),
     };
 }
-async function createDesktopTerminalImpl(options) {
+async function createDesktopTerminalImpl(given) {
     assertComputerScoped(this);
+    const options = withWireTerminalId(given, 'terminal.sessions.createDesktop()');
+    // A desktop session needs its own display and dbus: it is never an ephemeral one.
+    if (options.terminal_id === undefined) {
+        throw new TypeError('terminal.sessions.createDesktop(): give the terminal as terminalId or terminal_id');
+    }
     const api = getTerminalApi(this);
     const si = terminalServiceIndex(options.serviceIndex, options.terminal_id);
     const response = await api.sessions.create({
@@ -173,8 +179,9 @@ async function createDesktopTerminalImpl(options) {
         status: String(data?.status ?? 'ok'),
     };
 }
-async function executeSshCommandImpl(options) {
+async function executeSshCommandImpl(given) {
     assertComputerScoped(this);
+    const options = withWireTerminalId(given, 'terminal.commands.runSsh()');
     const api = getTerminalApi(this);
     const si = terminalServiceIndex(options.serviceIndex, options.terminal_id);
     if (!api.commands) {

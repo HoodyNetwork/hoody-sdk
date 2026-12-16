@@ -262,12 +262,19 @@ export declare class HoodyClient {
             tokens: api.AuthTokensService;
             twoFactor: api.AuthTwoFactorService;
         };
+        botPeers: api.BotPeersService;
         botUrls: api.BotUrlsService & {
             keys: api.BotUrlsKeysService;
         };
         computers: api.ComputersService & {
             env: api.ComputersEnvService;
             proxy: api.ComputersProxyService;
+        };
+        domains: api.DomainsService & {
+            contacts: api.DomainsContactsService;
+            dns: api.DomainsDnsService;
+            orders: api.DomainsOrdersService;
+            tlds: api.DomainsTldsService;
         };
         events: api.EventsService;
         firewall: api.FirewallService & {
@@ -277,6 +284,35 @@ export declare class HoodyClient {
         images: api.ImagesService;
         inbox: api.InboxService;
         ip: api.IpService;
+        mail: api.MailService & {
+            account: api.MailAccountService;
+            addresses: api.MailAddressesService;
+            aiFilter: api.MailAiFilterService;
+            autoReply: api.MailAutoReplyService;
+            codes: api.MailCodesService;
+            domains: api.MailDomainsService;
+            exports: api.MailExportsService;
+            forwarding: {
+                destinations: api.MailForwardingDestinationsService;
+                rules: api.MailForwardingRulesService;
+            };
+            hooks: api.MailHooksService;
+            mailboxes: api.MailMailboxesService;
+            messages: api.MailMessagesService & {
+                attachments: api.MailMessagesAttachmentsService;
+            };
+            optouts: api.MailOptoutsService;
+            pgpKeys: api.MailPgpKeysService;
+            plans: api.MailPlansService;
+            requests: api.MailRequestsService;
+            senderRules: api.MailSenderRulesService;
+            sends: api.MailSendsService;
+            subdomain: api.MailSubdomainService;
+            tags: api.MailTagsService;
+            threads: api.MailThreadsService;
+            trash: api.MailTrashService;
+            uploads: api.MailUploadsService;
+        };
         meta: api.MetaService;
         network: api.NetworkService;
         pools: api.PoolsService & {
@@ -288,7 +324,9 @@ export declare class HoodyClient {
             proxy: api.ProjectsProxyService;
         };
         proxy: {
-            aliases: api.ProxyAliasesService;
+            aliases: api.ProxyAliasesService & {
+                customDomains: api.ProxyAliasesCustomDomainsService;
+            };
         };
         realms: api.RealmsService;
         referrals: api.ReferralsService & {
@@ -316,10 +354,13 @@ export declare class HoodyClient {
     };
     readonly browser: {
         cookies: browser.CookiesService;
+        events: browser.EventsService;
+        frames: browser.FramesService;
         history: browser.HistoryService;
         instances: browser.InstancesService;
         kit: browser.KitService;
         logs: browser.LogsService;
+        operations: browser.OperationsService;
         page: browser.PageService;
         tabs: browser.TabsService;
         viewport: browser.ViewportService;
@@ -492,7 +533,9 @@ export declare class HoodyClient {
         audio: agent.AudioService;
         bots: agent.BotsService & {
             channels: agent.BotsChannelsService;
+            files: agent.BotsFilesService;
             messages: agent.BotsMessagesService;
+            peers: agent.BotsPeersService;
         };
         changes: agent.ChangesService;
         completions: agent.CompletionsService;
@@ -535,7 +578,9 @@ export declare class HoodyClient {
             approverLease: agent.SessionsApproverLeaseService;
             attachments: agent.SessionsAttachmentsService;
             autoReply: agent.SessionsAutoReplyService;
+            autoReview: agent.SessionsAutoReviewService;
             commands: agent.SessionsCommandsService;
+            parallelHelpers: agent.SessionsParallelHelpersService;
             tasks: agent.SessionsTasksService;
             tools: agent.SessionsToolsService;
             turns: agent.SessionsTurnsService;
@@ -916,7 +961,7 @@ export declare class HoodyClient {
      * Get the Hoody IP check base URL (https://ip.hoody.com).
      *
      * Useful for verifying the exit IP of a computer proxy.
-     * Example: `curl -x ${client.getKitUrl('proxy', computer)} ${client.getIpUrl()}`
+     * Example: `curl -x ${client.getKitUrl('egress', computer)} ${client.getIpUrl()}`
      */
     getIpUrl(): string;
     /**

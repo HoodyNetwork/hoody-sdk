@@ -202,11 +202,14 @@ export declare abstract class ScreenshotsServiceBase {
   windows as they are at the time of the call: pixel (x, y) is screen
   point (x, y), the point `POST /api/v1/display/input/click-at` with that `x` and `y`
   clicks. Where no window is, the image is transparent. With `region`,
-  the image is that part of the screen and starts at its `x1,y1`.
+  the image is that part of the screen and starts at its `x1,y1`. A
+  resized image (`maxWidth`, `maxHeight`) maps its pixels to screen points
+  as described below, and a JPEG image is white where no window is.
   
   A display with no window at all is not an error: the capture is a
   screen-sized PNG that is transparent throughout, described and stored
-  in the history like any other capture.
+  in the history like any other capture (and sent as the image options
+  ask, a JPEG then white).
   
   **Response Formats:**
   - Binary PNG image (default)
@@ -224,12 +227,39 @@ export declare abstract class ScreenshotsServiceBase {
   Starts a display that is waiting for its first use (the first start can take up to about 10
   seconds), after the request has been checked: a request refused with a 400 leaves the display
   waiting, except a `region` outside the screen, which only the capture can tell.
+  
+  **Smaller images (`maxWidth`, `maxHeight`, `format`, `quality`):** any one of them (even
+  `format=png` alone) sends the image this way. The region is cropped first; the image then
+  fits inside the maximum width and height, keeps its aspect ratio and is never enlarged
+  (a missing maximum is no limit). The stored capture stays a full-size PNG; only the answer
+  changes. JPEG has no transparency: where no window is, a JPEG image is white. The base64
+  answer's `image` then carries `width`, `height` (the image sent) and `source` (the screen
+  rectangle it shows, before resizing) and no `dataUrl`; a binary answer has the format's
+  own `Content-Type` and the headers `X-Hoody-Image-Width`, `X-Hoody-Image-Height` and
+  `X-Hoody-Source-Rect` (`x,y,width,height`), readable by a browser on another origin.
+  A resized image's pixels are no longer screen points: image pixel (i, j) is screen point
+  (x + floor((i + 0.5) * width / W), y + floor((j + 0.5) * height / H)), where `x`, `y`,
+  `width`, `height` are `source` and W, H the image's size, kept inside `source`. Without
+  any of these options the answer is exactly as before.
+  
+  **Capture context (`captureContext`):** adds `capture` (base64 answer) or the header
+  `X-Hoody-Capture` (binary answer, the same object as compact JSON): `startedAtMs` and
+  `endedAtMs` (Unix time in milliseconds) surround the whole capture operation, which can
+  include waiting for the display and excludes resizing and encoding, and `cursorBefore` /
+  `cursorAfter` are the pointer, in screen coordinates, read just before and just after it
+  (`null` when it could not be read). The pointer can move while the capture runs. It
+  changes nothing else in the answer and is not stored with the capture.
      */
     protected __captureDisplayScreenshot(options?: {
         base64?: boolean;
         displayId?: number;
         region?: string;
         cursor?: boolean;
+        maxWidth?: number;
+        maxHeight?: number;
+        format?: "png" | "jpeg" | "webp";
+        quality?: number;
+        captureContext?: boolean;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;

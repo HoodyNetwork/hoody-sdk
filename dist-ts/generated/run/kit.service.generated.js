@@ -285,6 +285,66 @@ export class KitServiceBase {
         return current;
     }
     /**
+     * Service health check
+     *
+     * Returns the standardized 9-field health response. Unauthenticated. Always returns HTTP 200 with application/json when the service is up.
+     */
+    async getHealth(_templateVars, requestOptions) {
+        this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'run.kit.getHealth');
+        const requestData = {};
+        // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
+        // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
+        // the query or the body, picks the host.
+        let requestUrl = this.buildTemplateUrl(`/api/v1/run/health`, _templateVars || {}, requestData.query);
+        // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+        this._mergeCallHeaders(requestData, requestOptions?.headers);
+        if (requestOptions?.signal) {
+            requestData.signal = requestOptions.signal;
+        }
+        if (requestOptions?.timeoutMs !== undefined) {
+            requestData.timeoutMs = requestOptions.timeoutMs;
+        }
+        if (requestOptions?.retries !== undefined) {
+            requestData.retries = requestOptions.retries;
+        }
+        if (requestOptions?.retryDelayMs !== undefined) {
+            requestData.retryDelayMs = requestOptions.retryDelayMs;
+        }
+        if (requestOptions?.retryOnStatuses !== undefined) {
+            requestData.retryOnStatuses = requestOptions.retryOnStatuses;
+        }
+        if (requestOptions?.middlewareContext !== undefined) {
+            requestData.middlewareContext = requestOptions.middlewareContext;
+        }
+        if (requestOptions?.authRetry !== undefined) {
+            requestData.authRetry = requestOptions.authRetry;
+        }
+        if (requestOptions?.cache !== undefined) {
+            requestData.cache = requestOptions.cache;
+        }
+        if (requestOptions?.rawResponse !== undefined) {
+            requestData.rawResponse = requestOptions.rawResponse;
+        }
+        if (requestOptions?.responseType !== undefined) {
+            requestData.responseType = requestOptions.responseType;
+        }
+        if (requestOptions?.responseIsFinal === true) {
+            requestData.responseIsFinal = true;
+        }
+        if (requestOptions?.keyedInProgressWait !== undefined) {
+            requestData.keyedInProgressWait = requestOptions.keyedInProgressWait;
+        }
+        if (requestOptions?.redactBodyKeys !== undefined) {
+            requestData.redactBodyKeys = requestOptions.redactBodyKeys;
+        }
+        if (requestOptions?.maxResponseBytes !== undefined) {
+            requestData.maxResponseBytes = requestOptions.maxResponseBytes;
+        }
+        // Another party's body: `data` is that body, never unwrapped as an envelope.
+        requestData.bodyAsData = true;
+        return this.http.get(requestUrl, requestData);
+    }
+    /**
      * Resolve features of this service
      *
      * Lists the resolve features a client that opens apps relies on: launch args, pass_env names, the OCI launch_tag, the separate launch_env mode, the starter catalog and the enrich search flag. A client reads it before resolving and refuses a service that lacks a feature it needs, instead of having an unknown field ignored. Every feature is true on this version.

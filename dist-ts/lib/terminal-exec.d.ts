@@ -44,11 +44,14 @@ export interface TerminalShellOptions {
      * kit assigns it an id in 5001-7999 (`shell.getTerminalId()`) and cleans it up
      * after the connection closes.
      *
-     * `serviceIndex` and `terminal_id` are retired spellings and are refused.
-     * A caller that passed `serviceIndex: 0` omits `terminalId` for a fresh
-     * session; any other `serviceIndex: N` is `terminalId: N`.
+     * `terminal_id` (the API's spelling) is read the same way; both set to
+     * different terminals is refused. `serviceIndex` is a retired spelling and
+     * is refused: a caller that passed `serviceIndex: 0` omits `terminalId` for a
+     * fresh session; any other `serviceIndex: N` is `terminalId: N`.
      */
     terminalId?: number | string;
+    /** The same as `terminalId`, in the API's spelling. */
+    terminal_id?: number | string;
     /** Connection timeout in ms (default: 30000) */
     timeout?: number;
     /**

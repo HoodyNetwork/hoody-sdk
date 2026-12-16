@@ -77,7 +77,9 @@ export declare abstract class WatchersServiceBase {
      */
     protected getPathValue(input: unknown, path: string): unknown;
     /**
+     * List watchers
      *
+     * Lists the service's watchers.
      */
     list(options?: {
         page?: number | null;
@@ -125,7 +127,9 @@ export declare abstract class WatchersServiceBase {
         items?: infer T1;
     } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown)[]>;
     /**
+     * Create a file watcher
      *
+     * Creates a watcher that reports changes to the given files and directories.
      */
     create(data: WatchWatchersCreateRequest, options?: {
         idempotencyKey?: string;
@@ -152,7 +156,9 @@ export declare abstract class WatchersServiceBase {
         server?: string;
     }): Promise<WatchWatchersCreateResponse>;
     /**
+     * Get a watcher
      *
+     * Returns one watcher's configuration and counters.
      */
     get(id: string, _templateVars?: {
         projectId?: string;
@@ -178,7 +184,7 @@ export declare abstract class WatchersServiceBase {
         maxResponseBytes?: number;
     }): Promise<WatchWatchersGetResponse>;
     /**
-     *
+     * Change a watcher&#x27;s paths or options
      *
      * Reconfigure a live watcher in place. Omitted fields keep their current values. The watcher keeps its id, its replay history and its connected SSE/WebSocket clients; only the file-system backend is replaced. Reconfiguration preserves replay history, except that lowering `history_size` evicts retained events beyond the new capacity (minimum 32). Later replay returns 409 `HISTORY_GAP` if an event strictly after the requested cursor was evicted or could not be retained; `since_id=0` always returns retained history without a gap. The new backend starts before the old one stops, and events the old backend had already queued are processed before the handoff completes. So a change under a path watched by both configurations is not lost across the swap (one landing inside that window may be reported twice), and a change under a path only the old configuration watched is delivered if the old backend saw it before stopping. The handoff waits at most 5 seconds: if the old backend has not finished by then, the handoff completes anyway and events still queued in the old backend at that point are dropped, with a warning in the service log. A request that fails leaves the watcher unchanged. A body with no field is refused with 400 `INVALID_REQUEST`; a body whose fields all equal the current values returns the watcher as it is, without replacing the backend.
      */
@@ -206,7 +212,9 @@ export declare abstract class WatchersServiceBase {
         maxResponseBytes?: number;
     }): Promise<WatchWatchersUpdateResponse>;
     /**
+     * Delete a watcher
      *
+     * Stops and removes a watcher.
      */
     delete(id: string, _templateVars?: {
         projectId?: string;

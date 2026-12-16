@@ -59,6 +59,13 @@ const RETRYABLE_STATUSES = [408, 425, 429, 500, 502, 503, 504];
  * 409 for a path another operation holds ("nothing was changed").
  */
 export const RETRY_SAFE_CODES = ['FILE_PATH_BUSY', 'PATH_BUSY'];
+/**
+ * Error codes whose refusal says the change may have been made, so the request is never sent
+ * again by the client, whatever its method and status: the caller reads the resource first.
+ * DOMAIN_CHANGE_UNCONFIRMED is hoody-api's 503 for a domain change sent to the registry whose
+ * result is not known. The same list as RETRY_FINAL_CODES in lib/http-wire.ts.
+ */
+export const RETRY_FINAL_CODES = ['DOMAIN_CHANGE_UNCONFIRMED'];
 // The predicate narrows to RetryableApiError, NOT to ApiError — that distinction is the
 // whole point, because this tests a VALUE condition (is the status retryable?) rather
 // than a type. Declaring `error is ApiError` made the NEGATIVE branch subtract ApiError,
@@ -77,6 +84,8 @@ export const RETRY_SAFE_CODES = ['FILE_PATH_BUSY', 'PATH_BUSY'];
 // RetryableApiError from ApiError, so ApiError survives it.
 export function isRetryableApiError(error) {
     if (!isApiError(error))
+        return false;
+    if (typeof error.code === 'string' && RETRY_FINAL_CODES.includes(error.code))
         return false;
     if (error.status === 409)
         return typeof error.code === 'string' && RETRY_SAFE_CODES.includes(error.code);
@@ -135,4 +144,42 @@ export function refuseRetiredOptions(options, method, retired) {
         if (values[key] !== undefined)
             throw new RetiredOptionError(method, key, current);
     }
+}
+const _warnedDeprecations = new Set();
+/**
+ * Warn once per process that something deprecated was used: a Node DeprecationWarning (process.emitWarning, so
+ * --no-deprecation and --throw-deprecation apply), console.warn where there is no process.
+ */
+export function warnDeprecatedOnce(code, message) {
+    if (_warnedDeprecations.has(code))
+        return;
+    _warnedDeprecations.add(code);
+    const proc = globalThis.process;
+    if (proc && typeof proc.emitWarning === 'function')
+        proc.emitWarning(message, { type: 'DeprecationWarning', code });
+    else if (typeof console !== 'undefined')
+        console.warn('DeprecationWarning: ' + message);
+}
+/**
+ * Read the earlier option keys `options` carries as their current keys (generated methods pass their own table,
+ * sdk-option-names deprecatedOptionKeys): the copy has the current key, not the earlier one. The first use of each
+ * earlier key warns once per process; an earlier key beside its current key is refused, as the two would disagree.
+ */
+export function adoptDeprecatedOptions(options, method, deprecated) {
+    if (options === null || typeof options !== 'object')
+        return options;
+    const values = options;
+    let copy;
+    for (const [key, current] of deprecated) {
+        if (values[key] === undefined)
+            continue;
+        if (values[current] !== undefined) {
+            throw new ValidationError(method + ': options "' + key + '" and "' + current + '" are the same option; pass ' + current + ' only.', key);
+        }
+        warnDeprecatedOnce('HOODY_SDK_OPTION_' + key.toUpperCase(), method + ': option "' + key + '" is deprecated; pass ' + current + ' instead.');
+        copy = copy ?? { ...values };
+        copy[current] = values[key];
+        delete copy[key];
+    }
+    return (copy ?? options);
 }

@@ -285,7 +285,7 @@ export class OpenapiServiceBase {
         return current;
     }
     /**
-     * Generate User Open A P I
+     * Generate User OpenAPI
      *
      * Generate OpenAPI specification from user scripts
      */
@@ -695,7 +695,7 @@ export class OpenapiServiceBase {
         return this.http.get(requestUrl, requestData);
     }
     /**
-     * Merge Open A P I Specs
+     * Merge OpenAPI Specs
      *
      * Merge multiple OpenAPI specs into one
      */

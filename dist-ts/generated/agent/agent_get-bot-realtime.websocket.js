@@ -1487,7 +1487,7 @@ export class AgentBotsConnectRealtimeWebSocket {
         });
     }
     /**
-     * Base64 audio in the session's input format. Audio faster than 1.5 times real time closes the connection with 1008.
+     * Base64 audio in the session's input format. Audio faster than 1.5 times real time or more than 1,000 appends in 2 seconds closes the connection with 1008.
      * @param fields Message parameters
      */
     input_audio_bufferAppend(fields) {
@@ -1547,7 +1547,7 @@ export class AgentBotsConnectRealtimeWebSocket {
         });
     }
     /**
-     * Cut an assistant item's audio at audio_end_ms; its transcript keeps what was heard.
+     * Cut an assistant item's audio at audio_end_ms; its transcript keeps what was heard. Truncating the reply still playing ends its speech.
      * @param fields Message parameters
      */
     conversationItemTruncate(fields) {
@@ -1557,7 +1557,7 @@ export class AgentBotsConnectRealtimeWebSocket {
         });
     }
     /**
-     * Send the user items waiting to the Bot and stream its reply. The reply audio is in the session's output format: a response.audio.output.format that differs from it is refused (invalid_value).
+     * Send the user items waiting to the Bot and stream its reply. The reply audio is in the session's output format: a response.audio.output.format that differs from it is refused (invalid_value), as is a response whose fields do not decode or whose output_modalities is not ["audio"] or ["text"]; an output_modalities of null is treated as omitted. With server_vad create_response, speech committed while a response runs is answered when that response ends.
      * @param fields Message parameters
      */
     responseCreate(fields) {
@@ -1567,7 +1567,7 @@ export class AgentBotsConnectRealtimeWebSocket {
         });
     }
     /**
-     * Stop the reply's audio; the Bot's turn is stopped only when every message in it came from this connection's speech.
+     * Stop the reply's audio; the Bot's turn is stopped only when every message in it came from this connection's speech. A response_id that is present and neither null nor a string is refused (invalid_value); a null or empty response_id is treated as omitted and cancels the response in progress.
      * @param fields Message parameters
      */
     responseCancel(fields) {
@@ -1641,7 +1641,7 @@ export class AgentBotsConnectRealtimeWebSocket {
         return this.addEventListener("conversation.item.done", callback);
     }
     /**
-     * The answer to conversation.item.delete.
+     * The answer to conversation.item.delete. Also sent, without a request, for each user item of a response whose input did not reach the Bot because an item could not be transcribed (the response ends failed) or the Bot could not take the input (the response ends failed, or had already ended cancelled).
      * @param callback Function to call when conversation.item.deleted message received
      * @returns Unsubscribe function
      */
@@ -1673,7 +1673,7 @@ export class AgentBotsConnectRealtimeWebSocket {
         return this.addEventListener("conversation.item.input_audio_transcription.completed", callback);
     }
     /**
-     * A user audio item could not be transcribed.
+     * A user audio item could not be transcribed. A response holding it never reaches the Bot: once the rest of its input has finished transcription, the response fails and all its user items are deleted. A response cancelled before then leaves its items waiting.
      * @param callback Function to call when conversation.item.input_audio_transcription.failed message received
      * @returns Unsubscribe function
      */

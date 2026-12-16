@@ -82,21 +82,21 @@ export declare abstract class UiServiceBase {
      * Returns directory listing in HTML or JSON format, or downloads a file. For file paths, use ?download (or ?download=true) to force Content-Disposition: attachment.
      */
     getPage(path: string, options?: {
-        json?: "";
-        simple?: "";
+        json?: boolean | "";
+        simple?: boolean | "";
         sort?: "name" | "mtime" | "size";
         order?: "asc" | "desc";
-        hash?: "";
-        sha256?: "";
-        base64?: "";
-        edit?: "";
-        view?: "";
+        hash?: boolean | "";
+        sha256?: boolean | "";
+        base64?: boolean | "";
+        edit?: boolean | "";
+        view?: boolean | "";
         download?: "" | "1" | "true";
         contentType?: string;
-        history?: "";
+        history?: boolean | "";
         at?: string;
         revision?: number;
-        diff?: "";
+        diff?: boolean | "";
         from_seq?: number;
         from_ts?: string;
         to_seq?: number;

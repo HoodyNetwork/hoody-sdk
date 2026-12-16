@@ -8,7 +8,7 @@
  */
 import { HttpClient } from '../http-client.js';
 import type { ApiAuthTwoFactorVerifyRequest, ApiAuthTwoFactorVerifyResponse, ApiAuthTwoFactorStartSetupRequest, ApiAuthTwoFactorStartSetupResponse, ApiAuthTwoFactorConfirmSetupRequest, ApiAuthTwoFactorConfirmSetupResponse, ApiAuthTwoFactorGetStatusResponse, ApiAuthTwoFactorDisableRequest, ApiAuthTwoFactorDisableResponse, ApiAuthTwoFactorRotateBackupCodesRequest, ApiAuthTwoFactorRotateBackupCodesResponse, ApiAuthTwoFactorUndoEnrollmentRequest, ApiAuthTwoFactorUndoEnrollmentResponse } from '../types.js';
-import type { SetTokenGatePatchRequest, SetTokenGatePatchResponse } from '../types.internal.js';
+import type { SetTokenGateRequest, SetTokenGateResponse } from '../types.internal.js';
 import type { FacadeWithout, FacadeBodyArgs } from '../facade-types.js';
 export declare abstract class AuthTwoFactorServiceBase {
     protected readonly http: HttpClient;
@@ -240,7 +240,7 @@ export declare abstract class AuthTwoFactorServiceBase {
      * Enable or disable the OTP requirement for token mutation operations. Disabling requires both password and OTP.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
-    protected __setTokenGate(data: SetTokenGatePatchRequest, options?: {
+    protected __setTokenGate(data: SetTokenGateRequest, options?: {
         _realm?: string | null;
         signal?: AbortSignal;
         timeoutMs?: number;
@@ -257,7 +257,7 @@ export declare abstract class AuthTwoFactorServiceBase {
         keyedInProgressWait?: boolean;
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
-    }): Promise<SetTokenGatePatchResponse>;
+    }): Promise<SetTokenGateResponse>;
     /**
      * Set 2FA token gate preference
      *

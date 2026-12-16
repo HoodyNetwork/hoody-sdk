@@ -77,7 +77,9 @@ export declare abstract class EntriesServiceBase {
      */
     protected getPathValue(input: unknown, path: string): unknown;
     /**
+     * List entries across users
      *
+     * Lists managed entries and hand-written job lines across users.
      */
     listForAllUsers(options?: {
         user?: string;
@@ -126,7 +128,9 @@ export declare abstract class EntriesServiceBase {
         entries?: infer T1;
     } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown)[]>;
     /**
+     * Check a schedule and preview its runs
      *
+     * Describes a schedule in words and previews its next run times, without saving anything.
      */
     describeSchedule(data: CronEntriesDescribeScheduleRequest, _templateVars?: {
         projectId?: string;
@@ -152,7 +156,9 @@ export declare abstract class EntriesServiceBase {
         maxResponseBytes?: number;
     }): Promise<CronEntriesDescribeScheduleResponse>;
     /**
+     * List a user&#x27;s crontab entries
      *
+     * Lists the entries of the user's crontab.
      */
     list(user: string, options?: {
         page?: number;
@@ -200,7 +206,9 @@ export declare abstract class EntriesServiceBase {
         entries?: infer T1;
     } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown)[]>;
     /**
+     * Create a managed entry
      *
+     * Adds a managed entry to the user's crontab.
      */
     create(user: string, data: CronEntriesCreateRequest, _templateVars?: {
         projectId?: string;
@@ -226,7 +234,9 @@ export declare abstract class EntriesServiceBase {
         maxResponseBytes?: number;
     }): Promise<CronEntriesCreateResponse>;
     /**
+     * Get a managed entry
      *
+     * Returns one managed entry of the user.
      */
     get(user: string, id: string, _templateVars?: {
         projectId?: string;
@@ -252,7 +262,9 @@ export declare abstract class EntriesServiceBase {
         maxResponseBytes?: number;
     }): Promise<CronEntriesGetResponse>;
     /**
+     * Update a managed entry
      *
+     * Changes the fields of a managed entry that the request sends.
      */
     update(user: string, id: string, data: CronEntriesUpdateRequest, _templateVars?: {
         projectId?: string;
@@ -278,7 +290,9 @@ export declare abstract class EntriesServiceBase {
         maxResponseBytes?: number;
     }): Promise<CronEntriesUpdateResponse>;
     /**
+     * Delete a managed entry
      *
+     * Removes a managed entry from the user's crontab.
      */
     delete(user: string, id: string, options?: {
         expected_revision?: string;
@@ -305,7 +319,9 @@ export declare abstract class EntriesServiceBase {
         server?: string;
     }): Promise<CronEntriesDeleteResponse>;
     /**
+     * Run a managed entry now
      *
+     * Starts the entry's command once, now, as the entry's user.
      */
     run(user: string, id: string, data: CronEntriesRunRequest, options?: {
         idempotencyKey?: string;

@@ -7,7 +7,8 @@
  * To add custom methods, extend this class in WindowsService.
  */
 import { HttpClient } from '../http-client.js';
-import type { DisplayWindowsListResponse, DisplayWindowsGetResponse, DisplayWindowsFocusRequest, DisplayWindowsFocusResponse, DisplayWindowsMoveRequest, DisplayWindowsMoveResponse, DisplayWindowsResizeRequest, DisplayWindowsResizeResponse, DisplayWindowsMinimizeRequest, DisplayWindowsMinimizeResponse, DisplayWindowsRestoreRequest, DisplayWindowsRestoreResponse, DisplayWindowsCloseRequest, DisplayWindowsCloseResponse, DisplayWindowsRaiseRequest, DisplayWindowsRaiseResponse, DisplayWindowsGetActiveResponse, DisplayWindowsSearchRequest, DisplayWindowsSearchResponse, DisplayWindowsGetGeometryResponse, DisplayWindowsGetTitleResponse, DisplayWindowsWaitRequest, DisplayWindowsWaitResponse } from '../types.js';
+import type { IEventStream, ITypedStreamEvent } from '../http-client.js';
+import type { DisplayWindowsListResponse, DisplayWindowsStreamFrames, DisplayWindowsGetResponse, DisplayWindowsFocusRequest, DisplayWindowsFocusResponse, DisplayWindowsMoveRequest, DisplayWindowsMoveResponse, DisplayWindowsResizeRequest, DisplayWindowsResizeResponse, DisplayWindowsMinimizeRequest, DisplayWindowsMinimizeResponse, DisplayWindowsRestoreRequest, DisplayWindowsRestoreResponse, DisplayWindowsCloseRequest, DisplayWindowsCloseResponse, DisplayWindowsRaiseRequest, DisplayWindowsRaiseResponse, DisplayWindowsGetActiveResponse, DisplayWindowsSearchRequest, DisplayWindowsSearchResponse, DisplayWindowsGetGeometryResponse, DisplayWindowsGetTitleResponse, DisplayWindowsWaitRequest, DisplayWindowsWaitResponse } from '../types.js';
 export declare abstract class WindowsServiceBase {
     private defaultUrlTemplateVariables?;
     protected readonly http: HttpClient;
@@ -79,8 +80,12 @@ export declare abstract class WindowsServiceBase {
     /**
      * List windows on the current display
      *
-     * A display that no program has used yet answers an empty list (`focusedWindowId`
-  null) and is not started by the listing: no program has connected to it, so it has no
+     * Each window's `stackPosition` gives its place in the stacking order among the listed
+  viewable windows (0 = bottom) and `frontWindowId` the front-most of them; the order of
+  `windows` is unspecified. The list holds at most 200 windows.
+  
+  A display that no program has used yet answers an empty list (`focusedWindowId`
+  and `frontWindowId` null) and is not started by the listing: no program has connected to it, so it has no
   windows. Any request that needs the display running (a new capture, `/info`, the
   clipboard, window actions and input) starts it.
      */
@@ -109,6 +114,58 @@ export declare abstract class WindowsServiceBase {
         serverName?: string;
         server?: string;
     }): Promise<DisplayWindowsListResponse>;
+    /**
+     * Stream window changes on the current display
+     *
+     * Server-Sent Events. The stream begins with a `snapshot` of the listed windows (as
+  `GET /api/v1/display/windows` lists them: at most 200, the same `frontWindowId`) and
+  the active window, then reports the changes it observes, about once per second:
+  `closed`, `opened`, `title_changed`, `raised` and `activated`, in that order within
+  one observation. Short-lived changes may be missed. A `raised` event reports a change
+  of the listed front window from one window to another, including one caused by a
+  window opening or closing; an order that cannot be read is no raise. An `activated`
+  event reports any change of the active window, to or from none included. Window ids
+  are numbers. Frames carry no `id:` and `Last-Event-ID` is ignored: reconnecting gives
+  a fresh snapshot, so replace your state with every `snapshot`. A comment line
+  (`: heartbeat`) arrives every 10 s.
+  
+  A display that no program has used yet is not started by the stream: its snapshot is
+  empty with `parked: true`. When something else starts it, a new `snapshot` with
+  `parked: false` follows. A stream ends with an `error` frame (`code`, `error`,
+  `details`, as the JSON errors) when the display stops answering, is stopped, or does
+  not come up within 10 s of being started, and with an `end` frame after 30 minutes
+  (`reason: duration_limit`). When the service stops cleanly it may send
+  `end` with `reason: shutdown` first, but a stream can also just close: always handle
+  the connection closing, with or without a last frame, and open a new stream to go on. A reader that falls more than 1 MiB behind is disconnected.
+  
+  Errors before the stream starts are ordinary JSON answers. 8 streams per display and
+  32 in all can be open at once. This operation is only at this path (there is no
+  `/events` alias at the root).
+     */
+    stream(options?: {
+        displayId?: number;
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }): Promise<IEventStream<Record<never, string>, ITypedStreamEvent<DisplayWindowsStreamFrames>>>;
     /**
      * Get extended properties for a window
      *
@@ -143,7 +200,7 @@ export declare abstract class WindowsServiceBase {
     /**
      * Focus/activate a window
      *
-     * Activates the window (`_NET_ACTIVE_WINDOW`, so it is raised and `/window/active` reports it) and gives it keyboard focus, so that untargeted `/keyboard/*` input reaches it. `details.inputFocus` is `false` when the window could be activated but not focused because it is not viewable (hidden, for example minimized in a viewer); keyboard input will not reach it in that state. On a display with no window manager (for example a desktop started without a desktop environment) there is nothing to activate: a viewable window is given keyboard focus, `details.warning` says it was not activated, and the focus stays on it until another `window/focus`, or an `input/click-at` or `input/type-at` on another window, moves it (a plain mouse click does not). The call answers 409 `NO_WINDOW_MANAGER` there only when the window cannot take focus either. With `sync: true` the call returns once both the activation and the focus change have taken effect (keyboard focus on the window or on a window inside it, as some applications pass it on), or answers 409 `SYNC_TIMEOUT` when one of them is not seen within 5 s.
+     * Asks the window manager to activate the window (`_NET_ACTIVE_WINDOW`) and gives it keyboard focus, so that untargeted `/keyboard/*` input reaches it. Without `sync` the activation is requested and not waited for: a `/window/active` right after can still report the previous window. Activation asks the window manager to bring the window forward; the call does not check where the window ends up in the stacking order: read `frontWindowId` (or the window's `stackPosition`) of `GET /api/v1/display/windows` to confirm it is in front of the listed windows. The answer carries `details.windowId`, `details.inputFocus` and, when there is something to say, `details.warning`. `details.inputFocus` is `false` when the window could be activated but not focused because it is not viewable (hidden, for example minimized in a viewer); keyboard input will not reach it in that state. On a display with no window manager (for example a desktop started without a desktop environment) there is nothing to activate: a viewable window is given keyboard focus, `details.warning` says it was not activated, and the focus stays on it until another `window/focus`, or an `input/click-at` or `input/type-at` on another window, moves it (a plain mouse click does not). The call answers 409 `NO_WINDOW_MANAGER` there only when the window cannot take focus either. With `sync: true` the call returns once both the activation and the focus change have taken effect (keyboard focus on the window or on a window inside it, as some applications pass it on), or answers 409 `SYNC_TIMEOUT` when one of them is not seen within 5 s.
   Starts a display that is waiting for its first use (the first start can take up to about 10 seconds), after the request has been checked: a request refused with a 400 leaves the display waiting.
      */
     focus(data: DisplayWindowsFocusRequest, options?: {
@@ -330,9 +387,25 @@ export declare abstract class WindowsServiceBase {
   
   This does not reliably restack a window above one that was activated
   later: the display's window manager applies its own stacking policy. Read the result as "the request was
-  delivered", not as "the window is now on top". When a click has to land
-  in a particular window, target a point only that window covers, or check
+  delivered", not as "the window is now on top": read `frontWindowId` (or
+  the window's `stackPosition`) of `GET /api/v1/display/windows` to
+  confirm the result among the listed windows. A raise requests a
+  stacking change only: it does not guarantee activation or keyboard
+  focus (call `/window/focus` for those), and with a viewer connected
+  the viewer may also make the raised window active. When a click has to land in a particular window,
+  target a point only that window covers, or check
   `GET /api/v1/display/mouse/location`'s `window` field first.
+  
+  With `sync: true` the call waits, for at most 3 s after the raise was sent, until the
+  window is `frontWindowId` of the listed viewable windows; the input queue is free again
+  while it waits. With no viewer attached the display raises the window itself. With a
+  viewer attached the viewer decides: it may refuse (for example when it is read-only or a
+  dialog is open), and raising there also focuses the window. A window that already has the
+  viewer's focus is not raised again by the display, so the answer is 409 `SYNC_TIMEOUT`
+  when it stays behind another window. Success confirms one observation among the listed
+  viewable windows; it does not promise keyboard focus or that the order stays. 409
+  `NO_WINDOW_MANAGER` when the display keeps no window list to read the order from; 429
+  `QUEUE_FULL` also when too many synchronous waits (4 per display, 16 in all) are running.
   
   Starts a display that is waiting for its first use (the first start can take up to about 10
   seconds), after the request has been checked: a request refused with a 400 leaves the display

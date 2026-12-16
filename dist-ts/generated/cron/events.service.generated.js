@@ -286,7 +286,7 @@ export class EventsServiceBase {
         return current;
     }
     /**
-     *
+     * Stream cron events over SSE
      *
      * Live events about the crontabs of the computer's users: managed entries created, updated or deleted (`source` api, expired or external), whole crontabs replaced or edited (`crontab_changed`, sent after the entry events of that change), and runs of managed jobs (`job_started`, `job_finished`). Edits made outside this service, such as `crontab -e` or `crontab -r`, appear within about 2 seconds with `source: external`. Job events come from the crontab line of an enabled managed entry, which reports its own start and end: scheduled runs of raw lines (lines this service did not write) and of entries in a crontab whose `SHELL` is not a POSIX shell are not reported; Run now of a managed entry is always recorded and sends job events; and a job whose shell exits without reporting its end (it replaced itself with `exec`, or was killed) finishes with `outcome: lost`. Events are kept in memory only: the history used by `since_id` (the last 1024 events by default) is lost when the service restarts, and a `since_id` from before a restart answers 409 `HISTORY_GAP`. Runs are also kept on disk (GET /api/v1/cron/runs), so after a restart read them there (only the runs that reached the disk: see that operation).
      */
@@ -393,7 +393,7 @@ export class EventsServiceBase {
         return this.http.streamEvents('get', requestUrl, requestData, { sinceParam: 'since_id', documentedErrorCodes: { INVALID_USER: 'Invalid user', INVALID_ID: 'Invalid id', INVALID_CURSOR: 'Invalid cursor', INVALID_FILTER: 'Invalid filter', HISTORY_GAP: 'History gap', MAX_CLIENTS_REACHED: 'Too many streams' }, declaredEvents: ['entry_created', 'entry_updated', 'entry_deleted', 'crontab_changed', 'job_started', 'job_finished', 'lag', 'end'] });
     }
     /**
-     *
+     * Stream cron events over WebSocket
      *
      * Live events about the crontabs of the computer's users: managed entries created, updated or deleted (`source` api, expired or external), whole crontabs replaced or edited (`crontab_changed`, sent after the entry events of that change), and runs of managed jobs (`job_started`, `job_finished`). Edits made outside this service, such as `crontab -e` or `crontab -r`, appear within about 2 seconds with `source: external`. Job events come from the crontab line of an enabled managed entry, which reports its own start and end: scheduled runs of raw lines (lines this service did not write) and of entries in a crontab whose `SHELL` is not a POSIX shell are not reported; Run now of a managed entry is always recorded and sends job events; and a job whose shell exits without reporting its end (it replaced itself with `exec`, or was killed) finishes with `outcome: lost`. Events are kept in memory only: the history used by `since_id` (the last 1024 events by default) is lost when the service restarts, and a `since_id` from before a restart answers 409 `HISTORY_GAP`. Runs are also kept on disk (GET /api/v1/cron/runs), so after a restart read them there (only the runs that reached the disk: see that operation).
      * @param wsOptions - The socket's own settings: `reconnect` (default true), `connectTimeoutMs`

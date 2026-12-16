@@ -435,6 +435,21 @@ export class SnapshotsServiceBase {
             if (totalCount !== undefined)
                 largestTotal = largestTotal === undefined ? totalCount : Math.max(largestTotal, totalCount);
             if (pageItems.length === 0) {
+                // A cursor page can be empty and still not be the end: a server that filters the rows of a scanned
+                // window (by access, or by a status) may return none of them together with a cursor past the window.
+                // Follow it when the page says more follow, or (no such field) when it carries a new cursor.
+                if (advanceMode === 'cursor' && nextCursorPath !== null) {
+                    const emptyHasMore = hasMorePath === null ? undefined : this.getPathValue(response, hasMorePath);
+                    const emptyNext = this.getPathValue(response, nextCursorPath);
+                    const moved = isCursor(emptyNext) && emptyNext !== cursor;
+                    if (emptyHasMore === true && !moved) {
+                        throw new Error(`listIterator: the response says more items follow but carries no new cursor at "${nextCursorPath}".`);
+                    }
+                    if (moved && emptyHasMore !== false) {
+                        cursor = emptyNext;
+                        continue;
+                    }
+                }
                 // An empty page ends the walk; a total that says rows remain makes it an error, not a short result.
                 // Only a cursor walk holds `total` to its rows. A page/offset total may be counted differently
                 // (a list may count the rows of a join), so there an empty page simply ends the walk.
@@ -648,7 +663,7 @@ export class SnapshotsServiceBase {
     /**
      * Restore computer from snapshot
      *
-     * Restore a computer from a snapshot. Send `expected_created_at` (the snapshot's `created_at` from the list) to make sure the snapshot restored is the one you chose and not a newer one with the same name. A restore the server confirmed is recorded on the computer as `last_restored_snapshot` and `last_restored_at` (computer reads and this answer); a copy made from a snapshot never changes them, so they tell your restore apart from another use of the snapshot.
+     * Restore a computer from a snapshot. Send `request_id` to make a retry safe (from the same account: a repeat gets the first answer, and never starts a second restore while one for it may still be running). Send `expected_created_at` (the snapshot's `created_at` from the list) to make sure the snapshot restored is the one you chose and not a newer one with the same name. A restore the server confirmed is recorded on the computer as `last_restored_snapshot` and `last_restored_at` (computer reads and this answer); a copy made from a snapshot never changes them, so they tell your restore apart from another use of the snapshot.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async restore(id, name, options) {
@@ -794,6 +809,9 @@ export class SnapshotsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        // A repeat of this call applies it again (x-non-idempotent): once it may have reached the
+        // server, any answer or a lost connection is final; retries cover only a request that never did.
+        requestData.responseIsFinal = true;
         return this.http.put(requestUrl, requestData);
     }
     /**

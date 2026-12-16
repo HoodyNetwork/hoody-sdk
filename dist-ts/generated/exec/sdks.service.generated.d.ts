@@ -77,7 +77,7 @@ export declare abstract class SdksServiceBase {
      */
     protected getPathValue(input: unknown, path: string): unknown;
     /**
-     * Import S D K
+     * Import SDK
      *
      * POST /api/v1/exec/sdk/import
      */
@@ -105,7 +105,7 @@ export declare abstract class SdksServiceBase {
         maxResponseBytes?: number;
     }): Promise<ExecSdksImportResponse>;
     /**
-     * List S D Ks
+     * List SDKs
      *
      * GET /api/v1/exec/sdk/list
      */
@@ -133,7 +133,7 @@ export declare abstract class SdksServiceBase {
         maxResponseBytes?: number;
     }): Promise<ExecSdksListResponse>;
     /**
-     * Get S D K
+     * Get SDK
      *
      * GET /api/v1/exec/sdk/{id}
      */
@@ -161,7 +161,7 @@ export declare abstract class SdksServiceBase {
         maxResponseBytes?: number;
     }): Promise<ExecSdksGetResponse>;
     /**
-     * Delete S D K
+     * Delete SDK
      *
      * Delete an SDK: its whole directory is removed recursively, files added after the import included, and every schedule inside it is unregistered.
      */

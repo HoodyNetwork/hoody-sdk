@@ -285,7 +285,9 @@ export class KitServiceBase {
         return current;
     }
     /**
+     * Check service health
      *
+     * Reports whether the service is running.
      */
     async getHealth(_templateVars, requestOptions) {
         this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'cron.kit.getHealth');
@@ -343,7 +345,9 @@ export class KitServiceBase {
         return this.http.get(requestUrl, requestData);
     }
     /**
+     * Get cron service information
      *
+     * Reports the service's time zone, the state of the cron daemon, run reports and run history, and the features the service offers.
      */
     async getInfo(_templateVars, requestOptions) {
         this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'cron.kit.getInfo');

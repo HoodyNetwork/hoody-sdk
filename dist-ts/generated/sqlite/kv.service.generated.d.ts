@@ -184,6 +184,7 @@ export declare abstract class KvServiceBase {
         after?: string;
         at_timestamp?: number;
         timeout?: number;
+        queryHistory?: string; /** @deprecated Use queryHistory. */
         history?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
@@ -240,6 +241,7 @@ export declare abstract class KvServiceBase {
         rebuild?: boolean;
         timeout?: number;
         ifNoneMatch?: string;
+        queryHistory?: string; /** @deprecated Use queryHistory. */
         history?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
@@ -266,7 +268,8 @@ export declare abstract class KvServiceBase {
     /**
      * Set value for key
      *
-     * Store or update a value in the KV store with optional TTL, JSON path, and compare-and-swap. TTL and compare-and-swap are SQLite-mode features: a directory-mode store answers 400 to if_match, to an If-Match or If-None-Match header, and to a ttl above 0 (ttl=0 means no expiry and is accepted).
+     * Store or update a value in the KV store with optional TTL, JSON path, and compare-and-swap. TTL and compare-and-swap are SQLite-mode features: a directory-mode store answers 400 to if_match, to an If-Match header, and to a ttl above 0 (ttl=0 means no expiry and is accepted). If-None-Match: * (create only) works in both modes.
+     * @param options.contentType - Content-Type of the request body (the bytes sent). It takes one value, 'application/octet-stream', which is also the default.
      */
     set(key: string, data: SqliteKvSetRequest, options: {
         db: string;
@@ -420,6 +423,7 @@ export declare abstract class KvServiceBase {
         table?: string;
         timeout?: number;
         ifNoneMatch?: string;
+        queryHistory?: string; /** @deprecated Use queryHistory. */
         history?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
@@ -482,7 +486,7 @@ export declare abstract class KvServiceBase {
     /**
      * Get key operation history
      *
-     * Retrieve the operation history for a specific key showing all changes over time. Writes made with history=false appear as `UNRECORDED` entries: they record that an untracked write happened and the span of time it covers (`timestamp` to `unrecorded_until`), with no value, content type or expiry. They exist so time travel can answer "indeterminate" rather than a stale value once such a write's row is gone, and they count towards `limit`. A `SET` with `checkpoint: true` was recorded by a rollback, not a client: it keeps the value the rollback restored readable by time travel, and its old and new value are that same value. Operations are returned newest first (highest op_number first), so `limit` keeps the most recent ones.
+     * Retrieve the operation history for a specific key showing all changes over time. Writes made with history=false appear as `UNRECORDED` entries: they record that an untracked write happened and the span of time it covers (`timestamp` to `unrecorded_until`), with no value, content type or expiry. They exist so time travel can answer "indeterminate" rather than a stale value once such a write's row is gone, and they count towards `limit`. A `SET` with `checkpoint: true` was recorded by a rollback, not a client: it keeps the value the rollback restored readable by time travel, and its old and new value are that same value. Operations are returned newest first (highest op_number first), so `limit` keeps the most recent ones. preview_token pins the key's state as read here: send it to POST /kv/{key}/rollback to make the rollback conditional on it.
      */
     listHistory(key: string, options: {
         db: string;
@@ -586,12 +590,15 @@ export declare abstract class KvServiceBase {
     /**
      * Rollback key operations
      *
-     * Undo the most recent `steps` operations on a key, newest first, and remove them from its history. When the key has fewer recorded operations than `steps`, all of them are undone and rolled_back reports how many. With create_db_if_missing, the database's parent folder must already exist.
+     * Undo the most recent `steps` operations on a key, newest first, and remove them from its history. When the key has fewer recorded operations than `steps`, all of them are undone and rolled_back reports how many. The rollback must carry a condition read from GET /kv/{key}/history: expected_head (its newest op_number) or preview_token, which also catches a rollback followed by new writes that reuse that number. Without either it is refused with 428 and no value or history is changed, unless force=true asks to undo whatever the newest operations are when the rollback runs. With create_db_if_missing, the database's parent folder must already exist.
      */
     rollback(key: string, options: {
         db: string;
         table?: string;
         steps?: number;
+        expected_head?: number;
+        preview_token?: string;
+        force?: boolean;
         create_db_if_missing?: boolean;
         timeout?: number;
         idempotencyKey?: string;

@@ -77,7 +77,7 @@ export declare abstract class SdkTypesServiceBase {
      */
     protected getPathValue(input: unknown, path: string): unknown;
     /**
-     * Get Sdk Types
+     * Get SDK Types
      *
      * Look up hoody-sdk methods, from the copy in `<scripts>/node_modules` that scripts load.
      */
@@ -85,7 +85,7 @@ export declare abstract class SdkTypesServiceBase {
         kit?: string;
         q?: string;
         limit?: number;
-        raw?: "true" | "false" | "1" | "0";
+        raw?: boolean | "true" | "false" | "1" | "0";
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;

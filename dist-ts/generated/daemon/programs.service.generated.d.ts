@@ -97,16 +97,16 @@ export declare abstract class ProgramsServiceBase {
      * Retrieves a complete list of all configured daemon programs with their full configuration details. Supports multiple filters that can be combined: hoody_kit, lazy_load, enabled, boot. Optionally include runtime status for each program.
      */
     list(options?: {
-        hoody_kit?: "true" | "false";
-        lazy_load?: "true" | "false";
-        enabled?: "true" | "false";
-        boot?: "true" | "false";
+        hoody_kit?: boolean | "true" | "false";
+        lazy_load?: boolean | "true" | "false";
+        enabled?: boolean | "true" | "false";
+        boot?: boolean | "true" | "false";
         name?: string;
         port?: number;
         port_from?: number;
         port_to?: number;
-        include_status?: "true" | "false";
-        include_stats?: "true" | "false";
+        include_status?: boolean | "true" | "false";
+        include_stats?: boolean | "true" | "false";
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -555,7 +555,7 @@ export declare abstract class ProgramsServiceBase {
      */
     getStatus(id: number, options?: {
         port?: number;
-        include_stats?: "true" | "false";
+        include_stats?: boolean | "true" | "false";
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;

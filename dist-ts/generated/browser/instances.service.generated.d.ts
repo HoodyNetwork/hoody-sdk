@@ -7,7 +7,7 @@
  * To add custom methods, extend this class in InstancesService.
  */
 import { HttpClient } from '../http-client.js';
-import type { BrowserInstancesStartResponse, BrowserInstancesStopResponse, BrowserInstancesRestartResponse, BrowserInstancesGetResponse, BrowserInstancesShutdownResponse, BrowserInstancesGetDevtoolsUrlsResponse } from '../types.js';
+import type { BrowserInstancesStartResponse, BrowserInstancesLaunchRequest, BrowserInstancesLaunchResponse, BrowserInstancesStopResponse, BrowserInstancesRestartResponse, BrowserInstancesRelaunchRequest, BrowserInstancesRelaunchResponse, BrowserInstancesGetResponse, BrowserInstancesShutdownResponse, BrowserInstancesGetDevtoolsUrlsResponse } from '../types.js';
 export declare abstract class InstancesServiceBase {
     private defaultUrlTemplateVariables?;
     protected readonly http: HttpClient;
@@ -164,6 +164,53 @@ export declare abstract class InstancesServiceBase {
         server?: string;
     }): Promise<BrowserInstancesStartResponse>;
     /**
+     * Create or retrieve browser instance (options in a JSON body)
+     *
+     * Same as `GET /api/v1/browser/start`, with the options in a JSON object body: the way to pass proxy credentials and `extraHTTPHeaders` without putting them in a URL, and option sets too large for a query string. The body is merged over the query string (the body wins on a repeated key); a body that is not a JSON object is `400 VALIDATION_ERROR`. The 96 KiB cap on one instance's options applies.
+  
+  Creates a new browser instance or returns metadata for an existing one.
+  This is the primary endpoint for explicitly creating browser instances.
+  
+  **Key capabilities**:
+  - Create isolated browser instances with custom configurations
+  - Retrieve metadata for existing instances
+  - Configure browser emulation (user agent, viewport, geolocation)
+  - Set locale and timezone for accurate geolocation
+  
+  **Instance identification**: an instance is the `browser_host` + `browser_port` pair. Inside a Hoody computer the `browser-{N}` service hostname selects it (the proxy fills both from `N`); `browser_id` is NOT a selector. Calling `/start` on a running instance returns its current metadata, read live for at most 2 s, else the last known copy (use `/tabs?start=false` for a live tab list). Supplied options are validated first; valid ones are then ignored, except that the backend they resolve to must match the running one: the backend follows `stealth` (true when omitted) and `browser` (`firefox` never uses stealth), and a mismatch is rejected with `409 INSTANCE_BACKEND_MISMATCH`. So a `/start` without `stealth` on an instance started with `stealth=false` is rejected too.
+  
+  **Size limits**: the options of one instance are capped at 96 KiB (`400 VALIDATION_ERROR` above that). On GET, options travel in the query string, and the whole request head (request line with query string, plus all headers) may be at most 16 KiB (16,384 bytes): a larger request is refused with a bare `431` (no JSON body, no CORS headers) before the 96 KiB check. `POST /api/v1/browser/start` takes the same options in a JSON object body (merged over the query; the body wins on a repeated key), up to the 96 KiB cap and the server's request body limit. Send proxy credentials that way, and `extraHTTPHeaders` only that way (in a query string it is `400 VALIDATION_ERROR`).
+  
+  **Generation guard**: with `expectedGeneration`, `/start` answers only for the running instance with that `instanceGeneration`; another instance, one still starting, or none is `409 INSTANCE_CHANGED` and nothing is created.
+  
+  The response includes the `webSocketDebuggerUrl` field which provides the Chrome DevTools
+  WebSocket endpoint for remote debugging (when available with `useRemoteDebuggingPort: true`).
+     */
+    launch(data?: BrowserInstancesLaunchRequest, options?: {
+        browser_id?: string;
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }): Promise<BrowserInstancesLaunchResponse>;
+    /**
      * Stop browser instance
      *
      * Stops the addressed browser instance and releases its resources.
@@ -272,6 +319,41 @@ export declare abstract class InstancesServiceBase {
         server?: string;
     }): Promise<BrowserInstancesRestartResponse>;
     /**
+     * Restart browser instance (options in a JSON body)
+     *
+     * Same as `GET /api/v1/browser/restart`, with the options in a JSON object body: the way to pass proxy credentials and `extraHTTPHeaders` without putting them in a URL, and option sets too large for a query string. The body is merged over the query string (the body wins on a repeated key); a body that is not a JSON object is `400 VALIDATION_ERROR`. The 96 KiB cap on one instance's options applies.
+  
+  Stops and recreates a browser instance. The rebuild inherits the options the instance was created with (engine, headless mode, locale, viewport, proxy, …); any parameter passed on this request overrides the inherited value, except the engine: a request that would switch between Patchright and Playwright answers `409 INSTANCE_BACKEND_MISMATCH` and changes nothing. Firefox always runs on Playwright, so `browser=firefox` is accepted only for an instance created with `stealth=false` (or already Firefox); a default (stealth) instance is refused, even with `stealth=false` added. To move a default instance to Firefox, `/stop` it and call `/start?browser=firefox`. The merged options are checked before the instance is stopped (Firefox-only rules, extension rules, proxy credentials, the display value, the `launchArguments` rules, the 96 KiB cap): a failure answers `400 VALIDATION_ERROR` and the running instance is left as it was. Launch input that only the new browser can check (a path the browser user cannot reach though the server can, a Web Store id the store does not know) is found after the stop: that restart answers `400 VALIDATION_ERROR` and leaves no instance. Browser state (cookies, tabs, console/network buffers) is reset.
+  
+  `unset` clears inherited options (the names listed under that parameter) before the merge, and `expectedGeneration` restarts only the instance with that `instanceGeneration` (another instance, or none, is `409 INSTANCE_CHANGED` and nothing stops; a restart that arrives while another restart runs then answers `409` too, since that restart replaces the instance named). Both are checked before anything stops.
+  Accepts the same parameters as `/start`, in the query or, with `POST /api/v1/browser/restart`, in a JSON object body (the way to send proxy credentials and `extraHTTPHeaders`).
+     */
+    relaunch(data?: BrowserInstancesRelaunchRequest, options?: {
+        browser_id?: string;
+        start?: boolean;
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }): Promise<BrowserInstancesRelaunchResponse>;
+    /**
      * Get instance metadata
      *
      * Retrieves detailed metadata for an existing browser instance, including:
@@ -288,6 +370,7 @@ export declare abstract class InstancesServiceBase {
     get(options?: {
         browser_id?: string;
         start?: boolean;
+        instanceGeneration?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;

@@ -543,117 +543,6 @@ export class DownloadsServiceBase {
         return this.http.delete(requestUrl, requestData);
     }
     /**
-     * List active downloads
-     *
-     * Get progress of currently running downloads into the directory requested. Lists only the jobs whose every path (directory and file, or archive and destination) the caller may read. A rule that lets the caller only list a folder does not count: an account limited to `/alice:rw` may list the root but not read it, so it sees only the jobs whose paths all lie under `/alice`. Unless the caller has read-write on `/`, each URL (`url`, and any URL in a past download's `error_message`) has its user, password, query and fragment removed: a presigned or `user:pass@` URL is a credential of whoever started the download.
-     */
-    async listByDirectory(directory, options, _templateVars) {
-        const { downloads, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-        this._refuseTemplateVarsIn(options, 'options', 'files.downloads.listByDirectory');
-        // Validate required parameter: directory
-        if (directory === undefined || directory === null) {
-            throw new ValidationError('directory is required', 'directory');
-        }
-        // Path parameter directory reaches the URL through String(): refuse any other type than its own.
-        if (typeof directory !== 'string' && (typeof directory !== 'number' || !Number.isFinite(directory))) {
-            throw new ValidationError('files.downloads.listByDirectory(directory): expected string, got ' + (directory === null ? 'null' : Array.isArray(directory) ? 'array' : typeof directory === 'number' ? 'number ' + directory : typeof directory), 'directory');
-        }
-        // Runtime constraint validation for directory
-        if (directory !== undefined && directory !== null) {
-        }
-        // Validate required parameter: downloads
-        if (downloads === undefined || downloads === null) {
-            throw new ValidationError('downloads is required', 'downloads');
-        }
-        // Runtime constraint validation for downloads
-        if (downloads !== undefined && downloads !== null) {
-            if (![''].includes(downloads)) {
-                throw new ValidationError('downloads must be one of: ""', 'downloads');
-            }
-        }
-        const requestData = {};
-        // Build query params, filtering out undefined values (allows proxy auto-population)
-        requestData.query = {};
-        if (downloads !== undefined) {
-            requestData.query['downloads'] = downloads;
-        }
-        // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
-        // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
-        // the query or the body, picks the host.
-        let requestUrl = this.buildTemplateUrl(`/{directory}?downloads`, _templateVars || {}, requestData.query, { 'directory': directory });
-        // Replace path parameters
-        requestUrl = requestUrl.replace('{' + 'directory' + '}', () => String(directory).split('/').reduce((acc, s, i, arr) => {
-            // Drop LEADING empties only. A leading separator would otherwise emit a
-            // doubled one, which hoody-files rejects as an absolute path. Interior and
-            // trailing empties are PRESERVED: hoody-code proxies on this path and
-            // hoody-pipe keys channels by it, so a doubled separator names a DIFFERENT
-            // target and collapsing it silently retargets the request.
-            if (s === '' && acc.length === 0 && arr.slice(0, i).every(p => p === ''))
-                return acc;
-            acc.push(s);
-            return acc;
-        }, []).map(s => {
-            let d = s;
-            try {
-                d = decodeURIComponent(s);
-            }
-            catch { /* malformed escape cannot decode to a dot segment */ }
-            if (s === '.' || s === '..' || d === '.' || d === '..') {
-                throw new ValidationError('directory must not contain "." or ".." path segments', 'directory');
-            }
-            return encodeURIComponent(s);
-        }).join('/'));
-        // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
-        this._mergeCallHeaders(requestData, __callHeaders);
-        if (signal) {
-            requestData.signal = signal;
-        }
-        if (timeoutMs !== undefined) {
-            requestData.timeoutMs = timeoutMs;
-        }
-        if (retries !== undefined) {
-            requestData.retries = retries;
-        }
-        if (retryDelayMs !== undefined) {
-            requestData.retryDelayMs = retryDelayMs;
-        }
-        if (retryOnStatuses !== undefined) {
-            requestData.retryOnStatuses = retryOnStatuses;
-        }
-        if (middlewareContext !== undefined) {
-            requestData.middlewareContext = middlewareContext;
-        }
-        if (authRetry !== undefined) {
-            requestData.authRetry = authRetry;
-        }
-        if (cache !== undefined) {
-            requestData.cache = cache;
-        }
-        if (rawResponse !== undefined) {
-            requestData.rawResponse = rawResponse;
-        }
-        if (responseType !== undefined) {
-            requestData.responseType = responseType;
-        }
-        // A caller may make any call final (never sent again once it may have arrived); an
-        // x-non-idempotent operation is final whatever the caller passes.
-        if (responseIsFinal === true) {
-            requestData.responseIsFinal = true;
-        }
-        if (keyedInProgressWait !== undefined) {
-            requestData.keyedInProgressWait = keyedInProgressWait;
-        }
-        if (redactBodyKeys !== undefined) {
-            requestData.redactBodyKeys = redactBodyKeys;
-        }
-        if (maxResponseBytes !== undefined) {
-            requestData.maxResponseBytes = maxResponseBytes;
-        }
-        // Another party's body: `data` is that body, never unwrapped as an envelope.
-        requestData.bodyAsData = true;
-        return this.http.get(requestUrl, requestData);
-    }
-    /**
      * File operations (mkdir, extract, download, move, copy)
      *
      * Perform various file operations: create directory, extract archive, download from URL, move, or copy
@@ -679,9 +568,6 @@ export class DownloadsServiceBase {
         }
         // Runtime constraint validation for mkdir
         if (mkdir !== undefined && mkdir !== null) {
-            if (![''].includes(mkdir)) {
-                throw new ValidationError('mkdir must be one of: ""', 'mkdir');
-            }
         }
         // Runtime constraint validation for extract
         if (extract !== undefined && extract !== null) {
@@ -738,8 +624,12 @@ export class DownloadsServiceBase {
         if (backend !== undefined) {
             requestData.query['backend'] = backend;
         }
-        if (mkdir !== undefined) {
-            requestData.query['mkdir'] = mkdir;
+        // A bare marker: true (or "") sends ?mkdir with no value, false leaves it out.
+        if (mkdir === true || mkdir === '') {
+            requestData.query['mkdir'] = '';
+        }
+        else if (mkdir !== undefined && mkdir !== null && mkdir !== false) {
+            throw new ValidationError('mkdir must be one of: "" (or true to send it, false to leave it out)', 'mkdir');
         }
         if (extract !== undefined) {
             requestData.query['extract'] = extract;
@@ -987,6 +877,9 @@ export class DownloadsServiceBase {
         if (requestData.timeoutMs === undefined) {
             requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 43260000);
         }
+        // A repeat of this call applies it again (x-non-idempotent): once it may have reached the
+        // server, any answer or a lost connection is final; retries cover only a request that never did.
+        requestData.responseIsFinal = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
         return this.http.get(requestUrl, requestData);
@@ -1005,20 +898,133 @@ export class DownloadsServiceBase {
         }
         // Runtime constraint validation for download_history
         if (download_history !== undefined && download_history !== null) {
-            if (![''].includes(download_history)) {
-                throw new ValidationError('download_history must be one of: ""', 'download_history');
-            }
         }
         const requestData = {};
         // Build query params, filtering out undefined values (allows proxy auto-population)
         requestData.query = {};
-        if (download_history !== undefined) {
-            requestData.query['download_history'] = download_history;
+        // A bare marker: true (or "") sends ?download_history with no value, false leaves it out.
+        if (download_history === true || download_history === '') {
+            requestData.query['download_history'] = '';
+        }
+        else if (download_history !== undefined && download_history !== null && download_history !== false) {
+            throw new ValidationError('download_history must be one of: "" (or true to send it, false to leave it out)', 'download_history');
         }
         // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
         // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
         // the query or the body, picks the host.
         let requestUrl = this.buildTemplateUrl(`/?download_history`, _templateVars || {}, requestData.query);
+        // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+        this._mergeCallHeaders(requestData, __callHeaders);
+        if (signal) {
+            requestData.signal = signal;
+        }
+        if (timeoutMs !== undefined) {
+            requestData.timeoutMs = timeoutMs;
+        }
+        if (retries !== undefined) {
+            requestData.retries = retries;
+        }
+        if (retryDelayMs !== undefined) {
+            requestData.retryDelayMs = retryDelayMs;
+        }
+        if (retryOnStatuses !== undefined) {
+            requestData.retryOnStatuses = retryOnStatuses;
+        }
+        if (middlewareContext !== undefined) {
+            requestData.middlewareContext = middlewareContext;
+        }
+        if (authRetry !== undefined) {
+            requestData.authRetry = authRetry;
+        }
+        if (cache !== undefined) {
+            requestData.cache = cache;
+        }
+        if (rawResponse !== undefined) {
+            requestData.rawResponse = rawResponse;
+        }
+        if (responseType !== undefined) {
+            requestData.responseType = responseType;
+        }
+        // A caller may make any call final (never sent again once it may have arrived); an
+        // x-non-idempotent operation is final whatever the caller passes.
+        if (responseIsFinal === true) {
+            requestData.responseIsFinal = true;
+        }
+        if (keyedInProgressWait !== undefined) {
+            requestData.keyedInProgressWait = keyedInProgressWait;
+        }
+        if (redactBodyKeys !== undefined) {
+            requestData.redactBodyKeys = redactBodyKeys;
+        }
+        if (maxResponseBytes !== undefined) {
+            requestData.maxResponseBytes = maxResponseBytes;
+        }
+        // Another party's body: `data` is that body, never unwrapped as an envelope.
+        requestData.bodyAsData = true;
+        return this.http.get(requestUrl, requestData);
+    }
+    /**
+     * List active downloads
+     *
+     * Get progress of currently running downloads into the directory requested. Lists only the jobs whose every path (directory and file, or archive and destination) the caller may read. A rule that lets the caller only list a folder does not count: an account limited to `/alice:rw` may list the root but not read it, so it sees only the jobs whose paths all lie under `/alice`. Unless the caller has read-write on `/`, each URL (`url`, and any URL in a past download's `error_message`) has its user, password, query and fragment removed: a presigned or `user:pass@` URL is a credential of whoever started the download.
+     */
+    async __listActiveDownloads(directory, options, _templateVars) {
+        const { downloads, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        this._refuseTemplateVarsIn(options, 'options', (this._facadeLabel ?? 'files.downloads.listByDirectory'));
+        // Validate required parameter: directory
+        if (directory === undefined || directory === null) {
+            throw new ValidationError('directory is required', 'directory');
+        }
+        // Path parameter directory reaches the URL through String(): refuse any other type than its own.
+        if (typeof directory !== 'string' && (typeof directory !== 'number' || !Number.isFinite(directory))) {
+            throw new ValidationError((this._facadeLabel ?? 'files.downloads.listByDirectory') + '(directory): expected string, got ' + (directory === null ? 'null' : Array.isArray(directory) ? 'array' : typeof directory === 'number' ? 'number ' + directory : typeof directory), 'directory');
+        }
+        // Runtime constraint validation for directory
+        if (directory !== undefined && directory !== null) {
+        }
+        // Validate required parameter: downloads
+        if (downloads === undefined || downloads === null) {
+            throw new ValidationError('downloads is required', 'downloads');
+        }
+        // Runtime constraint validation for downloads
+        if (downloads !== undefined && downloads !== null) {
+        }
+        const requestData = {};
+        // Build query params, filtering out undefined values (allows proxy auto-population)
+        requestData.query = {};
+        // A bare marker: true (or "") sends ?downloads with no value, false leaves it out.
+        if (downloads === true || downloads === '') {
+            requestData.query['downloads'] = '';
+        }
+        else if (downloads !== undefined && downloads !== null && downloads !== false) {
+            throw new ValidationError('downloads must be one of: "" (or true to send it, false to leave it out)', 'downloads');
+        }
+        // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
+        // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
+        // the query or the body, picks the host.
+        let requestUrl = this.buildTemplateUrl(`/{directory}?downloads`, _templateVars || {}, requestData.query, { 'directory': directory });
+        // Replace path parameters
+        requestUrl = requestUrl.replace('{' + 'directory' + '}', () => String(directory).split('/').reduce((acc, s, i, arr) => {
+            // Drop LEADING empties only. A leading separator would otherwise emit a
+            // doubled one, which hoody-files rejects as an absolute path. Interior and
+            // trailing empties are PRESERVED: hoody-code proxies on this path and
+            // hoody-pipe keys channels by it, so a doubled separator names a DIFFERENT
+            // target and collapsing it silently retargets the request.
+            if (s === '' && acc.length === 0 && arr.slice(0, i).every(p => p === ''))
+                return acc;
+            acc.push(s);
+            return acc;
+        }, []).map(s => {
+            let d = s;
+            try {
+                d = decodeURIComponent(s);
+            }
+            catch { /* malformed escape cannot decode to a dot segment */ }
+            if (s === '.' || s === '..' || d === '.' || d === '..') {
+                throw new ValidationError('directory must not contain "." or ".." path segments', 'directory');
+            }
+            return encodeURIComponent(s);
+        }).join('/'));
         // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
         this._mergeCallHeaders(requestData, __callHeaders);
         if (signal) {
@@ -1106,6 +1112,18 @@ export class DownloadsServiceBase {
                 __rest["download_history"] = "";
             }
             return this._asFacade(__label, () => this.__getDownloadHistory(...[__rest, __args[1]]));
+        }
+    }
+    async listByDirectory(...__args) {
+        const __label = "files.downloads.listByDirectory";
+        const __given = (__args[1] ?? {});
+        this._refuseTemplateVarsIn(__args[1], 'options', __label);
+        {
+            const __rest = facadeOptions(__given);
+            if (__rest["downloads"] === undefined) {
+                __rest["downloads"] = "";
+            }
+            return this._asFacade(__label, () => this.__listActiveDownloads(...[__args[0], __rest, __args[2]]));
         }
     }
 }

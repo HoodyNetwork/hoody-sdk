@@ -7,7 +7,7 @@
  * To add custom methods, extend this class in PageService.
  */
 import { HttpClient } from '../http-client.js';
-import type { ApiResponse, BrowserPageCaptureScreenshotResponse, BrowserPageNavigateRequest, BrowserPageNavigateResponse, BrowserPageEvaluateRequest, BrowserPageEvaluateResponse, BrowserPageGetSnapshotResponse, BrowserPageActRequest, BrowserPageActResponse, BrowserPageWaitRequest, BrowserPageWaitResponse, BrowserPageGetMarkdownResponse } from '../types.js';
+import type { ApiResponse, BrowserPageCaptureScreenshotResponse, BrowserPageNavigateRequest, BrowserPageNavigateResponse, BrowserPageEvaluateRequest, BrowserPageEvaluateResponse, BrowserPageGetSnapshotResponse, BrowserPageGetScopedSnapshotRequest, BrowserPageGetScopedSnapshotResponse, BrowserPageActRequest, BrowserPageActResponse, BrowserPageWaitRequest, BrowserPageWaitResponse, BrowserPageActManyRequest, BrowserPageActManyResponse, BrowserPageGetMarkdownResponse } from '../types.js';
 export declare abstract class PageServiceBase {
     private defaultUrlTemplateVariables?;
     protected readonly http: HttpClient;
@@ -101,6 +101,7 @@ export declare abstract class PageServiceBase {
         start?: boolean;
         url?: string;
         tabId?: number;
+        instanceGeneration?: string;
         format?: "png" | "jpeg" | "base64";
         quality?: number;
         fullPage?: boolean;
@@ -196,7 +197,7 @@ export declare abstract class PageServiceBase {
     /**
      * Accessibility snapshot of a tab with element refs
      *
-     * Returns Playwright's AI-mode ARIA snapshot (YAML text) of the tab's top document including same-process iframes, with `[ref=…]` element references, plus a `snapshotId`. Refs are valid only while this snapshot is the tab's latest and no MAIN-FRAME navigation has happened (a cross-document commit or a pushState in the top document; a child frame navigating does not invalidate them): use them as `{ref, snapshotId}` targets in /action and /wait. Never creates an instance. Takes the per-tab mutation gate (409 TAB_BUSY while an /action or /browse is in flight). Semantic and CSS targets address the top document only; use a ref to act inside an iframe. Refs are opaque tokens: a prefix like `f2` is Playwright's frame-sequence namespace and says nothing about iframes. Pass refs back verbatim. Entered form values are REDACTED by default (`<value hidden>`); set `includeValues=true` to get them. `url` never carries `user:password@` credentials. LINK TARGETS are filtered too, and a `/url` attribute is one of exactly three things: the page's own bytes unchanged; the bytes before its first `?` or `#` followed by `***`, when something in the reference matches the secret-parameter policy; or the whole value replaced by `***`, when nothing about it can be published safely (a credential in the authority, a reference that does not parse, an encoding that cannot be resolved). A `***` is a REDACTION MARKER and never part of a target: do not follow or request one, and read a truncated target as a page reference whose parameters are unavailable.
+     * Returns the accessibility tree of the active tab, or of `tabId`, as YAML with a `[ref=…]` handle on each element an agent can use, and a `snapshotId`. Never starts an instance. A new capture takes the tab's mutation gate (409 TAB_BUSY while another mutation runs) and makes the tab's earlier refs stale. When the tab navigates before or during the capture, the capture is tried once more within the budget, unless `root` is a ref. A tab whose renderer crashed answers 502 PAGE_CRASHED, also for a cursor page that names it with `tabId`. Pass each ref back verbatim with its `snapshotId`: it stays valid until the tab's next capture, a top-document navigation, or a change of the document it belongs to. A ref inside an iframe also goes stale when that frame loads a new document (409 STALE_SNAPSHOT, `details.reason` `frame-navigated`) or is removed (`frame-gone`); refs of the top document and of other frames stay valid. To reach into a frame without a ref, give a semantic or CSS target a `frameId` from GET /frames, and scope it to one container with `within` (see Target). To capture the subtree of one element, use POST with `root`. The privacy filter (see `includeValues`) runs first; `maxDepth`, `mode`, paging and comparison all work on the filtered tree. Credentials and secret-bearing parameters in URLs are redacted, `data:` payloads are left out, `url` is cut at 8192 characters and `title` at 1024. PAGES: the instance keeps each filtered capture for five minutes (at most two per tab and 8 MiB per instance). When `truncated` is true, send `nextCursor` as `cursor` to read the next page of that capture: a cursor read takes no gate and captures nothing new. A page ends on a line boundary and never splits a line: when the next line is longer than `maxChars`, the first page is empty, and a cursor read answers 400 with the length needed in `details.value` (send a larger `maxChars`), or 422 PAGE_TOO_LARGE when that line is over 200000 characters. CHANGES: to receive only what changed, send a `snapshotId` this tab returned earlier as `sinceSnapshotId` with a new capture. When that capture is still kept and was taken of the same document and frame with the same `root`, `mode` and `maxDepth`, the answer has `fullRefresh: false` and `changes` holds at most one splice of its lines (ref tokens included; an empty list means nothing changed). Otherwise (the base expired or does not match, or the change would insert more than `maxChars` characters) the answer is a full capture with `fullRefresh: true`. A `sinceSnapshotId` of another instance generation is 409 STALE_SNAPSHOT. With `includeValues=true` the answer carries `Cache-Control: no-store` and the capture is never kept, paged or compared. LINK TARGETS are filtered too. A `/url` is the link target as the engine reports it, relative to its document's base address where it can be (a top-document `/url` is relative to the page's base address, which differs from `url` when the page sets `<base href>`); an `iframe` node whose content was read carries a `/baseURI` attribute, the frame's base address, which its `/url`s are relative to (a `srcdoc` or `about:blank` frame inherits its parent's; a `data:` address is cut to its header, `data:text/html,…`). Each `/url` and `/baseURI` (a `data:` one after that cut) is one of exactly three things: the engine's value unchanged; the bytes before its first `?` or `#` followed by `***`, when something in the reference matches the secret-parameter policy; or the whole value replaced by `***`, when nothing about it can be published safely (a credential in the authority, a reference that does not parse, an encoding that cannot be resolved). A `***` is a REDACTION MARKER and never part of a target: do not follow or request one, and read a truncated target as a page reference whose parameters are unavailable.
      */
     getSnapshot(options?: {
         browser_id?: string;
@@ -205,6 +206,10 @@ export declare abstract class PageServiceBase {
         operationTimeoutMs?: number;
         maxChars?: number;
         includeValues?: boolean;
+        mode?: "full" | "interactive";
+        maxDepth?: number;
+        cursor?: string;
+        sinceSnapshotId?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -228,9 +233,47 @@ export declare abstract class PageServiceBase {
         server?: string;
     }): Promise<BrowserPageGetSnapshotResponse>;
     /**
+     * Capture or page a scoped accessibility snapshot
+     *
+     * Returns the accessibility tree of the active tab, or of `tabId`, as YAML with a `[ref=…]` handle on each element an agent can use, and a `snapshotId`. Never starts an instance. A new capture takes the tab's mutation gate (409 TAB_BUSY while another mutation runs) and makes the tab's earlier refs stale. When the tab navigates before or during the capture, the capture is tried once more within the budget, unless `root` is a ref. A tab whose renderer crashed answers 502 PAGE_CRASHED, also for a cursor page that names it with `tabId`. Pass each ref back verbatim with its `snapshotId`: it stays valid until the tab's next capture, a top-document navigation, or a change of the document it belongs to. A ref inside an iframe also goes stale when that frame loads a new document (409 STALE_SNAPSHOT, `details.reason` `frame-navigated`) or is removed (`frame-gone`); refs of the top document and of other frames stay valid. To reach into a frame without a ref, give a semantic or CSS target a `frameId` from GET /frames, and scope it to one container with `within` (see Target). Only POST takes `root`: a Target naming the one element whose subtree is captured. `root`, and its `within` container when it has one, must each match exactly one element: none is 404 ELEMENT_NOT_FOUND, more than one is 409 AMBIGUOUS_TARGET (with no candidates listed). Body fields override query values. A JSON null counts as omitted for `root`, `mode`, `maxDepth`, `cursor`, `sinceSnapshotId` and `instanceGeneration`. The privacy filter (see `includeValues`) runs first; `maxDepth`, `mode`, paging and comparison all work on the filtered tree. Credentials and secret-bearing parameters in URLs are redacted, `data:` payloads are left out, `url` is cut at 8192 characters and `title` at 1024. PAGES: the instance keeps each filtered capture for five minutes (at most two per tab and 8 MiB per instance). When `truncated` is true, send `nextCursor` as `cursor` to read the next page of that capture: a cursor read takes no gate and captures nothing new. A page ends on a line boundary and never splits a line: when the next line is longer than `maxChars`, the first page is empty, and a cursor read answers 400 with the length needed in `details.value` (send a larger `maxChars`), or 422 PAGE_TOO_LARGE when that line is over 200000 characters. CHANGES: to receive only what changed, send a `snapshotId` this tab returned earlier as `sinceSnapshotId` with a new capture. When that capture is still kept and was taken of the same document and frame with the same `root`, `mode` and `maxDepth`, the answer has `fullRefresh: false` and `changes` holds at most one splice of its lines (ref tokens included; an empty list means nothing changed). Otherwise (the base expired or does not match, or the change would insert more than `maxChars` characters) the answer is a full capture with `fullRefresh: true`. A `sinceSnapshotId` of another instance generation is 409 STALE_SNAPSHOT. With `includeValues=true` the answer carries `Cache-Control: no-store` and the capture is never kept, paged or compared. LINK TARGETS are filtered too. A `/url` is the link target as the engine reports it, relative to its document's base address where it can be (a top-document `/url` is relative to the page's base address, which differs from `url` when the page sets `<base href>`); an `iframe` node whose content was read carries a `/baseURI` attribute, the frame's base address, which its `/url`s are relative to (a `srcdoc` or `about:blank` frame inherits its parent's; a `data:` address is cut to its header, `data:text/html,…`). Each `/url` and `/baseURI` (a `data:` one after that cut) is one of exactly three things: the engine's value unchanged; the bytes before its first `?` or `#` followed by `***`, when something in the reference matches the secret-parameter policy; or the whole value replaced by `***`, when nothing about it can be published safely (a credential in the authority, a reference that does not parse, an encoding that cannot be resolved). A `***` is a REDACTION MARKER and never part of a target: do not follow or request one, and read a truncated target as a page reference whose parameters are unavailable.
+     */
+    getScopedSnapshot(data?: BrowserPageGetScopedSnapshotRequest, options?: {
+        browser_id?: string;
+        instanceGeneration?: string;
+        tabId?: number;
+        operationTimeoutMs?: number;
+        maxChars?: number;
+        includeValues?: boolean;
+        mode?: "full" | "interactive";
+        maxDepth?: number;
+        cursor?: string;
+        sinceSnapshotId?: string;
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }): Promise<BrowserPageGetScopedSnapshotResponse>;
+    /**
      * Perform a native element action
      *
-     * click | fill | type | press | select | check | hover on a Target with Playwright's actionability checks. 200 means the browser operation completed, not that the website's transaction succeeded (observe with /wait and /snapshot). Never creates an instance; takes the per-tab mutation gate. An optional DialogPolicy authorizes handling one dialog raised by the action. Values (`value`, `promptText`, `values`) are never echoed in responses or logs. Timeouts report details.phase and details.outcome (not-started only when the final call was never invoked: click/hover/check run a trial pass first). A ref target goes stale only through a main-frame navigation that lands BEFORE the input is dispatched (409 STALE_SNAPSHOT, details.reason navigated, details.outcome not-started when nothing was dispatched); a navigation the action itself causes (a link, a form submit, a script changing the URL) is its effect: the action answers 200 and the NEXT use of that snapshot's refs is stale. A navigation while the action is still resolving its target or waiting for actionability answers the same 409 (not-started) at once. A dialog that appears before the input is dispatched stops the action, even one the policy matches (a policy covers dialogs from dispatch on): 409 UNEXPECTED_DIALOG with details.outcome not-started.
+     * click | fill | type | press | select | check | hover | scroll | drag on a Target with Playwright's actionability checks. `press` without a `target` sends the key to the element that has focus. `scroll` sends native mouse-wheel input (`deltaX`, `deltaY`, CSS pixels): over the visible centre of the `target` (scrolled into view first; a target with no visible area is 422 INVALID_ACTION_TARGET), or over the centre of the viewport without one; a `target` without deltas only scrolls it into view. `drag` presses the mouse on `target`, moves to `to` and releases it there; a mouse button the drag pressed is always released, also when it fails. The phases run in this order: validate, before (only with `before`), expect (only with `expect`: the expectations are armed), resolve, actionability, action, dialog; a TIMEOUT names the phase it stopped in. With `expect`, the expectations are then collected: the action has already succeeded, so one still unmet when the budget ends is reported in `expected`, never as an error. The dialog policy ends with the dialog phase: a dialog the page raises afterwards takes the default handling and does not change the answer. With an optional `operationId`, a repeat while its record is kept is answered from the stored result instead of running again, unless the first settled `not-started` (see the `operationId` field and `GET /operations/{operationId}`). 200 means the browser operation completed, not that the website's transaction succeeded (observe with /wait and /snapshot). Never creates an instance; takes the per-tab mutation gate. An optional DialogPolicy authorizes handling one dialog raised by the action. Values (`value`, `promptText`, `values`) are never echoed in responses or logs. Timeouts report details.phase and details.outcome (not-started only when the final call was never invoked: click/hover/check run a trial pass first). An optional `before` lists 1 to 8 preconditions (WaitConditions; at most 16 non-compound conditions in all; no stableForMs) that are checked once, in order and without waiting, before the target is resolved: the first one that does not hold answers 409 PRECONDITION_FAILED (details.phase before, details.outcome not-started, details.index, details.kind and details.reason) and nothing is done; a precondition the page cannot answer within the budget is 504 TIMEOUT (phase before, outcome not-started). A target with `frameId` acts in that frame: a frameId the tab does not know is 404 FRAME_NOT_FOUND, one whose frame was removed is 409 FRAME_DETACHED, both with nothing done. A ref target (the target's ref, or the ref of its `within`) goes stale only through a main-frame navigation, or for a ref inside an iframe a new document in that frame (details.reason frame-navigated) or its removal (frame-gone), that lands BEFORE the input is dispatched (409 STALE_SNAPSHOT, details.reason navigated, details.outcome not-started when nothing was dispatched); a navigation the action itself causes (a link, a form submit, a script changing the URL) is its effect: the action answers 200 and the NEXT use of that snapshot's refs is stale. A navigation while the action is still resolving its target or waiting for actionability answers the same 409 (not-started) at once. A dialog that appears before the input is dispatched stops the action, even one the policy matches (a policy covers dialogs from dispatch on): 409 UNEXPECTED_DIALOG with details.outcome not-started. A popup expectation waits through the remaining budget. Only the first post-dispatch dialog can use the policy. During collection the browser accepts beforeunload and dismisses other dialogs. Confirmed dismissals appear in /events.
      */
     act(data: BrowserPageActRequest, options?: {
         browser_id?: string;
@@ -259,7 +302,7 @@ export declare abstract class PageServiceBase {
     /**
      * Wait for a condition in a tab
      *
-     * Blocks until a WaitCondition holds or the budget is spent (504 TIMEOUT, phase wait; never matched:false). Never creates an instance and does not take the mutation gate, so it can observe a tab while an /action is in flight. A ref target is raced against snapshot supersession: if a /snapshot replaces the tab's refs or the tab navigates mid-wait → 409 STALE_SNAPSHOT.
+     * Blocks until a WaitCondition holds or the budget is spent (504 TIMEOUT, phase wait; never matched:false). Never creates an instance and does not take the mutation gate, so it can observe a tab while an /action is in flight. Conditions compose with `all` and `any` and include element counts, allowlisted attributes, checked states and a sampled `stableForMs` (see WaitCondition). A ref target is raced against snapshot supersession: if a /snapshot replaces the tab's refs or the tab navigates mid-wait → 409 STALE_SNAPSHOT. A ref inside an iframe also ends the wait when that frame loads a new document (details.reason frame-navigated) or is removed (frame-gone); another frame's navigation does not. A target with `frameId` keeps waiting across navigations of its frame; the frame's removal ends the wait with 409 FRAME_DETACHED, and a frameId the tab does not know is 404 FRAME_NOT_FOUND. A `checked` condition on an element that is not a checkbox, radio button or switch is 422 INVALID_ACTION_TARGET. A 504 never carries details.outcome: a wait sends nothing to the page. A standalone response wait starts at entry. A separate request may miss an earlier response. Omit status to include nonstandard responses such as HTTP 999. Quiet describes observed traffic and cannot guarantee application readiness.
      */
     wait(data: BrowserPageWaitRequest, options?: {
         browser_id?: string;
@@ -286,6 +329,35 @@ export declare abstract class PageServiceBase {
         server?: string;
     }): Promise<BrowserPageWaitResponse>;
     /**
+     * Run a batch of action and wait steps on one tab
+     *
+     * Runs 1 to 20 steps in order on one tab, under one tab gate and one `timeoutMs` budget: each step is either a POST /action body (without `instanceGeneration`, `tabId`, `timeoutMs` and `operationId`, which the batch sets) or `{"wait": WaitCondition}`. Never creates an instance. Every step is checked before the first one runs (400 with `details.step` and `details.field`; nothing is sent). Then, before step 0, the batch reads the page once to check what it can without acting: refs still current, CSS selectors the browser accepts. That check fails closed: a page that does not answer it in time is `504 TIMEOUT` with `details.phase` `validate` and `details.outcome` `not-started`, and a closed or crashed tab is a 502 with `not-started`. Elements a later step needs need not exist yet. The batch stops at the first failing step; there is no rollback and no branching. A step's failure answers that step's own status and code with `details.failedStep` (its index), `details.completedSteps`, `details.results` (the results of the steps that got past their dialog phase) and `details.outcome` (that step's own; a wait step reports `not-started`). A navigation a step causes makes the refs of the snapshot taken before it stale for the later steps (409 STALE_SNAPSHOT, `not-started`): take refs that survive the navigation, or split the batch. When the budget runs out after a step finished, the failure is charged to the next step that never started: `504 TIMEOUT` with `details.phase` `validate`, `details.outcome` `not-started` and `details.failedStep` that step's index. When it runs out after the last step finished its dialog phase, the batch answers 200. A failed step's `not-started` is that step's own: with `details.completedSteps` above 0 the steps before it ran, so without an `operationId` send the batch again only when `completedSteps` is 0. An optional `operationId` works as on POST /action: while its record is kept, a repeat answers the stored result and runs no step again; only a batch that settled `not-started` with no completed step runs again, on the same tab.
+     */
+    actMany(data: BrowserPageActManyRequest, options?: {
+        browser_id?: string;
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }): Promise<BrowserPageActManyResponse>;
+    /**
      * Get page HTML
      *
      * Returns the full HTML content of the active page (equivalent to `document.documentElement.outerHTML`). A page that does not answer within 30 seconds (for example one stuck in its own script) is `504 TIMEOUT` with `details.phase` `engine`.
@@ -294,6 +366,7 @@ export declare abstract class PageServiceBase {
         browser_id?: string;
         tabId?: number;
         start?: boolean;
+        instanceGeneration?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -325,6 +398,7 @@ export declare abstract class PageServiceBase {
         browser_id?: string;
         tabId?: number;
         start?: boolean;
+        instanceGeneration?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -358,7 +432,7 @@ export declare abstract class PageServiceBase {
   
   **Size**: conversion cost grows with the number of elements and their nesting, so a page is refused with `422 PAGE_TOO_LARGE` when its HTML is longer than 4 MiB (4194304 characters), has more than 25000 elements, nests elements more than 256 deep, resolves its link and image references to more than 16777216 characters, or has tables that would pad out to more than 500000 cells (`details` names the limit). A long article such as a large Wikipedia page fits; such a page takes several seconds to convert. Other tabs of the same instance keep answering while a page converts and its link and image targets are published: both run off the instance's main thread. An instance converts two pages at a time; further calls wait their turn. A conversion that runs longer than 60 seconds, publishing the link and image targets included, is stopped (`504 TIMEOUT`, `details.phase` `conversion`). `maxChars` cuts the Markdown body at its last line break before the limit, or at exactly `maxChars` characters when the first line is longer.
   
-  **Timeout**: the call can include starting the browser instance, so clients wait up to 740 000 ms by default. Deployments started with a longer `--worker-timeout` or `--request-timeout` should pass `timeoutMs` accordingly. When the client stops waiting, a `url` is still navigated to on the server, but the conversion is skipped or stopped.
+  **Timeout**: the call can include starting the browser instance, so clients wait up to 740 000 ms by default. When the client stops waiting, a `url` is still navigated to on the server, but the conversion is skipped or stopped.
      *
      * By default this call waits up to 12 min 20 s for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
      *
@@ -368,6 +442,7 @@ export declare abstract class PageServiceBase {
         browser_id?: string;
         tabId?: number;
         start?: boolean;
+        instanceGeneration?: string;
         url?: string;
         onlyMainContent?: boolean;
         includeImages?: boolean;
@@ -409,6 +484,7 @@ export declare abstract class PageServiceBase {
         browser_id?: string;
         tabId?: number;
         start?: boolean;
+        instanceGeneration?: string;
         url?: string;
         format?: string;
         landscape?: boolean;

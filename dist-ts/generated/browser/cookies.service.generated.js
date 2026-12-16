@@ -290,13 +290,16 @@ export class CookiesServiceBase {
      * Returns all cookies for the browser context, optionally filtered by URL.
      */
     async list(options, _templateVars) {
-        const { browser_id, start, url, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        const { browser_id, start, instanceGeneration, url, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
         this._refuseTemplateVarsIn(options, 'options', 'browser.cookies.list');
         // Runtime constraint validation for browser_id
         if (browser_id !== undefined && browser_id !== null) {
         }
         // Runtime constraint validation for start
         if (start !== undefined && start !== null) {
+        }
+        // Runtime constraint validation for instanceGeneration
+        if (instanceGeneration !== undefined && instanceGeneration !== null) {
         }
         // Runtime constraint validation for url
         if (url !== undefined && url !== null) {
@@ -309,6 +312,9 @@ export class CookiesServiceBase {
         }
         if (start !== undefined) {
             requestData.query['start'] = start;
+        }
+        if (instanceGeneration !== undefined) {
+            requestData.query['instanceGeneration'] = instanceGeneration;
         }
         if (url !== undefined) {
             requestData.query['url'] = url;
@@ -373,7 +379,7 @@ export class CookiesServiceBase {
      * Adds cookies to the browser context.
      */
     async setMany(data, options, _templateVars) {
-        const { browser_id, start, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        const { browser_id, start, instanceGeneration, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
         this._refuseTemplateVarsIn(options, 'options', 'browser.cookies.setMany');
         // Validate required parameter: data
         if (data === undefined || data === null) {
@@ -384,6 +390,9 @@ export class CookiesServiceBase {
         }
         // Runtime constraint validation for start
         if (start !== undefined && start !== null) {
+        }
+        // Runtime constraint validation for instanceGeneration
+        if (instanceGeneration !== undefined && instanceGeneration !== null) {
         }
         const requestData = {};
         requestData.body = data;
@@ -398,6 +407,9 @@ export class CookiesServiceBase {
         }
         if (start !== undefined) {
             requestData.query['start'] = start;
+        }
+        if (instanceGeneration !== undefined) {
+            requestData.query['instanceGeneration'] = instanceGeneration;
         }
         // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
         // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,

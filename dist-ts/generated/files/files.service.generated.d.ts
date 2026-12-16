@@ -94,6 +94,7 @@ export declare abstract class FilesServiceBase {
      * Append data to file
      *
      * Append binary data to end of an existing file. Creates the file if it does not exist. Auto-creates parent directories.
+     * @param options.contentType - Content-Type of the request body (the bytes sent). It takes one value, 'application/octet-stream', which is also the default.
      */
     append(path: string, data: Blob | ArrayBuffer | Uint8Array | ReadableStream<Uint8Array> | string, options?: {
         owner?: string;
@@ -189,7 +190,7 @@ export declare abstract class FilesServiceBase {
      */
     copy(path: string, options: {
         copy_to: string;
-        overwrite?: "true" | "false";
+        overwrite?: boolean | "true" | "false";
         owner?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
@@ -381,10 +382,11 @@ export declare abstract class FilesServiceBase {
      * Upload or append file
      *
      * Upload a file to the server or to a remote backend. Use ?append to append to existing file instead of overwriting. Use ?chmod to give a local file exact permission bits as part of the write. A new file is created no broader than the mode asked for. A replaced file is first narrowed to what both its current mode and the requested one allow; that is the restriction point. From then on its old content is readable under no broader bits than both modes allow, and the new content is published under the requested mode. A descriptor opened before the restriction point, including one opened while the body is being uploaded, keeps the access it was opened with. Uploads, appends and permission changes made through this server, by any name of the file, are serialized with the write; other processes writing the file directly are not. Servers that accept ?chmod list `put_chmod` in the `features` of GET /api/v1/version.
+     * @param options.contentType - Content-Type of the request body (the bytes sent). It takes one value, 'application/octet-stream', which is also the default.
      */
     upload(path: string, data: Blob | ArrayBuffer | Uint8Array | ReadableStream<Uint8Array> | string, options?: {
         backend?: string;
-        append?: "";
+        append?: boolean | "";
         chmod?: string;
         owner?: string;
         expectedLength?: string;
@@ -481,7 +483,7 @@ export declare abstract class FilesServiceBase {
      */
     search(directory: string, options: {
         q: string;
-        json?: "";
+        json?: boolean | "";
         colorScheme?: "light" | "dark" | "system";
         font?: "ibm-plex-mono" | "cascadia-code" | "fira-code" | "hack" | "inconsolata" | "intel-one-mono" | "iosevka" | "jetbrains-mono" | "meslo-lgs" | "roboto-mono" | "source-code-pro" | "ubuntu-mono";
         fontSize?: number;
@@ -524,10 +526,10 @@ export declare abstract class FilesServiceBase {
      * a missing resource and a missing route cannot be told apart here.
         */
     protected __exists(path: string, options?: {
-        history?: "";
+        history?: boolean | "";
         at?: string;
         revision?: number;
-        diff?: "";
+        diff?: boolean | "";
         from_seq?: number;
         from_ts?: string;
         to_seq?: number;
@@ -621,7 +623,7 @@ export declare abstract class FilesServiceBase {
      */
     protected __postFileOperation(path: string, options?: {
         backend?: string;
-        mkdir?: "";
+        mkdir?: boolean | "";
         extract?: string;
         dest?: string;
         download_from?: string;
@@ -661,12 +663,12 @@ export declare abstract class FilesServiceBase {
      */
     protected __getFile(path: string, options?: {
         backend?: string;
-        hash?: "";
-        sha256?: "";
-        base64?: "";
-        preview?: "";
-        contents?: "";
-        stat?: "";
+        hash?: boolean | "";
+        sha256?: boolean | "";
+        base64?: boolean | "";
+        preview?: boolean | "";
+        contents?: boolean | "";
+        stat?: boolean | "";
         thumbnail?: string;
         format?: "jpeg" | "png" | "webp" | "gif" | "bmp";
         size?: string;
@@ -675,7 +677,7 @@ export declare abstract class FilesServiceBase {
         resize?: "fit" | "fill" | "cover" | "exact";
         quality?: "low" | "medium" | "high";
         blur?: number;
-        grayscale?: "";
+        grayscale?: boolean | "";
         bg?: string;
         q?: string;
         grep?: string;
@@ -695,17 +697,17 @@ export declare abstract class FilesServiceBase {
         sort?: "mtime" | "name" | "size";
         order?: "asc" | "desc";
         lines?: string;
-        history?: "";
+        history?: boolean | "";
         at?: string;
         revision?: number;
-        diff?: "";
+        diff?: boolean | "";
         from_seq?: number;
         from_ts?: string;
         to_seq?: number;
         to_ts?: string;
         after_id?: number;
         limit?: number;
-        zip?: "";
+        zip?: boolean | "";
         range?: string;
         ifRange?: string;
         signal?: AbortSignal;
@@ -734,6 +736,7 @@ export declare abstract class FilesServiceBase {
      * File operations
      *
      * Supports: Resumable upload and append to files, Change file permissions (Unix only), Change file ownership (Unix only), Rename file or directory
+     * @param options.contentType - Content-Type of the request body (the bytes sent). It takes one value, 'application/octet-stream', which is also the default.
      */
     protected __patchFile(path: string, data?: PatchFileRequest, options?: {
         updateRange?: "append";
@@ -769,7 +772,7 @@ export declare abstract class FilesServiceBase {
      * Create an empty file if it does not exist, or update the modification time if it does. Cannot be used on directories.
      */
     protected __touchFile(path: string, options: {
-        touch: "";
+        touch: boolean | "";
         type?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
@@ -799,7 +802,7 @@ export declare abstract class FilesServiceBase {
      * Create and download directory as ZIP archive. The archive holds the folder whole: a folder of more than 1000000 files, of more than 10000000 files and folders in all, or with folders nested deeper than 50 levels is refused with 422 `ARCHIVE_TOO_LARGE` before anything is sent. A file that cannot be read, or that changes while it is added, is named in a `__hoody-files_zip_errors__.txt` entry at the end of the archive. With per-account path rules, the results hold only what the account may read: paths outside its rules, and symlinks that lead there, are left out.
      */
     protected __downloadDirectoryAsZip(directory: string, options: {
-        zip: "";
+        zip: boolean | "";
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;

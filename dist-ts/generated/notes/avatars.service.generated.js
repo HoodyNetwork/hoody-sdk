@@ -288,6 +288,7 @@ export class AvatarsServiceBase {
      * Upload an avatar image
      *
      * Uploads one raw image (JPEG, PNG or WebP, at most 10 MiB, 10,485,760 bytes) as the request body, not multipart. Content-Type must be the image type (a Blob carries it; for raw bytes set the header). The image is resized to fit 500×500 and stored as JPEG; the returned id is what the avatar download reads.
+     * @param requestOptions.contentType - Content-Type of the request body (the bytes sent): 'image/jpeg' | 'image/png' | 'image/webp', default 'image/jpeg'.
      */
     async upload(data, _templateVars, requestOptions) {
         this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'notes.avatars.upload');

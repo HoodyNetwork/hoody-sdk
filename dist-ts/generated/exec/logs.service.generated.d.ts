@@ -230,6 +230,24 @@ export declare abstract class LogsServiceBase {
         server?: string;
     }): Promise<ExecLogsListExecutionsResponse>;
     /**
+     * Async iterator helper for paginated operation listExecutions.
+     * Advances option `before` (cursor); starts where the caller's arguments say.
+     */
+    listExecutionsIterator(...args: Parameters<LogsServiceBase['listExecutions']>): AsyncGenerator<(NonNullable<ExecLogsListExecutionsResponse> extends {
+        data?: infer T0;
+    } ? (NonNullable<T0> extends {
+        executions?: infer T1;
+    } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown), void, unknown>;
+    /**
+     * Fetch every item across all pages for operation listExecutions, as one array.
+     * Use listExecutionsIterator to read page by page.
+     */
+    listExecutionsAll(...args: Parameters<LogsServiceBase['listExecutions']>): Promise<(NonNullable<ExecLogsListExecutionsResponse> extends {
+        data?: infer T0;
+    } ? (NonNullable<T0> extends {
+        executions?: infer T1;
+    } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown)[]>;
+    /**
      * Clear Logs
      *
      * DELETE /api/v1/exec/logs/clear

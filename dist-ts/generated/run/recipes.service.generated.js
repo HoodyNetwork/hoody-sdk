@@ -785,7 +785,7 @@ export class RecipesServiceBase {
         return this.http.post(requestUrl, requestData);
     }
     /**
-     * Run using a saved recipe
+     * Resolve with a saved recipe
      *
      * Resolve and optionally select a candidate from a saved recipe after applying allowed overrides.
      */

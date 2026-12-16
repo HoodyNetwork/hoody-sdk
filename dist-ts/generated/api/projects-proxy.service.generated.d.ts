@@ -421,11 +421,11 @@ export declare abstract class ProjectsProxyServiceBase {
      *
      * Sends enable_proxy=true on every call; the caller cannot override it.
      */
-    enable(id: Parameters<ProjectsProxyServiceBase['__updateProjectProxyState']>[0], data: FacadeWithout<NonNullable<Parameters<ProjectsProxyServiceBase['__updateProjectProxyState']>[1]>, "enable_proxy">, options: NonNullable<Parameters<ProjectsProxyServiceBase['__updateProjectProxyState']>[2]>): ReturnType<ProjectsProxyServiceBase['__updateProjectProxyState']>;
+    enable(id: Parameters<ProjectsProxyServiceBase['__updateProjectProxyState']>[0], data: {} extends FacadeWithout<NonNullable<Parameters<ProjectsProxyServiceBase['__updateProjectProxyState']>[1]>, "enable_proxy"> ? FacadeWithout<NonNullable<Parameters<ProjectsProxyServiceBase['__updateProjectProxyState']>[1]>, "enable_proxy"> | undefined : FacadeWithout<NonNullable<Parameters<ProjectsProxyServiceBase['__updateProjectProxyState']>[1]>, "enable_proxy">, options: NonNullable<Parameters<ProjectsProxyServiceBase['__updateProjectProxyState']>[2]>): ReturnType<ProjectsProxyServiceBase['__updateProjectProxyState']>;
     /**
      * Update project proxy enable state
      *
      * Sends enable_proxy=false on every call; the caller cannot override it.
      */
-    disable(id: Parameters<ProjectsProxyServiceBase['__updateProjectProxyState']>[0], data: FacadeWithout<NonNullable<Parameters<ProjectsProxyServiceBase['__updateProjectProxyState']>[1]>, "enable_proxy">, options: NonNullable<Parameters<ProjectsProxyServiceBase['__updateProjectProxyState']>[2]>): ReturnType<ProjectsProxyServiceBase['__updateProjectProxyState']>;
+    disable(id: Parameters<ProjectsProxyServiceBase['__updateProjectProxyState']>[0], data: {} extends FacadeWithout<NonNullable<Parameters<ProjectsProxyServiceBase['__updateProjectProxyState']>[1]>, "enable_proxy"> ? FacadeWithout<NonNullable<Parameters<ProjectsProxyServiceBase['__updateProjectProxyState']>[1]>, "enable_proxy"> | undefined : FacadeWithout<NonNullable<Parameters<ProjectsProxyServiceBase['__updateProjectProxyState']>[1]>, "enable_proxy">, options: NonNullable<Parameters<ProjectsProxyServiceBase['__updateProjectProxyState']>[2]>): ReturnType<ProjectsProxyServiceBase['__updateProjectProxyState']>;
 }

@@ -79,7 +79,7 @@ export declare abstract class ProvidersAuthServiceBase {
     /**
      * Get a provider&#x27;s auth status.
      *
-     * Reports a provider's stored-credential state: whether an API key / OAuth login is stored, the effective default method, the passwordless (no-auth) flag, and the secret-free OAuth account pool. SECURITY: the full key is never returned. A stored API key is shown only as api_key_prefix and a short one-way fingerprint (api_key_fingerprint, to tell two keys apart). api_key_prefix is the first 10 bytes of a key longer than 12 bytes, `(short:N)` for a shorter key (N is its length in bytes), and empty when no API key is stored.
+     * Reports a provider's stored-credential state: whether an API key / OAuth login is stored, the effective default method, the passwordless (no-auth) flag, and the secret-free OAuth account pool. Stored credentials remain visible here while the provider endpoint is disabled. SECURITY: the full key is never returned. A stored API key is shown only as api_key_prefix and a short one-way fingerprint (api_key_fingerprint, to tell two keys apart). api_key_prefix is the first 10 bytes of a key longer than 12 bytes, `(short:N)` for a shorter key (N is its length in bytes), and empty when no API key is stored.
      */
     getStatus(id: string, _templateVars?: {
         projectId?: string;
@@ -135,7 +135,7 @@ export declare abstract class ProvidersAuthServiceBase {
     /**
      * Try a provider&#x27;s stored API key.
      *
-     * Tries the API key already saved for a provider against the provider and answers the verdict: check "valid", "invalid" (the provider refused it) or "inconclusive" (the provider could not be reached or answered unclearly). It takes no key: only the saved one is tried, and the reply carries only the secret-free auth status. Access is decided by the computer's proxy permission policy. 422 credential_not_stored when no key is saved; 422 auth_method_unsupported for a provider that takes no API key.
+     * Tries the API key already saved for a provider against the provider and answers the verdict: check "valid", "invalid" (the provider refused it) or "inconclusive" (the provider could not be reached or answered unclearly). An ignored platform setting gives check:"untrusted_setting" and override guidance. It takes no key: only the saved one is tried, and the reply carries only the secret-free auth status. Access is decided by the computer's proxy permission policy. 422 credential_not_stored when no key is saved; 422 auth_method_unsupported for a provider that takes no API key. A disabled endpoint gives 422 provider_endpoint_disabled without trying the key.
      */
     test(id: string, _templateVars?: {
         projectId?: string;

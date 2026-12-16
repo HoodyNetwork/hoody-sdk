@@ -309,7 +309,7 @@ export class SessionsAutoReplyServiceBase {
     /**
      * Arm/disarm the auto-reply loop.
      *
-     * Arm or disarm the self-driving auto-reply loop (rounds, replier model, write opt-in). Arming with a speech model (or a fusion composite naming one) as the replier is refused 422 model_unavailable (details.reason speech_model) and nothing is armed. A round continues the conversation: on a session with no user message yet, the arm is accepted, then the first round sends an event.error and disarms without composing anything; send the task first, then arm.
+     * Arm or disarm the self-driving auto-reply loop (rounds, replier model, write opt-in). Arming with a speech model (or a fusion composite naming one) as the replier is refused 422 model_unavailable (details.reason speech_model) and nothing is armed. A round continues the conversation: on a session with no user message yet, the arm is accepted, then the first round sends an event.error and disarms without composing anything; send the task first, then arm. Arming a session started headless is refused 400 bad_request. An arm waits for the daemon to admit or refuse it; with no answer within the wait it is 503 admission_unconfirmed, and the loop may still be armed: the session stream's event.auto_reply reports the armed state, so watch it before arming again; without such an event the outcome stays unknown.
      */
     async update(id, data, options, _templateVars) {
         const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};

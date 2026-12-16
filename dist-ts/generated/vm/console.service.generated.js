@@ -394,6 +394,7 @@ export class ConsoleServiceBase {
      * Write to a VM&#x27;s serial console
      *
      * Write to a VM's serial console
+     * @param requestOptions.contentType - Content-Type of the request body (the bytes sent). It takes one value, 'application/octet-stream', which is also the default.
      */
     async write(name, data, _templateVars, requestOptions) {
         this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'vm.console.write');

@@ -109,6 +109,7 @@ export declare abstract class DropsServiceBase {
      * Upload a raw file slice into a drop
      *
      * Appends the raw request body to the staged file at `path` starting at byte `offset`. The body is NOT JSON: it is the raw slice bytes, at most `max_slice` bytes as returned by drop-begin. `offset` MUST equal the file's current staged size, else the request returns 409 with the current size in the JSON error body so the client can resume. Missing or wrong `token`, an unknown drop, or a sealed drop return 409. Byte/count caps return 413.
+     * @param options.contentType - Content-Type of the request body (the bytes sent). It takes one value, 'application/octet-stream', which is also the default.
      */
     writeChunk(data: Blob | ArrayBuffer | Uint8Array | ReadableStream<Uint8Array> | string, options: {
         drop: string;

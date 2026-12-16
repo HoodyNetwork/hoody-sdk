@@ -95,7 +95,7 @@ export declare abstract class ImagesServiceBase {
      * On-the-fly image processing with format conversion, resizing, and effects. Supports JPEG, PNG, WebP, GIF, BMP input/output. Works for local files, and for remote files named with the remote connection parameters (the REST v1 ?thumbnail answers 501 for a backend).
      */
     protected __processImage(image: string, options: {
-        thumbnail: "";
+        thumbnail: boolean | "";
         format?: "jpeg" | "png" | "webp" | "gif" | "bmp";
         size?: string;
         width?: number;
@@ -104,7 +104,7 @@ export declare abstract class ImagesServiceBase {
         quality?: "low" | "medium" | "high";
         q?: number;
         blur?: number;
-        grayscale?: "";
+        grayscale?: boolean | "";
         bg?: string;
         signal?: AbortSignal;
         timeoutMs?: number;

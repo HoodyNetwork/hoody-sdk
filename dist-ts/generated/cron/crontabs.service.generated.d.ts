@@ -77,7 +77,9 @@ export declare abstract class CrontabsServiceBase {
      */
     protected getPathValue(input: unknown, path: string): unknown;
     /**
+     * List users&#x27; raw crontabs
      *
+     * Lists users' crontab text, one item per user.
      */
     list(options?: {
         page?: number;
@@ -125,7 +127,9 @@ export declare abstract class CrontabsServiceBase {
         items?: infer T1;
     } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown)[]>;
     /**
+     * Get a user&#x27;s raw crontab
      *
+     * Returns the user's crontab text and its ETag.
      */
     get(user: string, _templateVars?: {
         projectId?: string;
@@ -151,7 +155,9 @@ export declare abstract class CrontabsServiceBase {
         maxResponseBytes?: number;
     }): Promise<CronCrontabsGetResponse>;
     /**
+     * Replace a user&#x27;s raw crontab
      *
+     * Replaces the user's crontab.
      */
     set(user: string, data: CronCrontabsSetRequest, options?: {
         ifMatch?: string;
