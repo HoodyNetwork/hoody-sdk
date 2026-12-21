@@ -322,9 +322,9 @@ function he(e, t) {
 `) + 1, b = f.slice(0, h);
       F = h < f.length;
       let x = !0;
-      for (let E of b === "" ? [] : b.slice(0, -1).split(`
+      for (let R of b === "" ? [] : b.slice(0, -1).split(`
 `)) {
-        let S = R0(E);
+        let S = R0(R);
         if (!S || !x && S.n !== T + 1 || S.n < 1)
           throw new w("TERM_STORE_CORRUPT", "the record of open changes cannot be read", "journal.jsonl");
         if (x = !1, T = S.n, S.op === "set")
@@ -356,19 +356,19 @@ function he(e, t) {
     if (Buffer.byteLength(h) > i)
       throw new w("TERM_STORE_TOO_LARGE", "a value is too large to keep");
     let x = b + Buffer.byteLength(f);
-    for (let [E, S] of g)
-      if (E !== f)
-        x += Buffer.byteLength(E) + Buffer.byteLength(S);
-    for (let [E, S] of _)
-      if (E !== f)
-        x += Buffer.byteLength(E) + Buffer.byteLength(S);
+    for (let [R, S] of g)
+      if (R !== f)
+        x += Buffer.byteLength(R) + Buffer.byteLength(S);
+    for (let [R, S] of _)
+      if (R !== f)
+        x += Buffer.byteLength(R) + Buffer.byteLength(S);
     if (x > d)
       throw new w("TERM_STORE_TOO_LARGE", "the store is full");
   }, He = (f, h) => {
-    let b = l(`${f}.${o}.tmp`), x = G(s, b, n.O_WRONLY | n.O_CREAT | n.O_EXCL, r), E = Buffer.byteLength(h), S = !1;
+    let b = l(`${f}.${o}.tmp`), x = G(s, b, n.O_WRONLY | n.O_CREAT | n.O_EXCL, r), R = Buffer.byteLength(h), S = !1;
     try {
       try {
-        if (s.writeSync(x, h) !== E)
+        if (s.writeSync(x, h) !== R)
           throw new w("TERM_STORE_FAILED", "a write to the store was cut short");
         s.fsyncSync(x);
       } finally {
@@ -381,7 +381,7 @@ function he(e, t) {
           s.unlinkSync(b);
         } catch {}
     }
-    return ke(s, e), E;
+    return ke(s, e), R;
   }, $e = () => {
     let f = T, h = [...g].map(([b, x]) => ve({ v: 1, n: ++f, t: a(), key: b, op: "set", value: x })).join("");
     k = He("journal.jsonl", h), T = f, s.closeSync(v), v = G(s, l("journal.jsonl"), n.O_RDWR | n.O_APPEND, r);
@@ -389,10 +389,10 @@ function he(e, t) {
     if (me(), h === "set")
       Ge(f, b, Buffer.byteLength(b));
     ge(() => {
-      let x = ve({ v: 1, n: T + 1, t: a(), key: f, op: h, value: b }), E = s.writeSync(v, x);
-      if (E !== Buffer.byteLength(x))
+      let x = ve({ v: 1, n: T + 1, t: a(), key: f, op: h, value: b }), R = s.writeSync(v, x);
+      if (R !== Buffer.byteLength(x))
         throw new w("TERM_STORE_FAILED", "a write to the store was cut short");
-      if (s.fsyncSync(v), T += 1, k += E, h === "set")
+      if (s.fsyncSync(v), T += 1, k += R, h === "set")
         g.set(f, b);
       else
         g.delete(f);
@@ -1222,7 +1222,8 @@ var Ft = {
   y("/offers", () => []),
   y("/rentals", () => []),
   y("/reservations", () => [], { total: 0, limit: 200, offset: 0 }),
-  y("/users/me/free-tier-status", () => ({ gate_enabled: !1, unlocked: !0, has_free_server: !0, can_claim: !1, claim_blocked_reason: "already_claimed", signup_code_failed: !1, hold: null })),
+  y("/pools", () => []),
+  y("/users/me/free-tier-status", () => ({ free_eligible: !0, free_ineligibility_reason: null, free_server_waiting: !1, claim_check: null, gate_enabled: !1, unlocked: !0, has_free_server: !0, can_claim: !1, claim_blocked_reason: "already_claimed", signup_code_failed: !1, hold: null })),
   y("/users/me/free-ai-usage", (e) => ({ servers: [{ server: { id: "5e0000000000000000000003", name: "ash-3" }, status: "ok", as_of: m(e - 120000), lanes: { chat: J(34, e), decisions: J(12, e), search: J(8, e), speech: J(0, e), transcription: J(0, e) } }], truncated: !1 })),
   y("/users/auth/me", (e) => ({
     id: "64f0ada00000000000000001",
@@ -2079,40 +2080,40 @@ function mr(e, t, s, r) {
     return;
   return sr.includes(o[1]) ? tr : er;
 }
-var R = (e) => ({ kind: "text", text: e }), se = (e, t, s) => ({ kind: "tool_use", tool_id: e, tool_name: t, input: s }), re = (e, t, s = !1) => ({ kind: "tool_result", tool_id: e, output: t, is_error: s }), fr = "Deploy the shop to the staging site and send me its address.", pr = [
+var O = (e) => ({ kind: "text", text: e }), se = (e, t, s) => ({ kind: "tool_use", tool_id: e, tool_name: t, input: s }), re = (e, t, s = !1) => ({ kind: "tool_result", tool_id: e, output: t, is_error: s }), fr = "Deploy the shop to the staging site and send me its address.", pr = [
   { id: "s-today", cwd: "/home/ada/projects/shop", agoMin: 2, messages: [
-    ["user", [R("Fix the failing checkout tests")]],
-    ["assistant", [R("I will run the checkout tests first."), se("tu-1", "bash", { command: "npm test -- checkout" })]],
+    ["user", [O("Fix the failing checkout tests")]],
+    ["assistant", [O("I will run the checkout tests first."), se("tu-1", "bash", { command: "npm test -- checkout" })]],
     ["user", [re("tu-1", `Tests: 2 failed, 12 passed, 14 total
   x total rounds the tax once
   x discount and tax together`, !0)]],
     ["assistant", [
-      R("Both failures round the tax on every line instead of once on the total. I changed that and ran the tests again."),
+      O("Both failures round the tax on every line instead of once on the total. I changed that and ran the tests again."),
       se("tu-2", "edit_file", { path: "src/cart/total.ts", old_string: "lines.reduce((sum, l) => sum + round(l.price * TAX), 0)", new_string: "round(lines.reduce((sum, l) => sum + l.price, 0) * TAX)" }),
       se("tu-3", "bash", { command: "npm test -- checkout" })
     ]],
     ["user", [re("tu-2", "Edited src/cart/total.ts"), re("tu-3", "Tests: 14 passed, 14 total")]],
-    ["assistant", [R("All 14 checkout tests pass now. The tax is rounded once, on the order total (src/cart/total.ts).")]]
+    ["assistant", [O("All 14 checkout tests pass now. The tax is rounded once, on the order total (src/cart/total.ts).")]]
   ] },
   { id: "s-claude", cwd: "/home/ada", agoMin: 180, acp: !0, messages: [
-    ["user", [R("Review the release notes")]],
+    ["user", [O("Review the release notes")]],
     ["assistant", [se("tu-1", "read_file", { path: "notes/release-1.4.md" })]],
     ["user", [re("tu-1", Pe["release-1.4.md"])]],
-    ["assistant", [R('The notes are clear and short. Two suggestions: add the release date under the title, and say what changed for slow checkout on phones (for example "checkout loads twice as fast").')]]
+    ["assistant", [O('The notes are clear and short. Two suggestions: add the release date under the title, and say what changed for slow checkout on phones (for example "checkout loads twice as fast").')]]
   ] },
   { id: "s-wait", name: "Deploy the staging site", cwd: "/home/ada/projects/shop", agoMin: 57600, gate: !0, messages: [
-    ["user", [R(fr)]],
-    ["assistant", [R("I will build the shop first, then deploy it."), se("tu-1", "bash", { command: "npm run build" })]],
+    ["user", [O(fr)]],
+    ["assistant", [O("I will build the shop first, then deploy it."), se("tu-1", "bash", { command: "npm run build" })]],
     ["user", [re("tu-1", "Build finished in 41 s.")]],
-    ["assistant", [R("The build passed. Deploying to staging needs your OK.")]]
+    ["assistant", [O("The build passed. Deploying to staging needs your OK.")]]
   ] },
   { id: "s-delegate", cwd: "/home/ada", agoMin: 1560, fromBot: !0, messages: [
-    ["user", [R("Answer the support ticket")]],
-    ["assistant", [R('I answered the customer: their order 1042 left the warehouse today, and the tracking link follows by mail. I tagged the ticket "shipping".')]]
+    ["user", [O("Answer the support ticket")]],
+    ["assistant", [O('I answered the customer: their order 1042 left the warehouse today, and the tracking link follows by mail. I tagged the ticket "shipping".')]]
   ] },
   { id: "s-old", cwd: "/home/ada", agoMin: 43200, messages: [
-    ["user", [R("Plan the backup job")]],
-    ["assistant", [R(`A plan for the backup:
+    ["user", [O("Plan the backup job")]],
+    ["assistant", [O(`A plan for the backup:
 1. Back up ~/projects with restic every night at 02:00.
 2. Keep 7 daily and 4 weekly snapshots.
 3. Check the backup each Sunday and tell you if it fails.`)]]
@@ -2258,20 +2259,22 @@ function o0(e, t) {
 }
 
 // scripts/term/build/fake-empty.ts
-var O = (e, t = "OK") => ({ statusCode: 200, message: t, data: e });
+var E = (e, t = "OK") => ({ statusCode: 200, message: t, data: e });
 var _a = Object.freeze([
-  { path: "/computers", match: /^\/computers$/, body: O({ computers: [], pagination: { total: 0, page: 1, limit: 100, totalPages: 0 } }) },
-  { path: "/notifications/summary", match: /^\/notifications\/summary$/, body: O({ unread_count: 0, is_capped: !1, unread_cap: 100, latest_id: null, latest_created_at: null, poll_interval_seconds: 300 }) },
-  { path: "/wallet/balances", match: /^\/wallet\/balances$/, body: O({ general_balance: "0.00", referral_credit: "0.00", referral_credit_owed: "0.00", ai_limit: "0.00", ai_usage: "0.00", ai_remaining: "0.00", ai_reserved: "0.00", ai_usage_status: "live" }) },
-  { path: "/subserver-subscriptions", match: /^\/subserver-subscriptions$/, body: O([]) },
-  { path: "/subserver-plans", match: /^\/subserver-plans$/, body: O({ requested_locale: "en", plans: [] }) },
-  { path: "/servers/available", match: /^\/servers\/available$/, body: O([]) },
-  { path: "/offers", match: /^\/offers$/, body: O([]) },
-  { path: "/rentals", match: /^\/rentals$/, body: O([]) },
-  { path: "/users/me/free-ai-usage", match: /^\/users\/me\/free-ai-usage$/, body: O({ servers: [], truncated: !1 }) },
-  { path: "/users/me/free-tier-status", match: /^\/users\/me\/free-tier-status$/, body: O({ gate_enabled: !1, unlocked: !0, has_free_server: !1, can_claim: !1, claim_blocked_reason: "pool_empty", signup_code_failed: !1, hold: null }) },
-  { path: "/auth/tokens", match: /^\/auth\/tokens$/, body: O([]) },
-  { path: "/auth/tokens/templates", match: /^\/auth\/tokens\/templates$/, body: O([]) }
+  { path: "/computers", match: /^\/computers$/, body: E({ computers: [], pagination: { total: 0, page: 1, limit: 100, totalPages: 0 } }) },
+  { path: "/notifications/summary", match: /^\/notifications\/summary$/, body: E({ unread_count: 0, is_capped: !1, unread_cap: 100, latest_id: null, latest_created_at: null, poll_interval_seconds: 300 }) },
+  { path: "/wallet/balances", match: /^\/wallet\/balances$/, body: E({ general_balance: "0.00", referral_credit: "0.00", referral_credit_owed: "0.00", ai_limit: "0.00", ai_usage: "0.00", ai_remaining: "0.00", ai_reserved: "0.00", ai_usage_status: "live" }) },
+  { path: "/subserver-subscriptions", match: /^\/subserver-subscriptions$/, body: E([]) },
+  { path: "/subserver-plans", match: /^\/subserver-plans$/, body: E({ requested_locale: "en", plans: [] }) },
+  { path: "/servers/available", match: /^\/servers\/available$/, body: E([]) },
+  { path: "/offers", match: /^\/offers$/, body: E([]) },
+  { path: "/rentals", match: /^\/rentals$/, body: E([]) },
+  { path: "/users/me/free-ai-usage", match: /^\/users\/me\/free-ai-usage$/, body: E({ servers: [], truncated: !1 }) },
+  { path: "/pools", match: /^\/pools$/, body: E([]) },
+  { path: "/reservations", match: /^\/reservations$/, body: E([]) },
+  { path: "/users/me/free-tier-status", match: /^\/users\/me\/free-tier-status$/, body: E({ free_eligible: !1, free_ineligibility_reason: "not_available", gate_enabled: !1, unlocked: !1, has_free_server: !1, can_claim: !1, claim_blocked_reason: "not_available", signup_code_failed: !1, hold: null, free_server_waiting: !1, claim_check: null }, "Free-tier status retrieved") },
+  { path: "/auth/tokens", match: /^\/auth\/tokens$/, body: E([]) },
+  { path: "/auth/tokens/templates", match: /^\/auth\/tokens\/templates$/, body: E([]) }
 ]);
 // scripts/term/build/demo-world.gen.json
 var i0 = {
