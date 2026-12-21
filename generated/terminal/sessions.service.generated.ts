@@ -1691,8 +1691,8 @@ export abstract class SessionsServiceBase {
    * (1 to 600000, default 30000), `transport` ("ws" opens with the `ws` package only, which
    * shows the status and body of a refused upgrade; default "auto").
    */
-  async connect(options?: { terminal_id?: string; readonly?: boolean; cwd?: string; cwd_auto_create?: boolean; shell?: string; user?: string; cmd?: string; env?: string[]; display?: string; pid?: number; ssh_host?: string; ssh_user?: string; ssh_port?: string; ssh_password?: string; socks5_host?: string; socks5_port?: string; socks5_user?: string; socks5_pass?: string; ssh_key?: string; display_id?: string; ephemeral?: boolean; reset?: boolean; startup_script?: string; env_inject?: boolean; desktop?: boolean; desktop_env?: "xfce" | "mate" | "vm"; debug?: boolean; welcome?: boolean; arg?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, wsOptions?: { reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' | 'ws' }): Promise<TerminalSessionsConnectWebSocket> {
-   const { terminal_id, readonly, cwd, cwd_auto_create, shell, user, cmd, env, display, pid, ssh_host, ssh_user, ssh_port, ssh_password, socks5_host, socks5_port, socks5_user, socks5_pass, ssh_key, display_id, ephemeral, reset, startup_script, env_inject, desktop, desktop_env, debug, welcome, arg, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async connect(options?: { terminal_id?: string; readonly?: boolean; cwd?: string; cwd_auto_create?: boolean; shell?: string; user?: string; cmd?: string; env?: string[]; display?: string; pid?: number; ssh_host?: string; ssh_user?: string; ssh_port?: string; ssh_password?: string; socks5_host?: string; socks5_port?: string; socks5_user?: string; socks5_pass?: string; ssh_key?: string; ssh_host_key?: string; display_id?: string; ephemeral?: boolean; reset?: boolean; startup_script?: string; env_inject?: boolean; desktop?: boolean; desktop_env?: "xfce" | "mate" | "vm"; debug?: boolean; welcome?: boolean; arg?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, wsOptions?: { reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' | 'ws' }): Promise<TerminalSessionsConnectWebSocket> {
+   const { terminal_id, readonly, cwd, cwd_auto_create, shell, user, cmd, env, display, pid, ssh_host, ssh_user, ssh_port, ssh_password, socks5_host, socks5_port, socks5_user, socks5_pass, ssh_key, ssh_host_key, display_id, ephemeral, reset, startup_script, env_inject, desktop, desktop_env, debug, welcome, arg, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    this._refuseTemplateVarsIn(options, 'options', 'terminal.sessions.connect');
    // Runtime constraint validation for terminal_id
    if (terminal_id !== undefined && terminal_id !== null) {
@@ -1763,6 +1763,9 @@ export abstract class SessionsServiceBase {
    }
    // Runtime constraint validation for ssh_key
    if (ssh_key !== undefined && ssh_key !== null) {
+   }
+   // Runtime constraint validation for ssh_host_key
+   if (ssh_host_key !== undefined && ssh_host_key !== null) {
    }
    // Runtime constraint validation for display_id
    if (display_id !== undefined && display_id !== null) {
@@ -1856,6 +1859,9 @@ export abstract class SessionsServiceBase {
     }
     if (ssh_key !== undefined) {
       requestData.query['ssh_key'] = ssh_key;
+    }
+    if (ssh_host_key !== undefined) {
+      requestData.query['ssh_host_key'] = ssh_host_key;
     }
     if (display_id !== undefined) {
       requestData.query['display_id'] = display_id;

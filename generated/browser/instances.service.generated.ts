@@ -346,9 +346,12 @@ This is the primary endpoint for explicitly creating browser instances.
 
 The response includes the `webSocketDebuggerUrl` field which provides the Chrome DevTools
 WebSocket endpoint for remote debugging (when available with `useRemoteDebuggingPort: true`).
+
+
+**Checkpoints**: `checkpointId` launches with saved browser state. Needs checkpoint storage on the server: `GET /checkpoints` answers `enabled: false` when there is none, and a `checkpointId` is then `400 VALIDATION_ERROR`. A checkpoint keeps browser data that may include signed-in sessions. Only the default context is saved. Chromium refuses a checkpoint saved by a newer Chrome major.
    */
-  async start(options?: { browser_id?: string; chromiumVersion?: string; fingerprintId?: string; useRemoteDebuggingPort?: boolean; remoteDebuggingPort?: number; remoteDebuggingAddress?: string; extensions?: string; extensionsDir?: string; extensionsStoreIds?: string; proxyServer?: string; proxyUsername?: string; proxyPassword?: string; proxyBypass?: string; enableQuic?: boolean; enableDnsOverHttps?: boolean; dnsOverHttpsUrl?: string; display?: number | string; showBrowser?: boolean; sessionName?: string; timezoneId?: string; locale?: string; userAgent?: string; viewport?: string; noViewport?: boolean; geolocation?: string; launchArguments?: string[]; browser?: "chromium" | "firefox"; firefoxVersion?: string; firefoxExecutablePath?: string; showDevtools?: boolean; userProfile?: Record<string, unknown>; isMobile?: boolean; hasTouch?: boolean; colorScheme?: "light" | "dark" | "no-preference"; reducedMotion?: "reduce" | "no-preference"; forcedColors?: "active" | "none"; permissions?: string[]; webrtcPolicy?: "default" | "default_public_interface_only" | "default_public_and_private_interfaces" | "disable_non_proxied_udp"; expectedGeneration?: string; stealth?: boolean; iframe?: boolean; iframe_url?: string; maximize_new_windows?: boolean; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserInstancesStartResponse> {
-   const { browser_id, chromiumVersion, fingerprintId, useRemoteDebuggingPort, remoteDebuggingPort, remoteDebuggingAddress, extensions, extensionsDir, extensionsStoreIds, proxyServer, proxyUsername, proxyPassword, proxyBypass, enableQuic, enableDnsOverHttps, dnsOverHttpsUrl, display, showBrowser, sessionName, timezoneId, locale, userAgent, viewport, noViewport, geolocation, launchArguments, browser, firefoxVersion, firefoxExecutablePath, showDevtools, userProfile, isMobile, hasTouch, colorScheme, reducedMotion, forcedColors, permissions, webrtcPolicy, expectedGeneration, stealth, iframe, iframe_url, maximize_new_windows, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async start(options?: { browser_id?: string; chromiumVersion?: string; fingerprintId?: string; useRemoteDebuggingPort?: boolean; remoteDebuggingPort?: number; remoteDebuggingAddress?: string; extensions?: string; extensionsDir?: string; extensionsStoreIds?: string; proxyServer?: string; proxyUsername?: string; proxyPassword?: string; proxyBypass?: string; enableQuic?: boolean; enableDnsOverHttps?: boolean; dnsOverHttpsUrl?: string; display?: number | string; showBrowser?: boolean; sessionName?: string; timezoneId?: string; locale?: string; userAgent?: string; viewport?: string; noViewport?: boolean; geolocation?: string; launchArguments?: string[]; browser?: "chromium" | "firefox"; firefoxVersion?: string; firefoxExecutablePath?: string; showDevtools?: boolean; userProfile?: Record<string, unknown>; isMobile?: boolean; hasTouch?: boolean; colorScheme?: "light" | "dark" | "no-preference"; reducedMotion?: "reduce" | "no-preference"; forcedColors?: "active" | "none"; permissions?: string[]; webrtcPolicy?: "default" | "default_public_interface_only" | "default_public_and_private_interfaces" | "disable_non_proxied_udp"; expectedGeneration?: string; stealth?: boolean; iframe?: boolean; iframe_url?: string; maximize_new_windows?: boolean; allowedOrigins?: string[]; checkpointId?: string; defaultMotion?: "instant" | "smooth"; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserInstancesStartResponse> {
+   const { browser_id, chromiumVersion, fingerprintId, useRemoteDebuggingPort, remoteDebuggingPort, remoteDebuggingAddress, extensions, extensionsDir, extensionsStoreIds, proxyServer, proxyUsername, proxyPassword, proxyBypass, enableQuic, enableDnsOverHttps, dnsOverHttpsUrl, display, showBrowser, sessionName, timezoneId, locale, userAgent, viewport, noViewport, geolocation, launchArguments, browser, firefoxVersion, firefoxExecutablePath, showDevtools, userProfile, isMobile, hasTouch, colorScheme, reducedMotion, forcedColors, permissions, webrtcPolicy, expectedGeneration, stealth, iframe, iframe_url, maximize_new_windows, allowedOrigins, checkpointId, defaultMotion, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    this._refuseTemplateVarsIn(options, 'options', 'browser.instances.start');
    // Runtime constraint validation for browser_id
    if (browser_id !== undefined && browser_id !== null) {
@@ -504,6 +507,21 @@ WebSocket endpoint for remote debugging (when available with `useRemoteDebugging
    // Runtime constraint validation for maximize_new_windows
    if (maximize_new_windows !== undefined && maximize_new_windows !== null) {
    }
+   // Runtime constraint validation for allowedOrigins
+   if (allowedOrigins !== undefined && allowedOrigins !== null) {
+   }
+   // Runtime constraint validation for checkpointId
+   if (checkpointId !== undefined && checkpointId !== null) {
+     if (typeof checkpointId === 'string' && !new RegExp('^cp_[0-9a-f]{32}$').test(checkpointId)) {
+       throw new ValidationError('checkpointId must match pattern: ^cp_[0-9a-f]{32}$', 'checkpointId');
+     }
+   }
+   // Runtime constraint validation for defaultMotion
+   if (defaultMotion !== undefined && defaultMotion !== null) {
+     if (!['instant', 'smooth'].includes(defaultMotion)) {
+       throw new ValidationError('defaultMotion must be one of: instant, smooth', 'defaultMotion');
+     }
+   }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
     requestData.query = {};
@@ -637,6 +655,15 @@ WebSocket endpoint for remote debugging (when available with `useRemoteDebugging
     if (maximize_new_windows !== undefined) {
       requestData.query['maximize_new_windows'] = maximize_new_windows;
     }
+    if (allowedOrigins !== undefined) {
+      requestData.query['allowedOrigins'] = allowedOrigins;
+    }
+    if (checkpointId !== undefined) {
+      requestData.query['checkpointId'] = checkpointId;
+    }
+    if (defaultMotion !== undefined) {
+      requestData.query['defaultMotion'] = defaultMotion;
+    }
 
     // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
@@ -720,6 +747,9 @@ This is the primary endpoint for explicitly creating browser instances.
 
 The response includes the `webSocketDebuggerUrl` field which provides the Chrome DevTools
 WebSocket endpoint for remote debugging (when available with `useRemoteDebuggingPort: true`).
+
+
+**Checkpoints**: `checkpointId` launches with saved browser state. Needs checkpoint storage on the server: `GET /checkpoints` answers `enabled: false` when there is none, and a `checkpointId` is then `400 VALIDATION_ERROR`. A checkpoint keeps browser data that may include signed-in sessions. Only the default context is saved. Chromium refuses a checkpoint saved by a newer Chrome major.
    */
   async launch(data?: BrowserInstancesLaunchRequest, options?: { browser_id?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserInstancesLaunchResponse> {
    const { browser_id, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -888,9 +918,12 @@ With `expectedGeneration`, only the instance with that `instanceGeneration` is s
 
 `unset` clears inherited options (the names listed under that parameter) before the merge, and `expectedGeneration` restarts only the instance with that `instanceGeneration` (another instance, or none, is `409 INSTANCE_CHANGED` and nothing stops; a restart that arrives while another restart runs then answers `409` too, since that restart replaces the instance named). Both are checked before anything stops.
 Accepts the same parameters as `/start`, in the query or, with `POST /api/v1/browser/restart`, in a JSON object body (the way to send proxy credentials and `extraHTTPHeaders`).
+
+
+**Checkpoints**: `checkpointId` launches with saved browser state. Needs checkpoint storage on the server: `GET /checkpoints` answers `enabled: false` when there is none, and a `checkpointId` is then `400 VALIDATION_ERROR`. A checkpoint keeps browser data that may include signed-in sessions. Only the default context is saved. Chromium refuses a checkpoint saved by a newer Chrome major.
    */
-  async restart(options?: { browser_id?: string; start?: boolean; chromiumVersion?: string; fingerprintId?: string; useRemoteDebuggingPort?: boolean; remoteDebuggingPort?: number; remoteDebuggingAddress?: string; extensions?: string; extensionsDir?: string; extensionsStoreIds?: string; proxyServer?: string; proxyUsername?: string; proxyPassword?: string; proxyBypass?: string; enableQuic?: boolean; enableDnsOverHttps?: boolean; dnsOverHttpsUrl?: string; display?: number | string; showBrowser?: boolean; sessionName?: string; timezoneId?: string; locale?: string; userAgent?: string; viewport?: string; noViewport?: boolean; geolocation?: string; launchArguments?: string[]; browser?: "chromium" | "firefox"; firefoxVersion?: string; firefoxExecutablePath?: string; showDevtools?: boolean; userProfile?: Record<string, unknown>; isMobile?: boolean; hasTouch?: boolean; colorScheme?: "light" | "dark" | "no-preference"; reducedMotion?: "reduce" | "no-preference"; forcedColors?: "active" | "none"; permissions?: string[]; webrtcPolicy?: "default" | "default_public_interface_only" | "default_public_and_private_interfaces" | "disable_non_proxied_udp"; expectedGeneration?: string; unset?: string; stealth?: boolean; iframe?: boolean; iframe_url?: string; maximize_new_windows?: boolean; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserInstancesRestartResponse> {
-   const { browser_id, start, chromiumVersion, fingerprintId, useRemoteDebuggingPort, remoteDebuggingPort, remoteDebuggingAddress, extensions, extensionsDir, extensionsStoreIds, proxyServer, proxyUsername, proxyPassword, proxyBypass, enableQuic, enableDnsOverHttps, dnsOverHttpsUrl, display, showBrowser, sessionName, timezoneId, locale, userAgent, viewport, noViewport, geolocation, launchArguments, browser, firefoxVersion, firefoxExecutablePath, showDevtools, userProfile, isMobile, hasTouch, colorScheme, reducedMotion, forcedColors, permissions, webrtcPolicy, expectedGeneration, unset, stealth, iframe, iframe_url, maximize_new_windows, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async restart(options?: { browser_id?: string; start?: boolean; chromiumVersion?: string; fingerprintId?: string; useRemoteDebuggingPort?: boolean; remoteDebuggingPort?: number; remoteDebuggingAddress?: string; extensions?: string; extensionsDir?: string; extensionsStoreIds?: string; proxyServer?: string; proxyUsername?: string; proxyPassword?: string; proxyBypass?: string; enableQuic?: boolean; enableDnsOverHttps?: boolean; dnsOverHttpsUrl?: string; display?: number | string; showBrowser?: boolean; sessionName?: string; timezoneId?: string; locale?: string; userAgent?: string; viewport?: string; noViewport?: boolean; geolocation?: string; launchArguments?: string[]; browser?: "chromium" | "firefox"; firefoxVersion?: string; firefoxExecutablePath?: string; showDevtools?: boolean; userProfile?: Record<string, unknown>; isMobile?: boolean; hasTouch?: boolean; colorScheme?: "light" | "dark" | "no-preference"; reducedMotion?: "reduce" | "no-preference"; forcedColors?: "active" | "none"; permissions?: string[]; webrtcPolicy?: "default" | "default_public_interface_only" | "default_public_and_private_interfaces" | "disable_non_proxied_udp"; expectedGeneration?: string; unset?: string; stealth?: boolean; iframe?: boolean; iframe_url?: string; maximize_new_windows?: boolean; allowedOrigins?: string[]; checkpointId?: string; defaultMotion?: "instant" | "smooth"; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserInstancesRestartResponse> {
+   const { browser_id, start, chromiumVersion, fingerprintId, useRemoteDebuggingPort, remoteDebuggingPort, remoteDebuggingAddress, extensions, extensionsDir, extensionsStoreIds, proxyServer, proxyUsername, proxyPassword, proxyBypass, enableQuic, enableDnsOverHttps, dnsOverHttpsUrl, display, showBrowser, sessionName, timezoneId, locale, userAgent, viewport, noViewport, geolocation, launchArguments, browser, firefoxVersion, firefoxExecutablePath, showDevtools, userProfile, isMobile, hasTouch, colorScheme, reducedMotion, forcedColors, permissions, webrtcPolicy, expectedGeneration, unset, stealth, iframe, iframe_url, maximize_new_windows, allowedOrigins, checkpointId, defaultMotion, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    this._refuseTemplateVarsIn(options, 'options', 'browser.instances.restart');
    // Runtime constraint validation for browser_id
    if (browser_id !== undefined && browser_id !== null) {
@@ -1052,6 +1085,21 @@ Accepts the same parameters as `/start`, in the query or, with `POST /api/v1/bro
    // Runtime constraint validation for maximize_new_windows
    if (maximize_new_windows !== undefined && maximize_new_windows !== null) {
    }
+   // Runtime constraint validation for allowedOrigins
+   if (allowedOrigins !== undefined && allowedOrigins !== null) {
+   }
+   // Runtime constraint validation for checkpointId
+   if (checkpointId !== undefined && checkpointId !== null) {
+     if (typeof checkpointId === 'string' && !new RegExp('^cp_[0-9a-f]{32}$').test(checkpointId)) {
+       throw new ValidationError('checkpointId must match pattern: ^cp_[0-9a-f]{32}$', 'checkpointId');
+     }
+   }
+   // Runtime constraint validation for defaultMotion
+   if (defaultMotion !== undefined && defaultMotion !== null) {
+     if (!['instant', 'smooth'].includes(defaultMotion)) {
+       throw new ValidationError('defaultMotion must be one of: instant, smooth', 'defaultMotion');
+     }
+   }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
     requestData.query = {};
@@ -1191,6 +1239,15 @@ Accepts the same parameters as `/start`, in the query or, with `POST /api/v1/bro
     if (maximize_new_windows !== undefined) {
       requestData.query['maximize_new_windows'] = maximize_new_windows;
     }
+    if (allowedOrigins !== undefined) {
+      requestData.query['allowedOrigins'] = allowedOrigins;
+    }
+    if (checkpointId !== undefined) {
+      requestData.query['checkpointId'] = checkpointId;
+    }
+    if (defaultMotion !== undefined) {
+      requestData.query['defaultMotion'] = defaultMotion;
+    }
 
     // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
@@ -1261,6 +1318,9 @@ Stops and recreates a browser instance. The rebuild inherits the options the ins
 
 `unset` clears inherited options (the names listed under that parameter) before the merge, and `expectedGeneration` restarts only the instance with that `instanceGeneration` (another instance, or none, is `409 INSTANCE_CHANGED` and nothing stops; a restart that arrives while another restart runs then answers `409` too, since that restart replaces the instance named). Both are checked before anything stops.
 Accepts the same parameters as `/start`, in the query or, with `POST /api/v1/browser/restart`, in a JSON object body (the way to send proxy credentials and `extraHTTPHeaders`).
+
+
+**Checkpoints**: `checkpointId` launches with saved browser state. Needs checkpoint storage on the server: `GET /checkpoints` answers `enabled: false` when there is none, and a `checkpointId` is then `400 VALIDATION_ERROR`. A checkpoint keeps browser data that may include signed-in sessions. Only the default context is saved. Chromium refuses a checkpoint saved by a newer Chrome major.
    */
   async relaunch(data?: BrowserInstancesRelaunchRequest, options?: { browser_id?: string; start?: boolean; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserInstancesRelaunchResponse> {
    const { browser_id, start, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -1356,8 +1416,8 @@ Accepts the same parameters as `/start`, in the query or, with `POST /api/v1/bro
 The `webSocketDebuggerUrl` field provides the WebSocket endpoint for remote debugging.
 Use this URL to connect Chrome DevTools, Puppeteer, or Playwright to the browser instance.
    */
-  async get(options?: { browser_id?: string; start?: boolean; instanceGeneration?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserInstancesGetResponse> {
-   const { browser_id, start, instanceGeneration, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async get(options?: { browser_id?: string; start?: boolean; instanceGeneration?: string; allowedOrigins?: string[]; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserInstancesGetResponse> {
+   const { browser_id, start, instanceGeneration, allowedOrigins, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    this._refuseTemplateVarsIn(options, 'options', 'browser.instances.get');
    // Runtime constraint validation for browser_id
    if (browser_id !== undefined && browser_id !== null) {
@@ -1367,6 +1427,9 @@ Use this URL to connect Chrome DevTools, Puppeteer, or Playwright to the browser
    }
    // Runtime constraint validation for instanceGeneration
    if (instanceGeneration !== undefined && instanceGeneration !== null) {
+   }
+   // Runtime constraint validation for allowedOrigins
+   if (allowedOrigins !== undefined && allowedOrigins !== null) {
    }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
@@ -1379,6 +1442,9 @@ Use this URL to connect Chrome DevTools, Puppeteer, or Playwright to the browser
     }
     if (instanceGeneration !== undefined) {
       requestData.query['instanceGeneration'] = instanceGeneration;
+    }
+    if (allowedOrigins !== undefined) {
+      requestData.query['allowedOrigins'] = allowedOrigins;
     }
 
     // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).

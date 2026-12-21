@@ -385,6 +385,10 @@ The `extract_file` flag in this operation's path only names it and is ignored: t
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
     // the query or the body, picks the host.
     let requestUrl = this.buildTemplateUrl(`/{archive}?extract_file`, _templateVars || {}, requestData.query, { 'archive': archive });
+    // FILES_TEMPLATE_CAPTURE: the base this request was built on, from its one expansion above (the
+    // path is still unreplaced here): the expanded template, '' when none was built, undefined if unknown.
+    const __filesPathText = `/{archive}?extract_file`;
+    const __template: string | undefined = requestUrl.endsWith(__filesPathText) ? requestUrl.slice(0, requestUrl.length - __filesPathText.length) : undefined;
     // Replace path parameters
     requestUrl = requestUrl.replace('{' + 'archive' + '}', () => String(archive).split('/').reduce((acc: string[], s, i, arr) => {
       // Drop LEADING empties only. A leading separator would otherwise emit a
@@ -403,6 +407,31 @@ The `extract_file` flag in this operation's path only names it and is ignored: t
       }
       return encodeURIComponent(s);
     }).join('/'));
+    // hoody-files reads a request path that starts with api/v1 as its own REST API (another operation, on
+    // another file): a file there goes as the root with its path in ?path=, the server's escape for it.
+    // Behind a base path the request is sent as built. Every other path is sent as built.
+    {
+      const __baseURL = this.http.getBaseURL?.() ?? '';
+      const __hostForm = __template !== undefined && __template.startsWith('//') && requestUrl.startsWith(__template);
+      const __bases = __template === '' ? [__baseURL] : requestUrl.charAt(0) === '/'
+        ? [__template, __hostForm && __baseURL.replace(/\/$/, '') !== '' ? '/joined-as-a-path' : __baseURL] : [__template];
+      const __atRoot = __template !== undefined && requestUrl.startsWith(__template)
+        && (requestUrl.charAt(0) === '/' || /^https?:\/\//i.test(requestUrl)) && __bases.every((b) => {
+        const __b = b ?? '';
+        if (__b === '' || __b === '/') return true;
+        const __abs = /^https?:\/\//i.test(__b) ? __b : __b.startsWith('//') ? 'http:' + __b : undefined;
+        if (__abs === undefined) return false;
+        try { return new URL(__abs).pathname.replace(/\/+/g, '') === ''; } catch { return false; }
+      });
+      const __pathStart = __hostForm ? requestUrl.indexOf('/', 2)
+        : requestUrl.charAt(0) === '/' ? 0 : requestUrl.indexOf('/', requestUrl.indexOf('://') + 3);
+      const __queryStart = __pathStart < 0 ? -1 : requestUrl.indexOf('?', __pathStart);
+      const __own = !__atRoot || __pathStart < 0 ? '' : requestUrl.slice(__pathStart, __queryStart < 0 ? undefined : __queryStart).replace(/^\/+/, '');
+      if (__own === 'api/v1' || __own.startsWith('api/v1/')) {
+        requestUrl = requestUrl.slice(0, __pathStart) + '/?path=' + encodeURIComponent('/' + __own)
+          + (__queryStart < 0 ? '' : '&' + requestUrl.slice(__queryStart + 1));
+      }
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -503,6 +532,10 @@ The `extract_file` flag in this operation's path only names it and is ignored: t
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
     // the query or the body, picks the host.
     let requestUrl = this.buildTemplateUrl(`/{archive}?preview`, _templateVars || {}, requestData.query, { 'archive': archive });
+    // FILES_TEMPLATE_CAPTURE: the base this request was built on, from its one expansion above (the
+    // path is still unreplaced here): the expanded template, '' when none was built, undefined if unknown.
+    const __filesPathText = `/{archive}?preview`;
+    const __template: string | undefined = requestUrl.endsWith(__filesPathText) ? requestUrl.slice(0, requestUrl.length - __filesPathText.length) : undefined;
     // Replace path parameters
     requestUrl = requestUrl.replace('{' + 'archive' + '}', () => String(archive).split('/').reduce((acc: string[], s, i, arr) => {
       // Drop LEADING empties only. A leading separator would otherwise emit a
@@ -521,6 +554,31 @@ The `extract_file` flag in this operation's path only names it and is ignored: t
       }
       return encodeURIComponent(s);
     }).join('/'));
+    // hoody-files reads a request path that starts with api/v1 as its own REST API (another operation, on
+    // another file): a file there goes as the root with its path in ?path=, the server's escape for it.
+    // Behind a base path the request is sent as built. Every other path is sent as built.
+    {
+      const __baseURL = this.http.getBaseURL?.() ?? '';
+      const __hostForm = __template !== undefined && __template.startsWith('//') && requestUrl.startsWith(__template);
+      const __bases = __template === '' ? [__baseURL] : requestUrl.charAt(0) === '/'
+        ? [__template, __hostForm && __baseURL.replace(/\/$/, '') !== '' ? '/joined-as-a-path' : __baseURL] : [__template];
+      const __atRoot = __template !== undefined && requestUrl.startsWith(__template)
+        && (requestUrl.charAt(0) === '/' || /^https?:\/\//i.test(requestUrl)) && __bases.every((b) => {
+        const __b = b ?? '';
+        if (__b === '' || __b === '/') return true;
+        const __abs = /^https?:\/\//i.test(__b) ? __b : __b.startsWith('//') ? 'http:' + __b : undefined;
+        if (__abs === undefined) return false;
+        try { return new URL(__abs).pathname.replace(/\/+/g, '') === ''; } catch { return false; }
+      });
+      const __pathStart = __hostForm ? requestUrl.indexOf('/', 2)
+        : requestUrl.charAt(0) === '/' ? 0 : requestUrl.indexOf('/', requestUrl.indexOf('://') + 3);
+      const __queryStart = __pathStart < 0 ? -1 : requestUrl.indexOf('?', __pathStart);
+      const __own = !__atRoot || __pathStart < 0 ? '' : requestUrl.slice(__pathStart, __queryStart < 0 ? undefined : __queryStart).replace(/^\/+/, '');
+      if (__own === 'api/v1' || __own.startsWith('api/v1/')) {
+        requestUrl = requestUrl.slice(0, __pathStart) + '/?path=' + encodeURIComponent('/' + __own)
+          + (__queryStart < 0 ? '' : '&' + requestUrl.slice(__queryStart + 1));
+      }
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -613,6 +671,10 @@ The `view_file` flag in this operation's path only names it and is ignored: the 
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
     // the query or the body, picks the host.
     let requestUrl = this.buildTemplateUrl(`/{archive}?view_file`, _templateVars || {}, requestData.query, { 'archive': archive });
+    // FILES_TEMPLATE_CAPTURE: the base this request was built on, from its one expansion above (the
+    // path is still unreplaced here): the expanded template, '' when none was built, undefined if unknown.
+    const __filesPathText = `/{archive}?view_file`;
+    const __template: string | undefined = requestUrl.endsWith(__filesPathText) ? requestUrl.slice(0, requestUrl.length - __filesPathText.length) : undefined;
     // Replace path parameters
     requestUrl = requestUrl.replace('{' + 'archive' + '}', () => String(archive).split('/').reduce((acc: string[], s, i, arr) => {
       // Drop LEADING empties only. A leading separator would otherwise emit a
@@ -631,6 +693,31 @@ The `view_file` flag in this operation's path only names it and is ignored: the 
       }
       return encodeURIComponent(s);
     }).join('/'));
+    // hoody-files reads a request path that starts with api/v1 as its own REST API (another operation, on
+    // another file): a file there goes as the root with its path in ?path=, the server's escape for it.
+    // Behind a base path the request is sent as built. Every other path is sent as built.
+    {
+      const __baseURL = this.http.getBaseURL?.() ?? '';
+      const __hostForm = __template !== undefined && __template.startsWith('//') && requestUrl.startsWith(__template);
+      const __bases = __template === '' ? [__baseURL] : requestUrl.charAt(0) === '/'
+        ? [__template, __hostForm && __baseURL.replace(/\/$/, '') !== '' ? '/joined-as-a-path' : __baseURL] : [__template];
+      const __atRoot = __template !== undefined && requestUrl.startsWith(__template)
+        && (requestUrl.charAt(0) === '/' || /^https?:\/\//i.test(requestUrl)) && __bases.every((b) => {
+        const __b = b ?? '';
+        if (__b === '' || __b === '/') return true;
+        const __abs = /^https?:\/\//i.test(__b) ? __b : __b.startsWith('//') ? 'http:' + __b : undefined;
+        if (__abs === undefined) return false;
+        try { return new URL(__abs).pathname.replace(/\/+/g, '') === ''; } catch { return false; }
+      });
+      const __pathStart = __hostForm ? requestUrl.indexOf('/', 2)
+        : requestUrl.charAt(0) === '/' ? 0 : requestUrl.indexOf('/', requestUrl.indexOf('://') + 3);
+      const __queryStart = __pathStart < 0 ? -1 : requestUrl.indexOf('?', __pathStart);
+      const __own = !__atRoot || __pathStart < 0 ? '' : requestUrl.slice(__pathStart, __queryStart < 0 ? undefined : __queryStart).replace(/^\/+/, '');
+      if (__own === 'api/v1' || __own.startsWith('api/v1/')) {
+        requestUrl = requestUrl.slice(0, __pathStart) + '/?path=' + encodeURIComponent('/' + __own)
+          + (__queryStart < 0 ? '' : '&' + requestUrl.slice(__queryStart + 1));
+      }
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -811,6 +898,10 @@ The `view_file` flag in this operation's path only names it and is ignored: the 
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
     // the query or the body, picks the host.
     let requestUrl = this.buildTemplateUrl(`/api/v1/files/{path}`, _templateVars || {}, requestData.query, { 'path': path });
+    // FILES_TEMPLATE_CAPTURE: the base this request was built on, from its one expansion above (the
+    // path is still unreplaced here): the expanded template, '' when none was built, undefined if unknown.
+    const __filesPathText = `/api/v1/files/{path}`;
+    const __template: string | undefined = requestUrl.endsWith(__filesPathText) ? requestUrl.slice(0, requestUrl.length - __filesPathText.length) : undefined;
     // Replace path parameters
     requestUrl = requestUrl.replace('{' + 'path' + '}', () => String(path).split('/').reduce((acc: string[], s, i, arr) => {
       // Drop LEADING empties only. A leading separator would otherwise emit a
@@ -829,6 +920,33 @@ The `view_file` flag in this operation's path only names it and is ignored: the 
       }
       return encodeURIComponent(s);
     }).join('/'));
+    // hoody-files reads a first path segment named like this method's commands (move, copy), or a whole
+    // path that is exactly `health`, as that command: its first letter goes percent-encoded, which the program
+    // decodes back to the folder's own name. Behind a base path, and for every other path, it is sent as built.
+    {
+      const __baseURL = this.http.getBaseURL?.() ?? '';
+      const __hostForm = __template !== undefined && __template.startsWith('//') && requestUrl.startsWith(__template);
+      const __bases = __template === '' ? [__baseURL] : requestUrl.charAt(0) === '/'
+        ? [__template, __hostForm && __baseURL.replace(/\/$/, '') !== '' ? '/joined-as-a-path' : __baseURL] : [__template];
+      const __atRoot = __template !== undefined && requestUrl.startsWith(__template)
+        && (requestUrl.charAt(0) === '/' || /^https?:\/\//i.test(requestUrl)) && __bases.every((b) => {
+        const __b = b ?? '';
+        if (__b === '' || __b === '/') return true;
+        const __abs = /^https?:\/\//i.test(__b) ? __b : __b.startsWith('//') ? 'http:' + __b : undefined;
+        if (__abs === undefined) return false;
+        try { return new URL(__abs).pathname.replace(/\/+/g, '') === ''; } catch { return false; }
+      });
+      const __pathStart = __hostForm ? requestUrl.indexOf('/', 2)
+        : requestUrl.charAt(0) === '/' ? 0 : requestUrl.indexOf('/', requestUrl.indexOf('://') + 3);
+      const __queryStart = __pathStart < 0 ? -1 : requestUrl.indexOf('?', __pathStart);
+      const __own = !__atRoot || __pathStart < 0 ? '' : requestUrl.slice(__pathStart, __queryStart < 0 ? undefined : __queryStart).replace(/^\/+/, '');
+      const __rest = __own.startsWith('api/v1/files/') ? __own.slice('api/v1/files/'.length) : undefined;
+      const __first = __rest === undefined ? '' : (__rest.split('/')[0] ?? '');
+      if (__rest !== undefined && ((['move', 'copy'] as readonly string[]).includes(__first) || __rest === 'health')) {
+        requestUrl = requestUrl.slice(0, __pathStart) + '/api/v1/files/%' + __first.charCodeAt(0).toString(16).toUpperCase() + __rest.slice(1)
+          + (__queryStart < 0 ? '' : requestUrl.slice(__queryStart));
+      }
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -934,6 +1052,10 @@ The `view_file` flag in this operation's path only names it and is ignored: the 
     // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
     // the query or the body, picks the host.
     let requestUrl = this.buildTemplateUrl(`/{archive}?extract`, _templateVars || {}, requestData.query, { 'archive': archive });
+    // FILES_TEMPLATE_CAPTURE: the base this request was built on, from its one expansion above (the
+    // path is still unreplaced here): the expanded template, '' when none was built, undefined if unknown.
+    const __filesPathText = `/{archive}?extract`;
+    const __template: string | undefined = requestUrl.endsWith(__filesPathText) ? requestUrl.slice(0, requestUrl.length - __filesPathText.length) : undefined;
     // Replace path parameters
     requestUrl = requestUrl.replace('{' + 'archive' + '}', () => String(archive).split('/').reduce((acc: string[], s, i, arr) => {
       // Drop LEADING empties only. A leading separator would otherwise emit a
@@ -952,6 +1074,31 @@ The `view_file` flag in this operation's path only names it and is ignored: the 
       }
       return encodeURIComponent(s);
     }).join('/'));
+    // hoody-files reads a request path that starts with api/v1 as its own REST API (another operation, on
+    // another file): a file there goes as the root with its path in ?path=, the server's escape for it.
+    // Behind a base path the request is sent as built. Every other path is sent as built.
+    {
+      const __baseURL = this.http.getBaseURL?.() ?? '';
+      const __hostForm = __template !== undefined && __template.startsWith('//') && requestUrl.startsWith(__template);
+      const __bases = __template === '' ? [__baseURL] : requestUrl.charAt(0) === '/'
+        ? [__template, __hostForm && __baseURL.replace(/\/$/, '') !== '' ? '/joined-as-a-path' : __baseURL] : [__template];
+      const __atRoot = __template !== undefined && requestUrl.startsWith(__template)
+        && (requestUrl.charAt(0) === '/' || /^https?:\/\//i.test(requestUrl)) && __bases.every((b) => {
+        const __b = b ?? '';
+        if (__b === '' || __b === '/') return true;
+        const __abs = /^https?:\/\//i.test(__b) ? __b : __b.startsWith('//') ? 'http:' + __b : undefined;
+        if (__abs === undefined) return false;
+        try { return new URL(__abs).pathname.replace(/\/+/g, '') === ''; } catch { return false; }
+      });
+      const __pathStart = __hostForm ? requestUrl.indexOf('/', 2)
+        : requestUrl.charAt(0) === '/' ? 0 : requestUrl.indexOf('/', requestUrl.indexOf('://') + 3);
+      const __queryStart = __pathStart < 0 ? -1 : requestUrl.indexOf('?', __pathStart);
+      const __own = !__atRoot || __pathStart < 0 ? '' : requestUrl.slice(__pathStart, __queryStart < 0 ? undefined : __queryStart).replace(/^\/+/, '');
+      if (__own === 'api/v1' || __own.startsWith('api/v1/')) {
+        requestUrl = requestUrl.slice(0, __pathStart) + '/?path=' + encodeURIComponent('/' + __own)
+          + (__queryStart < 0 ? '' : '&' + requestUrl.slice(__queryStart + 1));
+      }
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {

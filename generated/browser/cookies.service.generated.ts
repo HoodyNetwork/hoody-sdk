@@ -324,8 +324,8 @@ export abstract class CookiesServiceBase {
    *
    * Returns all cookies for the browser context, optionally filtered by URL.
    */
-  async list(options?: { browser_id?: string; start?: boolean; instanceGeneration?: string; url?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserCookiesListResponse> {
-   const { browser_id, start, instanceGeneration, url, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async list(options?: { browser_id?: string; start?: boolean; instanceGeneration?: string; url?: string; allowedOrigins?: string[]; contextId?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserCookiesListResponse> {
+   const { browser_id, start, instanceGeneration, url, allowedOrigins, contextId, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    this._refuseTemplateVarsIn(options, 'options', 'browser.cookies.list');
    // Runtime constraint validation for browser_id
    if (browser_id !== undefined && browser_id !== null) {
@@ -338,6 +338,15 @@ export abstract class CookiesServiceBase {
    }
    // Runtime constraint validation for url
    if (url !== undefined && url !== null) {
+   }
+   // Runtime constraint validation for allowedOrigins
+   if (allowedOrigins !== undefined && allowedOrigins !== null) {
+   }
+   // Runtime constraint validation for contextId
+   if (contextId !== undefined && contextId !== null) {
+     if (typeof contextId === 'string' && !new RegExp('^ctx_(default|[0-9a-f]{48})$').test(contextId)) {
+       throw new ValidationError('contextId must match pattern: ^ctx_(default|[0-9a-f]{48})$', 'contextId');
+     }
    }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
@@ -353,6 +362,12 @@ export abstract class CookiesServiceBase {
     }
     if (url !== undefined) {
       requestData.query['url'] = url;
+    }
+    if (allowedOrigins !== undefined) {
+      requestData.query['allowedOrigins'] = allowedOrigins;
+    }
+    if (contextId !== undefined) {
+      requestData.query['contextId'] = contextId;
     }
 
     // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
@@ -417,8 +432,8 @@ export abstract class CookiesServiceBase {
    *
    * Adds cookies to the browser context.
    */
-  async setMany(data: BrowserCookiesSetManyRequest, options?: { browser_id?: string; start?: boolean; instanceGeneration?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserCookiesSetManyResponse> {
-   const { browser_id, start, instanceGeneration, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async setMany(data: BrowserCookiesSetManyRequest, options?: { browser_id?: string; start?: boolean; instanceGeneration?: string; allowedOrigins?: string[]; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserCookiesSetManyResponse> {
+   const { browser_id, start, instanceGeneration, allowedOrigins, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    this._refuseTemplateVarsIn(options, 'options', 'browser.cookies.setMany');
    // Validate required parameter: data
    if (data === undefined || data === null) {
@@ -432,6 +447,9 @@ export abstract class CookiesServiceBase {
    }
    // Runtime constraint validation for instanceGeneration
    if (instanceGeneration !== undefined && instanceGeneration !== null) {
+   }
+   // Runtime constraint validation for allowedOrigins
+   if (allowedOrigins !== undefined && allowedOrigins !== null) {
    }
     const requestData: any = {};
     requestData.body = data;
@@ -448,6 +466,9 @@ export abstract class CookiesServiceBase {
     }
     if (instanceGeneration !== undefined) {
       requestData.query['instanceGeneration'] = instanceGeneration;
+    }
+    if (allowedOrigins !== undefined) {
+      requestData.query['allowedOrigins'] = allowedOrigins;
     }
 
     // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
@@ -512,8 +533,8 @@ export abstract class CookiesServiceBase {
    *
    * Removes all cookies from the browser context.
    */
-  async clear(options?: { browser_id?: string; start?: boolean; instanceGeneration?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserCookiesClearResponse> {
-   const { browser_id, start, instanceGeneration, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async clear(options?: { browser_id?: string; start?: boolean; instanceGeneration?: string; allowedOrigins?: string[]; contextId?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserCookiesClearResponse> {
+   const { browser_id, start, instanceGeneration, allowedOrigins, contextId, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    this._refuseTemplateVarsIn(options, 'options', 'browser.cookies.clear');
    // Runtime constraint validation for browser_id
    if (browser_id !== undefined && browser_id !== null) {
@@ -523,6 +544,15 @@ export abstract class CookiesServiceBase {
    }
    // Runtime constraint validation for instanceGeneration
    if (instanceGeneration !== undefined && instanceGeneration !== null) {
+   }
+   // Runtime constraint validation for allowedOrigins
+   if (allowedOrigins !== undefined && allowedOrigins !== null) {
+   }
+   // Runtime constraint validation for contextId
+   if (contextId !== undefined && contextId !== null) {
+     if (typeof contextId === 'string' && !new RegExp('^ctx_(default|[0-9a-f]{48})$').test(contextId)) {
+       throw new ValidationError('contextId must match pattern: ^ctx_(default|[0-9a-f]{48})$', 'contextId');
+     }
    }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
@@ -535,6 +565,12 @@ export abstract class CookiesServiceBase {
     }
     if (instanceGeneration !== undefined) {
       requestData.query['instanceGeneration'] = instanceGeneration;
+    }
+    if (allowedOrigins !== undefined) {
+      requestData.query['allowedOrigins'] = allowedOrigins;
+    }
+    if (contextId !== undefined) {
+      requestData.query['contextId'] = contextId;
     }
 
     // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).

@@ -886,6 +886,10 @@ export const EMBEDS_CATALOG = {
           "class": "excluded",
           "reasonCode": "credential"
         },
+        "ssh_host_key": {
+          "class": "excluded",
+          "reasonCode": "credential"
+        },
         "socks5_host": {
           "class": "excluded",
           "reasonCode": "credential"
@@ -1009,6 +1013,10 @@ export const EMBEDS_CATALOG = {
           "reasonCode": "credential"
         },
         "ssh_key": {
+          "class": "excluded",
+          "reasonCode": "credential"
+        },
+        "ssh_host_key": {
           "class": "excluded",
           "reasonCode": "credential"
         },

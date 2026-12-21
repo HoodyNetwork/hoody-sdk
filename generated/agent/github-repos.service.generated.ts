@@ -324,6 +324,8 @@ export abstract class GithubReposServiceBase {
    * Clone a GitHub repository.
    *
    * Clones a GitHub repository (the token is passed only in the environment; cwd-scoped). The service translates `repo` (owner/name OR an https github URL) into the server-authoritative {full_name, clone_url}: the clone runs against the ACTIVE account host (a URL whose host does not match is rejected), and the destination is derived traversal-safe under the managed clone root (`dir` overrides it). Destructive (x-cli-mode interactive); access is decided by the computer's proxy permission policy. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+   *
+   * By default this call waits up to 19 min for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
    */
   async clone(data?: AgentGithubReposCloneRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentGithubReposCloneResponse> {
    const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -411,6 +413,11 @@ export abstract class GithubReposServiceBase {
     }
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
+    }
+    // This operation's own deadline (x-request-timeout): the least the call waits, unless the
+    // caller passes timeoutMs. A longer client timeout, or none (0), stands.
+    if (requestData.timeoutMs === undefined) {
+      requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 1140000);
     }
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;

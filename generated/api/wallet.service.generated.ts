@@ -397,8 +397,8 @@ export abstract class WalletServiceBase {
    * List transactions. Account-wide: an auth token limited to realms is refused (403 REALM_TOKEN_ACCOUNT_MONEY); use a signed-in session or a token that is not limited to realms.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
-  async listTransactions(options?: { page?: number; limit?: number; sort_by?: "id" | "transaction_type" | "status" | "amount" | "created_at" | "updated_at"; sort_order?: "asc" | "desc"; filter?: string; _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiWalletListTransactionsResponse> {
-   const { page, limit, sort_by, sort_order, filter, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async listTransactions(options?: { page?: number; limit?: number; sort_by?: "id" | "transaction_type" | "status" | "amount" | "created_at" | "updated_at"; sort_order?: "asc" | "desc"; filter?: string; purchases_only?: boolean; document_status?: "missing" | "issued"; _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiWalletListTransactionsResponse> {
+   const { page, limit, sort_by, sort_order, filter, purchases_only, document_status, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Runtime constraint validation for page
    if (page !== undefined && page !== null) {
      // An integer written as a string ('42', an id read back from a response or a CLI argument)
@@ -449,6 +449,15 @@ export abstract class WalletServiceBase {
    // Runtime constraint validation for filter
    if (filter !== undefined && filter !== null) {
    }
+   // Runtime constraint validation for purchases_only
+   if (purchases_only !== undefined && purchases_only !== null) {
+   }
+   // Runtime constraint validation for document_status
+   if (document_status !== undefined && document_status !== null) {
+     if (!['missing', 'issued'].includes(document_status)) {
+       throw new ValidationError('document_status must be one of: missing, issued', 'document_status');
+     }
+   }
 
     // Build URL with realm support (host scope + optional operation override)
     let requestUrl = this.buildRealmUrl(`/api/v1/wallet/transactions`, _realm, {
@@ -474,6 +483,12 @@ export abstract class WalletServiceBase {
     }
     if (filter !== undefined) {
       requestData.query['filter'] = filter;
+    }
+    if (purchases_only !== undefined) {
+      requestData.query['purchases_only'] = purchases_only;
+    }
+    if (document_status !== undefined) {
+      requestData.query['document_status'] = document_status;
     }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);

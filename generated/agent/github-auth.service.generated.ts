@@ -340,6 +340,8 @@ export abstract class GithubAuthServiceBase {
    * Poll a GitHub device-flow login to completion.
    *
    * Polls an in-flight GitHub device-flow login. Forward the {device_code, interval, expires_in} the start reply returned, plus `activate` if this account should become the active one: the device flow activates HERE, not at start, because the account does not exist until this call completes; the call blocks until the user authorizes (or the flow expires/cancels), then validates + persists the resulting token. Access is decided by the computer's proxy permission policy. Required to COMPLETE a device-flow login over HTTP (the start call only returns the verification URL / device code). The token is saved with the realm's GitHub accounts and is never returned; the reply is {status, key, login, host}. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+   *
+   * By default this call waits up to 16 min for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
    */
   async poll(data: AgentGithubAuthPollRequest, options?: { agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentGithubAuthPollResponse> {
    const { agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -413,6 +415,11 @@ export abstract class GithubAuthServiceBase {
     }
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
+    }
+    // This operation's own deadline (x-request-timeout): the least the call waits, unless the
+    // caller passes timeoutMs. A longer client timeout, or none (0), stands.
+    if (requestData.timeoutMs === undefined) {
+      requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 960000);
     }
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;

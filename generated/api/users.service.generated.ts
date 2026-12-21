@@ -987,17 +987,28 @@ export abstract class UsersServiceBase {
    *
    * Redeem a single-use invite code to unlock free-tier server claiming, and try to provision a free server. When none is available the answer is still 200, with server null and claim_blocked_reason pool_empty: the account stays unlocked and POST /api/v1/users/me/retry-setup claims one later. Idempotent if already unlocked. No-op (no code consumed) when the gate is disabled. Refused with 403 FREE_TIER_MAILBOX_ALREADY_USED, before the code is redeemed, when another account with this mailbox already received a free server. Requires a first-party signed-in session (JWT); API auth tokens and HTTP Basic are refused.
    */
-  async redeemInvite(data: ApiUsersRedeemInviteRequest, options?: { signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiUsersRedeemInviteResponse> {
-   const { signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async redeemInvite(data: ApiUsersRedeemInviteRequest, options?: { eligibility?: "full"; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiUsersRedeemInviteResponse> {
+   const { eligibility, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Validate required parameter: data
    if (data === undefined || data === null) {
      throw new ValidationError('data is required', 'data');
+   }
+   // Runtime constraint validation for eligibility
+   if (eligibility !== undefined && eligibility !== null) {
+     if (!['full'].includes(eligibility)) {
+       throw new ValidationError('eligibility must be one of: full', 'eligibility');
+     }
    }
     const requestData: any = {};
     requestData.body = data;
     // A string is a JSON value here ('123' is the string "123"): the client encodes it once
     // when the request goes out as JSON, and sends it verbatim under a text or raw type.
     if (typeof data === 'string') requestData.jsonStringBody = true;
+    // Build query params, filtering out undefined values (allows proxy auto-population)
+    requestData.query = {};
+    if (eligibility !== undefined) {
+      requestData.query['eligibility'] = eligibility;
+    }
 
     let requestUrl = `/api/v1/users/me/redeem-invite`;
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
@@ -1055,19 +1066,23 @@ export abstract class UsersServiceBase {
    * Get free-tier claim status
    *
    * Returns whether the invite gate is enabled, whether this account is unlocked, whether it already owns a free server, and (advisory, point-in-time) why a claim is currently blocked. Never attempts a claim. Auth-token callers must hold the `resources.read_account` permission (account-level status); tokens without it receive 403, and so does a token restricted to realms (non-empty `realm_ids` or `allow_no_realm: false`), because the status covers the whole account. JWT/owner callers are unaffected.
-   * @param options._realm - Realm host-scope override (subdomain routing only)
    */
-  async getFreeTierStatus(options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiUsersGetFreeTierStatusResponse> {
-   const { _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-
-    // Build URL with realm support (host scope + optional operation override)
-    let requestUrl = this.buildRealmUrl(`/api/v1/users/me/free-tier-status`, _realm, {
-      optional: true,
-      baseDomain: 'api.hoody.com',
-      subdomainPattern: '{realm}.api.hoody.com',
-      parameterName: 'realm_id',
-    });
+  async getFreeTierStatus(options?: { eligibility?: "full"; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiUsersGetFreeTierStatusResponse> {
+   const { eligibility, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Runtime constraint validation for eligibility
+   if (eligibility !== undefined && eligibility !== null) {
+     if (!['full'].includes(eligibility)) {
+       throw new ValidationError('eligibility must be one of: full', 'eligibility');
+     }
+   }
     const requestData: any = {};
+    // Build query params, filtering out undefined values (allows proxy auto-population)
+    requestData.query = {};
+    if (eligibility !== undefined) {
+      requestData.query['eligibility'] = eligibility;
+    }
+
+    let requestUrl = `/api/v1/users/me/free-tier-status`;
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {

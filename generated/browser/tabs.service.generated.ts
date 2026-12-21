@@ -328,8 +328,8 @@ export abstract class TabsServiceBase {
    *
    * Lists all open tabs in a browser instance, including tabs the page opened (popups, `target=_blank`) and pages a CDP client opened through the relay in any browser context
    */
-  async list(options?: { browser_id?: string; start?: boolean; instanceGeneration?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserTabsListResponse> {
-   const { browser_id, start, instanceGeneration, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async list(options?: { browser_id?: string; start?: boolean; instanceGeneration?: string; allowedOrigins?: string[]; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserTabsListResponse> {
+   const { browser_id, start, instanceGeneration, allowedOrigins, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    this._refuseTemplateVarsIn(options, 'options', 'browser.tabs.list');
    // Runtime constraint validation for browser_id
    if (browser_id !== undefined && browser_id !== null) {
@@ -339,6 +339,9 @@ export abstract class TabsServiceBase {
    }
    // Runtime constraint validation for instanceGeneration
    if (instanceGeneration !== undefined && instanceGeneration !== null) {
+   }
+   // Runtime constraint validation for allowedOrigins
+   if (allowedOrigins !== undefined && allowedOrigins !== null) {
    }
     const requestData: any = {};
     // Build query params, filtering out undefined values (allows proxy auto-population)
@@ -351,6 +354,9 @@ export abstract class TabsServiceBase {
     }
     if (instanceGeneration !== undefined) {
       requestData.query['instanceGeneration'] = instanceGeneration;
+    }
+    if (allowedOrigins !== undefined) {
+      requestData.query['allowedOrigins'] = allowedOrigins;
     }
 
     // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
@@ -413,16 +419,19 @@ export abstract class TabsServiceBase {
   /**
    * Close a browser tab
    *
-   * Closes a specific browser tab by its tab ID. If no tabId is provided, closes the active tab (unless it is the last remaining tab).
+   * Closes a specific browser tab by its tab ID. If no tabId is provided, closes the active tab (unless it is the last remaining tab). The last tab of the default context (`ctx_default`) is never closed either, while tabs of extra contexts can all be closed.
    */
-  async close(data?: BrowserTabsCloseRequest, options?: { browser_id?: string; start?: boolean; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserTabsCloseResponse> {
-   const { browser_id, start, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async close(data?: BrowserTabsCloseRequest, options?: { browser_id?: string; start?: boolean; allowedOrigins?: string[]; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserTabsCloseResponse> {
+   const { browser_id, start, allowedOrigins, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    this._refuseTemplateVarsIn(options, 'options', 'browser.tabs.close');
    // Runtime constraint validation for browser_id
    if (browser_id !== undefined && browser_id !== null) {
    }
    // Runtime constraint validation for start
    if (start !== undefined && start !== null) {
+   }
+   // Runtime constraint validation for allowedOrigins
+   if (allowedOrigins !== undefined && allowedOrigins !== null) {
    }
     const requestData: any = {};
     requestData.body = data;
@@ -436,6 +445,9 @@ export abstract class TabsServiceBase {
     }
     if (start !== undefined) {
       requestData.query['start'] = start;
+    }
+    if (allowedOrigins !== undefined) {
+      requestData.query['allowedOrigins'] = allowedOrigins;
     }
 
     // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
@@ -498,16 +510,19 @@ export abstract class TabsServiceBase {
   /**
    * Open a new tab
    *
-   * Opens a new tab and makes it the active one (unless `active=false`). Without `url` the tab shows `about:blank`. With `url` the call is a `/browse` that opens a new tab: the same URL rules (checked before an instance is started or a tab is opened), `waitUntil`, `timeoutMs`, history record, answer and errors. `tabId`, `onlyIfNotExists` and `ignoreGetParameters` are refused (`400 VALIDATION_ERROR`): this route always opens a tab; use `/browse` to navigate an open one. The answer has `/browse`'s shape; without `url`, `requestedUrl` and `httpStatus` are `null` and `title` is empty.
+   * Opens a new tab and makes it the active one (unless `active=false`). Without `url` the tab shows `about:blank`. With `url` the call is a `/browse` that opens a new tab: the same URL rules (checked before an instance is started or a tab is opened), `waitUntil`, `timeoutMs`, history record, answer and errors. `tabId`, `onlyIfNotExists` and `ignoreGetParameters` are refused (`400 VALIDATION_ERROR`): this route always opens a tab; use `/browse` to navigate an open one. `download` is refused too (`details.field` `download`): only `/browse` keeps a download. The answer has `/browse`'s shape; without `url`, `requestedUrl` and `httpStatus` are `null` and `title` is empty.
    */
-  async open(data?: BrowserTabsOpenRequest, options?: { browser_id?: string; start?: boolean; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserTabsOpenResponse> {
-   const { browser_id, start, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async open(data?: BrowserTabsOpenRequest, options?: { browser_id?: string; start?: boolean; allowedOrigins?: string[]; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserTabsOpenResponse> {
+   const { browser_id, start, allowedOrigins, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    this._refuseTemplateVarsIn(options, 'options', 'browser.tabs.open');
    // Runtime constraint validation for browser_id
    if (browser_id !== undefined && browser_id !== null) {
    }
    // Runtime constraint validation for start
    if (start !== undefined && start !== null) {
+   }
+   // Runtime constraint validation for allowedOrigins
+   if (allowedOrigins !== undefined && allowedOrigins !== null) {
    }
     const requestData: any = {};
     requestData.body = data;
@@ -521,6 +536,9 @@ export abstract class TabsServiceBase {
     }
     if (start !== undefined) {
       requestData.query['start'] = start;
+    }
+    if (allowedOrigins !== undefined) {
+      requestData.query['allowedOrigins'] = allowedOrigins;
     }
 
     // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
@@ -585,8 +603,8 @@ export abstract class TabsServiceBase {
    *
    * Makes a tab the instance's active tab (the one every call without `tabId` addresses) and brings it to the front of the browser window, so a person watching the display sees it. Nothing in the page changes, so it does not wait for the tab's mutation gate. `broughtToFront` is false when the browser did not confirm within 2 seconds; the tab is the active one either way. A tab that closes while it is brought to the front is `404 TAB_NOT_FOUND`, one that crashes `502 PAGE_CRASHED`; `isActive` is false when another activation won in the meantime.
    */
-  async activate(data: BrowserTabsActivateRequest, options?: { browser_id?: string; start?: boolean; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserTabsActivateResponse> {
-   const { browser_id, start, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async activate(data: BrowserTabsActivateRequest, options?: { browser_id?: string; start?: boolean; allowedOrigins?: string[]; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserTabsActivateResponse> {
+   const { browser_id, start, allowedOrigins, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    this._refuseTemplateVarsIn(options, 'options', 'browser.tabs.activate');
    // Validate required parameter: data
    if (data === undefined || data === null) {
@@ -597,6 +615,9 @@ export abstract class TabsServiceBase {
    }
    // Runtime constraint validation for start
    if (start !== undefined && start !== null) {
+   }
+   // Runtime constraint validation for allowedOrigins
+   if (allowedOrigins !== undefined && allowedOrigins !== null) {
    }
     const requestData: any = {};
     requestData.body = data;
@@ -610,6 +631,9 @@ export abstract class TabsServiceBase {
     }
     if (start !== undefined) {
       requestData.query['start'] = start;
+    }
+    if (allowedOrigins !== undefined) {
+      requestData.query['allowedOrigins'] = allowedOrigins;
     }
 
     // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).

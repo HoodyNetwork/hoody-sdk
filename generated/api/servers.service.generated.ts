@@ -9,40 +9,41 @@
 
 import { HttpClient } from '../http-client.js';
 import { ValidationError } from '../errors.js';
-import type {
-  ApiResponse,
-  ApiServersGetJobResponse,
-  ApiValidationError,
-  ApiServersListMarketplaceResponse,
-  ApiServersRentRequest,
-  ApiServersRentResponse,
-  ApiServersListResponse,
-  ApiServersGetResponse,
-  ApiServersExtendRequest,
-  ApiServersExtendResponse,
-  ApiServersGetStatsResponse,
-  ApiServersRunCommandRequest,
-  ApiServersRunCommandResponse,
-  ApiServersListCommandsResponse,
-  ApiServersRebootGracefulResponse,
-  ApiServersRebootForcedResponse,
-  ApiServersListRegionsResponse,
-  ApiServersListOffersResponse,
-  ApiServersReserveOfferRequest,
-  ApiServersReserveOfferResponse,
-  ApiServersListReservationsResponse,
-  ApiServersGetReservationResponse,
-} from '../types.js';
+import type { ApiResponse, ApiServersGetJobResponse, ApiValidationError, ApiServersListMarketplaceResponse, ApiServersRentRequest, ApiServersRentResponse, ApiServersListResponse, ApiServersGetResponse, ApiServersExtendRequest, ApiServersExtendResponse, ApiServersGetStatsResponse, ApiServersRenameRequest, ApiServersRenameResponse, ApiServersRunCommandRequest, ApiServersRunCommandResponse, ApiServersListCommandsResponse, ApiServersRebootGracefulResponse, ApiServersRebootForcedResponse, ApiServersListRegionsResponse, ApiServersListOffersResponse, ApiServersReserveOfferRequest, ApiServersReserveOfferResponse, ApiServersListReservationsResponse, ApiServersGetReservationResponse } from '../types.js';
+import type { SetUserRentalAutoRenewRequest, SetUserRentalAutoRenewResponse } from '../types.internal.js';
+import type { FacadeWithout, FacadeBodyArgs } from '../facade-types.js';
+import { facadeRefuse, facadeOptions } from '../facade-types.js';
 
 export abstract class ServersServiceBase {
   protected readonly http: HttpClient;
   protected readonly _kitNamespace: string | undefined;
   protected readonly defaultRealmId: string | undefined;
+  /**
+   * The public method (`agent.gates.approve`) a facade is running a protected backing method for,
+   * set only while that method's synchronous checks run: its refusals name what the caller called,
+   * never the `__` method behind it.
+   */
+  protected _facadeLabel: string | undefined;
 
   constructor(http: HttpClient, namespace?: string, defaultRealmId?: string) {
     this._kitNamespace = namespace;
     this.http = namespace ? this._wrapHttpClient(http, namespace) : http;
     this.defaultRealmId = defaultRealmId;
+  }
+
+  /**
+   * Call a backing method for the public method `label`. An async method runs up to its first
+   * `await` before it returns, and every argument check comes before that, so the label is read by
+   * this call alone; it is put back before the promise is returned.
+   */
+  protected _asFacade<T>(label: string, call: () => T): T {
+    const previous = this._facadeLabel;
+    this._facadeLabel = label;
+    try {
+      return call();
+    } finally {
+      this._facadeLabel = previous;
+    }
   }
 
   /**
@@ -1579,6 +1580,110 @@ export abstract class ServersServiceBase {
 
 
   /**
+   * Rename your server
+   *
+   * Requires a direct owner login session (Bearer JWT). No Basic, delegated tokens or impersonation. Returns 404 when renaming is disabled. Read GET /servers/{id} first. Supply its current display_name_version, even for an unchanged name. Use 1–48 Unicode code points before and after NFC and trimming and collapsing ASCII spaces. Include a letter or digit. No symbols, emoji, reserved identities or technical IDs. Names are unique per account across realms and plans after NFKC and lowercase. Addresses and technical names stay unchanged. After a conflict read again before choosing another name. Ten attempts per account per minute. Respect Retry-After and data.retry_after_seconds.
+   * @param options._realm - Realm host-scope override (subdomain routing only)
+   */
+  async rename(id: string, data: ApiServersRenameRequest, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiServersRenameResponse> {
+   const { _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Validate required parameter: id
+   if (id === undefined || id === null) {
+     throw new ValidationError('id is required', 'id');
+   }
+   // Path parameter id reaches the URL through String(): refuse any other type than its own.
+   if (typeof id !== 'string' && (typeof id !== 'number' || !Number.isFinite(id))) {
+     throw new ValidationError('api.servers.rename(id): expected string, got ' + (id === null ? 'null' : Array.isArray(id) ? 'array' : typeof id === 'number' ? 'number ' + id : typeof id), 'id');
+   }
+   // Runtime constraint validation for id
+   if (id !== undefined && id !== null) {
+     if (typeof id === 'string' && !new RegExp('^[0-9a-f]{24}$').test(id)) {
+       throw new ValidationError('id must match pattern: ^[0-9a-f]{24}$', 'id');
+     }
+   }
+   // Validate required parameter: data
+   if (data === undefined || data === null) {
+     throw new ValidationError('data is required', 'data');
+   }
+
+    // Build URL with realm support (host scope + optional operation override)
+    let requestUrl = this.buildRealmUrl(`/api/v1/servers/{id}/display-name`, _realm, {
+      optional: true,
+      baseDomain: 'api.hoody.com',
+      subdomainPattern: '{realm}.api.hoody.com',
+      parameterName: 'realm_id',
+    });
+    // Replace path parameters
+    requestUrl = requestUrl.replace('{' + 'id' + '}', () => {
+      const v = String(id);
+      let d = v;
+      try { d = decodeURIComponent(v); } catch { /* malformed escape cannot decode to a dot segment */ }
+      // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+      if (v === '') {
+        throw new ValidationError('id must not be empty', 'id');
+      }
+      if (v === '.' || v === '..' || d === '.' || d === '..') {
+        throw new ValidationError('id must not be a "." or ".." path segment', 'id');
+      }
+      return encodeURIComponent(v);
+    });
+    const requestData: any = {};
+    requestData.body = data;
+    // A string is a JSON value here ('123' is the string "123"): the client encodes it once
+    // when the request goes out as JSON, and sends it verbatim under a text or raw type.
+    if (typeof data === 'string') requestData.jsonStringBody = true;
+    // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== undefined) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== undefined) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== undefined) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== undefined) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== undefined) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== undefined) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache !== undefined) {
+      requestData.cache = cache;
+    }
+    if (rawResponse !== undefined) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== undefined) {
+      requestData.responseType = responseType;
+    }
+    // A caller may make any call final (never sent again once it may have arrived); an
+    // x-non-idempotent operation is final whatever the caller passes.
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== undefined) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== undefined) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== undefined) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    return this.http.patch<ApiServersRenameResponse>(requestUrl, requestData);
+    
+  }
+
+
+  /**
    * Execute server command
    *
    * Execute a predefined command on a server. A customer can run only the built-in commands (check-uptime, check-memory), and only on a dedicated bare-metal server they rent with a current, active rental. Server reboots have their own operations (reboot/graceful and reboot/forced); a reboot command sent here is refused with 400 SERVER_REBOOT_OPERATION_REQUIRED. Requires a sign-in session or HTTP Basic; a request made with an auth token is refused with 403 INSUFFICIENT_PERMISSIONS.
@@ -2971,5 +3076,145 @@ export abstract class ServersServiceBase {
   }
 
 
+  /**
+   * Set auto-renew for a dedicated server rental
+   *
+   * Renew from your wallet at the confirmed price or less. First-payment discounts and setup fees do not repeat. Cards are never charged automatically, so add funds to your wallet before renewal. Tokens need financial.server_rental.extend_rentals and, to turn it on, financial.billing.read. Turning it off keeps all paid time.
+   * @param options._realm - Realm host-scope override (subdomain routing only)
+   */
+  protected async __setUserRentalAutoRenew(id: string, data: SetUserRentalAutoRenewRequest, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<SetUserRentalAutoRenewResponse> {
+   const { _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Validate required parameter: id
+   if (id === undefined || id === null) {
+     throw new ValidationError('id is required', 'id');
+   }
+   // Path parameter id reaches the URL through String(): refuse any other type than its own.
+   if (typeof id !== 'string' && (typeof id !== 'number' || !Number.isFinite(id))) {
+     throw new ValidationError((this._facadeLabel ?? 'api.servers.enableAutoRenew') + '(id): expected string, got ' + (id === null ? 'null' : Array.isArray(id) ? 'array' : typeof id === 'number' ? 'number ' + id : typeof id), 'id');
+   }
+   // Runtime constraint validation for id
+   if (id !== undefined && id !== null) {
+     if (typeof id === 'string' && !new RegExp('^[0-9a-f]{24}$').test(id)) {
+       throw new ValidationError('id must match pattern: ^[0-9a-f]{24}$', 'id');
+     }
+   }
+   // Validate required parameter: data
+   if (data === undefined || data === null) {
+     throw new ValidationError('data is required', 'data');
+   }
+
+    // Build URL with realm support (host scope + optional operation override)
+    let requestUrl = this.buildRealmUrl(`/api/v1/rentals/{id}/auto-renew`, _realm, {
+      optional: true,
+      baseDomain: 'api.hoody.com',
+      subdomainPattern: '{realm}.api.hoody.com',
+      parameterName: 'realm_id',
+    });
+    // Replace path parameters
+    requestUrl = requestUrl.replace('{' + 'id' + '}', () => {
+      const v = String(id);
+      let d = v;
+      try { d = decodeURIComponent(v); } catch { /* malformed escape cannot decode to a dot segment */ }
+      // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+      if (v === '') {
+        throw new ValidationError('id must not be empty', 'id');
+      }
+      if (v === '.' || v === '..' || d === '.' || d === '..') {
+        throw new ValidationError('id must not be a "." or ".." path segment', 'id');
+      }
+      return encodeURIComponent(v);
+    });
+    const requestData: any = {};
+    requestData.body = data;
+    // A string is a JSON value here ('123' is the string "123"): the client encodes it once
+    // when the request goes out as JSON, and sends it verbatim under a text or raw type.
+    if (typeof data === 'string') requestData.jsonStringBody = true;
+    // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== undefined) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== undefined) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== undefined) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== undefined) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== undefined) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== undefined) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache !== undefined) {
+      requestData.cache = cache;
+    }
+    if (rawResponse !== undefined) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== undefined) {
+      requestData.responseType = responseType;
+    }
+    // A caller may make any call final (never sent again once it may have arrived); an
+    // x-non-idempotent operation is final whatever the caller passes.
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== undefined) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== undefined) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== undefined) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    return this.http.put<SetUserRentalAutoRenewResponse>(requestUrl, requestData);
+    
+  }
+
+
+
+  /**
+   * Set auto-renew for a dedicated server rental
+   *
+   * Sends auto_renew=true on every call; the caller cannot override it.
+   */
+  enableAutoRenew(id: Parameters<ServersServiceBase['__setUserRentalAutoRenew']>[0], ...args: FacadeBodyArgs<FacadeWithout<NonNullable<Parameters<ServersServiceBase['__setUserRentalAutoRenew']>[1]>, "auto_renew">, [options?: NonNullable<Parameters<ServersServiceBase['__setUserRentalAutoRenew']>[2]>]>): ReturnType<ServersServiceBase['__setUserRentalAutoRenew']>;
+  async enableAutoRenew(...__args: unknown[]): Promise<unknown> {
+    const __label = "api.servers.enableAutoRenew";
+    const __given = (__args[2] ?? {}) as Record<string, unknown>;
+    const __body = __args[1] as Record<string, unknown> | undefined;
+    {
+        facadeRefuse(__label, __body ?? {}, ["auto_renew"]);
+        const __rest = facadeOptions(__given);
+        const __sent = { ...(__body ?? {}), "auto_renew": true };
+        return this._asFacade(__label, () => this.__setUserRentalAutoRenew(...([__args[0], __sent, __rest] as unknown as Parameters<ServersServiceBase['__setUserRentalAutoRenew']>)));
+    }
+  }
+
+  /**
+   * Set auto-renew for a dedicated server rental
+   *
+   * Sends auto_renew=false on every call; the caller cannot override it.
+   */
+  disableAutoRenew(id: Parameters<ServersServiceBase['__setUserRentalAutoRenew']>[0], ...args: FacadeBodyArgs<FacadeWithout<NonNullable<Parameters<ServersServiceBase['__setUserRentalAutoRenew']>[1]>, "auto_renew">, [options?: NonNullable<Parameters<ServersServiceBase['__setUserRentalAutoRenew']>[2]>]>): ReturnType<ServersServiceBase['__setUserRentalAutoRenew']>;
+  async disableAutoRenew(...__args: unknown[]): Promise<unknown> {
+    const __label = "api.servers.disableAutoRenew";
+    const __given = (__args[2] ?? {}) as Record<string, unknown>;
+    const __body = __args[1] as Record<string, unknown> | undefined;
+    {
+        facadeRefuse(__label, __body ?? {}, ["auto_renew"]);
+        const __rest = facadeOptions(__given);
+        const __sent = { ...(__body ?? {}), "auto_renew": false };
+        return this._asFacade(__label, () => this.__setUserRentalAutoRenew(...([__args[0], __sent, __rest] as unknown as Parameters<ServersServiceBase['__setUserRentalAutoRenew']>)));
+    }
+  }
 
 }

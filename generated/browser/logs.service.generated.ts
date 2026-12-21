@@ -322,8 +322,8 @@ export abstract class LogsServiceBase {
    *
    * Returns buffered browser console messages (console.log, console.error, page errors) from every tab, including tabs the page or a CDP client opened, from their first load on. Keeps the last 500 entries. Object arguments are recorded with their content (on Firefox a preview of at most 2000 characters each, read through the browser's debugger so that recording runs none of the page's code: no getter, toJSON, toString or valueOf, no Proxy trap and no built-in the page replaced; it lists an object's own enumerable properties, a getter reads as `undefined` and is never called, a Proxy shows as `[Proxy]`, and maps, sets, typed arrays (except `BigInt64Array`, `BigUint64Array` and `Float16Array`, which Firefox reports as plain objects), dates, errors and functions show by type only; a tab's previews are built one argument at a time, at most 16 wait and later ones keep the placeholder, and after an object holding a BigInt, a BigInt64Array or BigUint64Array included, the rest of that document's lines keep theirs). Full capture needs the standard engine: on a stealth instance (`stealth=true`, the default) only messages the browser reports itself are recorded (failed resource loads, Content Security Policy violations), never the page's `console.*` calls, uncaught errors or unhandled rejections, and the answer carries `capture: "partial"` with a `reason`; start the instance with `stealth=false` to record everything. Without after, rows are in arrival order and dropped counts losses since the last clear. With after, rows follow latest revision order. Replace overlapping rows by firstCursor. An update keeps that identity and receives a fresh cursor. Interval losses count only discarded rows by last revision. Beyond 1024 losses a partly overlapping older range counts in full. Clear resets the cumulative loss counter and preserves cursors. A cursor or generation disables autostart.
    */
-  async listConsole(options?: { browser_id?: string; tabId?: number; start?: boolean; instanceGeneration?: string; type?: string; since?: string; clear?: boolean; after?: string; limit?: number; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserLogsListConsoleResponse> {
-   const { browser_id, tabId, start, instanceGeneration, type, since, clear, after, limit, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async listConsole(options?: { browser_id?: string; tabId?: number; start?: boolean; instanceGeneration?: string; type?: string; since?: string; clear?: boolean; allowedOrigins?: string[]; after?: string; limit?: number; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserLogsListConsoleResponse> {
+   const { browser_id, tabId, start, instanceGeneration, type, since, clear, allowedOrigins, after, limit, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    this._refuseTemplateVarsIn(options, 'options', 'browser.logs.listConsole');
    // Runtime constraint validation for browser_id
    if (browser_id !== undefined && browser_id !== null) {
@@ -358,6 +358,9 @@ export abstract class LogsServiceBase {
    }
    // Runtime constraint validation for clear
    if (clear !== undefined && clear !== null) {
+   }
+   // Runtime constraint validation for allowedOrigins
+   if (allowedOrigins !== undefined && allowedOrigins !== null) {
    }
    // Runtime constraint validation for after
    if (after !== undefined && after !== null) {
@@ -407,6 +410,9 @@ export abstract class LogsServiceBase {
     }
     if (clear !== undefined) {
       requestData.query['clear'] = clear;
+    }
+    if (allowedOrigins !== undefined) {
+      requestData.query['allowedOrigins'] = allowedOrigins;
     }
     if (after !== undefined) {
       requestData.query['after'] = after;
@@ -477,8 +483,8 @@ export abstract class LogsServiceBase {
    *
    * Returns buffered network request/response entries from every tab, including the first document request of a tab the page or a CDP client opened. Keeps the last 500 entries. `clear=true` also drops a new tab's first requests that are not listed yet. Without after, rows are in arrival order and dropped counts losses since the last clear. With after, rows follow latest revision order. Replace overlapping rows by requestId. An update keeps that identity and receives a fresh cursor. Interval losses count only discarded rows by last revision. Beyond 1024 losses a partly overlapping older range counts in full. Clear resets the cumulative loss counter and preserves cursors. A cursor or generation disables autostart.
    */
-  async listNetwork(options?: { browser_id?: string; tabId?: number; start?: boolean; instanceGeneration?: string; since?: string; clear?: boolean; after?: string; limit?: number; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserLogsListNetworkResponse> {
-   const { browser_id, tabId, start, instanceGeneration, since, clear, after, limit, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async listNetwork(options?: { browser_id?: string; tabId?: number; start?: boolean; instanceGeneration?: string; since?: string; clear?: boolean; allowedOrigins?: string[]; after?: string; limit?: number; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserLogsListNetworkResponse> {
+   const { browser_id, tabId, start, instanceGeneration, since, clear, allowedOrigins, after, limit, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    this._refuseTemplateVarsIn(options, 'options', 'browser.logs.listNetwork');
    // Runtime constraint validation for browser_id
    if (browser_id !== undefined && browser_id !== null) {
@@ -510,6 +516,9 @@ export abstract class LogsServiceBase {
    }
    // Runtime constraint validation for clear
    if (clear !== undefined && clear !== null) {
+   }
+   // Runtime constraint validation for allowedOrigins
+   if (allowedOrigins !== undefined && allowedOrigins !== null) {
    }
    // Runtime constraint validation for after
    if (after !== undefined && after !== null) {
@@ -556,6 +565,9 @@ export abstract class LogsServiceBase {
     }
     if (clear !== undefined) {
       requestData.query['clear'] = clear;
+    }
+    if (allowedOrigins !== undefined) {
+      requestData.query['allowedOrigins'] = allowedOrigins;
     }
     if (after !== undefined) {
       requestData.query['after'] = after;

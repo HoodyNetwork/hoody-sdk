@@ -78,6 +78,7 @@ export { RealmsService } from './realms.service.js';
 export { WalletService } from './wallet.service.js';
 export { WalletPaymentsService } from './wallet-payments.service.js';
 export { WalletCreditsService } from './wallet-credits.service.js';
+export { WalletBillingProfileService } from './wallet-billing-profile.service.js';
 export { WalletInvoicesService } from './wallet-invoices.service.js';
 export { PoolsInvitationsService } from './pools-invitations.service.js';
 export { PoolsService } from './pools.service.js';

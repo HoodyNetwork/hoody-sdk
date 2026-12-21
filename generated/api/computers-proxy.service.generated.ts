@@ -3544,8 +3544,8 @@ export abstract class ComputersProxyServiceBase {
    }
    // Runtime constraint validation for service
    if (service !== undefined && service !== null) {
-     if (typeof service === 'string' && !new RegExp('^[a-z0-9][a-z0-9_-]{0,49}$').test(service)) {
-       throw new ValidationError('service must match pattern: ^[a-z0-9][a-z0-9_-]{0,49}$', 'service');
+     if (typeof service === 'string' && !new RegExp('^(\\*|[a-z0-9][a-z0-9_-]{0,49})$').test(service)) {
+       throw new ValidationError('service must match pattern: ^(\\*|[a-z0-9][a-z0-9_-]{0,49})$', 'service');
      }
    }
 

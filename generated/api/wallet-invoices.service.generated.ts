@@ -15,6 +15,8 @@ import type {
   ApiValidationError,
   ApiWalletInvoicesGetResponse,
   ApiWalletInvoicesCreateResponse,
+  ApiWalletInvoicesReissueRequest,
+  ApiWalletInvoicesReissueResponse,
 } from '../types.js';
 
 export abstract class WalletInvoicesServiceBase {
@@ -253,13 +255,13 @@ export abstract class WalletInvoicesServiceBase {
   }
 
   /**
-   * Get all invoices
+   * List billing documents
    *
-   * Get all invoices for the current user Account-wide: an auth token limited to realms is refused (403 REALM_TOKEN_ACCOUNT_MONEY); use a signed-in session or a token that is not limited to realms.
+   * Your billing documents, newest first: invoices for purchases, payment receipts for wallet top-ups, credit notes for refunds and credit advices for credits. Account-wide: an auth token limited to realms is refused (403 REALM_TOKEN_ACCOUNT_MONEY); use a signed-in session or a token that is not limited to realms.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
-  async list(options?: { page?: number; limit?: number; sort_by?: string; sort_order?: "asc" | "desc"; filter?: string; _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiWalletInvoicesListResponse> {
-   const { page, limit, sort_by, sort_order, filter, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async list(options?: { page?: number; limit?: number; sort_by?: string; sort_order?: "asc" | "desc"; filter?: string; document_kind?: "invoice" | "wallet_receipt" | "credit_note" | "credit_advice" | "legacy"; _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiWalletInvoicesListResponse> {
+   const { page, limit, sort_by, sort_order, filter, document_kind, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Runtime constraint validation for page
    if (page !== undefined && page !== null) {
      // An integer written as a string ('42', an id read back from a response or a CLI argument)
@@ -307,6 +309,12 @@ export abstract class WalletInvoicesServiceBase {
    // Runtime constraint validation for filter
    if (filter !== undefined && filter !== null) {
    }
+   // Runtime constraint validation for document_kind
+   if (document_kind !== undefined && document_kind !== null) {
+     if (!['invoice', 'wallet_receipt', 'credit_note', 'credit_advice', 'legacy'].includes(document_kind)) {
+       throw new ValidationError('document_kind must be one of: invoice, wallet_receipt, credit_note, credit_advice, legacy', 'document_kind');
+     }
+   }
 
     // Build URL with realm support (host scope + optional operation override)
     let requestUrl = this.buildRealmUrl(`/api/v1/wallet/invoices/`, _realm, {
@@ -332,6 +340,9 @@ export abstract class WalletInvoicesServiceBase {
     }
     if (filter !== undefined) {
       requestData.query['filter'] = filter;
+    }
+    if (document_kind !== undefined) {
+      requestData.query['document_kind'] = document_kind;
     }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
@@ -636,9 +647,9 @@ export abstract class WalletInvoicesServiceBase {
   }
 
   /**
-   * Get invoice by ID
+   * Get a billing document
    *
-   * Get a specific invoice by ID Account-wide: an auth token limited to realms is refused (403 REALM_TOKEN_ACCOUNT_MONEY); use a signed-in session or a token that is not limited to realms.
+   * One billing document with its line items, payment, seller and related documents. Billing details (name, address, tax ID) are shown to a signed-in session, or to an auth token that also has `financial.billing.read_details`. `buyer_state` says whether billing details are present, missing, or withheld from this credential. Account-wide: an auth token limited to realms is refused (403 REALM_TOKEN_ACCOUNT_MONEY); use a signed-in session or a token that is not limited to realms.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async get(id: string, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiWalletInvoicesGetResponse> {
@@ -732,9 +743,9 @@ export abstract class WalletInvoicesServiceBase {
 
 
   /**
-   * Download invoice PDF
+   * Download a billing document as PDF
    *
-   * Download a specific invoice as PDF Account-wide: an auth token limited to realms is refused (403 REALM_TOKEN_ACCOUNT_MONEY); use a signed-in session or a token that is not limited to realms.
+   * The document as a PDF file. A PDF that shows billing details, and any document issued before the current rules, needs a signed-in session or an auth token with `financial.billing.download_invoices` and `financial.billing.read_details`. A replaced document answers 409 with its replacement. Account-wide: an auth token limited to realms is refused (403 REALM_TOKEN_ACCOUNT_MONEY); use a signed-in session or a token that is not limited to realms.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
   async download(id: string, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiResponse<ArrayBuffer>> {
@@ -832,13 +843,13 @@ export abstract class WalletInvoicesServiceBase {
 
 
   /**
-   * Generate invoice for transaction
+   * Create the document for a past transaction
    *
-   * Generate an invoice for a specific transaction Account-wide: an auth token limited to realms is refused (403 REALM_TOKEN_ACCOUNT_MONEY); use a signed-in session or a token that is not limited to realms.
+   * Create the billing document of one of your completed transactions, with your saved billing details. Answers 200 with the existing document when it already has one. Pass `expected_profile_version` (the billing details revision you reviewed) to be refused with 409 if they changed. An auth token without `financial.billing.read_details` is refused while billing details are saved. Account-wide: an auth token limited to realms is refused (403 REALM_TOKEN_ACCOUNT_MONEY); use a signed-in session or a token that is not limited to realms.
    * @param options._realm - Realm host-scope override (subdomain routing only)
    */
-  async create(id: string, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiWalletInvoicesCreateResponse> {
-   const { _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+  async create(id: string, options?: { expected_profile_version?: number; _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiWalletInvoicesCreateResponse> {
+   const { expected_profile_version, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Validate required parameter: id
    if (id === undefined || id === null) {
      throw new ValidationError('id is required', 'id');
@@ -851,6 +862,19 @@ export abstract class WalletInvoicesServiceBase {
    if (id !== undefined && id !== null) {
      if (typeof id === 'string' && !new RegExp('^[0-9a-f]{24}$').test(id)) {
        throw new ValidationError('id must match pattern: ^[0-9a-f]{24}$', 'id');
+     }
+   }
+   // Runtime constraint validation for expected_profile_version
+   if (expected_profile_version !== undefined && expected_profile_version !== null) {
+     // An integer written as a string ('42', an id read back from a response or a CLI argument)
+     // is the same value on the wire: it is checked as the integer it names.
+     const __named: unknown = typeof expected_profile_version === 'string' && /^-?\d+$/.test(expected_profile_version) ? Number(expected_profile_version) : expected_profile_version;
+     // Checked under the parameter's own name, shadowed by the number for this block.
+     {
+     const expected_profile_version: unknown = __named;
+     if (typeof expected_profile_version !== 'number' || !Number.isFinite(expected_profile_version) || !Number.isInteger(expected_profile_version)) {
+       throw new ValidationError('expected_profile_version must be an integer', 'expected_profile_version');
+     }
      }
    }
 
@@ -876,6 +900,11 @@ export abstract class WalletInvoicesServiceBase {
       return encodeURIComponent(v);
     });
     const requestData: any = {};
+    // Build query params, filtering out undefined values (allows proxy auto-population)
+    requestData.query = {};
+    if (expected_profile_version !== undefined) {
+      requestData.query['expected_profile_version'] = expected_profile_version;
+    }
     // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
     this._mergeCallHeaders(requestData, __callHeaders);
     if (signal) {
@@ -923,6 +952,110 @@ export abstract class WalletInvoicesServiceBase {
       requestData.maxResponseBytes = maxResponseBytes;
     }
     return this.http.post<ApiWalletInvoicesCreateResponse>(requestUrl, requestData);
+    
+  }
+
+
+  /**
+   * Replace an invoice with one showing your billing details
+   *
+   * Replace a paid invoice that shows no billing details with a new invoice that shows your saved billing details. The old invoice is marked void and keeps its number. Nothing is charged or refunded. Needs a signed-in session. Answers 200 when the same replacement was already made.
+   * @param options._realm - Realm host-scope override (subdomain routing only)
+   */
+  async reissue(id: string, data: ApiWalletInvoicesReissueRequest, options?: { _realm?: string | null; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, ): Promise<ApiWalletInvoicesReissueResponse> {
+   const { _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+   // Validate required parameter: id
+   if (id === undefined || id === null) {
+     throw new ValidationError('id is required', 'id');
+   }
+   // Path parameter id reaches the URL through String(): refuse any other type than its own.
+   if (typeof id !== 'string' && (typeof id !== 'number' || !Number.isFinite(id))) {
+     throw new ValidationError('api.wallet.invoices.reissue(id): expected string, got ' + (id === null ? 'null' : Array.isArray(id) ? 'array' : typeof id === 'number' ? 'number ' + id : typeof id), 'id');
+   }
+   // Runtime constraint validation for id
+   if (id !== undefined && id !== null) {
+     if (typeof id === 'string' && !new RegExp('^[0-9a-f]{24}$').test(id)) {
+       throw new ValidationError('id must match pattern: ^[0-9a-f]{24}$', 'id');
+     }
+   }
+   // Validate required parameter: data
+   if (data === undefined || data === null) {
+     throw new ValidationError('data is required', 'data');
+   }
+
+    // Build URL with realm support (host scope + optional operation override)
+    let requestUrl = this.buildRealmUrl(`/api/v1/wallet/invoices/{id}/reissue`, _realm, {
+      optional: true,
+      baseDomain: 'api.hoody.com',
+      subdomainPattern: '{realm}.api.hoody.com',
+      parameterName: 'realm_id',
+    });
+    // Replace path parameters
+    requestUrl = requestUrl.replace('{' + 'id' + '}', () => {
+      const v = String(id);
+      let d = v;
+      try { d = decodeURIComponent(v); } catch { /* malformed escape cannot decode to a dot segment */ }
+      // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+      if (v === '') {
+        throw new ValidationError('id must not be empty', 'id');
+      }
+      if (v === '.' || v === '..' || d === '.' || d === '..') {
+        throw new ValidationError('id must not be a "." or ".." path segment', 'id');
+      }
+      return encodeURIComponent(v);
+    });
+    const requestData: any = {};
+    requestData.body = data;
+    // A string is a JSON value here ('123' is the string "123"): the client encodes it once
+    // when the request goes out as JSON, and sends it verbatim under a text or raw type.
+    if (typeof data === 'string') requestData.jsonStringBody = true;
+    // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+    this._mergeCallHeaders(requestData, __callHeaders);
+    if (signal) {
+      requestData.signal = signal;
+    }
+    if (timeoutMs !== undefined) {
+      requestData.timeoutMs = timeoutMs;
+    }
+    if (retries !== undefined) {
+      requestData.retries = retries;
+    }
+    if (retryDelayMs !== undefined) {
+      requestData.retryDelayMs = retryDelayMs;
+    }
+    if (retryOnStatuses !== undefined) {
+      requestData.retryOnStatuses = retryOnStatuses;
+    }
+    if (middlewareContext !== undefined) {
+      requestData.middlewareContext = middlewareContext;
+    }
+    if (authRetry !== undefined) {
+      requestData.authRetry = authRetry;
+    }
+    if (cache !== undefined) {
+      requestData.cache = cache;
+    }
+    if (rawResponse !== undefined) {
+      requestData.rawResponse = rawResponse;
+    }
+    if (responseType !== undefined) {
+      requestData.responseType = responseType;
+    }
+    // A caller may make any call final (never sent again once it may have arrived); an
+    // x-non-idempotent operation is final whatever the caller passes.
+    if (responseIsFinal === true) {
+      requestData.responseIsFinal = true;
+    }
+    if (keyedInProgressWait !== undefined) {
+      requestData.keyedInProgressWait = keyedInProgressWait;
+    }
+    if (redactBodyKeys !== undefined) {
+      requestData.redactBodyKeys = redactBodyKeys;
+    }
+    if (maxResponseBytes !== undefined) {
+      requestData.maxResponseBytes = maxResponseBytes;
+    }
+    return this.http.post<ApiWalletInvoicesReissueResponse>(requestUrl, requestData);
     
   }
 

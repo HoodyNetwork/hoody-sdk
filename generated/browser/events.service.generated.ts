@@ -320,15 +320,17 @@ export abstract class EventsServiceBase {
   /**
    * Read or wait for browser events
    *
-   * Returns the tab, dialog, network and action events of one instance, oldest first. The instance keeps its latest 1000 events. This route never starts an instance, even with `start=true`.
+   * Returns the tab, dialog, network, action, upload, challenge, context and recording events of one instance, oldest first. The instance keeps its latest 1000 events. This route never starts an instance.
 
 Every event takes the next position in the instance's event stream, and its `cursor` names that position. Read `GET /events?limit=0` before you act to get the current position, then pass each answer's `nextCursor` as `after` to get only newer events. `type` and `tabId` choose which events are returned, before `limit` counts them. When a read returns `limit` events, `nextCursor` is the cursor of the last one. Otherwise it is the newest position at the time of the read, so the next read starts after the events this one passed over (other types or tabs): keep one cursor per filter.
 
 `dropped` counts the positions between `after` and `nextCursor` that hold no event you can read: events beyond the 1000 kept, and browser activity withheld for privacy. It counts every type and tab, whatever the filters.
 
 With `waitMs`, a read that finds no matching event waits up to `waitMs` for one. If none comes, the answer is a `200` with an empty `events` list, also when `waitMs` equals `timeoutMs`. At most 128 reads can wait at once on one instance. Repeating a query key (`after`, `tabId`, `type`, `limit`, `timeoutMs`, `waitMs`, `instanceGeneration`) is `400 VALIDATION_ERROR`.
+
+`context.created` reports an extra browser context that `POST /contexts` created, and `context.closed` one that closed (by `DELETE /contexts/{contextId}` or outside the API). Neither belongs to a tab: their `tabId` is null, so a `tabId` filter never returns them.
    */
-  async list(options?: { browser_id?: string; instanceGeneration?: string; after?: string; tabId?: number; type?: "tab.opened" | "tab.closed" | "tab.crashed" | "tab.navigated" | "dialog.dismissed" | "network.request" | "network.response" | "network.finished" | "network.failed" | "action.settled"; limit?: number; operationTimeoutMs?: number; waitMs?: number; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserEventsListResponse> {
+  async list(options?: { browser_id?: string; instanceGeneration?: string; after?: string; tabId?: number; type?: "tab.opened" | "tab.closed" | "tab.crashed" | "tab.navigated" | "dialog.dismissed" | "network.request" | "network.response" | "network.finished" | "network.failed" | "action.settled" | "upload.chooser_cancelled" | "challenge.detected" | "challenge.cleared" | "context.created" | "context.closed" | "recording.started" | "recording.paused" | "recording.resumed" | "recording.stopped"; limit?: number; operationTimeoutMs?: number; waitMs?: number; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<BrowserEventsListResponse> {
    const { browser_id, instanceGeneration, after, tabId, type, limit, operationTimeoutMs, waitMs, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
    // Retired option names are refused by name, never dropped.
    refuseRetiredOptions(options, 'browser.events.list', [['paramTimeoutMs', 'operationTimeoutMs']]);
@@ -360,8 +362,8 @@ With `waitMs`, a read that finds no matching event waits up to `waitMs` for one.
    }
    // Runtime constraint validation for type
    if (type !== undefined && type !== null) {
-     if (!['tab.opened', 'tab.closed', 'tab.crashed', 'tab.navigated', 'dialog.dismissed', 'network.request', 'network.response', 'network.finished', 'network.failed', 'action.settled'].includes(type)) {
-       throw new ValidationError('type must be one of: tab.opened, tab.closed, tab.crashed, tab.navigated, dialog.dismissed, network.request, network.response, network.finished, network.failed, action.settled', 'type');
+     if (!['tab.opened', 'tab.closed', 'tab.crashed', 'tab.navigated', 'dialog.dismissed', 'network.request', 'network.response', 'network.finished', 'network.failed', 'action.settled', 'upload.chooser_cancelled', 'challenge.detected', 'challenge.cleared', 'context.created', 'context.closed', 'recording.started', 'recording.paused', 'recording.resumed', 'recording.stopped'].includes(type)) {
+       throw new ValidationError('type must be one of: tab.opened, tab.closed, tab.crashed, tab.navigated, dialog.dismissed, network.request, network.response, network.finished, network.failed, action.settled, upload.chooser_cancelled, challenge.detected, challenge.cleared, context.created, context.closed, recording.started, recording.paused, recording.resumed, recording.stopped', 'type');
      }
    }
    // Runtime constraint validation for limit
