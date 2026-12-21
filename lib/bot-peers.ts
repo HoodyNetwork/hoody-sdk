@@ -17,8 +17,9 @@
  *   8 activate_contacts  POST /bots/{id}/peers/{pair}/activate on B, then A
  *
  * Nothing is rolled back automatically. A refusal in steps 1-3 leaves nothing behind (`stopped`, effect `none`). A
- * refusal from step 4 on leaves a pair that is not fully working (`half_finished`), shown with two actions: Finish (a
- * fresh key, then steps 4-8 again) or Remove. A write whose answer was lost (no answer, a gateway error, an answer that
+ * refusal from step 4 on leaves a pair that is not fully working (`half_finished`). For setup the usual actions are
+ * Finish (a fresh key, then steps 4-8 again) or Remove. Resume uses the existing key and offers the recovery its
+ * refusal permits. A write whose answer was lost (no answer, a gateway error, an answer that
  * cannot be read) is reconciled with a fresh read; when the read cannot settle it, the result says the effect is
  * `unknown` and names the read to run, never "nothing changed".
  *
@@ -162,6 +163,7 @@ interface SdkRequestHttp {
 /** The HTTP client and URL builder a generated service carries (read the way lib/bot-chat.ts reads them). */
 interface SdkServiceInternals {
   http: SdkRequestHttp;
+  buildRealmUrl?(path: string): string;
   buildTemplateUrl?(path: string, vars: Record<string, string | number | undefined>, query?: Record<string, unknown>, pathParams?: Record<string, unknown>): string;
 }
 
@@ -236,7 +238,17 @@ export function botPeerTransport(client: {
   // the parent client switched to with setToken() is the one the next operation's agent calls carry.
   return {
     api: {
-      request: async (call) => sdkSend(apiSvc().http, call.method, call.path, call),
+      request: async (call) => {
+        const svc = apiSvc();
+        try {
+          const url = svc.buildRealmUrl?.(call.path) ?? call.path;
+          return await sdkSend(svc.http, call.method, url, call);
+        } catch (e) {
+          // Both the URL builder and the account transport can refuse an invalid realm before sending.
+          if (e instanceof Error && e.name === 'ValidationError') throw localError('INVALID_INPUT');
+          throw e;
+        }
+      },
     },
     agent(computerId: string): Promise<BotPeerHttp> {
       return client.withComputer(computerId).then((box) => {
@@ -454,6 +466,12 @@ export const BOT_PEER_REASON_TEXT: Readonly<Partial<Record<BotPeerErrorCode, Rea
     server_full: "The answering Bot needs a Bot URL, and its server has no free Bot URL left. Delete a Bot URL on that server, or create one for the Bot first.",
     hourly: 'The answering Bot needs a Bot URL, and this account made many Bot URLs in the last hour. Please try again later.',
   },
+  VERIFICATION_REQUIRED: {
+    code_rejected: 'The two-factor code was not accepted. Get a fresh code from your authenticator app and try again.',
+  },
+  SIGN_IN_AGAIN: {
+    credentials_rejected: 'Invalid username or password. Check your credentials and try again.',
+  },
   RATE_LIMITED: {
     two_factor: 'Too many two-factor codes were not accepted. Wait a few minutes, then try again with a fresh code.',
   },
@@ -483,7 +501,7 @@ export class BotPeerError extends Error {
    * BOT_URL_UNUSABLE `bot_url_off` (the answering Bot's link is turned off); BOT_URL_UNUSABLE and COMPUTER_UNUSABLE
    * `asker` | `answerer` (COMPUTER_UNUSABLE also `server_on_hold`), when the
    * answer says which; LINK_LIMIT `server_full` | `hourly`; RATE_LIMITED `two_factor`;
-   * VERIFICATION_REQUIRED `code_missing` | `code_rejected`.
+   * VERIFICATION_REQUIRED `code_missing` | `code_rejected`; SIGN_IN_AGAIN `credentials_rejected`.
    */
   readonly reason?: string;
   /** The request may have taken effect (no answer, a gateway error, or an answer that could not be read). */
@@ -664,6 +682,8 @@ function reasonOf(code: BotPeerErrorCode, remoteCode: string | undefined, e: unk
     case 'MESSAGING_UNAVAILABLE':
     case 'PEER_CONFLICT':
       return readReason(e);
+    case 'SIGN_IN_AGAIN':
+      return loginRefused(e) ? 'credentials_rejected' : undefined;
     case 'VERIFICATION_REQUIRED':
       return remoteCode === 'INVALID_OTP_CODE' ? 'code_rejected' : 'code_missing';
     case 'NOT_ALLOWED':
@@ -704,9 +724,36 @@ function abortError(signal: AbortSignal | undefined): Error {
   return e;
 }
 
+function removalAbort(signal: AbortSignal | undefined, cause: unknown, receipt: BotPeerCleanupReceipt): Error {
+  const error = new Error('The operation was aborted.', { cause: signal?.aborted ? signal.reason : cause });
+  error.name = 'AbortError';
+  return Object.assign(error, { removed: true, receipt });
+}
+
+function loginRefused(source: unknown): boolean {
+  return isRecord(source) && typeof source.url === 'string' && /\/auth\/login\b/.test(source.url);
+}
+
+/** Keep only the routing and renewal facts needed to describe a refused account token. */
+function keepAccountAuth(error: BotPeerError, source: unknown): BotPeerError {
+  if (error.code !== 'SIGN_IN_AGAIN' || error.status !== 401 || error.reason === 'credentials_rejected' || !isRecord(source) || !isRecord(source.httpAuth)) return error;
+  const { tokenSource, renewalUnanswered } = source.httpAuth;
+  const facts: { tokenSource?: { source: 'flag' | 'env'; envName?: string }; renewalUnanswered: boolean } = {
+    renewalUnanswered: renewalUnanswered === true,
+  };
+  if (isRecord(tokenSource)) {
+    if (tokenSource.source === 'flag') facts.tokenSource = { source: 'flag' };
+    else if (tokenSource.source === 'env' && typeof tokenSource.envName === 'string' && /^[A-Z_][A-Z0-9_]*$/.test(tokenSource.envName)) {
+      facts.tokenSource = { source: 'env', envName: tokenSource.envName };
+    }
+  }
+  return Object.defineProperty(error, 'httpAuth', { value: facts });
+}
+
 /**
  * A refusal as a BotPeerError: the code from a fixed table, the fixed text of that code, the status and an allowlisted
- * server code. Nothing else of the original error is kept (no message, no request, no cause). No answer, or a server
+ * server code. An account 401 can keep safe token source and renewal facts. The original message, request and cause
+ * are discarded. No answer, or a server
  * or gateway error without a known code, is `effectUnknown`: the request may have run.
  */
 function fromRemote(e: unknown, where: 'api' | 'asker' | 'answerer', bot?: BotRef): BotPeerError {
@@ -721,9 +768,10 @@ function fromRemote(e: unknown, where: 'api' | 'asker' | 'answerer', bot?: BotRe
   let reason = reasonOf(code, remoteCode, e, side);
   // A reason without a text of its own is not kept (nothing a server makes up is passed on).
   if (reason !== undefined && code !== 'VERIFICATION_REQUIRED' && !Object.prototype.hasOwnProperty.call(BOT_PEER_REASON_TEXT[code] ?? {}, reason)) reason = undefined;
-  const unknownEffect = mapped === undefined && (status === undefined || status === 0 || status >= 500);
+  const unknownEffect = mapped === undefined && (status === undefined || status === 0 || status >= 500)
+    && !(isRecord(e) && e.notSent === true);
   const text = textOf(code, reason);
-  return new BotPeerError(code, text, {
+  const error = new BotPeerError(code, text, {
     status: status ?? 0,
     ...(remoteCode !== undefined ? { remoteCode } : {}),
     where,
@@ -731,6 +779,7 @@ function fromRemote(e: unknown, where: 'api' | 'asker' | 'answerer', bot?: BotRe
     ...(reason !== undefined ? { reason } : {}),
     ...(unknownEffect ? { effectUnknown: true } : {}),
   });
+  return where === 'api' ? keepAccountAuth(error, e) : error;
 }
 
 function byStatus(status: number | undefined, side: 'api' | 'agent'): BotPeerErrorCode {
@@ -958,7 +1007,7 @@ function botPath(bot: Required<BotRef>, rest = ''): string {
 class DeadlineHit {}
 
 /** A signal that fires after `ms`, or with `parent`. `clear()` stops the timer. */
-function timedSignal(ms: number, parent: AbortSignal | undefined): { signal: AbortSignal; fired: () => boolean; clear: () => void } {
+function timedSignal(ms: number, parent: AbortSignal | undefined): { signal: AbortSignal; fired: () => boolean; clear: () => void; abort: () => void } {
   const ctl = new AbortController();
   let fired = false;
   const timer = setTimeout(() => {
@@ -971,6 +1020,7 @@ function timedSignal(ms: number, parent: AbortSignal | undefined): { signal: Abo
   return {
     signal: ctl.signal,
     fired: () => fired,
+    abort: () => ctl.abort(),
     clear: () => {
       clearTimeout(timer);
       parent?.removeEventListener('abort', onParent);
@@ -1029,16 +1079,22 @@ class Calls {
   }
 
   /**
-   * The computer's agent transport. A computer that cannot be reached (looked up, scoped) is AGENT_UNREACHABLE, or
-   * NOT_ALLOWED when the lookup was refused: never mistaken for an answer of the agent itself.
+   * The computer's agent transport. A 401 during the account lookup needs account sign-in recovery.
+   * A 403 means the lookup was forbidden. Neither is an answer from the agent.
    */
   private agentOf(computerId: string, where: 'asker' | 'answerer'): Promise<BotPeerHttp> {
     let p = this.agents.get(computerId);
     if (p === undefined) {
       p = Promise.resolve().then(() => this.t.agent(computerId)).catch((e: unknown) => {
         if (isAbort(e, this.signal)) throw abortError(this.signal);
+        if (e instanceof Error && e.name === 'ValidationError' && 'field' in e && e.field === '_realm') {
+          throw localError('INVALID_INPUT');
+        }
         const st = readStatus(e);
-        const err = localError(st === 401 || st === 403 ? 'NOT_ALLOWED' : 'AGENT_UNREACHABLE', undefined, { where, ...(st !== undefined ? { status: st } : {}) });
+        const reason = st === 401 && loginRefused(e) ? 'credentials_rejected' : undefined;
+        const err = st === 401
+          ? keepAccountAuth(localError('SIGN_IN_AGAIN', textOf('SIGN_IN_AGAIN', reason), { where: 'api', status: st, ...(reason ? { reason } : {}) }), e)
+          : localError(st === 403 ? 'NOT_ALLOWED' : 'AGENT_UNREACHABLE', undefined, { where, ...(st !== undefined ? { status: st } : {}) });
         LOOKUP_ERRORS.add(err);
         throw err;
       });
@@ -1065,11 +1121,12 @@ class Calls {
     }
   }
 
-  async agent(bot: Required<BotRef>, where: 'asker' | 'answerer', call: Omit<BotPeerHttpCall, 'signal' | 'headers'>): Promise<unknown> {
+  async agent(bot: Required<BotRef>, where: 'asker' | 'answerer', call: Omit<BotPeerHttpCall, 'signal' | 'headers'>, signal = this.signal): Promise<unknown> {
     this.checkAbort();
     try {
       const http = await this.agentOf(bot.computerId, where);
-      const r = await http.request({ ...call, headers: { 'X-Hoody-Realm': bot.realm }, ...(this.signal !== undefined ? { signal: this.signal } : {}) });
+      if (signal?.aborted) throw abortError(signal);
+      const r = await http.request({ ...call, headers: { 'X-Hoody-Realm': bot.realm }, ...(signal !== undefined ? { signal } : {}) });
       return isRecord(r) ? r.data : undefined;
     } catch (e) {
       if (isAbort(e, this.signal)) throw abortError(this.signal);
@@ -1115,16 +1172,17 @@ interface BotNow {
   uid: string;
   name: string;
   messaging: AgentBotMessaging;
+  sessionId: string | undefined;
 }
 
-async function readBot(c: Calls, bot: Required<BotRef>, where: 'asker' | 'answerer'): Promise<{ uid: string; name: string }> {
-  const data = await c.agent(bot, where, { method: 'GET', path: botPath(bot), fresh: true });
+async function readBot(c: Calls, bot: Required<BotRef>, where: 'asker' | 'answerer', signal?: AbortSignal): Promise<{ uid: string; name: string; sessionId: string | undefined }> {
+  const data = await c.agent(bot, where, { method: 'GET', path: botPath(bot), fresh: true }, signal);
   if (!isRecord(data) || typeof data.uid !== 'string' || data.uid === '') throw malformed(where, bot);
-  return { uid: data.uid, name: str(data.name) ?? '' };
+  return { uid: data.uid, name: str(data.name) ?? '', sessionId: str(data.session_id) };
 }
 
-async function readMessaging(c: Calls, bot: Required<BotRef>, where: 'asker' | 'answerer'): Promise<AgentBotMessaging> {
-  const m = asMessaging(await c.agent(bot, where, { method: 'GET', path: botPath(bot, '/messaging'), fresh: true }));
+async function readMessaging(c: Calls, bot: Required<BotRef>, where: 'asker' | 'answerer', signal?: AbortSignal): Promise<AgentBotMessaging> {
+  const m = asMessaging(await c.agent(bot, where, { method: 'GET', path: botPath(bot, '/messaging'), fresh: true }, signal));
   if (m === undefined) throw malformed(where, bot);
   return m;
 }
@@ -1135,7 +1193,7 @@ function computerMismatch(m: AgentBotMessaging, bot: Required<BotRef>): boolean 
 
 /** Step 2 for one Bot: it exists, messaging is on and it has keys. */
 async function botReady(c: Calls, bot: Required<BotRef>, where: 'asker' | 'answerer'): Promise<BotNow> {
-  const { uid, name } = await readBot(c, bot, where);
+  const { uid, name, sessionId } = await readBot(c, bot, where);
   const messaging = await readMessaging(c, bot, where);
   if (messaging.bot_uid !== '' && messaging.bot_uid !== uid) throw localError('BOT_CHANGED', undefined, { where, bot });
   if (computerMismatch(messaging, bot)) {
@@ -1145,7 +1203,23 @@ async function botReady(c: Calls, bot: Required<BotRef>, where: 'asker' | 'answe
     throw localError('MESSAGING_UNAVAILABLE', UNAVAILABLE_TEXT[messaging.unavailable], { where, bot, reason: messaging.unavailable });
   }
   if (!messaging.enabled || messaging.keys === null) throw localError('MESSAGING_OFF', undefined, { where, bot });
-  return { ref: bot, uid, name, messaging };
+  return { ref: bot, uid, name, messaging, sessionId };
+}
+
+/** The next conversation can start with messaging when there is no running session. */
+function sessionReady(active: boolean | undefined, sessionId: string | undefined): boolean | undefined {
+  if (active === true) return true;
+  return sessionId === undefined ? undefined : sessionId === '';
+}
+
+async function readSessionReady(
+  c: Calls, bot: Required<BotRef>, uid: string, where: 'asker' | 'answerer', signal: AbortSignal,
+): Promise<boolean | undefined> {
+  const messaging = await readMessaging(c, bot, where, signal);
+  if (!messaging.enabled || messaging.bot_uid !== uid || computerMismatch(messaging, bot)) return undefined;
+  if (messaging.active === true) return true;
+  const current = await readBot(c, bot, where, signal);
+  return current.uid === uid ? sessionReady(messaging.active, current.sessionId) : undefined;
 }
 
 // ─── Messaging on a Bot ─────────────────────────────────────────────────────────────────────────────────────────
@@ -1339,8 +1413,9 @@ export type BotPeerPairingResult =
   | {
       outcome: 'done'; pair: BotPeerPair; propagation: BotPeerPropagation | null; hosts: BotPeerHostsState;
       /**
-       * Whether each Bot's running conversation already has messaging (read before the pair was made; absent for
-       * Resume). A false side needs its conversation restarted before it can ask or answer.
+       * Whether each Bot can message without a restart. A Bot with no running conversation can start one with messaging.
+       * Allow and Finish read readiness before setup. Resume reads it after reactivating the contacts.
+       * Omitted if either side's readiness could not be confirmed.
        */
       sessions?: { asker: boolean; answerer: boolean };
       /**
@@ -1385,7 +1460,7 @@ class Run {
   /** What the owner confirmed (checked after step 2, before the first write). */
   readonly confirmed: BotPeerConfirmed | undefined;
 
-  constructor(readonly c: Calls, readonly opts: AllowBotPeerOptions) {
+  constructor(readonly c: Calls, readonly opts: AllowBotPeerOptions, readonly resuming = false) {
     this.confirmed = checkConfirmed(opts.confirmed);
     this.firstCode = typeof opts.otpCode === 'string' && opts.otpCode.trim() !== '' ? opts.otpCode.trim() : undefined;
   }
@@ -1416,9 +1491,10 @@ class Run {
   end(step: BotPeerStep, error: BotPeerError, side?: 'asker' | 'answerer', halfNext?: BotPeerNextAction[]): BotPeerPairingResult {
     const n = BOT_PEER_STEP_NUMBER[step];
     if (this.pair !== undefined && HALF_STEPS.includes(step) && !(step === 'activate_pair' && this.stoppedActivate)) {
+      const removedDuringSetup = error.code === 'PAIR_NOT_FOUND';
       return {
         outcome: 'half_finished', step: step as BotPeerHalfStep, stepNumber: n, ...(side !== undefined ? { side } : {}),
-        error, pair: this.pair, next: halfNext ?? ['finish', 'remove'],
+        error, pair: this.pair, next: removedDuringSetup ? ['remove'] : halfNext ?? ['finish', 'remove'],
       };
     }
     // Steps 1 and 2 only read: whatever their failure, nothing changed.
@@ -1437,7 +1513,7 @@ class Run {
   half(step: BotPeerHalfStep | 'reissue_key', error: BotPeerError, side?: 'asker' | 'answerer', next: BotPeerNextAction[] = ['finish', 'remove']): Ended {
     return new Ended({
       outcome: 'half_finished', step, stepNumber: BOT_PEER_STEP_NUMBER[step], ...(side !== undefined ? { side } : {}),
-      error, pair: this.pair!, next,
+      error, pair: this.pair!, next: error.code === 'PAIR_NOT_FOUND' ? ['remove'] : next,
     });
   }
 
@@ -1678,9 +1754,11 @@ async function installAndActivate(r: Run, a: BotNow, b: BotNow, holder: SecretHo
 
   await waitHosts(r);
   await activateContacts(r, [{ ref: b.ref, uid: b.uid, role: 'answerer' }, { ref: a.ref, uid: a.uid, role: 'asker' }]);
+  const askerReady = sessionReady(a.messaging.active, a.sessionId);
+  const answererReady = sessionReady(b.messaging.active, b.sessionId);
   return {
     outcome: 'done', pair: r.pair!, propagation: r.propagation, hosts: hostsOf(r.propagation),
-    sessions: { asker: a.messaging.active === true, answerer: b.messaging.active === true },
+    ...(askerReady !== undefined && answererReady !== undefined ? { sessions: { asker: askerReady, answerer: answererReady } } : {}),
     ...(await r.c.answererLinkOff(r.pair!) ? { answererLinkOff: true as const } : {}),
   };
 }
@@ -1794,8 +1872,12 @@ async function waitHosts(r: Run): Promise<void> {
   // would be refused and the asking Bot would mark its contact unusable). Still off at the deadline: its own ending.
   const timeout = (): Ended => r.half('wait_hosts',
     r.keyOff
-      ? localError('REQUEST_FAILED', textOf('REQUEST_FAILED', 'key_held'), { where: 'api', reason: 'key_held' })
-      : localError('REQUEST_FAILED', 'The hosts have not all taken the change yet. Wait a minute; if it does not settle, finish the pair.', { where: 'api' }),
+      ? localError('REQUEST_FAILED', r.resuming
+        ? "Hoody is holding this pair's key for the moment, so the Bots' contacts were not turned on yet. Check again in a few minutes, then resume the pair once the key is enabled."
+        : textOf('REQUEST_FAILED', 'key_held'), { where: 'api', reason: 'key_held' })
+      : localError('REQUEST_FAILED', r.resuming
+        ? 'The hosts have not all taken the change yet. Check again in a minute, then resume the pair once the hosts are ready.'
+        : 'The hosts have not all taken the change yet. Wait a minute; if it does not settle, finish the pair.', { where: 'api' }),
     undefined, ['wait', 'finish', 'remove']);
   await r.step('wait_hosts', async () => {
     for (;;) {
@@ -1867,17 +1949,22 @@ async function activateContacts(r: Run, order: Array<{ ref: Required<BotRef>; ui
       // expect_key_id: the agent turns the contact on only while it still holds this run's key (another run may have
       // installed a newer one meanwhile); otherwise it refuses with key_changed (KEY_CHANGED) and changes nothing.
       const query: Record<string, string> = { expect_uid: x.uid, ...(r.keyId !== undefined ? { expect_key_id: r.keyId } : {}) };
+      const activate = () => r.c.agent(x.ref, x.role, { method: 'POST', path: botPath(x.ref, `/peers/${enc(id)}/activate`), query });
       let answer: unknown;
       try {
-        answer = await r.c.agent(x.ref, x.role, { method: 'POST', path: botPath(x.ref, `/peers/${enc(id)}/activate`), query });
+        answer = await activate();
       } catch (e) {
         if (!(e instanceof BotPeerError) || e.effectUnknown !== true) throw e;
-        // The answer was lost: the contact is on with this run's key only if a fresh read of it says so.
-        const seen = await readContactSafe(r.c, x, id);
-        if (!isRecord(seen) || seen.state !== 'active' || (r.keyId !== undefined && contactKeyId(seen) !== r.keyId)) {
-          throw new Ended(r.end('activate_contacts', e, x.role, ['check', 'finish', 'remove']));
+        if (r.resuming) {
+          // Resume keeps the existing key. Reading an active contact cannot prove its activation was renewed.
+          answer = await activate();
+        } else {
+          const seen = await readContactSafe(r.c, x, id);
+          if (!isRecord(seen) || seen.state !== 'active' || (r.keyId !== undefined && contactKeyId(seen) !== r.keyId)) {
+            throw r.half('activate_contacts', e, x.role, ['check', 'finish', 'remove']);
+          }
+          answer = seen;
         }
-        answer = seen;
       }
       const k = contactKeyId(answer);
       if (k === undefined) throw malformed(x.role, x.ref);
@@ -2047,7 +2134,7 @@ export async function allowBotPeer(t: BotPeerTransport, pair: { asker: BotRef; a
     if (!matchesSide(a, found.asker)) return r.stopped('create_pair', botChanged('asker', a.ref), 'none', 'asker');
     if (!matchesSide(b, found.answerer)) return r.stopped('create_pair', botChanged('answerer', b.ref), 'none', 'answerer');
     r.progress('create_pair', 'done');
-    return reissueAndInstall(r, a, b);
+    return reissueAndInstall(r, a, b, true);
   });
 }
 
@@ -2107,15 +2194,19 @@ function matchesSide(b: BotNow, s: BotPeerSide): boolean {
  * key was re-issued (the old one no longer works) and its secret is lost, so the pair is half-finished; the same key
  * id means nothing changed.
  */
-async function reissueAndInstall(r: Run, a: BotNow, b: BotNow): Promise<BotPeerPairingResult> {
+async function reissueAndInstall(r: Run, a: BotNow, b: BotNow, recoveringCreate = false): Promise<BotPeerPairingResult> {
+  const beforeReissue = (e: BotPeerError): BotPeerPairingResult => {
+    if (recoveringCreate) throw r.half('reissue_key', e);
+    return r.stopped('reissue_key', e, 'none');
+  };
   const id = r.pair!.id;
   const oldKey = r.pair!.peer_key?.id;
   // Read before the new key exists, so a contact another run writes after this point fails the install's key fence.
   // A read that cannot tell stops here, before the new key: every install of this run carries a known key.
   const answererHeld = await heldKeyOf(r.c, { ref: b.ref, uid: b.uid, role: 'answerer' }, id);
-  if (answererHeld instanceof BotPeerError) return r.stopped('reissue_key', answererHeld, 'none');
+  if (answererHeld instanceof BotPeerError) return beforeReissue(answererHeld);
   const askerHeld = await heldKeyOf(r.c, { ref: a.ref, uid: a.uid, role: 'asker' }, id);
-  if (askerHeld instanceof BotPeerError) return r.stopped('reissue_key', askerHeld, 'none');
+  if (askerHeld instanceof BotPeerError) return beforeReissue(askerHeld);
   const held: HeldKeys = { answerer: answererHeld, asker: askerHeld };
   r.progress('reissue_key', 'start');
   let created: { pair: BotPeerPair | undefined; holder: SecretHolder } | undefined;
@@ -2126,7 +2217,7 @@ async function reissueAndInstall(r: Run, a: BotNow, b: BotNow): Promise<BotPeerP
     });
   } catch (e) {
     if (!(e instanceof BotPeerError)) throw e;
-    if (e.effectUnknown !== true) return r.stopped('reissue_key', e, 'none');
+    if (e.effectUnknown !== true) return beforeReissue(e);
     return settleReissue(r, id, oldKey, e);
   }
   if (created.pair === undefined) {
@@ -2150,17 +2241,23 @@ async function settleReissue(r: Run, id: string, oldKey: string | undefined, err
 
 /**
  * Finish a half-finished pair: check both agents and Bots (steps 1-2), issue a fresh key (the old one stops working
- * and the pair goes back to pending), then steps 4-8. A refusal before the fresh key is `stopped` with the pair. A
+ * and the pair goes back to pending), then steps 4-8. A refusal before the fresh key is `stopped` when the pair is known. An unanswered initial read is also `stopped`. A
  * paused pair is not finished (PAIR_STATE, reason `paused`): resume it instead.
  */
 export async function finishBotPeer(t: BotPeerTransport, pairId: string, opts: AllowBotPeerOptions = {}): Promise<BotPeerPairingResult> {
   const id = checkPairId(pairId);
   checkConfirmed(opts.confirmed);
   const c = new Calls(t, opts.signal);
-  const { pair } = await readPair(c, id);
   const r = new Run(c, opts);
-  r.pair = pair;
   return runPairing(r, async () => {
+    let pair: BotPeerPair;
+    try {
+      pair = (await readPair(c, id)).pair;
+    } catch (e) {
+      if (!(e instanceof BotPeerError) || e.effectUnknown !== true) throw e;
+      return r.stopped('reissue_key', e, 'none');
+    }
+    r.pair = pair;
     // Finish is for a pending or half-set-up active pair: a new key on a paused pair would turn it back on (Resume
     // does that, with its own checks), and a removed one cannot be finished.
     if (pair.state === 'paused') return r.stopped('reissue_key', localError('PAIR_STATE', textOf('PAIR_STATE', 'paused'), { where: 'api', reason: 'paused' }), 'none');
@@ -2216,6 +2313,26 @@ export interface ResumeBotPeerOptions extends BotPeerCallOptions, BotPeerVerific
   propagationPollMs?: number;
 }
 
+function resumeNext(result: Exclude<BotPeerPairingResult, { outcome: 'done' }>): BotPeerNextAction[] {
+  if (result.outcome === 'stopped' && result.effect === 'unknown') return ['check'];
+  const { code, reason } = result.error;
+  if (code === 'PAIR_NOT_FOUND' || result.pair?.state === 'removed') return [];
+  if (code === 'CONTACT_NOT_FOUND' || code === 'KEY_CHANGED' || (code === 'PAIR_STATE' && result.pair?.state === 'pending')) return ['finish'];
+  if (code === 'VERIFICATION_REQUIRED') return ['resume'];
+  const auth = (result.error as BotPeerError & { httpAuth?: { renewalUnanswered?: boolean } }).httpAuth;
+  if (code === 'SIGN_IN_AGAIN') return auth?.renewalUnanswered ? ['check', 'resume', 'remove'] : [];
+  if (code === 'RATE_LIMITED' || code === 'BOT_BUSY' || code === 'AGENT_UNREACHABLE' || code === 'REQUEST_FAILED'
+    || code === 'FEATURE_OFF' || code === 'MESSAGING_OFF' || code === 'BOT_URL_UNUSABLE' || code === 'COMPUTER_UNUSABLE'
+    || code === 'EMAIL_NOT_VERIFIED' || code === 'ACCOUNT_RESTRICTED' || code === 'PAIR_THROTTLED' || code === 'BOT_FROZEN'
+    || (code === 'NOT_ALLOWED' && result.outcome === 'half_finished')
+    || (code === 'PAIR_STATE' && reason === 'paused')
+    || (code === 'LINK_LIMIT' && reason === 'hourly')
+    || (code === 'MESSAGING_UNAVAILABLE' && (reason === 'owner_unknown' || reason === 'computer_mismatch'))) return ['check', 'resume', 'remove'];
+  if (code === 'AGENT_UPDATE_NEEDED' || code === 'UNSAFE_CLIENT') return [];
+  if (code === 'BOT_NOT_FOUND' || code === 'BOT_CHANGED' || code === 'IDENTITY_CHANGED' || result.outcome === 'half_finished') return ['remove'];
+  return [];
+}
+
 /**
  * Resume a paused pair: hoody-api resume (step 6; a refusal is `stopped`, nothing changed), wait for the hosts
  * (step 7), then make both contacts active again (step 8, answerer first; this clears the asking Bot's "unusable").
@@ -2223,10 +2340,14 @@ export interface ResumeBotPeerOptions extends BotPeerCallOptions, BotPeerVerific
 export async function resumeBotPeer(t: BotPeerTransport, pairId: string, opts: ResumeBotPeerOptions = {}): Promise<BotPeerPairingResult> {
   const id = checkPairId(pairId);
   const c = new Calls(t, opts.signal);
-  const { pair } = await readPair(c, id);
-  const r = new Run(c, opts);
-  r.pair = pair;
-  return runPairing(r, async () => {
+  const r = new Run(c, opts, true);
+  const result = await runPairing(r, async () => {
+    try {
+      r.pair = (await readPair(c, id)).pair;
+    } catch (e) {
+      if (!(e instanceof BotPeerError)) throw e;
+      return r.stopped('activate_pair', e, 'none');
+    }
     r.stoppedActivate = true;
     r.progress('activate_pair', 'start');
     try {
@@ -2236,7 +2357,13 @@ export async function resumeBotPeer(t: BotPeerTransport, pairId: string, opts: R
       r.pair = next;
     } catch (e) {
       if (!(e instanceof BotPeerError)) throw e;
-      if (e.effectUnknown !== true) return r.stopped('activate_pair', e, 'none');
+      if (e.effectUnknown !== true) {
+        if (e.code === 'PAIR_STATE') {
+          const current = await readPairSafe(c, id);
+          if (current !== undefined) r.pair = current.pair;
+        }
+        return r.stopped('activate_pair', e, 'none');
+      }
       const read = await readPairSafe(c, id);
       if (read === undefined) return r.stopped('activate_pair', e, 'unknown');
       r.pair = read.pair;
@@ -2248,15 +2375,34 @@ export async function resumeBotPeer(t: BotPeerTransport, pairId: string, opts: R
     r.keyId = r.pair!.peer_key?.id;
     await waitHosts(r);
     const p = r.pair!;
+    const asker = refOfSide(p.asker);
+    const answerer = refOfSide(p.answerer);
     await activateContacts(r, [
-      { ref: refOfSide(p.answerer), uid: p.answerer.bot_uid, role: 'answerer' },
-      { ref: refOfSide(p.asker), uid: p.asker.bot_uid, role: 'asker' },
+      { ref: answerer, uid: p.answerer.bot_uid, role: 'answerer' },
+      { ref: asker, uid: p.asker.bot_uid, role: 'asker' },
     ]);
+    let sessions: { asker: boolean; answerer: boolean } | undefined;
+    const deadline = timedSignal(2_000, c.signal);
+    try {
+      const [a, b] = await raceDeadline(Promise.all([
+        readSessionReady(c, asker, p.asker.bot_uid, 'asker', deadline.signal),
+        readSessionReady(c, answerer, p.answerer.bot_uid, 'answerer', deadline.signal),
+      ]), deadline.signal);
+      if (a !== undefined && b !== undefined) sessions = { asker: a, answerer: b };
+    } catch (e) {
+      // The pair was resumed even when its conversations could not be read.
+      if (!(e instanceof BotPeerError) && !(e instanceof DeadlineHit) && !isAbort(e, c.signal)) throw e;
+    } finally {
+      deadline.abort();
+      deadline.clear();
+    }
     return {
       outcome: 'done', pair: r.pair!, propagation: r.propagation, hosts: hostsOf(r.propagation),
+      ...(sessions !== undefined ? { sessions } : {}),
       ...(await c.answererLinkOff(r.pair!) ? { answererLinkOff: true as const } : {}),
     };
   });
+  return result.outcome === 'done' ? result : { ...result, next: resumeNext(result) };
 }
 
 /** One Bot whose contact for a removed pair may still need removing. Enough to retry without the account record. */
@@ -2303,12 +2449,20 @@ function cleanupSideOf(s: BotPeerSide): BotPeerCleanupSide {
   return { computerId: s.computer_id, realm: s.realm, botId: s.bot_id, botUid: s.bot_uid };
 }
 
-async function dropContact(c: Calls, pairId: string, side: BotPeerCleanupSide, role: 'asker' | 'answerer'): Promise<BotPeerSideCleanup> {
-  const ref = normalBot({ computerId: side.computerId, botId: side.botId, realm: side.realm }, role === 'asker' ? 'Asking Bot' : 'Answering Bot');
+function normalCleanupSide(side: BotPeerCleanupSide | undefined, what: string): BotPeerCleanupSide | undefined {
+  if (side === undefined) return undefined;
+  const ref = normalBot(side, what);
+  const uid = side.botUid;
+  if (uid === undefined) return ref;
+  if (typeof uid !== 'string' || !BOT_UID_RE.test(uid)) throw localError('INVALID_INPUT', 'A Bot uid is a lowercase UUID.');
+  return { ...ref, botUid: uid };
+}
+
+async function dropContact(c: Calls, pairId: string, ref: BotPeerCleanupSide, role: 'asker' | 'answerer'): Promise<BotPeerSideCleanup> {
   try {
     await c.agent(ref, role, {
       method: 'DELETE', path: botPath(ref, `/peers/${enc(pairId)}`),
-      ...(side.botUid !== undefined && side.botUid !== '' ? { query: { expect_uid: side.botUid } } : {}),
+      ...(ref.botUid !== undefined ? { query: { expect_uid: ref.botUid } } : {}),
     });
     return { removed: true };
   } catch (e) {
@@ -2336,14 +2490,13 @@ function remainingOf(pairId: string, sides: { asker?: [BotPeerCleanupSide, BotPe
 export async function cleanupBotPeerContacts(t: BotPeerTransport, receipt: BotPeerCleanupReceipt, opts: BotPeerCallOptions = {}): Promise<BotPeerCleanupResult> {
   if (receipt === null || typeof receipt !== 'object') throw localError('INVALID_INPUT', 'Give the receipt of the removed pair.');
   const pairId = checkPairId(receipt.pairId);
-  if (receipt.asker === undefined && receipt.answerer === undefined) throw localError('INVALID_INPUT', 'Name at least one Bot to clean up.');
-  for (const s of [receipt.asker, receipt.answerer]) {
-    if (s !== undefined && s.botUid !== undefined && !BOT_UID_RE.test(s.botUid)) throw localError('INVALID_INPUT', 'A Bot uid is a lowercase UUID.');
-  }
+  const askingBot = normalCleanupSide(receipt.asker, 'Asking Bot');
+  const answeringBot = normalCleanupSide(receipt.answerer, 'Answering Bot');
+  if (askingBot === undefined && answeringBot === undefined) throw localError('INVALID_INPUT', 'Name at least one Bot to clean up.');
   const c = new Calls(t, opts.signal);
   const [asker, answerer] = await Promise.all([
-    receipt.asker !== undefined ? dropContact(c, pairId, receipt.asker, 'asker') : Promise.resolve(undefined),
-    receipt.answerer !== undefined ? dropContact(c, pairId, receipt.answerer, 'answerer') : Promise.resolve(undefined),
+    askingBot ? dropContact(c, pairId, askingBot, 'asker') : Promise.resolve(undefined),
+    answeringBot ? dropContact(c, pairId, answeringBot, 'answerer') : Promise.resolve(undefined),
   ]);
   return {
     ...(asker !== undefined ? { asker } : {}),
@@ -2356,44 +2509,70 @@ export async function cleanupBotPeerContacts(t: BotPeerTransport, receipt: BotPe
 }
 
 /**
- * Remove a pair: read it (for the receipt), hoody-api DELETE (a refusal throws), then its contact on both agents, best
- * effort. The DELETE answer is the only propagation snapshot (later reads answer PAIR_NOT_FOUND). A lost DELETE answer
- * is settled by a read: PAIR_NOT_FOUND means it was removed. An abort after the DELETE throws the abort error with
- * `removed: true` and the `receipt` (retry the contact cleanup with cleanupBotPeerContacts).
+ * Remove a pair, then remove its contact on both agents, best effort. A repeat DELETE returns the removed pair
+ * so the cleanup can be retried by id. If the first DELETE has no answer and the pair is no longer readable,
+ * a repeat DELETE can confirm removal. If it says the pair was not found, the outcome stays unknown and the
+ * error carries the earlier Bot references when available. Once removal is confirmed, an abort carries the
+ * cleanup receipt when those references are known.
  */
 export async function removeBotPeer(t: BotPeerTransport, pairId: string, opts: BotPeerCallOptions = {}): Promise<BotPeerRemoveResult> {
   const id = checkPairId(pairId);
   const c = new Calls(t, opts.signal);
-  const before = await readPair(c, id);
-  let pair: BotPeerPair;
-  let propagation: BotPeerPropagation | null;
+  const before = await readPairSafe(c, id);
+  let removed: Awaited<ReturnType<typeof deletePair>> | undefined;
   try {
-    const res = await c.api({ method: 'DELETE', path: `/api/v1/bot-peers/${enc(id)}` });
-    const p = projectPair(res.data);
-    pair = p ?? { ...before.pair, state: 'removed', peer_key: null };
-    propagation = projectPropagation(res.propagation);
+    removed = await deletePair(c, id);
   } catch (e) {
     if (!(e instanceof BotPeerError) || e.effectUnknown !== true) throw e;
-    let gone = false;
     try {
       await readPair(c, id);
     } catch (readErr) {
       if (!(readErr instanceof BotPeerError)) throw readErr;
       if (readErr.code !== 'PAIR_NOT_FOUND') throw e;
-      gone = true;
+      removed = await deletePair(c, id).catch((retryError: unknown) => {
+        if (before?.pair.id === id && isAbort(retryError, c.signal)) {
+          throw removalAbort(c.signal, retryError, removalReceipt(before.pair));
+        }
+        if (!(retryError instanceof BotPeerError)) throw retryError;
+        if (before?.pair.id !== id) throw e;
+        // A repeat DELETE can return a removed record. A 404 can mean the pair left this realm.
+        if (retryError.code === 'PAIR_NOT_FOUND') throw Object.assign(e, { receipt: removalReceipt(before.pair) });
+        return { pair: { ...before.pair, state: 'removed' as const, peer_key: null }, propagation: null };
+      });
     }
-    if (!gone) throw localError(e.code, e.message, { where: 'api', ...(e.status !== undefined ? { status: e.status } : {}), effectUnknown: true });
-    pair = { ...before.pair, state: 'removed', peer_key: null };
-    propagation = null;
+    if (removed === undefined) throw e;
   }
-  const receipt: BotPeerCleanupReceipt = { pairId: id, asker: cleanupSideOf(before.pair.asker), answerer: cleanupSideOf(before.pair.answerer) };
+  return cleanRemovedPair(c, removed);
+}
+
+/** Reconcile an unanswered removal using one DELETE. Only its removed record authorizes contact cleanup. @internal */
+export async function confirmBotPeerRemoval(t: BotPeerTransport, pairId: string): Promise<BotPeerRemoveResult> {
+  const id = checkPairId(pairId);
+  const c = new Calls(t, undefined);
+  return cleanRemovedPair(c, await deletePair(c, id));
+}
+
+async function deletePair(c: Calls, id: string): Promise<{ pair: BotPeerPair; propagation: BotPeerPropagation | null }> {
+  const res = await c.api({ method: 'DELETE', path: `/api/v1/bot-peers/${enc(id)}` });
+  const pair = projectPair(res.data);
+  if (pair?.id !== id || pair.state !== 'removed') throw malformed('api');
+  return { pair, propagation: projectPropagation(res.propagation) };
+}
+
+function removalReceipt(pair: BotPeerPair): BotPeerCleanupReceipt {
+  return { pairId: pair.id, asker: cleanupSideOf(pair.asker), answerer: cleanupSideOf(pair.answerer) };
+}
+
+async function cleanRemovedPair(c: Calls, { pair, propagation }: Awaited<ReturnType<typeof deletePair>>): Promise<BotPeerRemoveResult> {
+  const id = pair.id;
+  const receipt = removalReceipt(pair);
   let asker: BotPeerSideCleanup;
   let answerer: BotPeerSideCleanup;
   try {
     [asker, answerer] = await Promise.all([dropContact(c, id, receipt.asker!, 'asker'), dropContact(c, id, receipt.answerer!, 'answerer')]);
   } catch (e) {
     // The pair is removed; only the contact cleanup was cut short. The abort error carries what is needed to finish it.
-    if (isAbort(e, c.signal)) throw Object.assign(abortError(c.signal), { removed: true, receipt: { ...receipt, asker: { ...receipt.asker! }, answerer: { ...receipt.answerer! } } });
+    if (isAbort(e, c.signal)) throw removalAbort(c.signal, e, receipt);
     throw e;
   }
   return {
@@ -2461,6 +2640,7 @@ interface BotSnapshot {
   name?: string;
   enabled?: boolean;
   active?: boolean;
+  sessionId?: string;
   fingerprint?: string;
   contacts?: Map<string, { state: string; unusableCode: string | null; keyId: string | undefined }>;
 }
@@ -2472,7 +2652,7 @@ function botKey(b: Required<BotRef>): string {
 async function snapshot(c: Calls, bot: Required<BotRef>, role: 'asker' | 'answerer'): Promise<BotSnapshot> {
   try {
     if (!(await c.supported(bot.computerId, role))) return { state: 'agent_update_needed' };
-    const { uid, name } = await readBot(c, bot, role);
+    const { uid, name, sessionId } = await readBot(c, bot, role);
     const m = await readMessaging(c, bot, role);
     const list = await c.agent(bot, role, { method: 'GET', path: botPath(bot, '/peers'), fresh: true });
     const contacts = new Map<string, { state: string; unusableCode: string | null; keyId: string | undefined }>();
@@ -2481,7 +2661,7 @@ async function snapshot(c: Calls, bot: Required<BotRef>, role: 'asker' | 'answer
       if (!isRecord(row) || typeof row.pair_id !== 'string' || !PAIR_ID_RE.test(row.pair_id)) continue;
       contacts.set(row.pair_id, { state: str(row.state) ?? '', unusableCode: strOrNull(row.unusable_code), keyId: contactKeyId(row) });
     }
-    return { state: 'ok', uid, name, enabled: m.enabled, active: m.active, ...(m.keys !== null ? { fingerprint: m.keys.fingerprint } : {}), contacts };
+    return { state: 'ok', uid, name, enabled: m.enabled, active: m.active, ...(sessionId !== undefined ? { sessionId } : {}), ...(m.keys !== null ? { fingerprint: m.keys.fingerprint } : {}), contacts };
   } catch (e) {
     if (isAbort(e, c.signal)) throw e;
     if (e instanceof BotPeerError) {
@@ -2565,8 +2745,10 @@ function viewOf(pair: BotPeerPair, snaps: Map<string, BotSnapshot> | undefined, 
     status = 'active';
     actions = ['pause', 'remove'];
   }
-  const sessions = status === 'active' && askerSnap?.active !== undefined && answererSnap?.active !== undefined
-    ? { sessions: { asker: askerSnap.active, answerer: answererSnap.active } }
+  const askerReady = sessionReady(askerSnap?.active, askerSnap?.sessionId);
+  const answererReady = sessionReady(answererSnap?.active, answererSnap?.sessionId);
+  const sessions = status === 'active' && askerReady !== undefined && answererReady !== undefined
+    ? { sessions: { asker: askerReady, answerer: answererReady } }
     : {};
   return { pair, propagation, hosts: hostsOf(propagation), status, asker, answerer, actions, ...sessions };
 }
@@ -2619,6 +2801,9 @@ export async function listBotPeers(t: BotPeerTransport, opts: ListBotPeersOption
     }
     const nextCursor = typeof data.next_cursor === 'string' && data.next_cursor !== '' ? data.next_cursor : undefined;
     if (nextCursor === undefined || nextCursor === cursor) break;
+    if (page === LIST_PAGE_MAX - 1) {
+      throw localError('REQUEST_FAILED', 'The Bot pair list is incomplete. Try listing pairs for one Bot or computer.', { where: 'api' });
+    }
     cursor = nextCursor;
   }
   const snaps = opts.contacts === false ? undefined : await snapshotsFor(c, pairs);
