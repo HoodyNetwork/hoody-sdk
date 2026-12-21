@@ -85,6 +85,7 @@ export declare abstract class TabsServiceBase {
         browser_id?: string;
         start?: boolean;
         instanceGeneration?: string;
+        allowedOrigins?: string[];
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -110,11 +111,12 @@ export declare abstract class TabsServiceBase {
     /**
      * Close a browser tab
      *
-     * Closes a specific browser tab by its tab ID. If no tabId is provided, closes the active tab (unless it is the last remaining tab).
+     * Closes a specific browser tab by its tab ID. If no tabId is provided, closes the active tab (unless it is the last remaining tab). The last tab of the default context (`ctx_default`) is never closed either, while tabs of extra contexts can all be closed.
      */
     close(data?: BrowserTabsCloseRequest, options?: {
         browser_id?: string;
         start?: boolean;
+        allowedOrigins?: string[];
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -140,11 +142,12 @@ export declare abstract class TabsServiceBase {
     /**
      * Open a new tab
      *
-     * Opens a new tab and makes it the active one (unless `active=false`). Without `url` the tab shows `about:blank`. With `url` the call is a `/browse` that opens a new tab: the same URL rules (checked before an instance is started or a tab is opened), `waitUntil`, `timeoutMs`, history record, answer and errors. `tabId`, `onlyIfNotExists` and `ignoreGetParameters` are refused (`400 VALIDATION_ERROR`): this route always opens a tab; use `/browse` to navigate an open one. The answer has `/browse`'s shape; without `url`, `requestedUrl` and `httpStatus` are `null` and `title` is empty.
+     * Opens a new tab and makes it the active one (unless `active=false`). Without `url` the tab shows `about:blank`. With `url` the call is a `/browse` that opens a new tab: the same URL rules (checked before an instance is started or a tab is opened), `waitUntil`, `timeoutMs`, history record, answer and errors. `tabId`, `onlyIfNotExists` and `ignoreGetParameters` are refused (`400 VALIDATION_ERROR`): this route always opens a tab; use `/browse` to navigate an open one. `download` is refused too (`details.field` `download`): only `/browse` keeps a download. The answer has `/browse`'s shape; without `url`, `requestedUrl` and `httpStatus` are `null` and `title` is empty.
      */
     open(data?: BrowserTabsOpenRequest, options?: {
         browser_id?: string;
         start?: boolean;
+        allowedOrigins?: string[];
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -175,6 +178,7 @@ export declare abstract class TabsServiceBase {
     activate(data: BrowserTabsActivateRequest, options?: {
         browser_id?: string;
         start?: boolean;
+        allowedOrigins?: string[];
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;

@@ -1109,21 +1109,28 @@ export class HoodyClient {
             users: new api.UsersService(apiHttp, 'api', this.realmId),
             vault: new api.VaultService(apiHttp, 'api', this.realmId),
             wallet: Object.assign(new api.WalletService(apiHttp, 'api', this.realmId), {
+                billingProfile: new api.WalletBillingProfileService(apiHttp, 'api', this.realmId),
                 credits: new api.WalletCreditsService(apiHttp, 'api', this.realmId),
                 invoices: new api.WalletInvoicesService(apiHttp, 'api', this.realmId),
                 payments: new api.WalletPaymentsService(apiHttp, 'api', this.realmId),
             }),
         };
         this.browser = {
+            artifacts: new browser.ArtifactsService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'], this.getKitUrlTemplatePattern('browser')),
+            challenges: new browser.ChallengesService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'], this.getKitUrlTemplatePattern('browser')),
+            checkpoints: new browser.CheckpointsService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'], this.getKitUrlTemplatePattern('browser')),
+            contexts: new browser.ContextsService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'], this.getKitUrlTemplatePattern('browser')),
             cookies: new browser.CookiesService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'], this.getKitUrlTemplatePattern('browser')),
             events: new browser.EventsService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'], this.getKitUrlTemplatePattern('browser')),
             frames: new browser.FramesService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'], this.getKitUrlTemplatePattern('browser')),
+            handoff: new browser.HandoffService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'], this.getKitUrlTemplatePattern('browser')),
             history: new browser.HistoryService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'], this.getKitUrlTemplatePattern('browser')),
             instances: new browser.InstancesService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'], this.getKitUrlTemplatePattern('browser')),
             kit: new browser.KitService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'], this.getKitUrlTemplatePattern('browser')),
             logs: new browser.LogsService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'], this.getKitUrlTemplatePattern('browser')),
             operations: new browser.OperationsService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'], this.getKitUrlTemplatePattern('browser')),
             page: new browser.PageService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'], this.getKitUrlTemplatePattern('browser')),
+            recordings: new browser.RecordingsService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'], this.getKitUrlTemplatePattern('browser')),
             tabs: new browser.TabsService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'], this.getKitUrlTemplatePattern('browser')),
             viewport: new browser.ViewportService(kitHttp('browser'), 'browser', this.urlTemplates?.['browser'], this.getKitUrlTemplatePattern('browser')),
         };

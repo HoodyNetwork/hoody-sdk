@@ -1,7 +1,7 @@
 /**
  * lib/agent-client.ts — streaming prompt helper for the `agent` kit.
  *
- * The generated `box.agent.sessions.turns.start(data, { stream: true })` yields typed frames
+ * The generated `box.agent.sessions.turns.start(sessionId, data, { stream: true })` yields typed frames
  * (`ITypedStreamEvent<AgentSessionsTurnsStartFrames>`): a declared
  * frame's `data` is the parsed gatedEvent `{ seq, event: { type, data } }`,
  * typed by the frame's name, and ends after the request's own turn. The
@@ -71,7 +71,7 @@ export type AgentPromptKitAuth = ProxyAuth | ProxyAuthPolicy;
 export interface StreamAgentPromptArgs {
     /** Target computer (project_id + id + server). */
     computer: ComputerLike;
-    /** Existing session id (from `createSession`). */
+    /** Existing session id (from `box.agent.sessions.create()`). */
     sessionId: string;
     /** The prompt text for this turn. */
     text: string;

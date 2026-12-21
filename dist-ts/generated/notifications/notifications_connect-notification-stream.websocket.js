@@ -1510,6 +1510,8 @@ export class NotificationsConnectWebSocket {
     /**
      * @param callback Function to call when connected message received
      * @returns Unsubscribe function
+     * @deprecated The server never sends `connected` on this WebSocket, so this callback is
+     * never called. Use onConnect() to learn that the socket is open.
      */
     onConnected(callback) {
         return this.addEventListener("connected", callback);

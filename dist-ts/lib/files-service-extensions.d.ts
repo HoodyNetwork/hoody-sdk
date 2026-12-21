@@ -99,6 +99,19 @@ declare module '../generated/files/images.service.js' {
     }
 }
 /**
+ * A legacy-surface URL (`/<path>?<query>`) whose path starts with `api/v1` names the kit's REST
+ * API, not the file: it goes as the root with the path in `?path=`, the server's escape for it.
+ */
+export declare function filesRootEscape(url: string, base?: string | readonly (string | undefined)[]): string;
+/** The first segments hoody-files reads as a command at `/api/v1/files/<first>/…`, by method (HEAD is routed as GET). */
+export declare const FILES_REST_ALIASES: Readonly<Record<string, readonly string[]>>;
+/**
+ * A REST files URL (`/api/v1/files/<path>`) whose first segment is an alias name of `method`, or
+ * whose whole path is exactly `health`, gets that segment's first letter percent-encoded (the
+ * file, not the command). `health/` already names the file on every server and is left alone.
+ */
+export declare function filesRestAliasEscape(method: string, url: string, base?: string | readonly (string | undefined)[]): string;
+/**
  * Installs every helper of this module on the generated files, images and notes services,
  * the notes upload and export helpers included. Safe to call again; importing this module
  * already runs it.

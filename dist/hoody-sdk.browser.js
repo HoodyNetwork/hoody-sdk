@@ -1,5 +1,5 @@
 /**
- * Hoody SDK v1.0.6
+ * Hoody SDK v1.0.7
  * Browser Build (IIFE) - Complete Mono-File
  * Includes: SDK + Socket.IO Client
  *
@@ -2569,6 +2569,7 @@ var HoodySDK = (() => {
     SupportTicketsService: () => SupportTicketsService,
     UsersService: () => UsersService,
     VaultService: () => VaultService,
+    WalletBillingProfileService: () => WalletBillingProfileService,
     WalletCreditsService: () => WalletCreditsService,
     WalletInvoicesService: () => WalletInvoicesService,
     WalletPaymentsService: () => WalletPaymentsService,
@@ -5072,7 +5073,7 @@ var HoodySDK = (() => {
     /**
      * Login with username and password
      *
-     * Authenticate with username (or email) and password. `data` takes one of three shapes. **LoginTokens**: a JWT access token (expires in 1 day) and refresh token (expires in 7 days); send the access token as `Authorization: Bearer {token}`. **LoginTwoFactorChallenge**: the account has 2FA, so no tokens are issued yet; `requires_2fa` is true and `temp_token` (valid 5 minutes) goes to POST /api/v1/users/auth/2fa/verify with the TOTP code. **LoginIntent**: with `response_mode: intent` and a `code_challenge` (hosted auth UI), an `auth_intent_token` and no session tokens; continue at POST /api/v1/auth/authorize. Every successful sign-in starts a session you can see and end under GET /api/v1/users/auth/sessions. An account can have up to 500 active sign-ins; at the limit, a new sign-in ends the one renewed longest ago (apps renew a sign-in regularly while they are in use). At most 300 new sign-ins can be started for one account per hour (for an account without a server, 20 an hour is checked before a sign-in spends its credential); beyond that this answers 429 `SESSION_CREATE_RATE_LIMITED` with a Retry-After header. An administrator signing in from the configured admin network is not held by the hourly limit when this request (or its 2FA step, from that network too) returns the tokens itself.
+     * Authenticate with username (or email) and password. `data` takes one of three shapes. **LoginTokens**: a JWT access token (expires in 1 day) and refresh token (expires in 7 days); send the access token as `Authorization: Bearer {token}`. **LoginTwoFactorChallenge**: the account has 2FA, so no tokens are issued yet; `requires_2fa` is true and `temp_token` (valid 5 minutes) goes to POST /api/v1/users/auth/2fa/verify with the TOTP code. **LoginIntent**: with `response_mode: intent` and a `code_challenge` (hosted auth UI), an `auth_intent_token` and no session tokens; continue at POST /api/v1/auth/authorize. Every successful sign-in starts a session you can see and end under GET /api/v1/users/auth/sessions. An account can have up to 500 active sign-ins; at the limit, a new sign-in ends the one renewed longest ago (apps renew a sign-in regularly while they are in use). At most 300 new sign-ins can be started for one account per hour (for an account without a server, 20 an hour is checked before a sign-in spends its credential); beyond that this answers 429 `SESSION_CREATE_RATE_LIMITED` with a Retry-After header.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async login(data, options) {
@@ -7248,13 +7249,22 @@ var HoodySDK = (() => {
      * Redeem a single-use invite code to unlock free-tier server claiming, and try to provision a free server. When none is available the answer is still 200, with server null and claim_blocked_reason pool_empty: the account stays unlocked and POST /api/v1/users/me/retry-setup claims one later. Idempotent if already unlocked. No-op (no code consumed) when the gate is disabled. Refused with 403 FREE_TIER_MAILBOX_ALREADY_USED, before the code is redeemed, when another account with this mailbox already received a free server. Requires a first-party signed-in session (JWT); API auth tokens and HTTP Basic are refused.
      */
     async redeemInvite(data, options) {
-      const { signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      const { eligibility, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       if (data === void 0 || data === null) {
         throw new ValidationError("data is required", "data");
+      }
+      if (eligibility !== void 0 && eligibility !== null) {
+        if (!["full"].includes(eligibility)) {
+          throw new ValidationError("eligibility must be one of: full", "eligibility");
+        }
       }
       const requestData = {};
       requestData.body = data;
       if (typeof data === "string") requestData.jsonStringBody = true;
+      requestData.query = {};
+      if (eligibility !== void 0) {
+        requestData.query["eligibility"] = eligibility;
+      }
       let requestUrl = `/api/v1/users/me/redeem-invite`;
       this._mergeCallHeaders(requestData, __callHeaders);
       if (signal) {
@@ -7305,17 +7315,20 @@ var HoodySDK = (() => {
      * Get free-tier claim status
      *
      * Returns whether the invite gate is enabled, whether this account is unlocked, whether it already owns a free server, and (advisory, point-in-time) why a claim is currently blocked. Never attempts a claim. Auth-token callers must hold the `resources.read_account` permission (account-level status); tokens without it receive 403, and so does a token restricted to realms (non-empty `realm_ids` or `allow_no_realm: false`), because the status covers the whole account. JWT/owner callers are unaffected.
-     * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async getFreeTierStatus(options) {
-      const { _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-      let requestUrl = this.buildRealmUrl(`/api/v1/users/me/free-tier-status`, _realm, {
-        optional: true,
-        baseDomain: "api.hoody.com",
-        subdomainPattern: "{realm}.api.hoody.com",
-        parameterName: "realm_id"
-      });
+      const { eligibility, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      if (eligibility !== void 0 && eligibility !== null) {
+        if (!["full"].includes(eligibility)) {
+          throw new ValidationError("eligibility must be one of: full", "eligibility");
+        }
+      }
       const requestData = {};
+      requestData.query = {};
+      if (eligibility !== void 0) {
+        requestData.query["eligibility"] = eligibility;
+      }
+      let requestUrl = `/api/v1/users/me/free-tier-status`;
       this._mergeCallHeaders(requestData, __callHeaders);
       if (signal) {
         requestData.signal = signal;
@@ -7558,7 +7571,7 @@ var HoodySDK = (() => {
     /**
      * List your sign-in sessions
      *
-     * Every place your account is signed in (browsers, the CLI, apps, device-code sign-ins), with when each started and was last confirmed, from which address and country, which client, and which one is this one. `state=active` (default) lists open sessions, this one first, then newest first. `state=ended` lists sessions that ended in the last 180 days (platform policy; older ones are deleted), newest ending first, with why and from which of your sessions. Pages of `limit` (default 50, at most 100); pass `next_cursor` back as `cursor`. `client`, `client_name` and `user_agent` are reported by the client and unverified; `method`, addresses and times are recorded by the server. An account can have up to 500 active sign-ins. At the limit, a new sign-in ends the one renewed longest ago (apps renew a sign-in regularly while they are in use). At most 300 new sign-ins can be started for one account per hour; for an account without a server, 20 an hour is checked before a sign-in spends its credential. An administrator signing in from the configured admin network is not held by the hourly limit when the password login (or its 2FA step, from that network too) returns the tokens itself; hosted and device sign-ins keep it. Every ended sign-in shows when and why it ended. Ending a session signs that browser, CLI or app out at once. It does not delete the auth tokens (`hdy_…`) created while signed in with it: each session lists the ones it created; delete each under /api/v1/auth/tokens/{id}, which also ends the tokens they created in turn. Identity claims already issued stay valid until they expire (claims issued at sign-in last up to 30 days by default; re-issued ones at most 24 hours). An app that keeps your password and signs in again by itself stays out only if it stops when told its sign-in was ended (`SESSION_REVOKED`); changing the password ends every sign-in. Only your own sign-in can call this: auth tokens and HTTP Basic are refused. Works for a banned account.
+     * Every place your account is signed in (browsers, the CLI, apps, device-code sign-ins), with when each started and was last confirmed, from which address and country, which client, and which one is this one. `state=active` (default) lists open sessions, this one first, then newest first. `state=ended` lists sessions that ended in the last 180 days (platform policy; older ones are deleted), newest ending first, with why and from which of your sessions. Pages of `limit` (default 50, at most 100); pass `next_cursor` back as `cursor`. `client`, `client_name` and `user_agent` are reported by the client and unverified; `method`, addresses and times are recorded by the server. An account can have up to 500 active sign-ins. At the limit, a new sign-in ends the one renewed longest ago (apps renew a sign-in regularly while they are in use). At most 300 new sign-ins can be started for one account per hour; for an account without a server, 20 an hour is checked before a sign-in spends its credential. Every ended sign-in shows when and why it ended. Ending a session signs that browser, CLI or app out at once. It does not delete the auth tokens (`hdy_…`) created while signed in with it: each session lists the ones it created; delete each under /api/v1/auth/tokens/{id}, which also ends the tokens they created in turn. Identity claims already issued stay valid until they expire (claims issued at sign-in last up to 30 days by default; re-issued ones at most 24 hours). An app that keeps your password and signs in again by itself stays out only if it stops when told its sign-in was ended (`SESSION_REVOKED`); changing the password ends every sign-in. Only your own sign-in can call this: auth tokens and HTTP Basic are refused. Works for a banned account.
      */
     async list(options) {
       const { state, limit, cursor, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -20709,8 +20722,8 @@ var HoodySDK = (() => {
         throw new ValidationError("api.computers.proxy.getService(service): expected string, got " + (service === null ? "null" : Array.isArray(service) ? "array" : typeof service === "number" ? "number " + service : typeof service), "service");
       }
       if (service !== void 0 && service !== null) {
-        if (typeof service === "string" && !new RegExp("^[a-z0-9][a-z0-9_-]{0,49}$").test(service)) {
-          throw new ValidationError("service must match pattern: ^[a-z0-9][a-z0-9_-]{0,49}$", "service");
+        if (typeof service === "string" && !new RegExp("^(\\*|[a-z0-9][a-z0-9_-]{0,49})$").test(service)) {
+          throw new ValidationError("service must match pattern: ^(\\*|[a-z0-9][a-z0-9_-]{0,49})$", "service");
         }
       }
       let requestUrl = this.buildRealmUrl(`/api/v1/computers/{id}/proxy/services/{service}`, _realm, {
@@ -56934,9 +56947,29 @@ var HoodySDK = (() => {
       __publicField(this, "http");
       __publicField(this, "_kitNamespace");
       __publicField(this, "defaultRealmId");
+      /**
+       * The public method (`agent.gates.approve`) a facade is running a protected backing method for,
+       * set only while that method's synchronous checks run: its refusals name what the caller called,
+       * never the `__` method behind it.
+       */
+      __publicField(this, "_facadeLabel");
       this._kitNamespace = namespace;
       this.http = namespace ? this._wrapHttpClient(http, namespace) : http;
       this.defaultRealmId = defaultRealmId;
+    }
+    /**
+     * Call a backing method for the public method `label`. An async method runs up to its first
+     * `await` before it returns, and every argument check comes before that, so the label is read by
+     * this call alone; it is put back before the promise is returned.
+     */
+    _asFacade(label, call) {
+      const previous = this._facadeLabel;
+      this._facadeLabel = label;
+      try {
+        return call();
+      } finally {
+        this._facadeLabel = previous;
+      }
     }
     /**
      * Wrap HttpClient to auto-inject _kitNamespace into middlewareContext
@@ -58186,6 +58219,97 @@ var HoodySDK = (() => {
       return this.http.get(requestUrl, requestData);
     }
     /**
+     * Rename your server
+     *
+     * Requires a direct owner login session (Bearer JWT). No Basic, delegated tokens or impersonation. Returns 404 when renaming is disabled. Read GET /servers/{id} first. Supply its current display_name_version, even for an unchanged name. Use 1–48 Unicode code points before and after NFC and trimming and collapsing ASCII spaces. Include a letter or digit. No symbols, emoji, reserved identities or technical IDs. Names are unique per account across realms and plans after NFKC and lowercase. Addresses and technical names stay unchanged. After a conflict read again before choosing another name. Ten attempts per account per minute. Respect Retry-After and data.retry_after_seconds.
+     * @param options._realm - Realm host-scope override (subdomain routing only)
+     */
+    async rename(id, data, options) {
+      const { _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      if (id === void 0 || id === null) {
+        throw new ValidationError("id is required", "id");
+      }
+      if (typeof id !== "string" && (typeof id !== "number" || !Number.isFinite(id))) {
+        throw new ValidationError("api.servers.rename(id): expected string, got " + (id === null ? "null" : Array.isArray(id) ? "array" : typeof id === "number" ? "number " + id : typeof id), "id");
+      }
+      if (id !== void 0 && id !== null) {
+        if (typeof id === "string" && !new RegExp("^[0-9a-f]{24}$").test(id)) {
+          throw new ValidationError("id must match pattern: ^[0-9a-f]{24}$", "id");
+        }
+      }
+      if (data === void 0 || data === null) {
+        throw new ValidationError("data is required", "data");
+      }
+      let requestUrl = this.buildRealmUrl(`/api/v1/servers/{id}/display-name`, _realm, {
+        optional: true,
+        baseDomain: "api.hoody.com",
+        subdomainPattern: "{realm}.api.hoody.com",
+        parameterName: "realm_id"
+      });
+      requestUrl = requestUrl.replace("{id}", () => {
+        const v = String(id);
+        let d = v;
+        try {
+          d = decodeURIComponent(v);
+        } catch {
+        }
+        if (v === "") {
+          throw new ValidationError("id must not be empty", "id");
+        }
+        if (v === "." || v === ".." || d === "." || d === "..") {
+          throw new ValidationError('id must not be a "." or ".." path segment', "id");
+        }
+        return encodeURIComponent(v);
+      });
+      const requestData = {};
+      requestData.body = data;
+      if (typeof data === "string") requestData.jsonStringBody = true;
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      return this.http.patch(requestUrl, requestData);
+    }
+    /**
      * Execute server command
      *
      * Execute a predefined command on a server. A customer can run only the built-in commands (check-uptime, check-memory), and only on a dedicated bare-metal server they rent with a current, active rental. Server reboots have their own operations (reboot/graceful and reboot/forced); a reboot command sent here is refused with 400 SERVER_REBOOT_OPERATION_REQUIRED. Requires a sign-in session or HTTP Basic; a request made with an auth token is refused with 403 INSUFFICIENT_PERMISSIONS.
@@ -59338,6 +59462,119 @@ var HoodySDK = (() => {
       }
       return this.http.get(requestUrl, requestData);
     }
+    /**
+     * Set auto-renew for a dedicated server rental
+     *
+     * Renew from your wallet at the confirmed price or less. First-payment discounts and setup fees do not repeat. Cards are never charged automatically, so add funds to your wallet before renewal. Tokens need financial.server_rental.extend_rentals and, to turn it on, financial.billing.read. Turning it off keeps all paid time.
+     * @param options._realm - Realm host-scope override (subdomain routing only)
+     */
+    async __setUserRentalAutoRenew(id, data, options) {
+      const { _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      if (id === void 0 || id === null) {
+        throw new ValidationError("id is required", "id");
+      }
+      if (typeof id !== "string" && (typeof id !== "number" || !Number.isFinite(id))) {
+        throw new ValidationError((this._facadeLabel ?? "api.servers.enableAutoRenew") + "(id): expected string, got " + (id === null ? "null" : Array.isArray(id) ? "array" : typeof id === "number" ? "number " + id : typeof id), "id");
+      }
+      if (id !== void 0 && id !== null) {
+        if (typeof id === "string" && !new RegExp("^[0-9a-f]{24}$").test(id)) {
+          throw new ValidationError("id must match pattern: ^[0-9a-f]{24}$", "id");
+        }
+      }
+      if (data === void 0 || data === null) {
+        throw new ValidationError("data is required", "data");
+      }
+      let requestUrl = this.buildRealmUrl(`/api/v1/rentals/{id}/auto-renew`, _realm, {
+        optional: true,
+        baseDomain: "api.hoody.com",
+        subdomainPattern: "{realm}.api.hoody.com",
+        parameterName: "realm_id"
+      });
+      requestUrl = requestUrl.replace("{id}", () => {
+        const v = String(id);
+        let d = v;
+        try {
+          d = decodeURIComponent(v);
+        } catch {
+        }
+        if (v === "") {
+          throw new ValidationError("id must not be empty", "id");
+        }
+        if (v === "." || v === ".." || d === "." || d === "..") {
+          throw new ValidationError('id must not be a "." or ".." path segment', "id");
+        }
+        return encodeURIComponent(v);
+      });
+      const requestData = {};
+      requestData.body = data;
+      if (typeof data === "string") requestData.jsonStringBody = true;
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      return this.http.put(requestUrl, requestData);
+    }
+    async enableAutoRenew(...__args) {
+      const __label = "api.servers.enableAutoRenew";
+      const __given = __args[2] ?? {};
+      const __body = __args[1];
+      {
+        facadeRefuse(__label, __body ?? {}, ["auto_renew"]);
+        const __rest = facadeOptions(__given);
+        const __sent = { ...__body ?? {}, "auto_renew": true };
+        return this._asFacade(__label, () => this.__setUserRentalAutoRenew(...[__args[0], __sent, __rest]));
+      }
+    }
+    async disableAutoRenew(...__args) {
+      const __label = "api.servers.disableAutoRenew";
+      const __given = __args[2] ?? {};
+      const __body = __args[1];
+      {
+        facadeRefuse(__label, __body ?? {}, ["auto_renew"]);
+        const __rest = facadeOptions(__given);
+        const __sent = { ...__body ?? {}, "auto_renew": false };
+        return this._asFacade(__label, () => this.__setUserRentalAutoRenew(...[__args[0], __sent, __rest]));
+      }
+    }
   };
 
   // generated/api/servers.service.ts
@@ -59919,7 +60156,7 @@ var HoodySDK = (() => {
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async listTransactions(options) {
-      const { page, limit, sort_by, sort_order, filter, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      const { page, limit, sort_by, sort_order, filter, purchases_only, document_status, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       if (page !== void 0 && page !== null) {
         const __named = typeof page === "string" && /^-?\d+$/.test(page) ? Number(page) : page;
         {
@@ -59959,6 +60196,13 @@ var HoodySDK = (() => {
       }
       if (filter !== void 0 && filter !== null) {
       }
+      if (purchases_only !== void 0 && purchases_only !== null) {
+      }
+      if (document_status !== void 0 && document_status !== null) {
+        if (!["missing", "issued"].includes(document_status)) {
+          throw new ValidationError("document_status must be one of: missing, issued", "document_status");
+        }
+      }
       let requestUrl = this.buildRealmUrl(`/api/v1/wallet/transactions`, _realm, {
         optional: true,
         baseDomain: "api.hoody.com",
@@ -59981,6 +60225,12 @@ var HoodySDK = (() => {
       }
       if (filter !== void 0) {
         requestData.query["filter"] = filter;
+      }
+      if (purchases_only !== void 0) {
+        requestData.query["purchases_only"] = purchases_only;
+      }
+      if (document_status !== void 0) {
+        requestData.query["document_status"] = document_status;
       }
       this._mergeCallHeaders(requestData, __callHeaders);
       if (signal) {
@@ -62152,6 +62402,325 @@ var HoodySDK = (() => {
     // Add custom properties here
   };
 
+  // generated/api/wallet-billing-profile.service.generated.ts
+  var WalletBillingProfileServiceBase = class {
+    constructor(http, namespace, defaultRealmId) {
+      __publicField(this, "http");
+      __publicField(this, "_kitNamespace");
+      __publicField(this, "defaultRealmId");
+      this._kitNamespace = namespace;
+      this.http = namespace ? this._wrapHttpClient(http, namespace) : http;
+      this.defaultRealmId = defaultRealmId;
+    }
+    /**
+     * Wrap HttpClient to auto-inject _kitNamespace into middlewareContext
+     */
+    _wrapHttpClient(http, ns) {
+      const dataIndexByMethod = {
+        get: 1,
+        post: 1,
+        put: 1,
+        patch: 1,
+        delete: 1,
+        head: 1,
+        options: 1,
+        mkcol: 1,
+        copy: 1,
+        move: 1,
+        lock: 1,
+        unlock: 1,
+        propfind: 1,
+        proppatch: 1,
+        checkauth: 1,
+        logout: 1,
+        prepareUpgrade: 1,
+        request: 2,
+        stream: 2,
+        streamEvents: 2
+      };
+      return new Proxy(http, {
+        get: (target, prop) => {
+          const val = target[prop];
+          if (typeof val === "function" && typeof prop === "string" && Object.prototype.hasOwnProperty.call(dataIndexByMethod, prop)) {
+            return (...args) => {
+              const dataIndex = dataIndexByMethod[prop];
+              const data = args[dataIndex] ? { ...args[dataIndex] } : {};
+              data.middlewareContext = { ...data.middlewareContext, _kitNamespace: ns };
+              args[dataIndex] = data;
+              return val.apply(target, args);
+            };
+          }
+          return typeof val === "function" ? val.bind(target) : val;
+        }
+      });
+    }
+    /**
+     * Build URL with realm support
+     * @param path - Base path
+     * @param realmId - Realm ID (per-operation override or SDK default)
+     * @param realmConfig - Effective realm routing configuration for this call
+     * @returns Full URL with realm subdomain if applicable
+     */
+    buildRealmUrl(path, realmId, realmConfig) {
+      const config = realmConfig || {
+        optional: true,
+        baseDomain: "api.hoody.com",
+        subdomainPattern: "{realm}.api.hoody.com",
+        parameterName: "realm_id"
+      };
+      const selector = realmId === null ? "all" : realmId === void 0 || realmId === "" ? this.defaultRealmId : String(realmId).trim().toLowerCase();
+      let realm;
+      if (selector === void 0 || selector === "" || selector === "all" || selector === "default" || selector === "*") {
+        realm = void 0;
+      } else if (/^[a-f0-9]{24}$/i.test(selector)) {
+        realm = selector.toLowerCase();
+      } else {
+        throw new ValidationError(
+          'Invalid realm id "' + selector + '": a realm id is 24 hexadecimal characters; use "all" to send the call without a realm.',
+          "_realm"
+        );
+      }
+      if (realm) {
+        const baseUrl = this.http.getBaseURL();
+        const canonicalBaseDomain = config.baseDomain;
+        const canonicalRealmHost = config.subdomainPattern.replace("{realm}", realm);
+        try {
+          const parsedBaseUrl = new URL(baseUrl);
+          const currentHost = parsedBaseUrl.hostname;
+          const basePath = parsedBaseUrl.pathname.replace(/\/$/, "");
+          const realmUrl = () => parsedBaseUrl.origin + basePath + (path === "" || path.startsWith("/") ? path : "/" + path);
+          if (currentHost === canonicalRealmHost) {
+            return realmUrl();
+          }
+          if (currentHost === canonicalBaseDomain) {
+            parsedBaseUrl.hostname = canonicalRealmHost;
+            return realmUrl();
+          }
+          const hostParts = currentHost.split(".");
+          const firstLabel = hostParts[0] || "";
+          const looksLikeRealmId = /^[a-f0-9]{24}$/i.test(firstLabel);
+          if (looksLikeRealmId && hostParts.length > 1) {
+            hostParts[0] = realm;
+            parsedBaseUrl.hostname = hostParts.join(".");
+          } else if (!currentHost.startsWith(`${realm}.`)) {
+            parsedBaseUrl.hostname = `${realm}.${currentHost}`;
+          }
+          return realmUrl();
+        } catch {
+          throw new ValidationError(
+            "Realm routing needs an absolute API base URL (baseURL, or the page the client runs on); " + (baseUrl ? '"' + baseUrl + '" is not one' : "this client has none") + ", so realm " + realm + " cannot be applied and the request would run unscoped.",
+            "_realm"
+          );
+        }
+      }
+      if (config.optional) {
+        return path;
+      }
+      throw new ValidationError("Realm ID is required for this operation", config.parameterName);
+    }
+    /**
+     * The header names a credential given for ONE socket would travel in: a per-call kitAuth's own
+     * (password: Authorization; jwt or token: its `header`, else Authorization; computerClaim: both
+     * claim headers; a token read from a query parameter, or ip: none, it rides the URL or is absent),
+     * and the credential headers of the call. The WebSocket client refuses a browser connect when
+     * one of them would be dropped.
+     */
+    _wsCredentialHeaders(kitAuth, callHeaders) {
+      const names = [];
+      const auth = kitAuth;
+      if (auth !== void 0 && auth !== null && typeof auth === "object") {
+        if (auth.type === "password") {
+          names.push("Authorization");
+        } else if (auth.type === "jwt" || auth.type === "token") {
+          const viaQuery = auth.type === "token" && typeof auth.param === "string" && auth.param.trim() !== "";
+          if (!viaQuery) names.push(typeof auth.header === "string" && auth.header.trim() !== "" ? auth.header.trim() : "Authorization");
+        } else if (auth.type === "computerClaim") {
+          names.push("X-Hoody-Computer-Claim", "X-Hoody-Token");
+        }
+      }
+      for (const name of Object.keys(callHeaders ?? {})) {
+        if (/^(authorization|cookie|proxy-authorization|x-hoody-(token|computer-claim))$/i.test(name)) names.push(name);
+      }
+      return names;
+    }
+    /**
+     * Merge a call's `headers` option into requestData.headers. A name already set there (a
+     * declared header parameter that was passed) is kept, compared case-insensitively. The client
+     * folds header names by case, the last value winning, so a per-call Content-Type or Accept
+     * replaces its default. Authorization and X-Hoody-Client-ID / -Name are set by the client
+     * after these, so a per-call copy would be dropped without a word (or sent, with no token
+     * configured): they are refused, and credentials for another identity belong in another client.
+     */
+    _mergeCallHeaders(requestData, headers) {
+      if (!headers) return;
+      const merged = { ...requestData.headers ?? {} };
+      const present = new Set(Object.keys(merged).map((name) => name.toLowerCase()));
+      for (const [name, value2] of Object.entries(headers)) {
+        const lower = name.toLowerCase();
+        if (lower === "authorization" || lower === "x-hoody-client-id" || lower === "x-hoody-client-name") {
+          throw new TypeError(`headers: '${name}' is set by the client and cannot be passed per call`);
+        }
+        if (value2 === void 0 || present.has(lower)) continue;
+        merged[name] = String(value2);
+        present.add(lower);
+      }
+      requestData.headers = merged;
+    }
+    /**
+     * Read nested values from objects using dotted paths.
+     * Example: "data.items" or "data.pagination.total"
+     */
+    getPathValue(input, path) {
+      if (!path) return void 0;
+      const segments = path.split(".").filter(Boolean);
+      let current = input;
+      for (const segment of segments) {
+        if (current === void 0 || current === null) {
+          return void 0;
+        }
+        if (Array.isArray(current) && segment === "length") {
+          current = current.length;
+          continue;
+        }
+        if (typeof current !== "object") {
+          return void 0;
+        }
+        current = current[segment];
+      }
+      return current;
+    }
+    /**
+     * Get your billing details
+     *
+     * The billing details (name, address, tax ID) printed on your future documents, and their revision. `profile` is null and `version` 0 when none were ever saved. An auth token needs `financial.billing.read` and `financial.billing.read_details`. Account-wide: an auth token limited to realms is refused (403 REALM_TOKEN_ACCOUNT_MONEY); use a signed-in session or a token that is not limited to realms.
+     * @param options._realm - Realm host-scope override (subdomain routing only)
+     */
+    async get(options) {
+      const { _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      let requestUrl = this.buildRealmUrl(`/api/v1/wallet/billing-profile`, _realm, {
+        optional: true,
+        baseDomain: "api.hoody.com",
+        subdomainPattern: "{realm}.api.hoody.com",
+        parameterName: "realm_id"
+      });
+      const requestData = {};
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      return this.http.get(requestUrl, requestData);
+    }
+    /**
+     * Save or clear your billing details
+     *
+     * Save the billing details printed on your future documents, or remove them with `clear: true`. Documents already issued do not change. Send the `version` you read as `expected_version`; a change made elsewhere meanwhile answers 409. Needs a signed-in session.
+     * @param options._realm - Realm host-scope override (subdomain routing only)
+     */
+    async update(data, options) {
+      const { _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      if (data === void 0 || data === null) {
+        throw new ValidationError("data is required", "data");
+      }
+      let requestUrl = this.buildRealmUrl(`/api/v1/wallet/billing-profile`, _realm, {
+        optional: true,
+        baseDomain: "api.hoody.com",
+        subdomainPattern: "{realm}.api.hoody.com",
+        parameterName: "realm_id"
+      });
+      const requestData = {};
+      requestData.body = data;
+      if (typeof data === "string") requestData.jsonStringBody = true;
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      return this.http.patch(requestUrl, requestData);
+    }
+  };
+
+  // generated/api/wallet-billing-profile.service.ts
+  var WalletBillingProfileService = class extends WalletBillingProfileServiceBase {
+    // Add custom properties here
+  };
+
   // generated/api/wallet-invoices.service.generated.ts
   var WalletInvoicesServiceBase = class {
     constructor(http, namespace, defaultRealmId) {
@@ -62340,13 +62909,13 @@ var HoodySDK = (() => {
       return current;
     }
     /**
-     * Get all invoices
+     * List billing documents
      *
-     * Get all invoices for the current user Account-wide: an auth token limited to realms is refused (403 REALM_TOKEN_ACCOUNT_MONEY); use a signed-in session or a token that is not limited to realms.
+     * Your billing documents, newest first: invoices for purchases, payment receipts for wallet top-ups, credit notes for refunds and credit advices for credits. Account-wide: an auth token limited to realms is refused (403 REALM_TOKEN_ACCOUNT_MONEY); use a signed-in session or a token that is not limited to realms.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async list(options) {
-      const { page, limit, sort_by, sort_order, filter, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      const { page, limit, sort_by, sort_order, filter, document_kind, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       if (page !== void 0 && page !== null) {
         const __named = typeof page === "string" && /^-?\d+$/.test(page) ? Number(page) : page;
         {
@@ -62383,6 +62952,11 @@ var HoodySDK = (() => {
       }
       if (filter !== void 0 && filter !== null) {
       }
+      if (document_kind !== void 0 && document_kind !== null) {
+        if (!["invoice", "wallet_receipt", "credit_note", "credit_advice", "legacy"].includes(document_kind)) {
+          throw new ValidationError("document_kind must be one of: invoice, wallet_receipt, credit_note, credit_advice, legacy", "document_kind");
+        }
+      }
       let requestUrl = this.buildRealmUrl(`/api/v1/wallet/invoices/`, _realm, {
         optional: true,
         baseDomain: "api.hoody.com",
@@ -62405,6 +62979,9 @@ var HoodySDK = (() => {
       }
       if (filter !== void 0) {
         requestData.query["filter"] = filter;
+      }
+      if (document_kind !== void 0) {
+        requestData.query["document_kind"] = document_kind;
       }
       this._mergeCallHeaders(requestData, __callHeaders);
       if (signal) {
@@ -62639,9 +63216,9 @@ var HoodySDK = (() => {
       return items;
     }
     /**
-     * Get invoice by ID
+     * Get a billing document
      *
-     * Get a specific invoice by ID Account-wide: an auth token limited to realms is refused (403 REALM_TOKEN_ACCOUNT_MONEY); use a signed-in session or a token that is not limited to realms.
+     * One billing document with its line items, payment, seller and related documents. Billing details (name, address, tax ID) are shown to a signed-in session, or to an auth token that also has `financial.billing.read_details`. `buyer_state` says whether billing details are present, missing, or withheld from this credential. Account-wide: an auth token limited to realms is refused (403 REALM_TOKEN_ACCOUNT_MONEY); use a signed-in session or a token that is not limited to realms.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async get(id, options) {
@@ -62725,9 +63302,9 @@ var HoodySDK = (() => {
       return this.http.get(requestUrl, requestData);
     }
     /**
-     * Download invoice PDF
+     * Download a billing document as PDF
      *
-     * Download a specific invoice as PDF Account-wide: an auth token limited to realms is refused (403 REALM_TOKEN_ACCOUNT_MONEY); use a signed-in session or a token that is not limited to realms.
+     * The document as a PDF file. A PDF that shows billing details, and any document issued before the current rules, needs a signed-in session or an auth token with `financial.billing.download_invoices` and `financial.billing.read_details`. A replaced document answers 409 with its replacement. Account-wide: an auth token limited to realms is refused (403 REALM_TOKEN_ACCOUNT_MONEY); use a signed-in session or a token that is not limited to realms.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async download(id, options) {
@@ -62814,13 +63391,13 @@ var HoodySDK = (() => {
       return this.http.get(requestUrl, requestData);
     }
     /**
-     * Generate invoice for transaction
+     * Create the document for a past transaction
      *
-     * Generate an invoice for a specific transaction Account-wide: an auth token limited to realms is refused (403 REALM_TOKEN_ACCOUNT_MONEY); use a signed-in session or a token that is not limited to realms.
+     * Create the billing document of one of your completed transactions, with your saved billing details. Answers 200 with the existing document when it already has one. Pass `expected_profile_version` (the billing details revision you reviewed) to be refused with 409 if they changed. An auth token without `financial.billing.read_details` is refused while billing details are saved. Account-wide: an auth token limited to realms is refused (403 REALM_TOKEN_ACCOUNT_MONEY); use a signed-in session or a token that is not limited to realms.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async create(id, options) {
-      const { _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      const { expected_profile_version, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       if (id === void 0 || id === null) {
         throw new ValidationError("id is required", "id");
       }
@@ -62830,6 +63407,15 @@ var HoodySDK = (() => {
       if (id !== void 0 && id !== null) {
         if (typeof id === "string" && !new RegExp("^[0-9a-f]{24}$").test(id)) {
           throw new ValidationError("id must match pattern: ^[0-9a-f]{24}$", "id");
+        }
+      }
+      if (expected_profile_version !== void 0 && expected_profile_version !== null) {
+        const __named = typeof expected_profile_version === "string" && /^-?\d+$/.test(expected_profile_version) ? Number(expected_profile_version) : expected_profile_version;
+        {
+          const expected_profile_version2 = __named;
+          if (typeof expected_profile_version2 !== "number" || !Number.isFinite(expected_profile_version2) || !Number.isInteger(expected_profile_version2)) {
+            throw new ValidationError("expected_profile_version must be an integer", "expected_profile_version");
+          }
         }
       }
       let requestUrl = this.buildRealmUrl(`/api/v1/wallet/invoices/generate/{id}`, _realm, {
@@ -62854,6 +63440,101 @@ var HoodySDK = (() => {
         return encodeURIComponent(v);
       });
       const requestData = {};
+      requestData.query = {};
+      if (expected_profile_version !== void 0) {
+        requestData.query["expected_profile_version"] = expected_profile_version;
+      }
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      return this.http.post(requestUrl, requestData);
+    }
+    /**
+     * Replace an invoice with one showing your billing details
+     *
+     * Replace a paid invoice that shows no billing details with a new invoice that shows your saved billing details. The old invoice is marked void and keeps its number. Nothing is charged or refunded. Needs a signed-in session. Answers 200 when the same replacement was already made.
+     * @param options._realm - Realm host-scope override (subdomain routing only)
+     */
+    async reissue(id, data, options) {
+      const { _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      if (id === void 0 || id === null) {
+        throw new ValidationError("id is required", "id");
+      }
+      if (typeof id !== "string" && (typeof id !== "number" || !Number.isFinite(id))) {
+        throw new ValidationError("api.wallet.invoices.reissue(id): expected string, got " + (id === null ? "null" : Array.isArray(id) ? "array" : typeof id === "number" ? "number " + id : typeof id), "id");
+      }
+      if (id !== void 0 && id !== null) {
+        if (typeof id === "string" && !new RegExp("^[0-9a-f]{24}$").test(id)) {
+          throw new ValidationError("id must match pattern: ^[0-9a-f]{24}$", "id");
+        }
+      }
+      if (data === void 0 || data === null) {
+        throw new ValidationError("data is required", "data");
+      }
+      let requestUrl = this.buildRealmUrl(`/api/v1/wallet/invoices/{id}/reissue`, _realm, {
+        optional: true,
+        baseDomain: "api.hoody.com",
+        subdomainPattern: "{realm}.api.hoody.com",
+        parameterName: "realm_id"
+      });
+      requestUrl = requestUrl.replace("{id}", () => {
+        const v = String(id);
+        let d = v;
+        try {
+          d = decodeURIComponent(v);
+        } catch {
+        }
+        if (v === "") {
+          throw new ValidationError("id must not be empty", "id");
+        }
+        if (v === "." || v === ".." || d === "." || d === "..") {
+          throw new ValidationError('id must not be a "." or ".." path segment', "id");
+        }
+        return encodeURIComponent(v);
+      });
+      const requestData = {};
+      requestData.body = data;
+      if (typeof data === "string") requestData.jsonStringBody = true;
       this._mergeCallHeaders(requestData, __callHeaders);
       if (signal) {
         requestData.signal = signal;
@@ -66324,15 +67005,21 @@ var HoodySDK = (() => {
   // generated/browser/index.ts
   var browser_exports = {};
   __export(browser_exports, {
+    ArtifactsService: () => ArtifactsService,
+    ChallengesService: () => ChallengesService,
+    CheckpointsService: () => CheckpointsService,
+    ContextsService: () => ContextsService,
     CookiesService: () => CookiesService,
     EventsService: () => EventsService2,
     FramesService: () => FramesService,
+    HandoffService: () => HandoffService,
     HistoryService: () => HistoryService,
     InstancesService: () => InstancesService,
     KitService: () => KitService,
     LogsService: () => LogsService,
     OperationsService: () => OperationsService,
     PageService: () => PageService,
+    RecordingsService: () => RecordingsService,
     TabsService: () => TabsService,
     ViewportService: () => ViewportService
   });
@@ -66700,9 +67387,12 @@ var HoodySDK = (() => {
     
     The response includes the `webSocketDebuggerUrl` field which provides the Chrome DevTools
     WebSocket endpoint for remote debugging (when available with `useRemoteDebuggingPort: true`).
+    
+    
+    **Checkpoints**: `checkpointId` launches with saved browser state. Needs checkpoint storage on the server: `GET /checkpoints` answers `enabled: false` when there is none, and a `checkpointId` is then `400 VALIDATION_ERROR`. A checkpoint keeps browser data that may include signed-in sessions. Only the default context is saved. Chromium refuses a checkpoint saved by a newer Chrome major.
        */
     async start(options, _templateVars) {
-      const { browser_id, chromiumVersion, fingerprintId, useRemoteDebuggingPort, remoteDebuggingPort, remoteDebuggingAddress, extensions, extensionsDir, extensionsStoreIds, proxyServer, proxyUsername, proxyPassword, proxyBypass, enableQuic, enableDnsOverHttps, dnsOverHttpsUrl, display, showBrowser, sessionName, timezoneId, locale, userAgent, viewport, noViewport, geolocation, launchArguments, browser, firefoxVersion, firefoxExecutablePath, showDevtools, userProfile, isMobile, hasTouch, colorScheme, reducedMotion, forcedColors, permissions, webrtcPolicy, expectedGeneration, stealth, iframe, iframe_url, maximize_new_windows, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      const { browser_id, chromiumVersion, fingerprintId, useRemoteDebuggingPort, remoteDebuggingPort, remoteDebuggingAddress, extensions, extensionsDir, extensionsStoreIds, proxyServer, proxyUsername, proxyPassword, proxyBypass, enableQuic, enableDnsOverHttps, dnsOverHttpsUrl, display, showBrowser, sessionName, timezoneId, locale, userAgent, viewport, noViewport, geolocation, launchArguments, browser, firefoxVersion, firefoxExecutablePath, showDevtools, userProfile, isMobile, hasTouch, colorScheme, reducedMotion, forcedColors, permissions, webrtcPolicy, expectedGeneration, stealth, iframe, iframe_url, maximize_new_windows, allowedOrigins, checkpointId, defaultMotion, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "browser.instances.start");
       if (browser_id !== void 0 && browser_id !== null) {
       }
@@ -66811,6 +67501,18 @@ var HoodySDK = (() => {
       if (iframe_url !== void 0 && iframe_url !== null) {
       }
       if (maximize_new_windows !== void 0 && maximize_new_windows !== null) {
+      }
+      if (allowedOrigins !== void 0 && allowedOrigins !== null) {
+      }
+      if (checkpointId !== void 0 && checkpointId !== null) {
+        if (typeof checkpointId === "string" && !new RegExp("^cp_[0-9a-f]{32}$").test(checkpointId)) {
+          throw new ValidationError("checkpointId must match pattern: ^cp_[0-9a-f]{32}$", "checkpointId");
+        }
+      }
+      if (defaultMotion !== void 0 && defaultMotion !== null) {
+        if (!["instant", "smooth"].includes(defaultMotion)) {
+          throw new ValidationError("defaultMotion must be one of: instant, smooth", "defaultMotion");
+        }
       }
       const requestData = {};
       requestData.query = {};
@@ -66943,6 +67645,15 @@ var HoodySDK = (() => {
       if (maximize_new_windows !== void 0) {
         requestData.query["maximize_new_windows"] = maximize_new_windows;
       }
+      if (allowedOrigins !== void 0) {
+        requestData.query["allowedOrigins"] = allowedOrigins;
+      }
+      if (checkpointId !== void 0) {
+        requestData.query["checkpointId"] = checkpointId;
+      }
+      if (defaultMotion !== void 0) {
+        requestData.query["defaultMotion"] = defaultMotion;
+      }
       let requestUrl = this.buildTemplateUrl(`/api/v1/browser/start`, _templateVars || {}, requestData.query);
       this._mergeCallHeaders(requestData, __callHeaders);
       if (signal) {
@@ -67013,6 +67724,9 @@ var HoodySDK = (() => {
     
     The response includes the `webSocketDebuggerUrl` field which provides the Chrome DevTools
     WebSocket endpoint for remote debugging (when available with `useRemoteDebuggingPort: true`).
+    
+    
+    **Checkpoints**: `checkpointId` launches with saved browser state. Needs checkpoint storage on the server: `GET /checkpoints` answers `enabled: false` when there is none, and a `checkpointId` is then `400 VALIDATION_ERROR`. A checkpoint keeps browser data that may include signed-in sessions. Only the default context is saved. Chromium refuses a checkpoint saved by a newer Chrome major.
        */
     async launch(data, options, _templateVars) {
       const { browser_id, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -67150,9 +67864,12 @@ var HoodySDK = (() => {
     
     `unset` clears inherited options (the names listed under that parameter) before the merge, and `expectedGeneration` restarts only the instance with that `instanceGeneration` (another instance, or none, is `409 INSTANCE_CHANGED` and nothing stops; a restart that arrives while another restart runs then answers `409` too, since that restart replaces the instance named). Both are checked before anything stops.
     Accepts the same parameters as `/start`, in the query or, with `POST /api/v1/browser/restart`, in a JSON object body (the way to send proxy credentials and `extraHTTPHeaders`).
+    
+    
+    **Checkpoints**: `checkpointId` launches with saved browser state. Needs checkpoint storage on the server: `GET /checkpoints` answers `enabled: false` when there is none, and a `checkpointId` is then `400 VALIDATION_ERROR`. A checkpoint keeps browser data that may include signed-in sessions. Only the default context is saved. Chromium refuses a checkpoint saved by a newer Chrome major.
        */
     async restart(options, _templateVars) {
-      const { browser_id, start, chromiumVersion, fingerprintId, useRemoteDebuggingPort, remoteDebuggingPort, remoteDebuggingAddress, extensions, extensionsDir, extensionsStoreIds, proxyServer, proxyUsername, proxyPassword, proxyBypass, enableQuic, enableDnsOverHttps, dnsOverHttpsUrl, display, showBrowser, sessionName, timezoneId, locale, userAgent, viewport, noViewport, geolocation, launchArguments, browser, firefoxVersion, firefoxExecutablePath, showDevtools, userProfile, isMobile, hasTouch, colorScheme, reducedMotion, forcedColors, permissions, webrtcPolicy, expectedGeneration, unset, stealth, iframe, iframe_url, maximize_new_windows, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      const { browser_id, start, chromiumVersion, fingerprintId, useRemoteDebuggingPort, remoteDebuggingPort, remoteDebuggingAddress, extensions, extensionsDir, extensionsStoreIds, proxyServer, proxyUsername, proxyPassword, proxyBypass, enableQuic, enableDnsOverHttps, dnsOverHttpsUrl, display, showBrowser, sessionName, timezoneId, locale, userAgent, viewport, noViewport, geolocation, launchArguments, browser, firefoxVersion, firefoxExecutablePath, showDevtools, userProfile, isMobile, hasTouch, colorScheme, reducedMotion, forcedColors, permissions, webrtcPolicy, expectedGeneration, unset, stealth, iframe, iframe_url, maximize_new_windows, allowedOrigins, checkpointId, defaultMotion, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "browser.instances.restart");
       if (browser_id !== void 0 && browser_id !== null) {
       }
@@ -67265,6 +67982,18 @@ var HoodySDK = (() => {
       if (iframe_url !== void 0 && iframe_url !== null) {
       }
       if (maximize_new_windows !== void 0 && maximize_new_windows !== null) {
+      }
+      if (allowedOrigins !== void 0 && allowedOrigins !== null) {
+      }
+      if (checkpointId !== void 0 && checkpointId !== null) {
+        if (typeof checkpointId === "string" && !new RegExp("^cp_[0-9a-f]{32}$").test(checkpointId)) {
+          throw new ValidationError("checkpointId must match pattern: ^cp_[0-9a-f]{32}$", "checkpointId");
+        }
+      }
+      if (defaultMotion !== void 0 && defaultMotion !== null) {
+        if (!["instant", "smooth"].includes(defaultMotion)) {
+          throw new ValidationError("defaultMotion must be one of: instant, smooth", "defaultMotion");
+        }
       }
       const requestData = {};
       requestData.query = {};
@@ -67403,6 +68132,15 @@ var HoodySDK = (() => {
       if (maximize_new_windows !== void 0) {
         requestData.query["maximize_new_windows"] = maximize_new_windows;
       }
+      if (allowedOrigins !== void 0) {
+        requestData.query["allowedOrigins"] = allowedOrigins;
+      }
+      if (checkpointId !== void 0) {
+        requestData.query["checkpointId"] = checkpointId;
+      }
+      if (defaultMotion !== void 0) {
+        requestData.query["defaultMotion"] = defaultMotion;
+      }
       let requestUrl = this.buildTemplateUrl(`/api/v1/browser/restart`, _templateVars || {}, requestData.query);
       this._mergeCallHeaders(requestData, __callHeaders);
       if (signal) {
@@ -67460,6 +68198,9 @@ var HoodySDK = (() => {
     
     `unset` clears inherited options (the names listed under that parameter) before the merge, and `expectedGeneration` restarts only the instance with that `instanceGeneration` (another instance, or none, is `409 INSTANCE_CHANGED` and nothing stops; a restart that arrives while another restart runs then answers `409` too, since that restart replaces the instance named). Both are checked before anything stops.
     Accepts the same parameters as `/start`, in the query or, with `POST /api/v1/browser/restart`, in a JSON object body (the way to send proxy credentials and `extraHTTPHeaders`).
+    
+    
+    **Checkpoints**: `checkpointId` launches with saved browser state. Needs checkpoint storage on the server: `GET /checkpoints` answers `enabled: false` when there is none, and a `checkpointId` is then `400 VALIDATION_ERROR`. A checkpoint keeps browser data that may include signed-in sessions. Only the default context is saved. Chromium refuses a checkpoint saved by a newer Chrome major.
        */
     async relaunch(data, options, _templateVars) {
       const { browser_id, start, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -67540,13 +68281,15 @@ var HoodySDK = (() => {
     Use this URL to connect Chrome DevTools, Puppeteer, or Playwright to the browser instance.
        */
     async get(options, _templateVars) {
-      const { browser_id, start, instanceGeneration, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      const { browser_id, start, instanceGeneration, allowedOrigins, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "browser.instances.get");
       if (browser_id !== void 0 && browser_id !== null) {
       }
       if (start !== void 0 && start !== null) {
       }
       if (instanceGeneration !== void 0 && instanceGeneration !== null) {
+      }
+      if (allowedOrigins !== void 0 && allowedOrigins !== null) {
       }
       const requestData = {};
       requestData.query = {};
@@ -67558,6 +68301,9 @@ var HoodySDK = (() => {
       }
       if (instanceGeneration !== void 0) {
         requestData.query["instanceGeneration"] = instanceGeneration;
+      }
+      if (allowedOrigins !== void 0) {
+        requestData.query["allowedOrigins"] = allowedOrigins;
       }
       let requestUrl = this.buildTemplateUrl(`/api/v1/browser/metadata`, _templateVars || {}, requestData.query);
       this._mergeCallHeaders(requestData, __callHeaders);
@@ -68026,9 +68772,12 @@ var HoodySDK = (() => {
     - `scale=css` for one image pixel per CSS pixel
     
     **Common use cases**: Visual regression testing, website monitoring, content verification
+    
+    **Marks (the visual loop)**: `marks=interactive&format=base64` answers JSON with the viewport image (CSS pixels), numbered `marks` (`{n, ref, box}`) for the interactive elements visible in it, in document order (at most 500, `truncated` when more may exist), a `captureId` for `point`/`toPoint` on /action and /actions, and the `snapshotId` the marks' refs belong to (they replace the tab's previous refs). `annotate=true` adds `annotatedData`, a copy with numbered outlines drawn off the page. A marks request takes the tab gate (`409 TAB_BUSY`), never starts an instance, and is bounded by its own `timeoutMs` (default 10000); `url`, `selector`, `clip`, `mask`, `hide`, `maskColor`, `fullPage=true` and `scale=device` are refused with it. A zoomed page (browser zoom or pinch) is `501 NOT_SUPPORTED` before anything is captured. Marks are geometric: not hit-tested, not clipped by overflow or overlays. A capture goes stale on any main-frame navigation, viewport change, observed scroll or resize (the kit's own wheel and drag included) and when a newer capture evicts it (8 per tab, 64 per instance).
        */
     async captureScreenshot(options, _templateVars) {
-      const { browser_id, start, url: url2, tabId, instanceGeneration, format, quality, fullPage, selector, clip, mask, maskColor, hide, scale, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      const { browser_id, start, url: url2, tabId, instanceGeneration, format, quality, fullPage, selector, clip, mask, maskColor, hide, scale, marks, annotate, operationTimeoutMs, allowedOrigins, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      refuseRetiredOptions(options, "browser.page.captureScreenshot", [["paramTimeoutMs", "operationTimeoutMs"]]);
       this._refuseTemplateVarsIn(options, "options", "browser.page.captureScreenshot");
       if (browser_id !== void 0 && browser_id !== null) {
       }
@@ -68096,6 +68845,30 @@ var HoodySDK = (() => {
           throw new ValidationError("scale must be one of: device, css", "scale");
         }
       }
+      if (marks !== void 0 && marks !== null) {
+        if (!["interactive"].includes(marks)) {
+          throw new ValidationError("marks must be one of: interactive", "marks");
+        }
+      }
+      if (annotate !== void 0 && annotate !== null) {
+      }
+      if (operationTimeoutMs !== void 0 && operationTimeoutMs !== null) {
+        const __named = typeof operationTimeoutMs === "string" && /^-?\d+$/.test(operationTimeoutMs) ? Number(operationTimeoutMs) : operationTimeoutMs;
+        {
+          const operationTimeoutMs2 = __named;
+          if (typeof operationTimeoutMs2 !== "number" || !Number.isFinite(operationTimeoutMs2) || !Number.isInteger(operationTimeoutMs2)) {
+            throw new ValidationError("operationTimeoutMs must be an integer", "operationTimeoutMs");
+          }
+          if (operationTimeoutMs2 < 1) {
+            throw new ValidationError("operationTimeoutMs must be >= 1", "operationTimeoutMs");
+          }
+          if (operationTimeoutMs2 > 3e4) {
+            throw new ValidationError("operationTimeoutMs must be <= 30000", "operationTimeoutMs");
+          }
+        }
+      }
+      if (allowedOrigins !== void 0 && allowedOrigins !== null) {
+      }
       const requestData = {};
       requestData.query = {};
       if (browser_id !== void 0) {
@@ -68139,6 +68912,18 @@ var HoodySDK = (() => {
       }
       if (scale !== void 0) {
         requestData.query["scale"] = scale;
+      }
+      if (marks !== void 0) {
+        requestData.query["marks"] = marks;
+      }
+      if (annotate !== void 0) {
+        requestData.query["annotate"] = annotate;
+      }
+      if (operationTimeoutMs !== void 0) {
+        requestData.query["timeoutMs"] = operationTimeoutMs;
+      }
+      if (allowedOrigins !== void 0) {
+        requestData.query["allowedOrigins"] = allowedOrigins;
       }
       let requestUrl = this.buildTemplateUrl(`/api/v1/browser/screenshot`, _templateVars || {}, requestData.query);
       this._mergeCallHeaders(requestData, __callHeaders);
@@ -68190,10 +68975,10 @@ var HoodySDK = (() => {
     /**
      * Navigate to URL (POST)
      *
-     * Opens a new tab (or uses an existing one) and navigates to a URL using POST method
+     * Opens a new tab (or uses an existing one) and navigates to a URL. If `tabId` names an already-crashed tab, the instance returns `502 PAGE_CRASHED` with `instanceGeneration`, `tabId`, `created: false`, `reused: true`, `details.phase` set to `validate` and `details.outcome` set to `not-started`. The request creates no history entry. With `download: "collect"`, a URL that answers with a file download (for example `Content-Disposition: attachment`) is stored as an artifact of kind `download` (at most 64 MiB, kept one hour; see `/artifacts`) and returned in `download`; the default `cancel` keeps answering such a URL with `422 NAVIGATION_IS_DOWNLOAD`.
      */
     async navigate(data, options, _templateVars) {
-      const { browser_id, start, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      const { browser_id, start, allowedOrigins, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "browser.page.navigate");
       if (data === void 0 || data === null) {
         throw new ValidationError("data is required", "data");
@@ -68201,6 +68986,8 @@ var HoodySDK = (() => {
       if (browser_id !== void 0 && browser_id !== null) {
       }
       if (start !== void 0 && start !== null) {
+      }
+      if (allowedOrigins !== void 0 && allowedOrigins !== null) {
       }
       const requestData = {};
       requestData.body = data;
@@ -68211,6 +68998,9 @@ var HoodySDK = (() => {
       }
       if (start !== void 0) {
         requestData.query["start"] = start;
+      }
+      if (allowedOrigins !== void 0) {
+        requestData.query["allowedOrigins"] = allowedOrigins;
       }
       let requestUrl = this.buildTemplateUrl(`/api/v1/browser/browse`, _templateVars || {}, requestData.query, void 0, requestData.body);
       this._mergeCallHeaders(requestData, __callHeaders);
@@ -68265,7 +69055,7 @@ var HoodySDK = (() => {
      * Executes a JavaScript snippet provided in the request body. On the default stealth engine (`stealth=true`) the script runs in an isolated world: the page's own globals (`window.myApp`, a framework's store) read as `undefined`, while the DOM is shared, so `document.title` and `document.querySelector(...)` work. Start the instance with `stealth=false` to run in the page's main world and see page globals (Firefox does too).
      */
     async evaluate(data, options, _templateVars) {
-      const { browser_id, start, instanceGeneration, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      const { browser_id, start, instanceGeneration, allowedOrigins, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "browser.page.evaluate");
       if (data === void 0 || data === null) {
         throw new ValidationError("data is required", "data");
@@ -68275,6 +69065,8 @@ var HoodySDK = (() => {
       if (start !== void 0 && start !== null) {
       }
       if (instanceGeneration !== void 0 && instanceGeneration !== null) {
+      }
+      if (allowedOrigins !== void 0 && allowedOrigins !== null) {
       }
       const requestData = {};
       requestData.body = data;
@@ -68288,6 +69080,9 @@ var HoodySDK = (() => {
       }
       if (instanceGeneration !== void 0) {
         requestData.query["instanceGeneration"] = instanceGeneration;
+      }
+      if (allowedOrigins !== void 0) {
+        requestData.query["allowedOrigins"] = allowedOrigins;
       }
       let requestUrl = this.buildTemplateUrl(`/api/v1/browser/eval`, _templateVars || {}, requestData.query, void 0, requestData.body);
       this._mergeCallHeaders(requestData, __callHeaders);
@@ -68668,9 +69463,76 @@ var HoodySDK = (() => {
       return this.http.post(requestUrl, requestData);
     }
     /**
+     * Navigate tab history (back, forward, reload)
+     *
+     * Single-step session-history traversal (`back`, `forward`) or page `reload` on an existing tab. Returns a `/browse`-style result plus `direction`, `navigated`, `reason` and `dialog`. When there is no history entry in the requested direction, answers `200` with `navigated: false` and `reason: "no-history-entry"` without invalidating snapshot refs. A same-document traversal (`pushState` or hash change) answers `200` with `navigated: true`, `reason: null`, `httpStatus: null`, and invalidates snapshot refs. Never creates an instance and takes the per-tab mutation gate (`409 TAB_BUSY`). An unauthorized `beforeunload` or load-time dialog is dismissed and answers `409 UNEXPECTED_DIALOG`; pass `dialog` (`DialogPolicy`) to authorize handling one dialog raised after dispatch (dismissing a `beforeunload` dialog under policy answers `200` with `navigated: false` and `reason: "beforeunload-dismissed"` without invalidating snapshot refs). History can change concurrently. On Firefox, a simultaneous page history change can make an absent entry look like a traversal.
+     */
+    async traverse(data, options, _templateVars) {
+      const { browser_id, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      this._refuseTemplateVarsIn(options, "options", "browser.page.traverse");
+      if (data === void 0 || data === null) {
+        throw new ValidationError("data is required", "data");
+      }
+      if (browser_id !== void 0 && browser_id !== null) {
+      }
+      const requestData = {};
+      requestData.body = data;
+      if (typeof data === "string") requestData.jsonStringBody = true;
+      requestData.query = {};
+      if (browser_id !== void 0) {
+        requestData.query["browser_id"] = browser_id;
+      }
+      let requestUrl = this.buildTemplateUrl(`/api/v1/browser/navigate`, _templateVars || {}, requestData.query, void 0, requestData.body);
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.post(requestUrl, requestData);
+    }
+    /**
      * Perform a native element action
      *
-     * click | fill | type | press | select | check | hover | scroll | drag on a Target with Playwright's actionability checks. `press` without a `target` sends the key to the element that has focus. `scroll` sends native mouse-wheel input (`deltaX`, `deltaY`, CSS pixels): over the visible centre of the `target` (scrolled into view first; a target with no visible area is 422 INVALID_ACTION_TARGET), or over the centre of the viewport without one; a `target` without deltas only scrolls it into view. `drag` presses the mouse on `target`, moves to `to` and releases it there; a mouse button the drag pressed is always released, also when it fails. The phases run in this order: validate, before (only with `before`), expect (only with `expect`: the expectations are armed), resolve, actionability, action, dialog; a TIMEOUT names the phase it stopped in. With `expect`, the expectations are then collected: the action has already succeeded, so one still unmet when the budget ends is reported in `expected`, never as an error. The dialog policy ends with the dialog phase: a dialog the page raises afterwards takes the default handling and does not change the answer. With an optional `operationId`, a repeat while its record is kept is answered from the stored result instead of running again, unless the first settled `not-started` (see the `operationId` field and `GET /operations/{operationId}`). 200 means the browser operation completed, not that the website's transaction succeeded (observe with /wait and /snapshot). Never creates an instance; takes the per-tab mutation gate. An optional DialogPolicy authorizes handling one dialog raised by the action. Values (`value`, `promptText`, `values`) are never echoed in responses or logs. Timeouts report details.phase and details.outcome (not-started only when the final call was never invoked: click/hover/check run a trial pass first). An optional `before` lists 1 to 8 preconditions (WaitConditions; at most 16 non-compound conditions in all; no stableForMs) that are checked once, in order and without waiting, before the target is resolved: the first one that does not hold answers 409 PRECONDITION_FAILED (details.phase before, details.outcome not-started, details.index, details.kind and details.reason) and nothing is done; a precondition the page cannot answer within the budget is 504 TIMEOUT (phase before, outcome not-started). A target with `frameId` acts in that frame: a frameId the tab does not know is 404 FRAME_NOT_FOUND, one whose frame was removed is 409 FRAME_DETACHED, both with nothing done. A ref target (the target's ref, or the ref of its `within`) goes stale only through a main-frame navigation, or for a ref inside an iframe a new document in that frame (details.reason frame-navigated) or its removal (frame-gone), that lands BEFORE the input is dispatched (409 STALE_SNAPSHOT, details.reason navigated, details.outcome not-started when nothing was dispatched); a navigation the action itself causes (a link, a form submit, a script changing the URL) is its effect: the action answers 200 and the NEXT use of that snapshot's refs is stale. A navigation while the action is still resolving its target or waiting for actionability answers the same 409 (not-started) at once. A dialog that appears before the input is dispatched stops the action, even one the policy matches (a policy covers dialogs from dispatch on): 409 UNEXPECTED_DIALOG with details.outcome not-started. A popup expectation waits through the remaining budget. Only the first post-dispatch dialog can use the policy. During collection the browser accepts beforeunload and dismisses other dialogs. Confirmed dismissals appear in /events.
+     * click | fill | type | press | select | check | hover | scroll | drag | upload on a Target with Playwright's actionability checks. `press` without a `target` sends the key to the element that has focus. `scroll` sends native mouse-wheel input (`deltaX`, `deltaY`, CSS pixels): over the visible centre of the `target` (scrolled into view first; a target with no visible area is 422 INVALID_ACTION_TARGET), or over the centre of the viewport without one; a `target` without deltas only scrolls it into view. `drag` presses the mouse on `target`, moves to `to` and releases it there; a mouse button the drag pressed is always released, also when it fails. `upload` puts the files of 1 to 10 stored artifacts (`files`, from `POST /artifacts` or a collected download, at most 16 MiB each) into a file input: an `<input type=file>` (a hidden one too) or its `<label>` directly, any other target (a styled button, a drop zone) through the file chooser a real click on it opens. Directories cannot be uploaded (`422 INVALID_ACTION_TARGET`). The 200 reports `upload: {fileCount, mode, acceptMismatch}`; a file the input's `accept` list does not name is a warning there, never a refusal. An uploaded file stays held (and counts against the instance's artifact store) until its tab closes, crashes or loads a new document, also when the artifact is deleted or expires earlier, so a form submitted later still sends it. A file chooser the page opens with no `upload` waiting for it is cancelled and never shown. The phases run in this order: validate, before (only with `before`), expect (only with `expect`: the expectations are armed), resolve, actionability, action, dialog; a TIMEOUT names the phase it stopped in. With `expect`, the expectations are then collected: the action has already succeeded, so one still unmet when the budget ends is reported in `expected`, never as an error. The dialog policy ends with the dialog phase: a dialog the page raises afterwards takes the default handling and does not change the answer. With an optional `operationId`, a repeat while its record is kept is answered from the stored result instead of running again, unless the first settled `not-started` (see the `operationId` field and `GET /operations/{operationId}`). 200 means the browser operation completed, not that the website's transaction succeeded (observe with /wait and /snapshot). Never creates an instance; takes the per-tab mutation gate. An optional DialogPolicy authorizes handling one dialog raised by the action. Values (`value`, `promptText`, `values`) are never echoed in responses or logs. Timeouts report details.phase and details.outcome (not-started only when the final call was never invoked: click/hover/check run a trial pass first). An optional `before` lists 1 to 8 preconditions (WaitConditions; at most 16 non-compound conditions in all; no stableForMs) that are checked once, in order and without waiting, before the target is resolved: the first one that does not hold answers 409 PRECONDITION_FAILED (details.phase before, details.outcome not-started, details.index, details.kind and details.reason) and nothing is done; a precondition the page cannot answer within the budget is 504 TIMEOUT (phase before, outcome not-started). A target with `frameId` acts in that frame: a frameId the tab does not know is 404 FRAME_NOT_FOUND, one whose frame was removed is 409 FRAME_DETACHED, both with nothing done. A ref target (the target's ref, or the ref of its `within`) goes stale only through a main-frame navigation, or for a ref inside an iframe a new document in that frame (details.reason frame-navigated) or its removal (frame-gone), that lands BEFORE the input is dispatched (409 STALE_SNAPSHOT, details.reason navigated, details.outcome not-started when nothing was dispatched); a navigation the action itself causes (a link, a form submit, a script changing the URL) is its effect: the action answers 200 and the NEXT use of that snapshot's refs is stale. A navigation while the action is still resolving its target or waiting for actionability answers the same 409 (not-started) at once. A dialog that appears before the input is dispatched stops the action, even one the policy matches (a policy covers dialogs from dispatch on): 409 UNEXPECTED_DIALOG with details.outcome not-started. A popup expectation waits through the remaining budget. Only the first post-dispatch dialog can use the policy. During collection the browser accepts beforeunload and dismisses other dialogs. Confirmed dismissals appear in /events.
      */
     async act(data, options, _templateVars) {
       const { browser_id, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -68688,6 +69550,73 @@ var HoodySDK = (() => {
         requestData.query["browser_id"] = browser_id;
       }
       let requestUrl = this.buildTemplateUrl(`/api/v1/browser/action`, _templateVars || {}, requestData.query, void 0, requestData.body);
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.post(requestUrl, requestData);
+    }
+    /**
+     * Extract structured rows from a tab
+     *
+     * Read-only. Never starts a browser instance: without a running one it answers 404 NOT_FOUND, so start one with /start first. Runs alongside actions and returns no snapshot refs. Each row has every requested field. Editable controls, their descendants and enclosing elements are withheld before every read, including an aria-owns owner and the iframe element that embeds the frame. URLs and attributes are filtered. CSS row and field selectors use native light-DOM matching, without shadow piercing. All selectors are limited to 1024 characters and must omit value attribute selectors, engine-only pseudo-classes, chaining (>>), braces, comments and url() functions. Quoted strings must be closed and cannot contain unescaped line breaks. At most 1000 rows, 20 fields, 65536 bytes per field, 1000 errors and 1048576 bytes per reply. Truncation keeps complete rows. The output_bytes limit also applies when raw field strings would exceed 16 MiB before filtering and conversion. The 250000-visit traversal budget covers application scans. The deadline bounds selector matching. A subtree over 10000 uncached nodes is withheld.
+     */
+    async extract(data, options, _templateVars) {
+      const { browser_id, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      this._refuseTemplateVarsIn(options, "options", "browser.page.extract");
+      if (data === void 0 || data === null) {
+        throw new ValidationError("data is required", "data");
+      }
+      if (browser_id !== void 0 && browser_id !== null) {
+      }
+      const requestData = {};
+      requestData.body = data;
+      if (typeof data === "string") requestData.jsonStringBody = true;
+      requestData.query = {};
+      if (browser_id !== void 0) {
+        requestData.query["browser_id"] = browser_id;
+      }
+      let requestUrl = this.buildTemplateUrl(`/api/v1/browser/extract`, _templateVars || {}, requestData.query, void 0, requestData.body);
       this._mergeCallHeaders(requestData, __callHeaders);
       if (signal) {
         requestData.signal = signal;
@@ -68874,7 +69803,7 @@ var HoodySDK = (() => {
      * Returns the full HTML content of the active page (equivalent to `document.documentElement.outerHTML`). A page that does not answer within 30 seconds (for example one stuck in its own script) is `504 TIMEOUT` with `details.phase` `engine`.
      */
     async getHtml(options, _templateVars) {
-      const { browser_id, tabId, start, instanceGeneration, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      const { browser_id, tabId, start, instanceGeneration, allowedOrigins, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "browser.page.getHtml");
       if (browser_id !== void 0 && browser_id !== null) {
       }
@@ -68894,6 +69823,8 @@ var HoodySDK = (() => {
       }
       if (instanceGeneration !== void 0 && instanceGeneration !== null) {
       }
+      if (allowedOrigins !== void 0 && allowedOrigins !== null) {
+      }
       const requestData = {};
       requestData.query = {};
       if (browser_id !== void 0) {
@@ -68907,6 +69838,9 @@ var HoodySDK = (() => {
       }
       if (instanceGeneration !== void 0) {
         requestData.query["instanceGeneration"] = instanceGeneration;
+      }
+      if (allowedOrigins !== void 0) {
+        requestData.query["allowedOrigins"] = allowedOrigins;
       }
       let requestUrl = this.buildTemplateUrl(`/api/v1/browser/html`, _templateVars || {}, requestData.query);
       this._mergeCallHeaders(requestData, __callHeaders);
@@ -68964,7 +69898,7 @@ var HoodySDK = (() => {
      * Returns the visible text content of the page (equivalent to `document.body.innerText`). A document without an HTML body (XML, SVG, a page still loading) returns its root element's text content instead (`document.documentElement.textContent`), and an empty body when it has no root element either. A page that does not answer within 30 seconds (for example one stuck in its own script) is `504 TIMEOUT` with `details.phase` `engine`.
      */
     async getText(options, _templateVars) {
-      const { browser_id, tabId, start, instanceGeneration, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      const { browser_id, tabId, start, instanceGeneration, allowedOrigins, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "browser.page.getText");
       if (browser_id !== void 0 && browser_id !== null) {
       }
@@ -68984,6 +69918,8 @@ var HoodySDK = (() => {
       }
       if (instanceGeneration !== void 0 && instanceGeneration !== null) {
       }
+      if (allowedOrigins !== void 0 && allowedOrigins !== null) {
+      }
       const requestData = {};
       requestData.query = {};
       if (browser_id !== void 0) {
@@ -68997,6 +69933,9 @@ var HoodySDK = (() => {
       }
       if (instanceGeneration !== void 0) {
         requestData.query["instanceGeneration"] = instanceGeneration;
+      }
+      if (allowedOrigins !== void 0) {
+        requestData.query["allowedOrigins"] = allowedOrigins;
       }
       let requestUrl = this.buildTemplateUrl(`/api/v1/browser/text`, _templateVars || {}, requestData.query);
       this._mergeCallHeaders(requestData, __callHeaders);
@@ -69066,7 +70005,7 @@ var HoodySDK = (() => {
        * If the client stops waiting (a timeout, or an aborted `signal`), the work still runs to its end on the server: check its outcome there rather than calling again.
        */
     async getMarkdown(options, _templateVars) {
-      const { browser_id, tabId, start, instanceGeneration, url: url2, onlyMainContent, includeImages, includeLinks, frontmatter, maxChars, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      const { browser_id, tabId, start, instanceGeneration, url: url2, onlyMainContent, includeImages, includeLinks, frontmatter, maxChars, allowedOrigins, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "browser.page.getMarkdown");
       if (browser_id !== void 0 && browser_id !== null) {
       }
@@ -69111,6 +70050,8 @@ var HoodySDK = (() => {
           }
         }
       }
+      if (allowedOrigins !== void 0 && allowedOrigins !== null) {
+      }
       const requestData = {};
       requestData.query = {};
       if (browser_id !== void 0) {
@@ -69142,6 +70083,9 @@ var HoodySDK = (() => {
       }
       if (maxChars !== void 0) {
         requestData.query["maxChars"] = maxChars;
+      }
+      if (allowedOrigins !== void 0) {
+        requestData.query["allowedOrigins"] = allowedOrigins;
       }
       let requestUrl = this.buildTemplateUrl(`/api/v1/browser/markdown`, _templateVars || {}, requestData.query);
       this._mergeCallHeaders(requestData, __callHeaders);
@@ -69203,7 +70147,7 @@ var HoodySDK = (() => {
     A print that does not finish within 60 seconds (for example a page stuck in its own script) is `504 TIMEOUT` with `details.phase` `engine`; with `url`, the tab is free for other requests again from that answer on.
        */
     async exportPdf(options, _templateVars) {
-      const { browser_id, tabId, start, instanceGeneration, url: url2, format, landscape, printBackground, margin, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      const { browser_id, tabId, start, instanceGeneration, url: url2, format, landscape, printBackground, margin, allowedOrigins, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "browser.page.exportPdf");
       if (browser_id !== void 0 && browser_id !== null) {
       }
@@ -69233,6 +70177,8 @@ var HoodySDK = (() => {
       }
       if (margin !== void 0 && margin !== null) {
       }
+      if (allowedOrigins !== void 0 && allowedOrigins !== null) {
+      }
       const requestData = {};
       requestData.query = {};
       if (browser_id !== void 0) {
@@ -69261,6 +70207,9 @@ var HoodySDK = (() => {
       }
       if (margin !== void 0) {
         requestData.query["margin"] = margin;
+      }
+      if (allowedOrigins !== void 0) {
+        requestData.query["allowedOrigins"] = allowedOrigins;
       }
       let requestUrl = this.buildTemplateUrl(`/api/v1/browser/pdf`, _templateVars || {}, requestData.query);
       this._mergeCallHeaders(requestData, __callHeaders);
@@ -69573,13 +70522,15 @@ var HoodySDK = (() => {
      * Lists all open tabs in a browser instance, including tabs the page opened (popups, `target=_blank`) and pages a CDP client opened through the relay in any browser context
      */
     async list(options, _templateVars) {
-      const { browser_id, start, instanceGeneration, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      const { browser_id, start, instanceGeneration, allowedOrigins, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "browser.tabs.list");
       if (browser_id !== void 0 && browser_id !== null) {
       }
       if (start !== void 0 && start !== null) {
       }
       if (instanceGeneration !== void 0 && instanceGeneration !== null) {
+      }
+      if (allowedOrigins !== void 0 && allowedOrigins !== null) {
       }
       const requestData = {};
       requestData.query = {};
@@ -69591,6 +70542,9 @@ var HoodySDK = (() => {
       }
       if (instanceGeneration !== void 0) {
         requestData.query["instanceGeneration"] = instanceGeneration;
+      }
+      if (allowedOrigins !== void 0) {
+        requestData.query["allowedOrigins"] = allowedOrigins;
       }
       let requestUrl = this.buildTemplateUrl(`/api/v1/browser/tabs`, _templateVars || {}, requestData.query);
       this._mergeCallHeaders(requestData, __callHeaders);
@@ -69642,14 +70596,16 @@ var HoodySDK = (() => {
     /**
      * Close a browser tab
      *
-     * Closes a specific browser tab by its tab ID. If no tabId is provided, closes the active tab (unless it is the last remaining tab).
+     * Closes a specific browser tab by its tab ID. If no tabId is provided, closes the active tab (unless it is the last remaining tab). The last tab of the default context (`ctx_default`) is never closed either, while tabs of extra contexts can all be closed.
      */
     async close(data, options, _templateVars) {
-      const { browser_id, start, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      const { browser_id, start, allowedOrigins, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "browser.tabs.close");
       if (browser_id !== void 0 && browser_id !== null) {
       }
       if (start !== void 0 && start !== null) {
+      }
+      if (allowedOrigins !== void 0 && allowedOrigins !== null) {
       }
       const requestData = {};
       requestData.body = data;
@@ -69660,6 +70616,9 @@ var HoodySDK = (() => {
       }
       if (start !== void 0) {
         requestData.query["start"] = start;
+      }
+      if (allowedOrigins !== void 0) {
+        requestData.query["allowedOrigins"] = allowedOrigins;
       }
       let requestUrl = this.buildTemplateUrl(`/api/v1/browser/tab/close`, _templateVars || {}, requestData.query, void 0, requestData.body);
       this._mergeCallHeaders(requestData, __callHeaders);
@@ -69711,14 +70670,16 @@ var HoodySDK = (() => {
     /**
      * Open a new tab
      *
-     * Opens a new tab and makes it the active one (unless `active=false`). Without `url` the tab shows `about:blank`. With `url` the call is a `/browse` that opens a new tab: the same URL rules (checked before an instance is started or a tab is opened), `waitUntil`, `timeoutMs`, history record, answer and errors. `tabId`, `onlyIfNotExists` and `ignoreGetParameters` are refused (`400 VALIDATION_ERROR`): this route always opens a tab; use `/browse` to navigate an open one. The answer has `/browse`'s shape; without `url`, `requestedUrl` and `httpStatus` are `null` and `title` is empty.
+     * Opens a new tab and makes it the active one (unless `active=false`). Without `url` the tab shows `about:blank`. With `url` the call is a `/browse` that opens a new tab: the same URL rules (checked before an instance is started or a tab is opened), `waitUntil`, `timeoutMs`, history record, answer and errors. `tabId`, `onlyIfNotExists` and `ignoreGetParameters` are refused (`400 VALIDATION_ERROR`): this route always opens a tab; use `/browse` to navigate an open one. `download` is refused too (`details.field` `download`): only `/browse` keeps a download. The answer has `/browse`'s shape; without `url`, `requestedUrl` and `httpStatus` are `null` and `title` is empty.
      */
     async open(data, options, _templateVars) {
-      const { browser_id, start, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      const { browser_id, start, allowedOrigins, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "browser.tabs.open");
       if (browser_id !== void 0 && browser_id !== null) {
       }
       if (start !== void 0 && start !== null) {
+      }
+      if (allowedOrigins !== void 0 && allowedOrigins !== null) {
       }
       const requestData = {};
       requestData.body = data;
@@ -69729,6 +70690,9 @@ var HoodySDK = (() => {
       }
       if (start !== void 0) {
         requestData.query["start"] = start;
+      }
+      if (allowedOrigins !== void 0) {
+        requestData.query["allowedOrigins"] = allowedOrigins;
       }
       let requestUrl = this.buildTemplateUrl(`/api/v1/browser/tab/new`, _templateVars || {}, requestData.query, void 0, requestData.body);
       this._mergeCallHeaders(requestData, __callHeaders);
@@ -69783,7 +70747,7 @@ var HoodySDK = (() => {
      * Makes a tab the instance's active tab (the one every call without `tabId` addresses) and brings it to the front of the browser window, so a person watching the display sees it. Nothing in the page changes, so it does not wait for the tab's mutation gate. `broughtToFront` is false when the browser did not confirm within 2 seconds; the tab is the active one either way. A tab that closes while it is brought to the front is `404 TAB_NOT_FOUND`, one that crashes `502 PAGE_CRASHED`; `isActive` is false when another activation won in the meantime.
      */
     async activate(data, options, _templateVars) {
-      const { browser_id, start, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      const { browser_id, start, allowedOrigins, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "browser.tabs.activate");
       if (data === void 0 || data === null) {
         throw new ValidationError("data is required", "data");
@@ -69791,6 +70755,8 @@ var HoodySDK = (() => {
       if (browser_id !== void 0 && browser_id !== null) {
       }
       if (start !== void 0 && start !== null) {
+      }
+      if (allowedOrigins !== void 0 && allowedOrigins !== null) {
       }
       const requestData = {};
       requestData.body = data;
@@ -69801,6 +70767,9 @@ var HoodySDK = (() => {
       }
       if (start !== void 0) {
         requestData.query["start"] = start;
+      }
+      if (allowedOrigins !== void 0) {
+        requestData.query["allowedOrigins"] = allowedOrigins;
       }
       let requestUrl = this.buildTemplateUrl(`/api/v1/browser/tab/activate`, _templateVars || {}, requestData.query, void 0, requestData.body);
       this._mergeCallHeaders(requestData, __callHeaders);
@@ -71368,6 +72337,867 @@ var HoodySDK = (() => {
     // Add custom properties here
   };
 
+  // generated/browser/artifacts.service.generated.ts
+  var ArtifactsServiceBase = class {
+    constructor(http, namespace, defaultUrlTemplateVariables, urlTemplatePattern) {
+      this.defaultUrlTemplateVariables = defaultUrlTemplateVariables;
+      __publicField(this, "http");
+      __publicField(this, "_kitNamespace");
+      __publicField(this, "urlTemplatePattern");
+      this._kitNamespace = namespace;
+      this.http = namespace ? this._wrapHttpClient(http, namespace) : http;
+      this.urlTemplatePattern = urlTemplatePattern;
+    }
+    /**
+     * Wrap HttpClient to auto-inject _kitNamespace into middlewareContext
+     */
+    _wrapHttpClient(http, ns) {
+      const dataIndexByMethod = {
+        get: 1,
+        post: 1,
+        put: 1,
+        patch: 1,
+        delete: 1,
+        head: 1,
+        options: 1,
+        mkcol: 1,
+        copy: 1,
+        move: 1,
+        lock: 1,
+        unlock: 1,
+        propfind: 1,
+        proppatch: 1,
+        checkauth: 1,
+        logout: 1,
+        prepareUpgrade: 1,
+        request: 2,
+        stream: 2,
+        streamEvents: 2
+      };
+      return new Proxy(http, {
+        get: (target, prop) => {
+          const val = target[prop];
+          if (typeof val === "function" && typeof prop === "string" && Object.prototype.hasOwnProperty.call(dataIndexByMethod, prop)) {
+            return (...args) => {
+              const dataIndex = dataIndexByMethod[prop];
+              const data = args[dataIndex] ? { ...args[dataIndex] } : {};
+              data.middlewareContext = { ...data.middlewareContext, _kitNamespace: ns };
+              args[dataIndex] = data;
+              return val.apply(target, args);
+            };
+          }
+          return typeof val === "function" ? val.bind(target) : val;
+        }
+      });
+    }
+    /**
+     * Refuse URL template variables given in the argument next to `_templateVars`. Where a method
+     * has an options bag, `_templateVars` comes after it; where it has none, before
+     * `requestOptions`. An operation that gains its first query or header parameter therefore moves
+     * `_templateVars` one argument right, and a call written for the old order
+     * (`delete(path, { computerId })`) put the target in the bag, which dropped it: the call ran
+     * on the client's own computer. The mirror of the request-option check in buildTemplateUrl.
+     *
+     * @param declared - The keys the operation itself takes as parameters (proxyLogs.list's
+     *   projectId filter): those name something in that argument and pass.
+     */
+    _refuseTemplateVarsIn(argument, slot, method, declared = []) {
+      if (argument === null || typeof argument !== "object") return;
+      const values = argument;
+      const misplaced = ["projectId", "computerId", "serviceIndex", "serverName", "server", "containerId"].filter((key) => values[key] !== void 0 && !declared.includes(key));
+      if (misplaced.length === 0) return;
+      const vars = "{ " + misplaced.join(", ") + " }";
+      throw new ValidationError(
+        method + ": " + misplaced.join(", ") + ": URL template variable" + (misplaced.length > 1 ? "s" : "") + " passed in " + (slot === "options" ? "the options argument. Pass them in the argument after it: (..., options, " + vars + ")" : "the request options argument. Pass them in the argument before it: (..., " + vars + ", requestOptions)"),
+        misplaced[0]
+      );
+    }
+    /**
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
+     * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
+     * is. The layer itself is never changed.
+     */
+    _currentTemplateVarNames(layer, source) {
+      const out = { ...layer };
+      for (const [retired, current] of [["containerId", "computerId"], ["containersDomain", "computersDomain"]]) {
+        const given = layer == null ? void 0 : layer[retired];
+        delete out[retired];
+        if (given === void 0) continue;
+        const named = out[current] ?? (layer == null ? void 0 : layer[current]);
+        if (named !== void 0 && String(named) !== String(given)) {
+          throw new ValidationError(
+            retired + " and " + current + " have different values in the " + (source === "client" ? "client" : "call") + "'s URL template variables (" + JSON.stringify(given) + ", " + JSON.stringify(named) + "): " + retired + " is the earlier name of " + current + ". Pass " + current + " only.",
+            retired
+          );
+        }
+        out[current] = named ?? given;
+      }
+      return out;
+    }
+    /**
+     * Build URL with template variables or fallback to baseURL
+     *
+     * @param path - API endpoint path
+     * @param variables - Method-level template variables to override defaults
+     * @param query - The request's query parameters. In template mode, a kit whose host index the
+     *   proxy enforces (terminal_id, browser_id, the display selectors, code's id) takes its
+     *   serviceIndex from the matching parameter, unless the call names a serviceIndex itself.
+     *   The terminal kit's `ephemeral` with no terminal id takes index 0, the proxy's
+     *   "no terminal id" host, where the kit can create the fresh session.
+     * @param pathParams - The request's path parameters. One that names the kit's index
+     *   (`/history/{terminal_id}`) picks the host before the query does.
+     * @param body - The request body. A field that names the kit's index (the terminal kit's
+     *   `/create` `terminal_id`) picks the host after the query.
+     * @returns Full URL (template mode) or path only (baseURL mode)
+     */
+    buildTemplateUrl(path, variables, query2, pathParams, body) {
+      var _a2, _b, _c;
+      const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
+      if (misplaced.length > 0) {
+        throw new ValidationError(
+          misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+          misplaced[0]
+        );
+      }
+      const urlPattern = this.urlTemplatePattern || "https://{projectId}-{computerId}-browser-{serviceIndex}.{serverName}.{computersDomain}";
+      const allVariables = { ...this._currentTemplateVarNames(this.defaultUrlTemplateVariables, "client"), ...this._currentTemplateVarNames(variables, "call") };
+      if (Object.keys(allVariables).length > 0) {
+        const indexParam = findRequestServiceIndex(this._kitNamespace, query2, pathParams, body);
+        const conflict = serviceIndexConflict(this._kitNamespace, variables.serviceIndex, query2, pathParams, body);
+        if (conflict) {
+          throw new ValidationError(conflict, "serviceIndex");
+        }
+        if (indexParam && variables.serviceIndex === void 0) {
+          if (indexParam.index === void 0) {
+            throw new ValidationError(
+              indexParam.param + " " + JSON.stringify(indexParam.value) + " cannot be addressed: the kit host carries it as a non-negative integer index",
+              indexParam.param
+            );
+          }
+          allVariables.serviceIndex = indexParam.index;
+        }
+      }
+      if (variables.server !== void 0 && variables.serverName === void 0) allVariables.serverName = variables.server;
+      for (const [retired, current] of [["containerId", "computerId"], ["containersDomain", "computersDomain"]]) {
+        if (allVariables[current] !== void 0) allVariables[retired] = allVariables[current];
+      }
+      const hasVariables = Object.keys(allVariables).length > 0;
+      if (!hasVariables) {
+        return path;
+      }
+      let url2 = urlPattern;
+      for (const [key, value2] of Object.entries(allVariables)) {
+        if (value2 !== void 0) {
+          url2 = url2.replace(`{${key}}`, () => String(value2));
+        }
+      }
+      if (url2.includes("{") && url2.includes("}")) {
+        const processRef = globalThis.process;
+        if ((_a2 = processRef == null ? void 0 : processRef.env) == null ? void 0 : _a2.SDK_DEBUG) {
+          console.warn(`[Hoody SDK] URL template has unreplaced variables: ${url2}`);
+          console.warn(`[Hoody SDK] Falling back to baseURL mode.`);
+        }
+        return path;
+      }
+      const kitHost = ((_c = (_b = /^[a-z][a-z0-9+.-]*:\/\/([^/?#]*)/i.exec(url2)) == null ? void 0 : _b[1]) == null ? void 0 : _c.replace(/:\d*$/, "")) ?? "";
+      if (kitHost.endsWith("]") || /\.(?:\d+|0x[0-9a-f]*)$/i.test(kitHost)) {
+        throw new ValidationError(
+          "The API base URL is an IP address, so no computer kit host can be built from it (kit hosts are subdomains of the API host). Use a DNS name for the base URL: localhost works for a local API.",
+          "baseURL"
+        );
+      }
+      const hostLabel = /^([a-z][a-z0-9+.-]*:\/\/)([^./?#:]+)/i.exec(url2);
+      if (hostLabel && hostLabel[2].length > 63) {
+        const fitted = hostLabel[2].replace(/-terminal-(\d+)$/, "-t-$1");
+        url2 = hostLabel[1] + fitted + url2.slice(hostLabel[0].length);
+      }
+      return `${url2}${path}`;
+    }
+    /**
+     * The header names a credential given for ONE socket would travel in: a per-call kitAuth's own
+     * (password: Authorization; jwt or token: its `header`, else Authorization; computerClaim: both
+     * claim headers; a token read from a query parameter, or ip: none, it rides the URL or is absent),
+     * and the credential headers of the call. The WebSocket client refuses a browser connect when
+     * one of them would be dropped.
+     */
+    _wsCredentialHeaders(kitAuth, callHeaders) {
+      const names = [];
+      const auth = kitAuth;
+      if (auth !== void 0 && auth !== null && typeof auth === "object") {
+        if (auth.type === "password") {
+          names.push("Authorization");
+        } else if (auth.type === "jwt" || auth.type === "token") {
+          const viaQuery = auth.type === "token" && typeof auth.param === "string" && auth.param.trim() !== "";
+          if (!viaQuery) names.push(typeof auth.header === "string" && auth.header.trim() !== "" ? auth.header.trim() : "Authorization");
+        } else if (auth.type === "computerClaim") {
+          names.push("X-Hoody-Computer-Claim", "X-Hoody-Token");
+        }
+      }
+      for (const name of Object.keys(callHeaders ?? {})) {
+        if (/^(authorization|cookie|proxy-authorization|x-hoody-(token|computer-claim))$/i.test(name)) names.push(name);
+      }
+      return names;
+    }
+    /**
+     * Merge a call's `headers` option into requestData.headers. A name already set there (a
+     * declared header parameter that was passed) is kept, compared case-insensitively. The client
+     * folds header names by case, the last value winning, so a per-call Content-Type or Accept
+     * replaces its default. Authorization and X-Hoody-Client-ID / -Name are set by the client
+     * after these, so a per-call copy would be dropped without a word (or sent, with no token
+     * configured): they are refused, and credentials for another identity belong in another client.
+     */
+    _mergeCallHeaders(requestData, headers) {
+      if (!headers) return;
+      const merged = { ...requestData.headers ?? {} };
+      const present = new Set(Object.keys(merged).map((name) => name.toLowerCase()));
+      for (const [name, value2] of Object.entries(headers)) {
+        const lower = name.toLowerCase();
+        if (lower === "authorization" || lower === "x-hoody-client-id" || lower === "x-hoody-client-name") {
+          throw new TypeError(`headers: '${name}' is set by the client and cannot be passed per call`);
+        }
+        if (value2 === void 0 || present.has(lower)) continue;
+        merged[name] = String(value2);
+        present.add(lower);
+      }
+      requestData.headers = merged;
+    }
+    /**
+     * Read nested values from objects using dotted paths.
+     * Example: "data.items" or "data.pagination.total"
+     */
+    getPathValue(input, path) {
+      if (!path) return void 0;
+      const segments = path.split(".").filter(Boolean);
+      let current = input;
+      for (const segment of segments) {
+        if (current === void 0 || current === null) {
+          return void 0;
+        }
+        if (Array.isArray(current) && segment === "length") {
+          current = current.length;
+          continue;
+        }
+        if (typeof current !== "object") {
+          return void 0;
+        }
+        current = current[segment];
+      }
+      return current;
+    }
+    /**
+       * Read the text of a PDF artifact
+       *
+       * Returns the text of a PDF that the instance holds as an artifact, page by page. There is no URL input: collect the file first with `/browse` and `download: "collect"`, or upload it with `POST /artifacts`, then pass the `artifactId` you got back. The call never starts an instance, uses no tab, and changes nothing: the artifact stays as it is.
+    
+    **Reading**: the text layer is read with [pdf.js](https://github.com/mozilla/pdf.js); nothing is fetched from the network and the document's scripts never run. Each line ends with `\n`, and control characters other than `\n` and `\t` are removed. `pages` picks the pages to read: 1 to 2000 page numbers, each listed once, in any order. Pages are always read and returned in ascending order. With `pages` omitted or null, every page is read, at most 2000 in one call. A selected page past the end of the document is a `400 VALIDATION_ERROR` with `details.pageCount`, sent before any page is read. A page that cannot be read comes back with `failed: true` and empty text, and reading goes on.
+    
+    **Limits**: `maxChars` (default 100000, at most 1000000) is the budget for the text of all returned pages together. The page that does not fit is cut at the remaining budget and returned with `partial: true`, and reading stops (`truncatedBy: "chars"`). With `pages` omitted, a document of more than 2000 pages stops after page 2000 (`truncatedBy: "pages"`, `nextPage: 2001`). A stream in the file that decodes to more than 64 MiB, or reader memory that grows by more than 512 MiB, fails the whole document with `422 PDF_UNREADABLE` (`details.reason` `limit`); no partial text is returned then. An instance reads one PDF at a time; other calls wait their turn within their own `timeoutMs`.
+    
+    **Continuing**: when `truncated` is true, `nextPage` says where to start again: the partial page itself when a page was cut, otherwise the first selected page that was not read. Send the rest of your selection from `nextPage`; with `pages` omitted, that is `pages: [nextPage, …, min(nextPage + 1999, pageCount)]`. `maxChars` covers all returned pages together, so a call that starts at a partial page gives that page the whole budget. There is no offset inside a page: a page that is still partial on its own needs a larger `maxChars`, and a page longer than 1000000 characters cannot be read past that point.
+    
+    **Scanned pages**: `needsOcr` marks a page that was read whole and has no text other than whitespace, which usually means a scan. It is a heuristic: a blank page is flagged too, and a scan that carries a little real text (a page number, a stamp) is not. No OCR is done.
+    
+    **Encryption**: `encrypted: true` means the file has an encryption dictionary but opened without a password, for example a file with an owner password only. A file that needs a password to open is `422 PDF_UNREADABLE` with `details.reason` `encrypted`; passwords are not accepted.
+    
+    **Privacy**: the text is returned as written in the document, only in this answer. It is never written to events, operations, logs or recordings.
+    
+    **Timeout**: `timeoutMs` (default 10000, at most 30000) bounds the whole call: waiting for the reader, reading the artifact's bytes and extracting the text. When it runs out, the read is stopped and the answer is `504 TIMEOUT` with `details.phase` `conversion`. The server waits `timeoutMs` plus 5 seconds for the instance.
+    
+    Not read: metadata, the outline, annotations, form fields, attachments, document JavaScript, images and layout.
+       */
+    async readPdfText(data, options, _templateVars) {
+      const { browser_id, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      this._refuseTemplateVarsIn(options, "options", "browser.artifacts.readPdfText");
+      if (data === void 0 || data === null) {
+        throw new ValidationError("data is required", "data");
+      }
+      if (browser_id !== void 0 && browser_id !== null) {
+      }
+      const requestData = {};
+      requestData.body = data;
+      if (typeof data === "string") requestData.jsonStringBody = true;
+      requestData.query = {};
+      if (browser_id !== void 0) {
+        requestData.query["browser_id"] = browser_id;
+      }
+      let requestUrl = this.buildTemplateUrl(`/api/v1/browser/pdf-text`, _templateVars || {}, requestData.query, void 0, requestData.body);
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.post(requestUrl, requestData);
+    }
+    /**
+     * List the stored artifacts
+     *
+     * Lists the artifacts the instance stores: uploads, collected downloads and recordings, with `kind` only those of that kind. An expired artifact is not listed. Changes nothing. Never creates an instance.
+     */
+    async list(options, _templateVars) {
+      const { browser_id, instanceGeneration, operationTimeoutMs, kind, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      refuseRetiredOptions(options, "browser.artifacts.list", [["paramTimeoutMs", "operationTimeoutMs"]]);
+      this._refuseTemplateVarsIn(options, "options", "browser.artifacts.list");
+      if (browser_id !== void 0 && browser_id !== null) {
+      }
+      if (instanceGeneration !== void 0 && instanceGeneration !== null) {
+      }
+      if (operationTimeoutMs !== void 0 && operationTimeoutMs !== null) {
+        const __named = typeof operationTimeoutMs === "string" && /^-?\d+$/.test(operationTimeoutMs) ? Number(operationTimeoutMs) : operationTimeoutMs;
+        {
+          const operationTimeoutMs2 = __named;
+          if (typeof operationTimeoutMs2 !== "number" || !Number.isFinite(operationTimeoutMs2) || !Number.isInteger(operationTimeoutMs2)) {
+            throw new ValidationError("operationTimeoutMs must be an integer", "operationTimeoutMs");
+          }
+          if (operationTimeoutMs2 < 1) {
+            throw new ValidationError("operationTimeoutMs must be >= 1", "operationTimeoutMs");
+          }
+          if (operationTimeoutMs2 > 3e4) {
+            throw new ValidationError("operationTimeoutMs must be <= 30000", "operationTimeoutMs");
+          }
+        }
+      }
+      if (kind !== void 0 && kind !== null) {
+        if (!["upload", "download", "recording"].includes(kind)) {
+          throw new ValidationError("kind must be one of: upload, download, recording", "kind");
+        }
+      }
+      const requestData = {};
+      requestData.query = {};
+      if (browser_id !== void 0) {
+        requestData.query["browser_id"] = browser_id;
+      }
+      if (instanceGeneration !== void 0) {
+        requestData.query["instanceGeneration"] = instanceGeneration;
+      }
+      if (operationTimeoutMs !== void 0) {
+        requestData.query["timeoutMs"] = operationTimeoutMs;
+      }
+      if (kind !== void 0) {
+        requestData.query["kind"] = kind;
+      }
+      let requestUrl = this.buildTemplateUrl(`/api/v1/browser/artifacts`, _templateVars || {}, requestData.query);
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.get(requestUrl, requestData);
+    }
+    /**
+     * Store a file as an artifact
+     *
+     * Stores a file in the instance's artifact store, for an `/action` `upload` (`files: [{artifactId}]`). The content is sent as base64 in a JSON body (no multipart). The whole request body may be at most 25165824 bytes (24 MiB) by default, which holds a little less than 18 MiB of decoded content: enough for any file an `upload` takes (at most 16777216 bytes, 16 MiB, each). The decoded file may be at most 67108864 bytes (64 MiB). The store holds at most 200 artifacts and 268435456 bytes (256 MiB) per instance; each artifact is removed one hour after it was stored, and the whole store when the instance stops or restarts. `instanceGeneration` and `timeoutMs` may come in the query or in the JSON body (the body wins). The answer comes once the file is stored completely; its id is valid only in this instance. Never creates an instance.
+     */
+    async create(data, options, _templateVars) {
+      const { browser_id, instanceGeneration, operationTimeoutMs, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      refuseRetiredOptions(options, "browser.artifacts.create", [["paramTimeoutMs", "operationTimeoutMs"]]);
+      this._refuseTemplateVarsIn(options, "options", "browser.artifacts.create");
+      if (data === void 0 || data === null) {
+        throw new ValidationError("data is required", "data");
+      }
+      if (browser_id !== void 0 && browser_id !== null) {
+      }
+      if (instanceGeneration !== void 0 && instanceGeneration !== null) {
+      }
+      if (operationTimeoutMs !== void 0 && operationTimeoutMs !== null) {
+        const __named = typeof operationTimeoutMs === "string" && /^-?\d+$/.test(operationTimeoutMs) ? Number(operationTimeoutMs) : operationTimeoutMs;
+        {
+          const operationTimeoutMs2 = __named;
+          if (typeof operationTimeoutMs2 !== "number" || !Number.isFinite(operationTimeoutMs2) || !Number.isInteger(operationTimeoutMs2)) {
+            throw new ValidationError("operationTimeoutMs must be an integer", "operationTimeoutMs");
+          }
+          if (operationTimeoutMs2 < 1) {
+            throw new ValidationError("operationTimeoutMs must be >= 1", "operationTimeoutMs");
+          }
+          if (operationTimeoutMs2 > 3e4) {
+            throw new ValidationError("operationTimeoutMs must be <= 30000", "operationTimeoutMs");
+          }
+        }
+      }
+      const requestData = {};
+      requestData.body = data;
+      if (typeof data === "string") requestData.jsonStringBody = true;
+      requestData.query = {};
+      if (browser_id !== void 0) {
+        requestData.query["browser_id"] = browser_id;
+      }
+      if (instanceGeneration !== void 0) {
+        requestData.query["instanceGeneration"] = instanceGeneration;
+      }
+      if (operationTimeoutMs !== void 0) {
+        requestData.query["timeoutMs"] = operationTimeoutMs;
+      }
+      let requestUrl = this.buildTemplateUrl(`/api/v1/browser/artifacts`, _templateVars || {}, requestData.query, void 0, requestData.body);
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.post(requestUrl, requestData);
+    }
+    /**
+     * Read an artifact&#x27;s record
+     *
+     * Returns one stored artifact's record (not its bytes: see `GET /artifacts/{artifactId}/content`). Changes nothing. Never creates an instance.
+     */
+    async get(artifactId, options, _templateVars) {
+      const { browser_id, instanceGeneration, operationTimeoutMs, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      refuseRetiredOptions(options, "browser.artifacts.get", [["paramTimeoutMs", "operationTimeoutMs"]]);
+      this._refuseTemplateVarsIn(options, "options", "browser.artifacts.get");
+      if (artifactId === void 0 || artifactId === null) {
+        throw new ValidationError("artifactId is required", "artifactId");
+      }
+      if (typeof artifactId !== "string" && (typeof artifactId !== "number" || !Number.isFinite(artifactId))) {
+        throw new ValidationError("browser.artifacts.get(artifactId): expected string, got " + (artifactId === null ? "null" : Array.isArray(artifactId) ? "array" : typeof artifactId === "number" ? "number " + artifactId : typeof artifactId), "artifactId");
+      }
+      if (artifactId !== void 0 && artifactId !== null) {
+        if (typeof artifactId === "string" && !new RegExp("^art_[0-9a-f]{32}$").test(artifactId)) {
+          throw new ValidationError("artifactId must match pattern: ^art_[0-9a-f]{32}$", "artifactId");
+        }
+      }
+      if (browser_id !== void 0 && browser_id !== null) {
+      }
+      if (instanceGeneration !== void 0 && instanceGeneration !== null) {
+      }
+      if (operationTimeoutMs !== void 0 && operationTimeoutMs !== null) {
+        const __named = typeof operationTimeoutMs === "string" && /^-?\d+$/.test(operationTimeoutMs) ? Number(operationTimeoutMs) : operationTimeoutMs;
+        {
+          const operationTimeoutMs2 = __named;
+          if (typeof operationTimeoutMs2 !== "number" || !Number.isFinite(operationTimeoutMs2) || !Number.isInteger(operationTimeoutMs2)) {
+            throw new ValidationError("operationTimeoutMs must be an integer", "operationTimeoutMs");
+          }
+          if (operationTimeoutMs2 < 1) {
+            throw new ValidationError("operationTimeoutMs must be >= 1", "operationTimeoutMs");
+          }
+          if (operationTimeoutMs2 > 3e4) {
+            throw new ValidationError("operationTimeoutMs must be <= 30000", "operationTimeoutMs");
+          }
+        }
+      }
+      const requestData = {};
+      requestData.query = {};
+      if (browser_id !== void 0) {
+        requestData.query["browser_id"] = browser_id;
+      }
+      if (instanceGeneration !== void 0) {
+        requestData.query["instanceGeneration"] = instanceGeneration;
+      }
+      if (operationTimeoutMs !== void 0) {
+        requestData.query["timeoutMs"] = operationTimeoutMs;
+      }
+      let requestUrl = this.buildTemplateUrl(`/api/v1/browser/artifacts/{artifactId}`, _templateVars || {}, requestData.query, { "artifactId": artifactId });
+      requestUrl = requestUrl.replace("{artifactId}", () => {
+        const v = String(artifactId);
+        let d = v;
+        try {
+          d = decodeURIComponent(v);
+        } catch {
+        }
+        if (v === "") {
+          throw new ValidationError("artifactId must not be empty", "artifactId");
+        }
+        if (v === "." || v === ".." || d === "." || d === "..") {
+          throw new ValidationError('artifactId must not be a "." or ".." path segment', "artifactId");
+        }
+        return encodeURIComponent(v);
+      });
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.get(requestUrl, requestData);
+    }
+    /**
+     * Delete an artifact
+     *
+     * Deletes a stored artifact. `instanceGeneration` and `timeoutMs` may come in the query or in an optional JSON body (the body wins). A file an `/action` `upload` delivered stays held until its tab closes, crashes or loads a new document, so the page can still send it; until then it keeps counting against the store's limits. Never creates an instance.
+     */
+    async delete(artifactId, data, options, _templateVars) {
+      const { browser_id, instanceGeneration, operationTimeoutMs, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      refuseRetiredOptions(options, "browser.artifacts.delete", [["paramTimeoutMs", "operationTimeoutMs"]]);
+      this._refuseTemplateVarsIn(options, "options", "browser.artifacts.delete");
+      if (artifactId === void 0 || artifactId === null) {
+        throw new ValidationError("artifactId is required", "artifactId");
+      }
+      if (typeof artifactId !== "string" && (typeof artifactId !== "number" || !Number.isFinite(artifactId))) {
+        throw new ValidationError("browser.artifacts.delete(artifactId): expected string, got " + (artifactId === null ? "null" : Array.isArray(artifactId) ? "array" : typeof artifactId === "number" ? "number " + artifactId : typeof artifactId), "artifactId");
+      }
+      if (artifactId !== void 0 && artifactId !== null) {
+        if (typeof artifactId === "string" && !new RegExp("^art_[0-9a-f]{32}$").test(artifactId)) {
+          throw new ValidationError("artifactId must match pattern: ^art_[0-9a-f]{32}$", "artifactId");
+        }
+      }
+      if (browser_id !== void 0 && browser_id !== null) {
+      }
+      if (instanceGeneration !== void 0 && instanceGeneration !== null) {
+      }
+      if (operationTimeoutMs !== void 0 && operationTimeoutMs !== null) {
+        const __named = typeof operationTimeoutMs === "string" && /^-?\d+$/.test(operationTimeoutMs) ? Number(operationTimeoutMs) : operationTimeoutMs;
+        {
+          const operationTimeoutMs2 = __named;
+          if (typeof operationTimeoutMs2 !== "number" || !Number.isFinite(operationTimeoutMs2) || !Number.isInteger(operationTimeoutMs2)) {
+            throw new ValidationError("operationTimeoutMs must be an integer", "operationTimeoutMs");
+          }
+          if (operationTimeoutMs2 < 1) {
+            throw new ValidationError("operationTimeoutMs must be >= 1", "operationTimeoutMs");
+          }
+          if (operationTimeoutMs2 > 3e4) {
+            throw new ValidationError("operationTimeoutMs must be <= 30000", "operationTimeoutMs");
+          }
+        }
+      }
+      const requestData = {};
+      requestData.body = data;
+      if (typeof data === "string") requestData.jsonStringBody = true;
+      requestData.query = {};
+      if (browser_id !== void 0) {
+        requestData.query["browser_id"] = browser_id;
+      }
+      if (instanceGeneration !== void 0) {
+        requestData.query["instanceGeneration"] = instanceGeneration;
+      }
+      if (operationTimeoutMs !== void 0) {
+        requestData.query["timeoutMs"] = operationTimeoutMs;
+      }
+      let requestUrl = this.buildTemplateUrl(`/api/v1/browser/artifacts/{artifactId}`, _templateVars || {}, requestData.query, { "artifactId": artifactId }, requestData.body);
+      requestUrl = requestUrl.replace("{artifactId}", () => {
+        const v = String(artifactId);
+        let d = v;
+        try {
+          d = decodeURIComponent(v);
+        } catch {
+        }
+        if (v === "") {
+          throw new ValidationError("artifactId must not be empty", "artifactId");
+        }
+        if (v === "." || v === ".." || d === "." || d === "..") {
+          throw new ValidationError('artifactId must not be a "." or ".." path segment', "artifactId");
+        }
+        return encodeURIComponent(v);
+      });
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.delete(requestUrl, requestData);
+    }
+    /**
+     * Download an artifact&#x27;s bytes
+     *
+     * Returns the artifact's bytes exactly as stored, never rewritten, whatever their type (JSON included), as an attachment that a browser does not render: `Content-Type` is the artifact's `mimeType`, with `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: sandbox; default-src 'none'` and `Cache-Control: no-store`. Errors are JSON. Changes nothing. Never creates an instance.
+     */
+    async download(artifactId, options, _templateVars) {
+      const { browser_id, instanceGeneration, operationTimeoutMs, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      refuseRetiredOptions(options, "browser.artifacts.download", [["paramTimeoutMs", "operationTimeoutMs"]]);
+      this._refuseTemplateVarsIn(options, "options", "browser.artifacts.download");
+      if (artifactId === void 0 || artifactId === null) {
+        throw new ValidationError("artifactId is required", "artifactId");
+      }
+      if (typeof artifactId !== "string" && (typeof artifactId !== "number" || !Number.isFinite(artifactId))) {
+        throw new ValidationError("browser.artifacts.download(artifactId): expected string, got " + (artifactId === null ? "null" : Array.isArray(artifactId) ? "array" : typeof artifactId === "number" ? "number " + artifactId : typeof artifactId), "artifactId");
+      }
+      if (artifactId !== void 0 && artifactId !== null) {
+        if (typeof artifactId === "string" && !new RegExp("^art_[0-9a-f]{32}$").test(artifactId)) {
+          throw new ValidationError("artifactId must match pattern: ^art_[0-9a-f]{32}$", "artifactId");
+        }
+      }
+      if (browser_id !== void 0 && browser_id !== null) {
+      }
+      if (instanceGeneration !== void 0 && instanceGeneration !== null) {
+      }
+      if (operationTimeoutMs !== void 0 && operationTimeoutMs !== null) {
+        const __named = typeof operationTimeoutMs === "string" && /^-?\d+$/.test(operationTimeoutMs) ? Number(operationTimeoutMs) : operationTimeoutMs;
+        {
+          const operationTimeoutMs2 = __named;
+          if (typeof operationTimeoutMs2 !== "number" || !Number.isFinite(operationTimeoutMs2) || !Number.isInteger(operationTimeoutMs2)) {
+            throw new ValidationError("operationTimeoutMs must be an integer", "operationTimeoutMs");
+          }
+          if (operationTimeoutMs2 < 1) {
+            throw new ValidationError("operationTimeoutMs must be >= 1", "operationTimeoutMs");
+          }
+          if (operationTimeoutMs2 > 3e4) {
+            throw new ValidationError("operationTimeoutMs must be <= 30000", "operationTimeoutMs");
+          }
+        }
+      }
+      const requestData = {};
+      requestData.query = {};
+      if (browser_id !== void 0) {
+        requestData.query["browser_id"] = browser_id;
+      }
+      if (instanceGeneration !== void 0) {
+        requestData.query["instanceGeneration"] = instanceGeneration;
+      }
+      if (operationTimeoutMs !== void 0) {
+        requestData.query["timeoutMs"] = operationTimeoutMs;
+      }
+      let requestUrl = this.buildTemplateUrl(`/api/v1/browser/artifacts/{artifactId}/content`, _templateVars || {}, requestData.query, { "artifactId": artifactId });
+      requestUrl = requestUrl.replace("{artifactId}", () => {
+        const v = String(artifactId);
+        let d = v;
+        try {
+          d = decodeURIComponent(v);
+        } catch {
+        }
+        if (v === "") {
+          throw new ValidationError("artifactId must not be empty", "artifactId");
+        }
+        if (v === "." || v === ".." || d === "." || d === "..") {
+          throw new ValidationError('artifactId must not be a "." or ".." path segment', "artifactId");
+        }
+        return encodeURIComponent(v);
+      });
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.get(requestUrl, requestData);
+    }
+  };
+
+  // generated/browser/artifacts.service.ts
+  var ArtifactsService = class extends ArtifactsServiceBase {
+    // Add custom properties here
+  };
+
   // generated/browser/cookies.service.generated.ts
   var CookiesServiceBase = class {
     constructor(http, namespace, defaultUrlTemplateVariables, urlTemplatePattern) {
@@ -71622,7 +73452,7 @@ var HoodySDK = (() => {
      * Returns all cookies for the browser context, optionally filtered by URL.
      */
     async list(options, _templateVars) {
-      const { browser_id, start, instanceGeneration, url: url2, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      const { browser_id, start, instanceGeneration, url: url2, allowedOrigins, contextId, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "browser.cookies.list");
       if (browser_id !== void 0 && browser_id !== null) {
       }
@@ -71631,6 +73461,13 @@ var HoodySDK = (() => {
       if (instanceGeneration !== void 0 && instanceGeneration !== null) {
       }
       if (url2 !== void 0 && url2 !== null) {
+      }
+      if (allowedOrigins !== void 0 && allowedOrigins !== null) {
+      }
+      if (contextId !== void 0 && contextId !== null) {
+        if (typeof contextId === "string" && !new RegExp("^ctx_(default|[0-9a-f]{48})$").test(contextId)) {
+          throw new ValidationError("contextId must match pattern: ^ctx_(default|[0-9a-f]{48})$", "contextId");
+        }
       }
       const requestData = {};
       requestData.query = {};
@@ -71645,6 +73482,12 @@ var HoodySDK = (() => {
       }
       if (url2 !== void 0) {
         requestData.query["url"] = url2;
+      }
+      if (allowedOrigins !== void 0) {
+        requestData.query["allowedOrigins"] = allowedOrigins;
+      }
+      if (contextId !== void 0) {
+        requestData.query["contextId"] = contextId;
       }
       let requestUrl = this.buildTemplateUrl(`/api/v1/browser/cookies`, _templateVars || {}, requestData.query);
       this._mergeCallHeaders(requestData, __callHeaders);
@@ -71699,7 +73542,7 @@ var HoodySDK = (() => {
      * Adds cookies to the browser context.
      */
     async setMany(data, options, _templateVars) {
-      const { browser_id, start, instanceGeneration, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      const { browser_id, start, instanceGeneration, allowedOrigins, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "browser.cookies.setMany");
       if (data === void 0 || data === null) {
         throw new ValidationError("data is required", "data");
@@ -71709,6 +73552,8 @@ var HoodySDK = (() => {
       if (start !== void 0 && start !== null) {
       }
       if (instanceGeneration !== void 0 && instanceGeneration !== null) {
+      }
+      if (allowedOrigins !== void 0 && allowedOrigins !== null) {
       }
       const requestData = {};
       requestData.body = data;
@@ -71722,6 +73567,9 @@ var HoodySDK = (() => {
       }
       if (instanceGeneration !== void 0) {
         requestData.query["instanceGeneration"] = instanceGeneration;
+      }
+      if (allowedOrigins !== void 0) {
+        requestData.query["allowedOrigins"] = allowedOrigins;
       }
       let requestUrl = this.buildTemplateUrl(`/api/v1/browser/cookies`, _templateVars || {}, requestData.query, void 0, requestData.body);
       this._mergeCallHeaders(requestData, __callHeaders);
@@ -71776,13 +73624,20 @@ var HoodySDK = (() => {
      * Removes all cookies from the browser context.
      */
     async clear(options, _templateVars) {
-      const { browser_id, start, instanceGeneration, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      const { browser_id, start, instanceGeneration, allowedOrigins, contextId, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "browser.cookies.clear");
       if (browser_id !== void 0 && browser_id !== null) {
       }
       if (start !== void 0 && start !== null) {
       }
       if (instanceGeneration !== void 0 && instanceGeneration !== null) {
+      }
+      if (allowedOrigins !== void 0 && allowedOrigins !== null) {
+      }
+      if (contextId !== void 0 && contextId !== null) {
+        if (typeof contextId === "string" && !new RegExp("^ctx_(default|[0-9a-f]{48})$").test(contextId)) {
+          throw new ValidationError("contextId must match pattern: ^ctx_(default|[0-9a-f]{48})$", "contextId");
+        }
       }
       const requestData = {};
       requestData.query = {};
@@ -71794,6 +73649,12 @@ var HoodySDK = (() => {
       }
       if (instanceGeneration !== void 0) {
         requestData.query["instanceGeneration"] = instanceGeneration;
+      }
+      if (allowedOrigins !== void 0) {
+        requestData.query["allowedOrigins"] = allowedOrigins;
+      }
+      if (contextId !== void 0) {
+        requestData.query["contextId"] = contextId;
       }
       let requestUrl = this.buildTemplateUrl(`/api/v1/browser/cookies`, _templateVars || {}, requestData.query);
       this._mergeCallHeaders(requestData, __callHeaders);
@@ -72103,7 +73964,7 @@ var HoodySDK = (() => {
      * Returns buffered browser console messages (console.log, console.error, page errors) from every tab, including tabs the page or a CDP client opened, from their first load on. Keeps the last 500 entries. Object arguments are recorded with their content (on Firefox a preview of at most 2000 characters each, read through the browser's debugger so that recording runs none of the page's code: no getter, toJSON, toString or valueOf, no Proxy trap and no built-in the page replaced; it lists an object's own enumerable properties, a getter reads as `undefined` and is never called, a Proxy shows as `[Proxy]`, and maps, sets, typed arrays (except `BigInt64Array`, `BigUint64Array` and `Float16Array`, which Firefox reports as plain objects), dates, errors and functions show by type only; a tab's previews are built one argument at a time, at most 16 wait and later ones keep the placeholder, and after an object holding a BigInt, a BigInt64Array or BigUint64Array included, the rest of that document's lines keep theirs). Full capture needs the standard engine: on a stealth instance (`stealth=true`, the default) only messages the browser reports itself are recorded (failed resource loads, Content Security Policy violations), never the page's `console.*` calls, uncaught errors or unhandled rejections, and the answer carries `capture: "partial"` with a `reason`; start the instance with `stealth=false` to record everything. Without after, rows are in arrival order and dropped counts losses since the last clear. With after, rows follow latest revision order. Replace overlapping rows by firstCursor. An update keeps that identity and receives a fresh cursor. Interval losses count only discarded rows by last revision. Beyond 1024 losses a partly overlapping older range counts in full. Clear resets the cumulative loss counter and preserves cursors. A cursor or generation disables autostart.
      */
     async listConsole(options, _templateVars) {
-      const { browser_id, tabId, start, instanceGeneration, type, since, clear, after, limit, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      const { browser_id, tabId, start, instanceGeneration, type, since, clear, allowedOrigins, after, limit, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "browser.logs.listConsole");
       if (browser_id !== void 0 && browser_id !== null) {
       }
@@ -72128,6 +73989,8 @@ var HoodySDK = (() => {
       if (since !== void 0 && since !== null) {
       }
       if (clear !== void 0 && clear !== null) {
+      }
+      if (allowedOrigins !== void 0 && allowedOrigins !== null) {
       }
       if (after !== void 0 && after !== null) {
         if (typeof after === "string" && !new RegExp("^gen_[0-9a-f]{16}:(0|[1-9][0-9]*)$").test(after)) {
@@ -72171,6 +74034,9 @@ var HoodySDK = (() => {
       }
       if (clear !== void 0) {
         requestData.query["clear"] = clear;
+      }
+      if (allowedOrigins !== void 0) {
+        requestData.query["allowedOrigins"] = allowedOrigins;
       }
       if (after !== void 0) {
         requestData.query["after"] = after;
@@ -72231,7 +74097,7 @@ var HoodySDK = (() => {
      * Returns buffered network request/response entries from every tab, including the first document request of a tab the page or a CDP client opened. Keeps the last 500 entries. `clear=true` also drops a new tab's first requests that are not listed yet. Without after, rows are in arrival order and dropped counts losses since the last clear. With after, rows follow latest revision order. Replace overlapping rows by requestId. An update keeps that identity and receives a fresh cursor. Interval losses count only discarded rows by last revision. Beyond 1024 losses a partly overlapping older range counts in full. Clear resets the cumulative loss counter and preserves cursors. A cursor or generation disables autostart.
      */
     async listNetwork(options, _templateVars) {
-      const { browser_id, tabId, start, instanceGeneration, since, clear, after, limit, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      const { browser_id, tabId, start, instanceGeneration, since, clear, allowedOrigins, after, limit, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "browser.logs.listNetwork");
       if (browser_id !== void 0 && browser_id !== null) {
       }
@@ -72254,6 +74120,8 @@ var HoodySDK = (() => {
       if (since !== void 0 && since !== null) {
       }
       if (clear !== void 0 && clear !== null) {
+      }
+      if (allowedOrigins !== void 0 && allowedOrigins !== null) {
       }
       if (after !== void 0 && after !== null) {
         if (typeof after === "string" && !new RegExp("^gen_[0-9a-f]{16}:(0|[1-9][0-9]*)$").test(after)) {
@@ -72294,6 +74162,9 @@ var HoodySDK = (() => {
       }
       if (clear !== void 0) {
         requestData.query["clear"] = clear;
+      }
+      if (allowedOrigins !== void 0) {
+        requestData.query["allowedOrigins"] = allowedOrigins;
       }
       if (after !== void 0) {
         requestData.query["after"] = after;
@@ -72610,7 +74481,7 @@ var HoodySDK = (() => {
     
     **Scope**: through a `browser-{N}` service hostname the history is browser `N`'s only: `browser_id` defaults to `N`, and any other value is refused with `400 INSTANCE_SELECTOR_CONFLICT`. Against a bare server, omitting `browser_id` returns every instance's history.
     
-    **Page-driven changes**: every page load is an entry of its own, whoever started it (a link, a form, a script redirect, back/forward to another document); a tab that loads more than 10 pages within any one second (a redirect loop) has the excess not recorded. A page's own URL changes that load no new document (History API updates, hash changes) are written at most once a second: of those inside one second only the newest is kept, so a URL the page passed through in under a second may not appear. Such changes less than 1 second apart within one site (for a `data:` page, one document), with no change to another site in between, are kept as one entry that shows the newest URL and title and keeps the time of the first change, so such an entry can take up to a second to show its final URL. A merged entry takes changes for at most 60 seconds; the next change starts a new entry. Stored `url` and `requestedUrl` are cut to 8192 characters.
+    **Page-driven changes**: every page load is an entry of its own, whoever started it (a link, a form, a script redirect, back/forward to another document); a tab that loads more than 10 pages within any one second (a redirect loop) has the excess not recorded. A page's own URL changes that load no new document (History API updates, hash changes) are written at most once a second: of those inside one second only the newest is kept, so a URL the page passed through in under a second may not appear. Such changes less than 1 second apart within one site (for a `data:` page, one document), with no change to another site in between, are kept as one entry that shows the newest URL and title and keeps the time of the first change, so such an entry can take up to a second to show its final URL. A merged entry takes changes for at most 60 seconds; the next change starts a new entry. Stored `url` and `requestedUrl` are cut to 8192 characters. A destination refused by `allowedOrigins` is never stored: a `/navigate` back or forward refused that way records nothing.
        */
     async list(options, _templateVars) {
       const { since, domain, browser_id, limit, offset, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -72978,6 +74849,459 @@ var HoodySDK = (() => {
     // Add custom properties here
   };
 
+  // generated/browser/checkpoints.service.generated.ts
+  var CheckpointsServiceBase = class {
+    constructor(http, namespace, defaultUrlTemplateVariables, urlTemplatePattern) {
+      this.defaultUrlTemplateVariables = defaultUrlTemplateVariables;
+      __publicField(this, "http");
+      __publicField(this, "_kitNamespace");
+      __publicField(this, "urlTemplatePattern");
+      this._kitNamespace = namespace;
+      this.http = namespace ? this._wrapHttpClient(http, namespace) : http;
+      this.urlTemplatePattern = urlTemplatePattern;
+    }
+    /**
+     * Wrap HttpClient to auto-inject _kitNamespace into middlewareContext
+     */
+    _wrapHttpClient(http, ns) {
+      const dataIndexByMethod = {
+        get: 1,
+        post: 1,
+        put: 1,
+        patch: 1,
+        delete: 1,
+        head: 1,
+        options: 1,
+        mkcol: 1,
+        copy: 1,
+        move: 1,
+        lock: 1,
+        unlock: 1,
+        propfind: 1,
+        proppatch: 1,
+        checkauth: 1,
+        logout: 1,
+        prepareUpgrade: 1,
+        request: 2,
+        stream: 2,
+        streamEvents: 2
+      };
+      return new Proxy(http, {
+        get: (target, prop) => {
+          const val = target[prop];
+          if (typeof val === "function" && typeof prop === "string" && Object.prototype.hasOwnProperty.call(dataIndexByMethod, prop)) {
+            return (...args) => {
+              const dataIndex = dataIndexByMethod[prop];
+              const data = args[dataIndex] ? { ...args[dataIndex] } : {};
+              data.middlewareContext = { ...data.middlewareContext, _kitNamespace: ns };
+              args[dataIndex] = data;
+              return val.apply(target, args);
+            };
+          }
+          return typeof val === "function" ? val.bind(target) : val;
+        }
+      });
+    }
+    /**
+     * Refuse URL template variables given in the argument next to `_templateVars`. Where a method
+     * has an options bag, `_templateVars` comes after it; where it has none, before
+     * `requestOptions`. An operation that gains its first query or header parameter therefore moves
+     * `_templateVars` one argument right, and a call written for the old order
+     * (`delete(path, { computerId })`) put the target in the bag, which dropped it: the call ran
+     * on the client's own computer. The mirror of the request-option check in buildTemplateUrl.
+     *
+     * @param declared - The keys the operation itself takes as parameters (proxyLogs.list's
+     *   projectId filter): those name something in that argument and pass.
+     */
+    _refuseTemplateVarsIn(argument, slot, method, declared = []) {
+      if (argument === null || typeof argument !== "object") return;
+      const values = argument;
+      const misplaced = ["projectId", "computerId", "serviceIndex", "serverName", "server", "containerId"].filter((key) => values[key] !== void 0 && !declared.includes(key));
+      if (misplaced.length === 0) return;
+      const vars = "{ " + misplaced.join(", ") + " }";
+      throw new ValidationError(
+        method + ": " + misplaced.join(", ") + ": URL template variable" + (misplaced.length > 1 ? "s" : "") + " passed in " + (slot === "options" ? "the options argument. Pass them in the argument after it: (..., options, " + vars + ")" : "the request options argument. Pass them in the argument before it: (..., " + vars + ", requestOptions)"),
+        misplaced[0]
+      );
+    }
+    /**
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
+     * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
+     * is. The layer itself is never changed.
+     */
+    _currentTemplateVarNames(layer, source) {
+      const out = { ...layer };
+      for (const [retired, current] of [["containerId", "computerId"], ["containersDomain", "computersDomain"]]) {
+        const given = layer == null ? void 0 : layer[retired];
+        delete out[retired];
+        if (given === void 0) continue;
+        const named = out[current] ?? (layer == null ? void 0 : layer[current]);
+        if (named !== void 0 && String(named) !== String(given)) {
+          throw new ValidationError(
+            retired + " and " + current + " have different values in the " + (source === "client" ? "client" : "call") + "'s URL template variables (" + JSON.stringify(given) + ", " + JSON.stringify(named) + "): " + retired + " is the earlier name of " + current + ". Pass " + current + " only.",
+            retired
+          );
+        }
+        out[current] = named ?? given;
+      }
+      return out;
+    }
+    /**
+     * Build URL with template variables or fallback to baseURL
+     *
+     * @param path - API endpoint path
+     * @param variables - Method-level template variables to override defaults
+     * @param query - The request's query parameters. In template mode, a kit whose host index the
+     *   proxy enforces (terminal_id, browser_id, the display selectors, code's id) takes its
+     *   serviceIndex from the matching parameter, unless the call names a serviceIndex itself.
+     *   The terminal kit's `ephemeral` with no terminal id takes index 0, the proxy's
+     *   "no terminal id" host, where the kit can create the fresh session.
+     * @param pathParams - The request's path parameters. One that names the kit's index
+     *   (`/history/{terminal_id}`) picks the host before the query does.
+     * @param body - The request body. A field that names the kit's index (the terminal kit's
+     *   `/create` `terminal_id`) picks the host after the query.
+     * @returns Full URL (template mode) or path only (baseURL mode)
+     */
+    buildTemplateUrl(path, variables, query2, pathParams, body) {
+      var _a2, _b, _c;
+      const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
+      if (misplaced.length > 0) {
+        throw new ValidationError(
+          misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+          misplaced[0]
+        );
+      }
+      const urlPattern = this.urlTemplatePattern || "https://{projectId}-{computerId}-browser-{serviceIndex}.{serverName}.{computersDomain}";
+      const allVariables = { ...this._currentTemplateVarNames(this.defaultUrlTemplateVariables, "client"), ...this._currentTemplateVarNames(variables, "call") };
+      if (Object.keys(allVariables).length > 0) {
+        const indexParam = findRequestServiceIndex(this._kitNamespace, query2, pathParams, body);
+        const conflict = serviceIndexConflict(this._kitNamespace, variables.serviceIndex, query2, pathParams, body);
+        if (conflict) {
+          throw new ValidationError(conflict, "serviceIndex");
+        }
+        if (indexParam && variables.serviceIndex === void 0) {
+          if (indexParam.index === void 0) {
+            throw new ValidationError(
+              indexParam.param + " " + JSON.stringify(indexParam.value) + " cannot be addressed: the kit host carries it as a non-negative integer index",
+              indexParam.param
+            );
+          }
+          allVariables.serviceIndex = indexParam.index;
+        }
+      }
+      if (variables.server !== void 0 && variables.serverName === void 0) allVariables.serverName = variables.server;
+      for (const [retired, current] of [["containerId", "computerId"], ["containersDomain", "computersDomain"]]) {
+        if (allVariables[current] !== void 0) allVariables[retired] = allVariables[current];
+      }
+      const hasVariables = Object.keys(allVariables).length > 0;
+      if (!hasVariables) {
+        return path;
+      }
+      let url2 = urlPattern;
+      for (const [key, value2] of Object.entries(allVariables)) {
+        if (value2 !== void 0) {
+          url2 = url2.replace(`{${key}}`, () => String(value2));
+        }
+      }
+      if (url2.includes("{") && url2.includes("}")) {
+        const processRef = globalThis.process;
+        if ((_a2 = processRef == null ? void 0 : processRef.env) == null ? void 0 : _a2.SDK_DEBUG) {
+          console.warn(`[Hoody SDK] URL template has unreplaced variables: ${url2}`);
+          console.warn(`[Hoody SDK] Falling back to baseURL mode.`);
+        }
+        return path;
+      }
+      const kitHost = ((_c = (_b = /^[a-z][a-z0-9+.-]*:\/\/([^/?#]*)/i.exec(url2)) == null ? void 0 : _b[1]) == null ? void 0 : _c.replace(/:\d*$/, "")) ?? "";
+      if (kitHost.endsWith("]") || /\.(?:\d+|0x[0-9a-f]*)$/i.test(kitHost)) {
+        throw new ValidationError(
+          "The API base URL is an IP address, so no computer kit host can be built from it (kit hosts are subdomains of the API host). Use a DNS name for the base URL: localhost works for a local API.",
+          "baseURL"
+        );
+      }
+      const hostLabel = /^([a-z][a-z0-9+.-]*:\/\/)([^./?#:]+)/i.exec(url2);
+      if (hostLabel && hostLabel[2].length > 63) {
+        const fitted = hostLabel[2].replace(/-terminal-(\d+)$/, "-t-$1");
+        url2 = hostLabel[1] + fitted + url2.slice(hostLabel[0].length);
+      }
+      return `${url2}${path}`;
+    }
+    /**
+     * The header names a credential given for ONE socket would travel in: a per-call kitAuth's own
+     * (password: Authorization; jwt or token: its `header`, else Authorization; computerClaim: both
+     * claim headers; a token read from a query parameter, or ip: none, it rides the URL or is absent),
+     * and the credential headers of the call. The WebSocket client refuses a browser connect when
+     * one of them would be dropped.
+     */
+    _wsCredentialHeaders(kitAuth, callHeaders) {
+      const names = [];
+      const auth = kitAuth;
+      if (auth !== void 0 && auth !== null && typeof auth === "object") {
+        if (auth.type === "password") {
+          names.push("Authorization");
+        } else if (auth.type === "jwt" || auth.type === "token") {
+          const viaQuery = auth.type === "token" && typeof auth.param === "string" && auth.param.trim() !== "";
+          if (!viaQuery) names.push(typeof auth.header === "string" && auth.header.trim() !== "" ? auth.header.trim() : "Authorization");
+        } else if (auth.type === "computerClaim") {
+          names.push("X-Hoody-Computer-Claim", "X-Hoody-Token");
+        }
+      }
+      for (const name of Object.keys(callHeaders ?? {})) {
+        if (/^(authorization|cookie|proxy-authorization|x-hoody-(token|computer-claim))$/i.test(name)) names.push(name);
+      }
+      return names;
+    }
+    /**
+     * Merge a call's `headers` option into requestData.headers. A name already set there (a
+     * declared header parameter that was passed) is kept, compared case-insensitively. The client
+     * folds header names by case, the last value winning, so a per-call Content-Type or Accept
+     * replaces its default. Authorization and X-Hoody-Client-ID / -Name are set by the client
+     * after these, so a per-call copy would be dropped without a word (or sent, with no token
+     * configured): they are refused, and credentials for another identity belong in another client.
+     */
+    _mergeCallHeaders(requestData, headers) {
+      if (!headers) return;
+      const merged = { ...requestData.headers ?? {} };
+      const present = new Set(Object.keys(merged).map((name) => name.toLowerCase()));
+      for (const [name, value2] of Object.entries(headers)) {
+        const lower = name.toLowerCase();
+        if (lower === "authorization" || lower === "x-hoody-client-id" || lower === "x-hoody-client-name") {
+          throw new TypeError(`headers: '${name}' is set by the client and cannot be passed per call`);
+        }
+        if (value2 === void 0 || present.has(lower)) continue;
+        merged[name] = String(value2);
+        present.add(lower);
+      }
+      requestData.headers = merged;
+    }
+    /**
+     * Read nested values from objects using dotted paths.
+     * Example: "data.items" or "data.pagination.total"
+     */
+    getPathValue(input, path) {
+      if (!path) return void 0;
+      const segments = path.split(".").filter(Boolean);
+      let current = input;
+      for (const segment of segments) {
+        if (current === void 0 || current === null) {
+          return void 0;
+        }
+        if (Array.isArray(current) && segment === "length") {
+          current = current.length;
+          continue;
+        }
+        if (typeof current !== "object") {
+          return void 0;
+        }
+        current = current[segment];
+      }
+      return current;
+    }
+    /**
+     * List browser checkpoints
+     *
+     * Lists saved checkpoints, up to 200 per page in ascending ID order. Send a non-null `nextAfterCheckpointId` as `afterCheckpointId` for the next page; null means the list is complete. This is how a caller learns whether checkpoints can be used: without checkpoint storage on the server the answer is `enabled: false` with an empty list, and a launch with `checkpointId` is `400 VALIDATION_ERROR`. Never starts a browser and does not count as use of one.
+     */
+    async list(options, _templateVars) {
+      const { browser_id, afterCheckpointId, operationTimeoutMs, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      refuseRetiredOptions(options, "browser.checkpoints.list", [["paramTimeoutMs", "operationTimeoutMs"]]);
+      this._refuseTemplateVarsIn(options, "options", "browser.checkpoints.list");
+      if (browser_id !== void 0 && browser_id !== null) {
+      }
+      if (afterCheckpointId !== void 0 && afterCheckpointId !== null) {
+        if (typeof afterCheckpointId === "string" && !new RegExp("^cp_[0-9a-f]{32}$").test(afterCheckpointId)) {
+          throw new ValidationError("afterCheckpointId must match pattern: ^cp_[0-9a-f]{32}$", "afterCheckpointId");
+        }
+      }
+      if (operationTimeoutMs !== void 0 && operationTimeoutMs !== null) {
+        const __named = typeof operationTimeoutMs === "string" && /^-?\d+$/.test(operationTimeoutMs) ? Number(operationTimeoutMs) : operationTimeoutMs;
+        {
+          const operationTimeoutMs2 = __named;
+          if (typeof operationTimeoutMs2 !== "number" || !Number.isFinite(operationTimeoutMs2) || !Number.isInteger(operationTimeoutMs2)) {
+            throw new ValidationError("operationTimeoutMs must be an integer", "operationTimeoutMs");
+          }
+          if (operationTimeoutMs2 < 1) {
+            throw new ValidationError("operationTimeoutMs must be >= 1", "operationTimeoutMs");
+          }
+          if (operationTimeoutMs2 > 3e4) {
+            throw new ValidationError("operationTimeoutMs must be <= 30000", "operationTimeoutMs");
+          }
+        }
+      }
+      const requestData = {};
+      requestData.query = {};
+      if (browser_id !== void 0) {
+        requestData.query["browser_id"] = browser_id;
+      }
+      if (afterCheckpointId !== void 0) {
+        requestData.query["afterCheckpointId"] = afterCheckpointId;
+      }
+      if (operationTimeoutMs !== void 0) {
+        requestData.query["timeoutMs"] = operationTimeoutMs;
+      }
+      let requestUrl = this.buildTemplateUrl(`/api/v1/browser/checkpoints`, _templateVars || {}, requestData.query);
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.get(requestUrl, requestData);
+    }
+    /**
+     * Delete a stopped checkpoint
+     *
+     * Permanently deletes one checkpoint that no instance is using; stop its owner first (`409 CHECKPOINT_IN_USE`). An optional JSON body `timeoutMs` overrides the query. On `504 TIMEOUT`, retry if `details.outcome` is `not-started`; if it is `unknown`, check `GET /checkpoints` first. Without checkpoint storage on the server, every ID is `404 CHECKPOINT_NOT_FOUND`. Never starts a browser.
+     */
+    async delete(checkpointId, data, options, _templateVars) {
+      const { browser_id, operationTimeoutMs, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      refuseRetiredOptions(options, "browser.checkpoints.delete", [["paramTimeoutMs", "operationTimeoutMs"]]);
+      this._refuseTemplateVarsIn(options, "options", "browser.checkpoints.delete");
+      if (checkpointId === void 0 || checkpointId === null) {
+        throw new ValidationError("checkpointId is required", "checkpointId");
+      }
+      if (typeof checkpointId !== "string" && (typeof checkpointId !== "number" || !Number.isFinite(checkpointId))) {
+        throw new ValidationError("browser.checkpoints.delete(checkpointId): expected string, got " + (checkpointId === null ? "null" : Array.isArray(checkpointId) ? "array" : typeof checkpointId === "number" ? "number " + checkpointId : typeof checkpointId), "checkpointId");
+      }
+      if (checkpointId !== void 0 && checkpointId !== null) {
+        if (typeof checkpointId === "string" && !new RegExp("^cp_[0-9a-f]{32}$").test(checkpointId)) {
+          throw new ValidationError("checkpointId must match pattern: ^cp_[0-9a-f]{32}$", "checkpointId");
+        }
+      }
+      if (browser_id !== void 0 && browser_id !== null) {
+      }
+      if (operationTimeoutMs !== void 0 && operationTimeoutMs !== null) {
+        const __named = typeof operationTimeoutMs === "string" && /^-?\d+$/.test(operationTimeoutMs) ? Number(operationTimeoutMs) : operationTimeoutMs;
+        {
+          const operationTimeoutMs2 = __named;
+          if (typeof operationTimeoutMs2 !== "number" || !Number.isFinite(operationTimeoutMs2) || !Number.isInteger(operationTimeoutMs2)) {
+            throw new ValidationError("operationTimeoutMs must be an integer", "operationTimeoutMs");
+          }
+          if (operationTimeoutMs2 < 1) {
+            throw new ValidationError("operationTimeoutMs must be >= 1", "operationTimeoutMs");
+          }
+          if (operationTimeoutMs2 > 3e4) {
+            throw new ValidationError("operationTimeoutMs must be <= 30000", "operationTimeoutMs");
+          }
+        }
+      }
+      const requestData = {};
+      requestData.body = data;
+      if (typeof data === "string") requestData.jsonStringBody = true;
+      requestData.query = {};
+      if (browser_id !== void 0) {
+        requestData.query["browser_id"] = browser_id;
+      }
+      if (operationTimeoutMs !== void 0) {
+        requestData.query["timeoutMs"] = operationTimeoutMs;
+      }
+      let requestUrl = this.buildTemplateUrl(`/api/v1/browser/checkpoints/{checkpointId}`, _templateVars || {}, requestData.query, { "checkpointId": checkpointId }, requestData.body);
+      requestUrl = requestUrl.replace("{checkpointId}", () => {
+        const v = String(checkpointId);
+        let d = v;
+        try {
+          d = decodeURIComponent(v);
+        } catch {
+        }
+        if (v === "") {
+          throw new ValidationError("checkpointId must not be empty", "checkpointId");
+        }
+        if (v === "." || v === ".." || d === "." || d === "..") {
+          throw new ValidationError('checkpointId must not be a "." or ".." path segment', "checkpointId");
+        }
+        return encodeURIComponent(v);
+      });
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.delete(requestUrl, requestData);
+    }
+  };
+
+  // generated/browser/checkpoints.service.ts
+  var CheckpointsService = class extends CheckpointsServiceBase {
+    // Add custom properties here
+  };
+
   // generated/browser/events.service.generated.ts
   var EventsServiceBase2 = class {
     constructor(http, namespace, defaultUrlTemplateVariables, urlTemplatePattern) {
@@ -73229,13 +75553,15 @@ var HoodySDK = (() => {
     /**
        * Read or wait for browser events
        *
-       * Returns the tab, dialog, network and action events of one instance, oldest first. The instance keeps its latest 1000 events. This route never starts an instance, even with `start=true`.
+       * Returns the tab, dialog, network, action, upload, challenge, context and recording events of one instance, oldest first. The instance keeps its latest 1000 events. This route never starts an instance.
     
     Every event takes the next position in the instance's event stream, and its `cursor` names that position. Read `GET /events?limit=0` before you act to get the current position, then pass each answer's `nextCursor` as `after` to get only newer events. `type` and `tabId` choose which events are returned, before `limit` counts them. When a read returns `limit` events, `nextCursor` is the cursor of the last one. Otherwise it is the newest position at the time of the read, so the next read starts after the events this one passed over (other types or tabs): keep one cursor per filter.
     
     `dropped` counts the positions between `after` and `nextCursor` that hold no event you can read: events beyond the 1000 kept, and browser activity withheld for privacy. It counts every type and tab, whatever the filters.
     
     With `waitMs`, a read that finds no matching event waits up to `waitMs` for one. If none comes, the answer is a `200` with an empty `events` list, also when `waitMs` equals `timeoutMs`. At most 128 reads can wait at once on one instance. Repeating a query key (`after`, `tabId`, `type`, `limit`, `timeoutMs`, `waitMs`, `instanceGeneration`) is `400 VALIDATION_ERROR`.
+    
+    `context.created` reports an extra browser context that `POST /contexts` created, and `context.closed` one that closed (by `DELETE /contexts/{contextId}` or outside the API). Neither belongs to a tab: their `tabId` is null, so a `tabId` filter never returns them.
        */
     async list(options, _templateVars) {
       const { browser_id, instanceGeneration, after, tabId, type, limit, operationTimeoutMs, waitMs, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -73260,8 +75586,8 @@ var HoodySDK = (() => {
         }
       }
       if (type !== void 0 && type !== null) {
-        if (!["tab.opened", "tab.closed", "tab.crashed", "tab.navigated", "dialog.dismissed", "network.request", "network.response", "network.finished", "network.failed", "action.settled"].includes(type)) {
-          throw new ValidationError("type must be one of: tab.opened, tab.closed, tab.crashed, tab.navigated, dialog.dismissed, network.request, network.response, network.finished, network.failed, action.settled", "type");
+        if (!["tab.opened", "tab.closed", "tab.crashed", "tab.navigated", "dialog.dismissed", "network.request", "network.response", "network.finished", "network.failed", "action.settled", "upload.chooser_cancelled", "challenge.detected", "challenge.cleared", "context.created", "context.closed", "recording.started", "recording.paused", "recording.resumed", "recording.stopped"].includes(type)) {
+          throw new ValidationError("type must be one of: tab.opened, tab.closed, tab.crashed, tab.navigated, dialog.dismissed, network.request, network.response, network.finished, network.failed, action.settled, upload.chooser_cancelled, challenge.detected, challenge.cleared, context.created, context.closed, recording.started, recording.paused, recording.resumed, recording.stopped", "type");
         }
       }
       if (limit !== void 0 && limit !== null) {
@@ -73380,6 +75706,2108 @@ var HoodySDK = (() => {
 
   // generated/browser/events.service.ts
   var EventsService2 = class extends EventsServiceBase2 {
+    // Add custom properties here
+  };
+
+  // generated/browser/challenges.service.generated.ts
+  var ChallengesServiceBase = class {
+    constructor(http, namespace, defaultUrlTemplateVariables, urlTemplatePattern) {
+      this.defaultUrlTemplateVariables = defaultUrlTemplateVariables;
+      __publicField(this, "http");
+      __publicField(this, "_kitNamespace");
+      __publicField(this, "urlTemplatePattern");
+      this._kitNamespace = namespace;
+      this.http = namespace ? this._wrapHttpClient(http, namespace) : http;
+      this.urlTemplatePattern = urlTemplatePattern;
+    }
+    /**
+     * Wrap HttpClient to auto-inject _kitNamespace into middlewareContext
+     */
+    _wrapHttpClient(http, ns) {
+      const dataIndexByMethod = {
+        get: 1,
+        post: 1,
+        put: 1,
+        patch: 1,
+        delete: 1,
+        head: 1,
+        options: 1,
+        mkcol: 1,
+        copy: 1,
+        move: 1,
+        lock: 1,
+        unlock: 1,
+        propfind: 1,
+        proppatch: 1,
+        checkauth: 1,
+        logout: 1,
+        prepareUpgrade: 1,
+        request: 2,
+        stream: 2,
+        streamEvents: 2
+      };
+      return new Proxy(http, {
+        get: (target, prop) => {
+          const val = target[prop];
+          if (typeof val === "function" && typeof prop === "string" && Object.prototype.hasOwnProperty.call(dataIndexByMethod, prop)) {
+            return (...args) => {
+              const dataIndex = dataIndexByMethod[prop];
+              const data = args[dataIndex] ? { ...args[dataIndex] } : {};
+              data.middlewareContext = { ...data.middlewareContext, _kitNamespace: ns };
+              args[dataIndex] = data;
+              return val.apply(target, args);
+            };
+          }
+          return typeof val === "function" ? val.bind(target) : val;
+        }
+      });
+    }
+    /**
+     * Refuse URL template variables given in the argument next to `_templateVars`. Where a method
+     * has an options bag, `_templateVars` comes after it; where it has none, before
+     * `requestOptions`. An operation that gains its first query or header parameter therefore moves
+     * `_templateVars` one argument right, and a call written for the old order
+     * (`delete(path, { computerId })`) put the target in the bag, which dropped it: the call ran
+     * on the client's own computer. The mirror of the request-option check in buildTemplateUrl.
+     *
+     * @param declared - The keys the operation itself takes as parameters (proxyLogs.list's
+     *   projectId filter): those name something in that argument and pass.
+     */
+    _refuseTemplateVarsIn(argument, slot, method, declared = []) {
+      if (argument === null || typeof argument !== "object") return;
+      const values = argument;
+      const misplaced = ["projectId", "computerId", "serviceIndex", "serverName", "server", "containerId"].filter((key) => values[key] !== void 0 && !declared.includes(key));
+      if (misplaced.length === 0) return;
+      const vars = "{ " + misplaced.join(", ") + " }";
+      throw new ValidationError(
+        method + ": " + misplaced.join(", ") + ": URL template variable" + (misplaced.length > 1 ? "s" : "") + " passed in " + (slot === "options" ? "the options argument. Pass them in the argument after it: (..., options, " + vars + ")" : "the request options argument. Pass them in the argument before it: (..., " + vars + ", requestOptions)"),
+        misplaced[0]
+      );
+    }
+    /**
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
+     * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
+     * is. The layer itself is never changed.
+     */
+    _currentTemplateVarNames(layer, source) {
+      const out = { ...layer };
+      for (const [retired, current] of [["containerId", "computerId"], ["containersDomain", "computersDomain"]]) {
+        const given = layer == null ? void 0 : layer[retired];
+        delete out[retired];
+        if (given === void 0) continue;
+        const named = out[current] ?? (layer == null ? void 0 : layer[current]);
+        if (named !== void 0 && String(named) !== String(given)) {
+          throw new ValidationError(
+            retired + " and " + current + " have different values in the " + (source === "client" ? "client" : "call") + "'s URL template variables (" + JSON.stringify(given) + ", " + JSON.stringify(named) + "): " + retired + " is the earlier name of " + current + ". Pass " + current + " only.",
+            retired
+          );
+        }
+        out[current] = named ?? given;
+      }
+      return out;
+    }
+    /**
+     * Build URL with template variables or fallback to baseURL
+     *
+     * @param path - API endpoint path
+     * @param variables - Method-level template variables to override defaults
+     * @param query - The request's query parameters. In template mode, a kit whose host index the
+     *   proxy enforces (terminal_id, browser_id, the display selectors, code's id) takes its
+     *   serviceIndex from the matching parameter, unless the call names a serviceIndex itself.
+     *   The terminal kit's `ephemeral` with no terminal id takes index 0, the proxy's
+     *   "no terminal id" host, where the kit can create the fresh session.
+     * @param pathParams - The request's path parameters. One that names the kit's index
+     *   (`/history/{terminal_id}`) picks the host before the query does.
+     * @param body - The request body. A field that names the kit's index (the terminal kit's
+     *   `/create` `terminal_id`) picks the host after the query.
+     * @returns Full URL (template mode) or path only (baseURL mode)
+     */
+    buildTemplateUrl(path, variables, query2, pathParams, body) {
+      var _a2, _b, _c;
+      const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
+      if (misplaced.length > 0) {
+        throw new ValidationError(
+          misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+          misplaced[0]
+        );
+      }
+      const urlPattern = this.urlTemplatePattern || "https://{projectId}-{computerId}-browser-{serviceIndex}.{serverName}.{computersDomain}";
+      const allVariables = { ...this._currentTemplateVarNames(this.defaultUrlTemplateVariables, "client"), ...this._currentTemplateVarNames(variables, "call") };
+      if (Object.keys(allVariables).length > 0) {
+        const indexParam = findRequestServiceIndex(this._kitNamespace, query2, pathParams, body);
+        const conflict = serviceIndexConflict(this._kitNamespace, variables.serviceIndex, query2, pathParams, body);
+        if (conflict) {
+          throw new ValidationError(conflict, "serviceIndex");
+        }
+        if (indexParam && variables.serviceIndex === void 0) {
+          if (indexParam.index === void 0) {
+            throw new ValidationError(
+              indexParam.param + " " + JSON.stringify(indexParam.value) + " cannot be addressed: the kit host carries it as a non-negative integer index",
+              indexParam.param
+            );
+          }
+          allVariables.serviceIndex = indexParam.index;
+        }
+      }
+      if (variables.server !== void 0 && variables.serverName === void 0) allVariables.serverName = variables.server;
+      for (const [retired, current] of [["containerId", "computerId"], ["containersDomain", "computersDomain"]]) {
+        if (allVariables[current] !== void 0) allVariables[retired] = allVariables[current];
+      }
+      const hasVariables = Object.keys(allVariables).length > 0;
+      if (!hasVariables) {
+        return path;
+      }
+      let url2 = urlPattern;
+      for (const [key, value2] of Object.entries(allVariables)) {
+        if (value2 !== void 0) {
+          url2 = url2.replace(`{${key}}`, () => String(value2));
+        }
+      }
+      if (url2.includes("{") && url2.includes("}")) {
+        const processRef = globalThis.process;
+        if ((_a2 = processRef == null ? void 0 : processRef.env) == null ? void 0 : _a2.SDK_DEBUG) {
+          console.warn(`[Hoody SDK] URL template has unreplaced variables: ${url2}`);
+          console.warn(`[Hoody SDK] Falling back to baseURL mode.`);
+        }
+        return path;
+      }
+      const kitHost = ((_c = (_b = /^[a-z][a-z0-9+.-]*:\/\/([^/?#]*)/i.exec(url2)) == null ? void 0 : _b[1]) == null ? void 0 : _c.replace(/:\d*$/, "")) ?? "";
+      if (kitHost.endsWith("]") || /\.(?:\d+|0x[0-9a-f]*)$/i.test(kitHost)) {
+        throw new ValidationError(
+          "The API base URL is an IP address, so no computer kit host can be built from it (kit hosts are subdomains of the API host). Use a DNS name for the base URL: localhost works for a local API.",
+          "baseURL"
+        );
+      }
+      const hostLabel = /^([a-z][a-z0-9+.-]*:\/\/)([^./?#:]+)/i.exec(url2);
+      if (hostLabel && hostLabel[2].length > 63) {
+        const fitted = hostLabel[2].replace(/-terminal-(\d+)$/, "-t-$1");
+        url2 = hostLabel[1] + fitted + url2.slice(hostLabel[0].length);
+      }
+      return `${url2}${path}`;
+    }
+    /**
+     * The header names a credential given for ONE socket would travel in: a per-call kitAuth's own
+     * (password: Authorization; jwt or token: its `header`, else Authorization; computerClaim: both
+     * claim headers; a token read from a query parameter, or ip: none, it rides the URL or is absent),
+     * and the credential headers of the call. The WebSocket client refuses a browser connect when
+     * one of them would be dropped.
+     */
+    _wsCredentialHeaders(kitAuth, callHeaders) {
+      const names = [];
+      const auth = kitAuth;
+      if (auth !== void 0 && auth !== null && typeof auth === "object") {
+        if (auth.type === "password") {
+          names.push("Authorization");
+        } else if (auth.type === "jwt" || auth.type === "token") {
+          const viaQuery = auth.type === "token" && typeof auth.param === "string" && auth.param.trim() !== "";
+          if (!viaQuery) names.push(typeof auth.header === "string" && auth.header.trim() !== "" ? auth.header.trim() : "Authorization");
+        } else if (auth.type === "computerClaim") {
+          names.push("X-Hoody-Computer-Claim", "X-Hoody-Token");
+        }
+      }
+      for (const name of Object.keys(callHeaders ?? {})) {
+        if (/^(authorization|cookie|proxy-authorization|x-hoody-(token|computer-claim))$/i.test(name)) names.push(name);
+      }
+      return names;
+    }
+    /**
+     * Merge a call's `headers` option into requestData.headers. A name already set there (a
+     * declared header parameter that was passed) is kept, compared case-insensitively. The client
+     * folds header names by case, the last value winning, so a per-call Content-Type or Accept
+     * replaces its default. Authorization and X-Hoody-Client-ID / -Name are set by the client
+     * after these, so a per-call copy would be dropped without a word (or sent, with no token
+     * configured): they are refused, and credentials for another identity belong in another client.
+     */
+    _mergeCallHeaders(requestData, headers) {
+      if (!headers) return;
+      const merged = { ...requestData.headers ?? {} };
+      const present = new Set(Object.keys(merged).map((name) => name.toLowerCase()));
+      for (const [name, value2] of Object.entries(headers)) {
+        const lower = name.toLowerCase();
+        if (lower === "authorization" || lower === "x-hoody-client-id" || lower === "x-hoody-client-name") {
+          throw new TypeError(`headers: '${name}' is set by the client and cannot be passed per call`);
+        }
+        if (value2 === void 0 || present.has(lower)) continue;
+        merged[name] = String(value2);
+        present.add(lower);
+      }
+      requestData.headers = merged;
+    }
+    /**
+     * Read nested values from objects using dotted paths.
+     * Example: "data.items" or "data.pagination.total"
+     */
+    getPathValue(input, path) {
+      if (!path) return void 0;
+      const segments = path.split(".").filter(Boolean);
+      let current = input;
+      for (const segment of segments) {
+        if (current === void 0 || current === null) {
+          return void 0;
+        }
+        if (Array.isArray(current) && segment === "length") {
+          current = current.length;
+          continue;
+        }
+        if (typeof current !== "object") {
+          return void 0;
+        }
+        current = current[segment];
+      }
+      return current;
+    }
+    /**
+     * List the CAPTCHAs and bot challenges on a tab
+     *
+     * Inspects one tab once and lists the CAPTCHA widgets and bot-challenge pages on its current document: reCAPTCHA (v2, v3, Enterprise), hCaptcha, Cloudflare Turnstile and its interstitial page, Arkose Labs, AWS WAF, DataDome, PerimeterX (HUMAN) and GeeTest. Each entry says which vendor, whether a person must act now (`interactive`), the frame and where it shows. Detection is read in an isolated context the page cannot see, from frame addresses, widget containers and the page's own navigation answers; nothing is clicked, typed or solved. Recognition follows public integration markers and can miss a customized or new integration (README "CAPTCHA and challenge detection"). Inspecting needs no watch and starts none; `onChallenge`, `effectivePolicy` and `handoffState` report the tab's watch (POST /challenges). The inspection takes at most 3250 ms of `timeoutMs`; a page with more than 200 frames or a very large document gives `partial: true`. While an ordinary handoff is ready the answer is the last known list with `partial: true`. Never creates an instance and never takes the tab gate. Chromium only. The answer has `Cache-Control: no-store`.
+     */
+    async list(options, _templateVars) {
+      const { browser_id, instanceGeneration, tabId, operationTimeoutMs, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      refuseRetiredOptions(options, "browser.challenges.list", [["paramTimeoutMs", "operationTimeoutMs"]]);
+      this._refuseTemplateVarsIn(options, "options", "browser.challenges.list");
+      if (browser_id !== void 0 && browser_id !== null) {
+      }
+      if (instanceGeneration !== void 0 && instanceGeneration !== null) {
+      }
+      if (tabId !== void 0 && tabId !== null) {
+        const __named = typeof tabId === "string" && /^-?\d+$/.test(tabId) ? Number(tabId) : tabId;
+        {
+          const tabId2 = __named;
+          if (typeof tabId2 !== "number" || !Number.isFinite(tabId2) || !Number.isInteger(tabId2)) {
+            throw new ValidationError("tabId must be an integer", "tabId");
+          }
+          if (tabId2 < 1) {
+            throw new ValidationError("tabId must be >= 1", "tabId");
+          }
+        }
+      }
+      if (operationTimeoutMs !== void 0 && operationTimeoutMs !== null) {
+        const __named = typeof operationTimeoutMs === "string" && /^-?\d+$/.test(operationTimeoutMs) ? Number(operationTimeoutMs) : operationTimeoutMs;
+        {
+          const operationTimeoutMs2 = __named;
+          if (typeof operationTimeoutMs2 !== "number" || !Number.isFinite(operationTimeoutMs2) || !Number.isInteger(operationTimeoutMs2)) {
+            throw new ValidationError("operationTimeoutMs must be an integer", "operationTimeoutMs");
+          }
+          if (operationTimeoutMs2 < 1) {
+            throw new ValidationError("operationTimeoutMs must be >= 1", "operationTimeoutMs");
+          }
+          if (operationTimeoutMs2 > 3e4) {
+            throw new ValidationError("operationTimeoutMs must be <= 30000", "operationTimeoutMs");
+          }
+        }
+      }
+      const requestData = {};
+      requestData.query = {};
+      if (browser_id !== void 0) {
+        requestData.query["browser_id"] = browser_id;
+      }
+      if (instanceGeneration !== void 0) {
+        requestData.query["instanceGeneration"] = instanceGeneration;
+      }
+      if (tabId !== void 0) {
+        requestData.query["tabId"] = tabId;
+      }
+      if (operationTimeoutMs !== void 0) {
+        requestData.query["timeoutMs"] = operationTimeoutMs;
+      }
+      let requestUrl = this.buildTemplateUrl(`/api/v1/browser/challenges`, _templateVars || {}, requestData.query);
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.get(requestUrl, requestData);
+    }
+    /**
+     * Watch a tab for CAPTCHAs, or hand them to a person
+     *
+     * Sets one tab's challenge policy in the JSON body. `report` installs a watch: the tab is checked when frames attach or navigate (after 250 ms), when an operation or navigation settles, on page load, and in the background (frames every second, the document every five seconds); a challenge found publishes `challenge.detected` (`data.kind` `captcha`) and its end `challenge.cleared` on GET /events. `handoff` does the same and, on a visible (headful) browser, opens one handoff (GET /handoff, `reason` `verification`, 10 minutes) when an interactive challenge is confirmed, so a person can solve it in the live view; the watch then reports only, until the policy is sent again. On a headless instance `handoff` acts as `report` (`effectivePolicy`, `needsVisibleBrowser`). `off` removes the watch and forgets its observations. A watch belongs to one tab of one instance generation: it survives navigation and ends when the tab closes or crashes or the instance is replaced. At most 8 watches per instance; repeating the same policy changes nothing. The write reads no page and never takes the tab gate. Never creates an instance. Chromium only. The answer has `Cache-Control: no-store`.
+     */
+    async setPolicy(data, options, _templateVars) {
+      const { browser_id, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      this._refuseTemplateVarsIn(options, "options", "browser.challenges.setPolicy");
+      if (data === void 0 || data === null) {
+        throw new ValidationError("data is required", "data");
+      }
+      if (browser_id !== void 0 && browser_id !== null) {
+      }
+      const requestData = {};
+      requestData.body = data;
+      if (typeof data === "string") requestData.jsonStringBody = true;
+      requestData.query = {};
+      if (browser_id !== void 0) {
+        requestData.query["browser_id"] = browser_id;
+      }
+      let requestUrl = this.buildTemplateUrl(`/api/v1/browser/challenges`, _templateVars || {}, requestData.query, void 0, requestData.body);
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.post(requestUrl, requestData);
+    }
+  };
+
+  // generated/browser/challenges.service.ts
+  var ChallengesService = class extends ChallengesServiceBase {
+    // Add custom properties here
+  };
+
+  // generated/browser/handoff.service.generated.ts
+  var HandoffServiceBase = class {
+    constructor(http, namespace, defaultUrlTemplateVariables, urlTemplatePattern) {
+      this.defaultUrlTemplateVariables = defaultUrlTemplateVariables;
+      __publicField(this, "http");
+      __publicField(this, "_kitNamespace");
+      __publicField(this, "urlTemplatePattern");
+      this._kitNamespace = namespace;
+      this.http = namespace ? this._wrapHttpClient(http, namespace) : http;
+      this.urlTemplatePattern = urlTemplatePattern;
+    }
+    /**
+     * Wrap HttpClient to auto-inject _kitNamespace into middlewareContext
+     */
+    _wrapHttpClient(http, ns) {
+      const dataIndexByMethod = {
+        get: 1,
+        post: 1,
+        put: 1,
+        patch: 1,
+        delete: 1,
+        head: 1,
+        options: 1,
+        mkcol: 1,
+        copy: 1,
+        move: 1,
+        lock: 1,
+        unlock: 1,
+        propfind: 1,
+        proppatch: 1,
+        checkauth: 1,
+        logout: 1,
+        prepareUpgrade: 1,
+        request: 2,
+        stream: 2,
+        streamEvents: 2
+      };
+      return new Proxy(http, {
+        get: (target, prop) => {
+          const val = target[prop];
+          if (typeof val === "function" && typeof prop === "string" && Object.prototype.hasOwnProperty.call(dataIndexByMethod, prop)) {
+            return (...args) => {
+              const dataIndex = dataIndexByMethod[prop];
+              const data = args[dataIndex] ? { ...args[dataIndex] } : {};
+              data.middlewareContext = { ...data.middlewareContext, _kitNamespace: ns };
+              args[dataIndex] = data;
+              return val.apply(target, args);
+            };
+          }
+          return typeof val === "function" ? val.bind(target) : val;
+        }
+      });
+    }
+    /**
+     * Refuse URL template variables given in the argument next to `_templateVars`. Where a method
+     * has an options bag, `_templateVars` comes after it; where it has none, before
+     * `requestOptions`. An operation that gains its first query or header parameter therefore moves
+     * `_templateVars` one argument right, and a call written for the old order
+     * (`delete(path, { computerId })`) put the target in the bag, which dropped it: the call ran
+     * on the client's own computer. The mirror of the request-option check in buildTemplateUrl.
+     *
+     * @param declared - The keys the operation itself takes as parameters (proxyLogs.list's
+     *   projectId filter): those name something in that argument and pass.
+     */
+    _refuseTemplateVarsIn(argument, slot, method, declared = []) {
+      if (argument === null || typeof argument !== "object") return;
+      const values = argument;
+      const misplaced = ["projectId", "computerId", "serviceIndex", "serverName", "server", "containerId"].filter((key) => values[key] !== void 0 && !declared.includes(key));
+      if (misplaced.length === 0) return;
+      const vars = "{ " + misplaced.join(", ") + " }";
+      throw new ValidationError(
+        method + ": " + misplaced.join(", ") + ": URL template variable" + (misplaced.length > 1 ? "s" : "") + " passed in " + (slot === "options" ? "the options argument. Pass them in the argument after it: (..., options, " + vars + ")" : "the request options argument. Pass them in the argument before it: (..., " + vars + ", requestOptions)"),
+        misplaced[0]
+      );
+    }
+    /**
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
+     * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
+     * is. The layer itself is never changed.
+     */
+    _currentTemplateVarNames(layer, source) {
+      const out = { ...layer };
+      for (const [retired, current] of [["containerId", "computerId"], ["containersDomain", "computersDomain"]]) {
+        const given = layer == null ? void 0 : layer[retired];
+        delete out[retired];
+        if (given === void 0) continue;
+        const named = out[current] ?? (layer == null ? void 0 : layer[current]);
+        if (named !== void 0 && String(named) !== String(given)) {
+          throw new ValidationError(
+            retired + " and " + current + " have different values in the " + (source === "client" ? "client" : "call") + "'s URL template variables (" + JSON.stringify(given) + ", " + JSON.stringify(named) + "): " + retired + " is the earlier name of " + current + ". Pass " + current + " only.",
+            retired
+          );
+        }
+        out[current] = named ?? given;
+      }
+      return out;
+    }
+    /**
+     * Build URL with template variables or fallback to baseURL
+     *
+     * @param path - API endpoint path
+     * @param variables - Method-level template variables to override defaults
+     * @param query - The request's query parameters. In template mode, a kit whose host index the
+     *   proxy enforces (terminal_id, browser_id, the display selectors, code's id) takes its
+     *   serviceIndex from the matching parameter, unless the call names a serviceIndex itself.
+     *   The terminal kit's `ephemeral` with no terminal id takes index 0, the proxy's
+     *   "no terminal id" host, where the kit can create the fresh session.
+     * @param pathParams - The request's path parameters. One that names the kit's index
+     *   (`/history/{terminal_id}`) picks the host before the query does.
+     * @param body - The request body. A field that names the kit's index (the terminal kit's
+     *   `/create` `terminal_id`) picks the host after the query.
+     * @returns Full URL (template mode) or path only (baseURL mode)
+     */
+    buildTemplateUrl(path, variables, query2, pathParams, body) {
+      var _a2, _b, _c;
+      const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
+      if (misplaced.length > 0) {
+        throw new ValidationError(
+          misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+          misplaced[0]
+        );
+      }
+      const urlPattern = this.urlTemplatePattern || "https://{projectId}-{computerId}-browser-{serviceIndex}.{serverName}.{computersDomain}";
+      const allVariables = { ...this._currentTemplateVarNames(this.defaultUrlTemplateVariables, "client"), ...this._currentTemplateVarNames(variables, "call") };
+      if (Object.keys(allVariables).length > 0) {
+        const indexParam = findRequestServiceIndex(this._kitNamespace, query2, pathParams, body);
+        const conflict = serviceIndexConflict(this._kitNamespace, variables.serviceIndex, query2, pathParams, body);
+        if (conflict) {
+          throw new ValidationError(conflict, "serviceIndex");
+        }
+        if (indexParam && variables.serviceIndex === void 0) {
+          if (indexParam.index === void 0) {
+            throw new ValidationError(
+              indexParam.param + " " + JSON.stringify(indexParam.value) + " cannot be addressed: the kit host carries it as a non-negative integer index",
+              indexParam.param
+            );
+          }
+          allVariables.serviceIndex = indexParam.index;
+        }
+      }
+      if (variables.server !== void 0 && variables.serverName === void 0) allVariables.serverName = variables.server;
+      for (const [retired, current] of [["containerId", "computerId"], ["containersDomain", "computersDomain"]]) {
+        if (allVariables[current] !== void 0) allVariables[retired] = allVariables[current];
+      }
+      const hasVariables = Object.keys(allVariables).length > 0;
+      if (!hasVariables) {
+        return path;
+      }
+      let url2 = urlPattern;
+      for (const [key, value2] of Object.entries(allVariables)) {
+        if (value2 !== void 0) {
+          url2 = url2.replace(`{${key}}`, () => String(value2));
+        }
+      }
+      if (url2.includes("{") && url2.includes("}")) {
+        const processRef = globalThis.process;
+        if ((_a2 = processRef == null ? void 0 : processRef.env) == null ? void 0 : _a2.SDK_DEBUG) {
+          console.warn(`[Hoody SDK] URL template has unreplaced variables: ${url2}`);
+          console.warn(`[Hoody SDK] Falling back to baseURL mode.`);
+        }
+        return path;
+      }
+      const kitHost = ((_c = (_b = /^[a-z][a-z0-9+.-]*:\/\/([^/?#]*)/i.exec(url2)) == null ? void 0 : _b[1]) == null ? void 0 : _c.replace(/:\d*$/, "")) ?? "";
+      if (kitHost.endsWith("]") || /\.(?:\d+|0x[0-9a-f]*)$/i.test(kitHost)) {
+        throw new ValidationError(
+          "The API base URL is an IP address, so no computer kit host can be built from it (kit hosts are subdomains of the API host). Use a DNS name for the base URL: localhost works for a local API.",
+          "baseURL"
+        );
+      }
+      const hostLabel = /^([a-z][a-z0-9+.-]*:\/\/)([^./?#:]+)/i.exec(url2);
+      if (hostLabel && hostLabel[2].length > 63) {
+        const fitted = hostLabel[2].replace(/-terminal-(\d+)$/, "-t-$1");
+        url2 = hostLabel[1] + fitted + url2.slice(hostLabel[0].length);
+      }
+      return `${url2}${path}`;
+    }
+    /**
+     * The header names a credential given for ONE socket would travel in: a per-call kitAuth's own
+     * (password: Authorization; jwt or token: its `header`, else Authorization; computerClaim: both
+     * claim headers; a token read from a query parameter, or ip: none, it rides the URL or is absent),
+     * and the credential headers of the call. The WebSocket client refuses a browser connect when
+     * one of them would be dropped.
+     */
+    _wsCredentialHeaders(kitAuth, callHeaders) {
+      const names = [];
+      const auth = kitAuth;
+      if (auth !== void 0 && auth !== null && typeof auth === "object") {
+        if (auth.type === "password") {
+          names.push("Authorization");
+        } else if (auth.type === "jwt" || auth.type === "token") {
+          const viaQuery = auth.type === "token" && typeof auth.param === "string" && auth.param.trim() !== "";
+          if (!viaQuery) names.push(typeof auth.header === "string" && auth.header.trim() !== "" ? auth.header.trim() : "Authorization");
+        } else if (auth.type === "computerClaim") {
+          names.push("X-Hoody-Computer-Claim", "X-Hoody-Token");
+        }
+      }
+      for (const name of Object.keys(callHeaders ?? {})) {
+        if (/^(authorization|cookie|proxy-authorization|x-hoody-(token|computer-claim))$/i.test(name)) names.push(name);
+      }
+      return names;
+    }
+    /**
+     * Merge a call's `headers` option into requestData.headers. A name already set there (a
+     * declared header parameter that was passed) is kept, compared case-insensitively. The client
+     * folds header names by case, the last value winning, so a per-call Content-Type or Accept
+     * replaces its default. Authorization and X-Hoody-Client-ID / -Name are set by the client
+     * after these, so a per-call copy would be dropped without a word (or sent, with no token
+     * configured): they are refused, and credentials for another identity belong in another client.
+     */
+    _mergeCallHeaders(requestData, headers) {
+      if (!headers) return;
+      const merged = { ...requestData.headers ?? {} };
+      const present = new Set(Object.keys(merged).map((name) => name.toLowerCase()));
+      for (const [name, value2] of Object.entries(headers)) {
+        const lower = name.toLowerCase();
+        if (lower === "authorization" || lower === "x-hoody-client-id" || lower === "x-hoody-client-name") {
+          throw new TypeError(`headers: '${name}' is set by the client and cannot be passed per call`);
+        }
+        if (value2 === void 0 || present.has(lower)) continue;
+        merged[name] = String(value2);
+        present.add(lower);
+      }
+      requestData.headers = merged;
+    }
+    /**
+     * Read nested values from objects using dotted paths.
+     * Example: "data.items" or "data.pagination.total"
+     */
+    getPathValue(input, path) {
+      if (!path) return void 0;
+      const segments = path.split(".").filter(Boolean);
+      let current = input;
+      for (const segment of segments) {
+        if (current === void 0 || current === null) {
+          return void 0;
+        }
+        if (Array.isArray(current) && segment === "length") {
+          current = current.length;
+          continue;
+        }
+        if (typeof current !== "object") {
+          return void 0;
+        }
+        current = current[segment];
+      }
+      return current;
+    }
+    /**
+     * Read the active or latest handoff
+     *
+     * Never starts a browser. The latest record remains available until a new handoff commits or the instance exits; its `state` says whether the person still has control (`ready`) or how the handoff ended (`completed`, `expired`, `closed`, `crashed`). While a start is still preparing, this answers `409 HANDOFF_ACTIVE`.
+     */
+    async get(options, _templateVars) {
+      const { browser_id, instanceGeneration, operationTimeoutMs, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      refuseRetiredOptions(options, "browser.handoff.get", [["paramTimeoutMs", "operationTimeoutMs"]]);
+      this._refuseTemplateVarsIn(options, "options", "browser.handoff.get");
+      if (browser_id !== void 0 && browser_id !== null) {
+      }
+      if (instanceGeneration !== void 0 && instanceGeneration !== null) {
+      }
+      if (operationTimeoutMs !== void 0 && operationTimeoutMs !== null) {
+        const __named = typeof operationTimeoutMs === "string" && /^-?\d+$/.test(operationTimeoutMs) ? Number(operationTimeoutMs) : operationTimeoutMs;
+        {
+          const operationTimeoutMs2 = __named;
+          if (typeof operationTimeoutMs2 !== "number" || !Number.isFinite(operationTimeoutMs2) || !Number.isInteger(operationTimeoutMs2)) {
+            throw new ValidationError("operationTimeoutMs must be an integer", "operationTimeoutMs");
+          }
+          if (operationTimeoutMs2 < 1) {
+            throw new ValidationError("operationTimeoutMs must be >= 1", "operationTimeoutMs");
+          }
+          if (operationTimeoutMs2 > 3e4) {
+            throw new ValidationError("operationTimeoutMs must be <= 30000", "operationTimeoutMs");
+          }
+        }
+      }
+      const requestData = {};
+      requestData.query = {};
+      if (browser_id !== void 0) {
+        requestData.query["browser_id"] = browser_id;
+      }
+      if (instanceGeneration !== void 0) {
+        requestData.query["instanceGeneration"] = instanceGeneration;
+      }
+      if (operationTimeoutMs !== void 0) {
+        requestData.query["timeoutMs"] = operationTimeoutMs;
+      }
+      let requestUrl = this.buildTemplateUrl(`/api/v1/browser/handoff`, _templateVars || {}, requestData.query);
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.get(requestUrl, requestData);
+    }
+    /**
+     * Hand a visible browser to a person
+     *
+     * One handoff per running instance. Before it answers `ready`, the start waits, within `timeoutMs`, for the requests already running on the instance to finish. It does not wait for an operation that holds a tab: that is `409 TAB_BUSY` at once. Running `/wait` calls, event long polls (`GET /events` with `waitMs`) and PDF text reads (`POST /pdf-text`) end at once with `409 HANDOFF_ACTIVE`, and so do requests to the instance that arrive during the wait (stopping, restarting and shutting down still work). If the running requests do not finish in time, the start answers `504 TIMEOUT` (`details.phase` `before`, `details.outcome` `not-started`); until they finish, a new start answers `409 HANDOFF_ACTIVE` with `details.reason` `barrier-busy` and `details.op` naming the one still running. While the handoff is ready, mutations and screenshots answer `409 HANDOFF_ACTIVE`. Private mode also refuses agent reads and suppresses collection for the selected and newly discovered pages. CDP and the live display remain available. `reason`, `private` and `expiresInMs` are body-only.
+     */
+    async start(data, options, _templateVars) {
+      const { browser_id, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      this._refuseTemplateVarsIn(options, "options", "browser.handoff.start");
+      if (browser_id !== void 0 && browser_id !== null) {
+      }
+      const requestData = {};
+      requestData.body = data;
+      if (typeof data === "string") requestData.jsonStringBody = true;
+      requestData.query = {};
+      if (browser_id !== void 0) {
+        requestData.query["browser_id"] = browser_id;
+      }
+      let requestUrl = this.buildTemplateUrl(`/api/v1/browser/handoff`, _templateVars || {}, requestData.query, void 0, requestData.body);
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.post(requestUrl, requestData);
+    }
+    /**
+     * Return control to the agent
+     *
+     * Send the exact handoffId in the body. Repeating completion returns the same terminal state. Take a fresh filtered snapshot before mutating. Protected pages can remain protected across reloads and history traversal.
+     */
+    async complete(data, options, _templateVars) {
+      const { browser_id, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      this._refuseTemplateVarsIn(options, "options", "browser.handoff.complete");
+      if (data === void 0 || data === null) {
+        throw new ValidationError("data is required", "data");
+      }
+      if (browser_id !== void 0 && browser_id !== null) {
+      }
+      const requestData = {};
+      requestData.body = data;
+      if (typeof data === "string") requestData.jsonStringBody = true;
+      requestData.query = {};
+      if (browser_id !== void 0) {
+        requestData.query["browser_id"] = browser_id;
+      }
+      let requestUrl = this.buildTemplateUrl(`/api/v1/browser/handoff/complete`, _templateVars || {}, requestData.query, void 0, requestData.body);
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.post(requestUrl, requestData);
+    }
+  };
+
+  // generated/browser/handoff.service.ts
+  var HandoffService = class extends HandoffServiceBase {
+    // Add custom properties here
+  };
+
+  // generated/browser/contexts.service.generated.ts
+  var ContextsServiceBase = class {
+    constructor(http, namespace, defaultUrlTemplateVariables, urlTemplatePattern) {
+      this.defaultUrlTemplateVariables = defaultUrlTemplateVariables;
+      __publicField(this, "http");
+      __publicField(this, "_kitNamespace");
+      __publicField(this, "urlTemplatePattern");
+      this._kitNamespace = namespace;
+      this.http = namespace ? this._wrapHttpClient(http, namespace) : http;
+      this.urlTemplatePattern = urlTemplatePattern;
+    }
+    /**
+     * Wrap HttpClient to auto-inject _kitNamespace into middlewareContext
+     */
+    _wrapHttpClient(http, ns) {
+      const dataIndexByMethod = {
+        get: 1,
+        post: 1,
+        put: 1,
+        patch: 1,
+        delete: 1,
+        head: 1,
+        options: 1,
+        mkcol: 1,
+        copy: 1,
+        move: 1,
+        lock: 1,
+        unlock: 1,
+        propfind: 1,
+        proppatch: 1,
+        checkauth: 1,
+        logout: 1,
+        prepareUpgrade: 1,
+        request: 2,
+        stream: 2,
+        streamEvents: 2
+      };
+      return new Proxy(http, {
+        get: (target, prop) => {
+          const val = target[prop];
+          if (typeof val === "function" && typeof prop === "string" && Object.prototype.hasOwnProperty.call(dataIndexByMethod, prop)) {
+            return (...args) => {
+              const dataIndex = dataIndexByMethod[prop];
+              const data = args[dataIndex] ? { ...args[dataIndex] } : {};
+              data.middlewareContext = { ...data.middlewareContext, _kitNamespace: ns };
+              args[dataIndex] = data;
+              return val.apply(target, args);
+            };
+          }
+          return typeof val === "function" ? val.bind(target) : val;
+        }
+      });
+    }
+    /**
+     * Refuse URL template variables given in the argument next to `_templateVars`. Where a method
+     * has an options bag, `_templateVars` comes after it; where it has none, before
+     * `requestOptions`. An operation that gains its first query or header parameter therefore moves
+     * `_templateVars` one argument right, and a call written for the old order
+     * (`delete(path, { computerId })`) put the target in the bag, which dropped it: the call ran
+     * on the client's own computer. The mirror of the request-option check in buildTemplateUrl.
+     *
+     * @param declared - The keys the operation itself takes as parameters (proxyLogs.list's
+     *   projectId filter): those name something in that argument and pass.
+     */
+    _refuseTemplateVarsIn(argument, slot, method, declared = []) {
+      if (argument === null || typeof argument !== "object") return;
+      const values = argument;
+      const misplaced = ["projectId", "computerId", "serviceIndex", "serverName", "server", "containerId"].filter((key) => values[key] !== void 0 && !declared.includes(key));
+      if (misplaced.length === 0) return;
+      const vars = "{ " + misplaced.join(", ") + " }";
+      throw new ValidationError(
+        method + ": " + misplaced.join(", ") + ": URL template variable" + (misplaced.length > 1 ? "s" : "") + " passed in " + (slot === "options" ? "the options argument. Pass them in the argument after it: (..., options, " + vars + ")" : "the request options argument. Pass them in the argument before it: (..., " + vars + ", requestOptions)"),
+        misplaced[0]
+      );
+    }
+    /**
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
+     * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
+     * is. The layer itself is never changed.
+     */
+    _currentTemplateVarNames(layer, source) {
+      const out = { ...layer };
+      for (const [retired, current] of [["containerId", "computerId"], ["containersDomain", "computersDomain"]]) {
+        const given = layer == null ? void 0 : layer[retired];
+        delete out[retired];
+        if (given === void 0) continue;
+        const named = out[current] ?? (layer == null ? void 0 : layer[current]);
+        if (named !== void 0 && String(named) !== String(given)) {
+          throw new ValidationError(
+            retired + " and " + current + " have different values in the " + (source === "client" ? "client" : "call") + "'s URL template variables (" + JSON.stringify(given) + ", " + JSON.stringify(named) + "): " + retired + " is the earlier name of " + current + ". Pass " + current + " only.",
+            retired
+          );
+        }
+        out[current] = named ?? given;
+      }
+      return out;
+    }
+    /**
+     * Build URL with template variables or fallback to baseURL
+     *
+     * @param path - API endpoint path
+     * @param variables - Method-level template variables to override defaults
+     * @param query - The request's query parameters. In template mode, a kit whose host index the
+     *   proxy enforces (terminal_id, browser_id, the display selectors, code's id) takes its
+     *   serviceIndex from the matching parameter, unless the call names a serviceIndex itself.
+     *   The terminal kit's `ephemeral` with no terminal id takes index 0, the proxy's
+     *   "no terminal id" host, where the kit can create the fresh session.
+     * @param pathParams - The request's path parameters. One that names the kit's index
+     *   (`/history/{terminal_id}`) picks the host before the query does.
+     * @param body - The request body. A field that names the kit's index (the terminal kit's
+     *   `/create` `terminal_id`) picks the host after the query.
+     * @returns Full URL (template mode) or path only (baseURL mode)
+     */
+    buildTemplateUrl(path, variables, query2, pathParams, body) {
+      var _a2, _b, _c;
+      const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
+      if (misplaced.length > 0) {
+        throw new ValidationError(
+          misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+          misplaced[0]
+        );
+      }
+      const urlPattern = this.urlTemplatePattern || "https://{projectId}-{computerId}-browser-{serviceIndex}.{serverName}.{computersDomain}";
+      const allVariables = { ...this._currentTemplateVarNames(this.defaultUrlTemplateVariables, "client"), ...this._currentTemplateVarNames(variables, "call") };
+      if (Object.keys(allVariables).length > 0) {
+        const indexParam = findRequestServiceIndex(this._kitNamespace, query2, pathParams, body);
+        const conflict = serviceIndexConflict(this._kitNamespace, variables.serviceIndex, query2, pathParams, body);
+        if (conflict) {
+          throw new ValidationError(conflict, "serviceIndex");
+        }
+        if (indexParam && variables.serviceIndex === void 0) {
+          if (indexParam.index === void 0) {
+            throw new ValidationError(
+              indexParam.param + " " + JSON.stringify(indexParam.value) + " cannot be addressed: the kit host carries it as a non-negative integer index",
+              indexParam.param
+            );
+          }
+          allVariables.serviceIndex = indexParam.index;
+        }
+      }
+      if (variables.server !== void 0 && variables.serverName === void 0) allVariables.serverName = variables.server;
+      for (const [retired, current] of [["containerId", "computerId"], ["containersDomain", "computersDomain"]]) {
+        if (allVariables[current] !== void 0) allVariables[retired] = allVariables[current];
+      }
+      const hasVariables = Object.keys(allVariables).length > 0;
+      if (!hasVariables) {
+        return path;
+      }
+      let url2 = urlPattern;
+      for (const [key, value2] of Object.entries(allVariables)) {
+        if (value2 !== void 0) {
+          url2 = url2.replace(`{${key}}`, () => String(value2));
+        }
+      }
+      if (url2.includes("{") && url2.includes("}")) {
+        const processRef = globalThis.process;
+        if ((_a2 = processRef == null ? void 0 : processRef.env) == null ? void 0 : _a2.SDK_DEBUG) {
+          console.warn(`[Hoody SDK] URL template has unreplaced variables: ${url2}`);
+          console.warn(`[Hoody SDK] Falling back to baseURL mode.`);
+        }
+        return path;
+      }
+      const kitHost = ((_c = (_b = /^[a-z][a-z0-9+.-]*:\/\/([^/?#]*)/i.exec(url2)) == null ? void 0 : _b[1]) == null ? void 0 : _c.replace(/:\d*$/, "")) ?? "";
+      if (kitHost.endsWith("]") || /\.(?:\d+|0x[0-9a-f]*)$/i.test(kitHost)) {
+        throw new ValidationError(
+          "The API base URL is an IP address, so no computer kit host can be built from it (kit hosts are subdomains of the API host). Use a DNS name for the base URL: localhost works for a local API.",
+          "baseURL"
+        );
+      }
+      const hostLabel = /^([a-z][a-z0-9+.-]*:\/\/)([^./?#:]+)/i.exec(url2);
+      if (hostLabel && hostLabel[2].length > 63) {
+        const fitted = hostLabel[2].replace(/-terminal-(\d+)$/, "-t-$1");
+        url2 = hostLabel[1] + fitted + url2.slice(hostLabel[0].length);
+      }
+      return `${url2}${path}`;
+    }
+    /**
+     * The header names a credential given for ONE socket would travel in: a per-call kitAuth's own
+     * (password: Authorization; jwt or token: its `header`, else Authorization; computerClaim: both
+     * claim headers; a token read from a query parameter, or ip: none, it rides the URL or is absent),
+     * and the credential headers of the call. The WebSocket client refuses a browser connect when
+     * one of them would be dropped.
+     */
+    _wsCredentialHeaders(kitAuth, callHeaders) {
+      const names = [];
+      const auth = kitAuth;
+      if (auth !== void 0 && auth !== null && typeof auth === "object") {
+        if (auth.type === "password") {
+          names.push("Authorization");
+        } else if (auth.type === "jwt" || auth.type === "token") {
+          const viaQuery = auth.type === "token" && typeof auth.param === "string" && auth.param.trim() !== "";
+          if (!viaQuery) names.push(typeof auth.header === "string" && auth.header.trim() !== "" ? auth.header.trim() : "Authorization");
+        } else if (auth.type === "computerClaim") {
+          names.push("X-Hoody-Computer-Claim", "X-Hoody-Token");
+        }
+      }
+      for (const name of Object.keys(callHeaders ?? {})) {
+        if (/^(authorization|cookie|proxy-authorization|x-hoody-(token|computer-claim))$/i.test(name)) names.push(name);
+      }
+      return names;
+    }
+    /**
+     * Merge a call's `headers` option into requestData.headers. A name already set there (a
+     * declared header parameter that was passed) is kept, compared case-insensitively. The client
+     * folds header names by case, the last value winning, so a per-call Content-Type or Accept
+     * replaces its default. Authorization and X-Hoody-Client-ID / -Name are set by the client
+     * after these, so a per-call copy would be dropped without a word (or sent, with no token
+     * configured): they are refused, and credentials for another identity belong in another client.
+     */
+    _mergeCallHeaders(requestData, headers) {
+      if (!headers) return;
+      const merged = { ...requestData.headers ?? {} };
+      const present = new Set(Object.keys(merged).map((name) => name.toLowerCase()));
+      for (const [name, value2] of Object.entries(headers)) {
+        const lower = name.toLowerCase();
+        if (lower === "authorization" || lower === "x-hoody-client-id" || lower === "x-hoody-client-name") {
+          throw new TypeError(`headers: '${name}' is set by the client and cannot be passed per call`);
+        }
+        if (value2 === void 0 || present.has(lower)) continue;
+        merged[name] = String(value2);
+        present.add(lower);
+      }
+      requestData.headers = merged;
+    }
+    /**
+     * Read nested values from objects using dotted paths.
+     * Example: "data.items" or "data.pagination.total"
+     */
+    getPathValue(input, path) {
+      if (!path) return void 0;
+      const segments = path.split(".").filter(Boolean);
+      let current = input;
+      for (const segment of segments) {
+        if (current === void 0 || current === null) {
+          return void 0;
+        }
+        if (Array.isArray(current) && segment === "length") {
+          current = current.length;
+          continue;
+        }
+        if (typeof current !== "object") {
+          return void 0;
+        }
+        current = current[segment];
+      }
+      return current;
+    }
+    /**
+     * List browser contexts
+     *
+     * The instance's browser contexts: `ctx_default` first, then the extra contexts in creation order, each with its state (`open`, or `closing` while a delete runs), its open tabs and its creation time. A context being created is not listed. `slotsInUse` counts every extra-context slot taken, creations in flight and closes not yet confirmed included. Read-only, answered from memory; never starts an instance.
+     */
+    async list(options, _templateVars) {
+      const { browser_id, instanceGeneration, operationTimeoutMs, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      refuseRetiredOptions(options, "browser.contexts.list", [["paramTimeoutMs", "operationTimeoutMs"]]);
+      this._refuseTemplateVarsIn(options, "options", "browser.contexts.list");
+      if (browser_id !== void 0 && browser_id !== null) {
+      }
+      if (instanceGeneration !== void 0 && instanceGeneration !== null) {
+      }
+      if (operationTimeoutMs !== void 0 && operationTimeoutMs !== null) {
+        const __named = typeof operationTimeoutMs === "string" && /^-?\d+$/.test(operationTimeoutMs) ? Number(operationTimeoutMs) : operationTimeoutMs;
+        {
+          const operationTimeoutMs2 = __named;
+          if (typeof operationTimeoutMs2 !== "number" || !Number.isFinite(operationTimeoutMs2) || !Number.isInteger(operationTimeoutMs2)) {
+            throw new ValidationError("operationTimeoutMs must be an integer", "operationTimeoutMs");
+          }
+          if (operationTimeoutMs2 < 1) {
+            throw new ValidationError("operationTimeoutMs must be >= 1", "operationTimeoutMs");
+          }
+          if (operationTimeoutMs2 > 3e4) {
+            throw new ValidationError("operationTimeoutMs must be <= 30000", "operationTimeoutMs");
+          }
+        }
+      }
+      const requestData = {};
+      requestData.query = {};
+      if (browser_id !== void 0) {
+        requestData.query["browser_id"] = browser_id;
+      }
+      if (instanceGeneration !== void 0) {
+        requestData.query["instanceGeneration"] = instanceGeneration;
+      }
+      if (operationTimeoutMs !== void 0) {
+        requestData.query["timeoutMs"] = operationTimeoutMs;
+      }
+      let requestUrl = this.buildTemplateUrl(`/api/v1/browser/contexts`, _templateVars || {}, requestData.query);
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.get(requestUrl, requestData);
+    }
+    /**
+       * Create a browser context
+       *
+       * Creates an empty, isolated browser context in the running instance and answers its id. An extra context is a separate identity in the same browser: its own cookies, localStorage, HTTP credentials and client certificates, and its own tabs. It copies the instance's emulation (user agent, locale, timezone, viewport, extra headers) and uses the same proxy route. It starts empty (no profile storage state, no HTTP credentials) and ends with the instance: it is never saved or recreated, and checkpoints never include it. It is not private from the rest of the kit: CDP clients, the live view, `/history`, `/network`, `/console` and the dashboard see its tabs. Extensions stay in the default context. An instance holds at most 4 extra contexts beside `ctx_default` (`GET /contexts` reports `slotsInUse`). The new context has no tab: open one with `POST /api/v1/browser/tab/new` and `contextId`. Never starts an instance.
+    
+    The whole creation runs within `timeoutMs`. A `504 TIMEOUT` says how far it got: `details.outcome` is `not-started` (with `phase: validate`) when nothing was dispatched, and `unknown` (with `phase: action`) once the browser was asked: a context that arrives late is closed and never listed, and keeps its slot until that close is confirmed. A context is listed only together with the `200`, and only then does `GET /events` report it as a `context.created` event (`tabId` null, `data.contextId`). A creation that fails or times out reports no event.
+       */
+    async create(data, options, _templateVars) {
+      const { browser_id, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      this._refuseTemplateVarsIn(options, "options", "browser.contexts.create");
+      if (browser_id !== void 0 && browser_id !== null) {
+      }
+      const requestData = {};
+      requestData.body = data;
+      if (typeof data === "string") requestData.jsonStringBody = true;
+      requestData.query = {};
+      if (browser_id !== void 0) {
+        requestData.query["browser_id"] = browser_id;
+      }
+      let requestUrl = this.buildTemplateUrl(`/api/v1/browser/contexts`, _templateVars || {}, requestData.query, void 0, requestData.body);
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.post(requestUrl, requestData);
+    }
+    /**
+     * Delete a browser context
+     *
+     * Closes an extra browser context with all its tabs and forgets its cookies and storage. `ctx_default` cannot be deleted. The close is shared: a delete that arrives while one runs joins it (no busy check) and gets the same `closedTabIds`. The first delete refuses with `409 TAB_BUSY` while another operation holds one of the context's tabs, and changes nothing then. Afterwards the id answers `404 CONTEXT_NOT_FOUND`, and the context's console, network and history rows stay until they are evicted or cleared. `GET /events` reports the close once, as a `context.closed` event (`tabId` null, `data.contextId`, `data.reason: deleted`), however many deletes joined it. Never starts an instance: with no instance at the address, a guarded delete is `409 INSTANCE_CHANGED` (`details.expected: null`); an unguarded one is `400 VALIDATION_ERROR` for `ctx_default` and `404 NOT_FOUND` for an extra id. With a running instance, the `instanceGeneration` guard is checked first, so a stale guard is `409 INSTANCE_CHANGED` even for `ctx_default`.
+     */
+    async delete(contextId, data, options, _templateVars) {
+      const { browser_id, instanceGeneration, operationTimeoutMs, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      refuseRetiredOptions(options, "browser.contexts.delete", [["paramTimeoutMs", "operationTimeoutMs"]]);
+      this._refuseTemplateVarsIn(options, "options", "browser.contexts.delete");
+      if (contextId === void 0 || contextId === null) {
+        throw new ValidationError("contextId is required", "contextId");
+      }
+      if (typeof contextId !== "string" && (typeof contextId !== "number" || !Number.isFinite(contextId))) {
+        throw new ValidationError("browser.contexts.delete(contextId): expected string, got " + (contextId === null ? "null" : Array.isArray(contextId) ? "array" : typeof contextId === "number" ? "number " + contextId : typeof contextId), "contextId");
+      }
+      if (contextId !== void 0 && contextId !== null) {
+        if (typeof contextId === "string" && !new RegExp("^ctx_(default|[0-9a-f]{48})$").test(contextId)) {
+          throw new ValidationError("contextId must match pattern: ^ctx_(default|[0-9a-f]{48})$", "contextId");
+        }
+      }
+      if (browser_id !== void 0 && browser_id !== null) {
+      }
+      if (instanceGeneration !== void 0 && instanceGeneration !== null) {
+      }
+      if (operationTimeoutMs !== void 0 && operationTimeoutMs !== null) {
+        const __named = typeof operationTimeoutMs === "string" && /^-?\d+$/.test(operationTimeoutMs) ? Number(operationTimeoutMs) : operationTimeoutMs;
+        {
+          const operationTimeoutMs2 = __named;
+          if (typeof operationTimeoutMs2 !== "number" || !Number.isFinite(operationTimeoutMs2) || !Number.isInteger(operationTimeoutMs2)) {
+            throw new ValidationError("operationTimeoutMs must be an integer", "operationTimeoutMs");
+          }
+          if (operationTimeoutMs2 < 1) {
+            throw new ValidationError("operationTimeoutMs must be >= 1", "operationTimeoutMs");
+          }
+          if (operationTimeoutMs2 > 3e4) {
+            throw new ValidationError("operationTimeoutMs must be <= 30000", "operationTimeoutMs");
+          }
+        }
+      }
+      const requestData = {};
+      requestData.body = data;
+      if (typeof data === "string") requestData.jsonStringBody = true;
+      requestData.query = {};
+      if (browser_id !== void 0) {
+        requestData.query["browser_id"] = browser_id;
+      }
+      if (instanceGeneration !== void 0) {
+        requestData.query["instanceGeneration"] = instanceGeneration;
+      }
+      if (operationTimeoutMs !== void 0) {
+        requestData.query["timeoutMs"] = operationTimeoutMs;
+      }
+      let requestUrl = this.buildTemplateUrl(`/api/v1/browser/contexts/{contextId}`, _templateVars || {}, requestData.query, { "contextId": contextId }, requestData.body);
+      requestUrl = requestUrl.replace("{contextId}", () => {
+        const v = String(contextId);
+        let d = v;
+        try {
+          d = decodeURIComponent(v);
+        } catch {
+        }
+        if (v === "") {
+          throw new ValidationError("contextId must not be empty", "contextId");
+        }
+        if (v === "." || v === ".." || d === "." || d === "..") {
+          throw new ValidationError('contextId must not be a "." or ".." path segment', "contextId");
+        }
+        return encodeURIComponent(v);
+      });
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.delete(requestUrl, requestData);
+    }
+  };
+
+  // generated/browser/contexts.service.ts
+  var ContextsService = class extends ContextsServiceBase {
+    // Add custom properties here
+  };
+
+  // generated/browser/recordings.service.generated.ts
+  var RecordingsServiceBase = class {
+    constructor(http, namespace, defaultUrlTemplateVariables, urlTemplatePattern) {
+      this.defaultUrlTemplateVariables = defaultUrlTemplateVariables;
+      __publicField(this, "http");
+      __publicField(this, "_kitNamespace");
+      __publicField(this, "urlTemplatePattern");
+      this._kitNamespace = namespace;
+      this.http = namespace ? this._wrapHttpClient(http, namespace) : http;
+      this.urlTemplatePattern = urlTemplatePattern;
+    }
+    /**
+     * Wrap HttpClient to auto-inject _kitNamespace into middlewareContext
+     */
+    _wrapHttpClient(http, ns) {
+      const dataIndexByMethod = {
+        get: 1,
+        post: 1,
+        put: 1,
+        patch: 1,
+        delete: 1,
+        head: 1,
+        options: 1,
+        mkcol: 1,
+        copy: 1,
+        move: 1,
+        lock: 1,
+        unlock: 1,
+        propfind: 1,
+        proppatch: 1,
+        checkauth: 1,
+        logout: 1,
+        prepareUpgrade: 1,
+        request: 2,
+        stream: 2,
+        streamEvents: 2
+      };
+      return new Proxy(http, {
+        get: (target, prop) => {
+          const val = target[prop];
+          if (typeof val === "function" && typeof prop === "string" && Object.prototype.hasOwnProperty.call(dataIndexByMethod, prop)) {
+            return (...args) => {
+              const dataIndex = dataIndexByMethod[prop];
+              const data = args[dataIndex] ? { ...args[dataIndex] } : {};
+              data.middlewareContext = { ...data.middlewareContext, _kitNamespace: ns };
+              args[dataIndex] = data;
+              return val.apply(target, args);
+            };
+          }
+          return typeof val === "function" ? val.bind(target) : val;
+        }
+      });
+    }
+    /**
+     * Refuse URL template variables given in the argument next to `_templateVars`. Where a method
+     * has an options bag, `_templateVars` comes after it; where it has none, before
+     * `requestOptions`. An operation that gains its first query or header parameter therefore moves
+     * `_templateVars` one argument right, and a call written for the old order
+     * (`delete(path, { computerId })`) put the target in the bag, which dropped it: the call ran
+     * on the client's own computer. The mirror of the request-option check in buildTemplateUrl.
+     *
+     * @param declared - The keys the operation itself takes as parameters (proxyLogs.list's
+     *   projectId filter): those name something in that argument and pass.
+     */
+    _refuseTemplateVarsIn(argument, slot, method, declared = []) {
+      if (argument === null || typeof argument !== "object") return;
+      const values = argument;
+      const misplaced = ["projectId", "computerId", "serviceIndex", "serverName", "server", "containerId"].filter((key) => values[key] !== void 0 && !declared.includes(key));
+      if (misplaced.length === 0) return;
+      const vars = "{ " + misplaced.join(", ") + " }";
+      throw new ValidationError(
+        method + ": " + misplaced.join(", ") + ": URL template variable" + (misplaced.length > 1 ? "s" : "") + " passed in " + (slot === "options" ? "the options argument. Pass them in the argument after it: (..., options, " + vars + ")" : "the request options argument. Pass them in the argument before it: (..., " + vars + ", requestOptions)"),
+        misplaced[0]
+      );
+    }
+    /**
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
+     * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
+     * is. The layer itself is never changed.
+     */
+    _currentTemplateVarNames(layer, source) {
+      const out = { ...layer };
+      for (const [retired, current] of [["containerId", "computerId"], ["containersDomain", "computersDomain"]]) {
+        const given = layer == null ? void 0 : layer[retired];
+        delete out[retired];
+        if (given === void 0) continue;
+        const named = out[current] ?? (layer == null ? void 0 : layer[current]);
+        if (named !== void 0 && String(named) !== String(given)) {
+          throw new ValidationError(
+            retired + " and " + current + " have different values in the " + (source === "client" ? "client" : "call") + "'s URL template variables (" + JSON.stringify(given) + ", " + JSON.stringify(named) + "): " + retired + " is the earlier name of " + current + ". Pass " + current + " only.",
+            retired
+          );
+        }
+        out[current] = named ?? given;
+      }
+      return out;
+    }
+    /**
+     * Build URL with template variables or fallback to baseURL
+     *
+     * @param path - API endpoint path
+     * @param variables - Method-level template variables to override defaults
+     * @param query - The request's query parameters. In template mode, a kit whose host index the
+     *   proxy enforces (terminal_id, browser_id, the display selectors, code's id) takes its
+     *   serviceIndex from the matching parameter, unless the call names a serviceIndex itself.
+     *   The terminal kit's `ephemeral` with no terminal id takes index 0, the proxy's
+     *   "no terminal id" host, where the kit can create the fresh session.
+     * @param pathParams - The request's path parameters. One that names the kit's index
+     *   (`/history/{terminal_id}`) picks the host before the query does.
+     * @param body - The request body. A field that names the kit's index (the terminal kit's
+     *   `/create` `terminal_id`) picks the host after the query.
+     * @returns Full URL (template mode) or path only (baseURL mode)
+     */
+    buildTemplateUrl(path, variables, query2, pathParams, body) {
+      var _a2, _b, _c;
+      const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
+      if (misplaced.length > 0) {
+        throw new ValidationError(
+          misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+          misplaced[0]
+        );
+      }
+      const urlPattern = this.urlTemplatePattern || "https://{projectId}-{computerId}-browser-{serviceIndex}.{serverName}.{computersDomain}";
+      const allVariables = { ...this._currentTemplateVarNames(this.defaultUrlTemplateVariables, "client"), ...this._currentTemplateVarNames(variables, "call") };
+      if (Object.keys(allVariables).length > 0) {
+        const indexParam = findRequestServiceIndex(this._kitNamespace, query2, pathParams, body);
+        const conflict = serviceIndexConflict(this._kitNamespace, variables.serviceIndex, query2, pathParams, body);
+        if (conflict) {
+          throw new ValidationError(conflict, "serviceIndex");
+        }
+        if (indexParam && variables.serviceIndex === void 0) {
+          if (indexParam.index === void 0) {
+            throw new ValidationError(
+              indexParam.param + " " + JSON.stringify(indexParam.value) + " cannot be addressed: the kit host carries it as a non-negative integer index",
+              indexParam.param
+            );
+          }
+          allVariables.serviceIndex = indexParam.index;
+        }
+      }
+      if (variables.server !== void 0 && variables.serverName === void 0) allVariables.serverName = variables.server;
+      for (const [retired, current] of [["containerId", "computerId"], ["containersDomain", "computersDomain"]]) {
+        if (allVariables[current] !== void 0) allVariables[retired] = allVariables[current];
+      }
+      const hasVariables = Object.keys(allVariables).length > 0;
+      if (!hasVariables) {
+        return path;
+      }
+      let url2 = urlPattern;
+      for (const [key, value2] of Object.entries(allVariables)) {
+        if (value2 !== void 0) {
+          url2 = url2.replace(`{${key}}`, () => String(value2));
+        }
+      }
+      if (url2.includes("{") && url2.includes("}")) {
+        const processRef = globalThis.process;
+        if ((_a2 = processRef == null ? void 0 : processRef.env) == null ? void 0 : _a2.SDK_DEBUG) {
+          console.warn(`[Hoody SDK] URL template has unreplaced variables: ${url2}`);
+          console.warn(`[Hoody SDK] Falling back to baseURL mode.`);
+        }
+        return path;
+      }
+      const kitHost = ((_c = (_b = /^[a-z][a-z0-9+.-]*:\/\/([^/?#]*)/i.exec(url2)) == null ? void 0 : _b[1]) == null ? void 0 : _c.replace(/:\d*$/, "")) ?? "";
+      if (kitHost.endsWith("]") || /\.(?:\d+|0x[0-9a-f]*)$/i.test(kitHost)) {
+        throw new ValidationError(
+          "The API base URL is an IP address, so no computer kit host can be built from it (kit hosts are subdomains of the API host). Use a DNS name for the base URL: localhost works for a local API.",
+          "baseURL"
+        );
+      }
+      const hostLabel = /^([a-z][a-z0-9+.-]*:\/\/)([^./?#:]+)/i.exec(url2);
+      if (hostLabel && hostLabel[2].length > 63) {
+        const fitted = hostLabel[2].replace(/-terminal-(\d+)$/, "-t-$1");
+        url2 = hostLabel[1] + fitted + url2.slice(hostLabel[0].length);
+      }
+      return `${url2}${path}`;
+    }
+    /**
+     * The header names a credential given for ONE socket would travel in: a per-call kitAuth's own
+     * (password: Authorization; jwt or token: its `header`, else Authorization; computerClaim: both
+     * claim headers; a token read from a query parameter, or ip: none, it rides the URL or is absent),
+     * and the credential headers of the call. The WebSocket client refuses a browser connect when
+     * one of them would be dropped.
+     */
+    _wsCredentialHeaders(kitAuth, callHeaders) {
+      const names = [];
+      const auth = kitAuth;
+      if (auth !== void 0 && auth !== null && typeof auth === "object") {
+        if (auth.type === "password") {
+          names.push("Authorization");
+        } else if (auth.type === "jwt" || auth.type === "token") {
+          const viaQuery = auth.type === "token" && typeof auth.param === "string" && auth.param.trim() !== "";
+          if (!viaQuery) names.push(typeof auth.header === "string" && auth.header.trim() !== "" ? auth.header.trim() : "Authorization");
+        } else if (auth.type === "computerClaim") {
+          names.push("X-Hoody-Computer-Claim", "X-Hoody-Token");
+        }
+      }
+      for (const name of Object.keys(callHeaders ?? {})) {
+        if (/^(authorization|cookie|proxy-authorization|x-hoody-(token|computer-claim))$/i.test(name)) names.push(name);
+      }
+      return names;
+    }
+    /**
+     * Merge a call's `headers` option into requestData.headers. A name already set there (a
+     * declared header parameter that was passed) is kept, compared case-insensitively. The client
+     * folds header names by case, the last value winning, so a per-call Content-Type or Accept
+     * replaces its default. Authorization and X-Hoody-Client-ID / -Name are set by the client
+     * after these, so a per-call copy would be dropped without a word (or sent, with no token
+     * configured): they are refused, and credentials for another identity belong in another client.
+     */
+    _mergeCallHeaders(requestData, headers) {
+      if (!headers) return;
+      const merged = { ...requestData.headers ?? {} };
+      const present = new Set(Object.keys(merged).map((name) => name.toLowerCase()));
+      for (const [name, value2] of Object.entries(headers)) {
+        const lower = name.toLowerCase();
+        if (lower === "authorization" || lower === "x-hoody-client-id" || lower === "x-hoody-client-name") {
+          throw new TypeError(`headers: '${name}' is set by the client and cannot be passed per call`);
+        }
+        if (value2 === void 0 || present.has(lower)) continue;
+        merged[name] = String(value2);
+        present.add(lower);
+      }
+      requestData.headers = merged;
+    }
+    /**
+     * Read nested values from objects using dotted paths.
+     * Example: "data.items" or "data.pagination.total"
+     */
+    getPathValue(input, path) {
+      if (!path) return void 0;
+      const segments = path.split(".").filter(Boolean);
+      let current = input;
+      for (const segment of segments) {
+        if (current === void 0 || current === null) {
+          return void 0;
+        }
+        if (Array.isArray(current) && segment === "length") {
+          current = current.length;
+          continue;
+        }
+        if (typeof current !== "object") {
+          return void 0;
+        }
+        current = current[segment];
+      }
+      return current;
+    }
+    /**
+     * Start a recording (events-only timeline)
+     *
+     * Starts recording what the automation API does on this instance: the operations and their outcomes, the events, and the filtered observations, as one timeline. Nothing is read from or written into a page for it. The timeline is stored as a JSON artifact when the recording stops (POST /recordings/{recordingId}/stop); read it with GET /artifacts/{artifactId}/content. One active recording per instance; at most 10 minutes (an absolute clock: a pause does not stop it) and 50 MiB; at most 50000 entries. `maxBytes` and one artifact are reserved in the instance's artifact store (256 MiB, 200 artifacts) until the recording stops (the charge then shrinks to the file's size) or is deleted. Only `mode: "events"` is supported: `trace`, `video` and `includeScreenshots: true` answer 501 NOT_SUPPORTED before anything happens. A private handoff pauses the recording and nothing from it is kept. Never creates an instance. `mode`, `includeScreenshots`, `maxDurationMs`, `maxBytes` and `name` are JSON body fields only.
+     */
+    async start(data, options, _templateVars) {
+      const { browser_id, instanceGeneration, operationTimeoutMs, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      refuseRetiredOptions(options, "browser.recordings.start", [["paramTimeoutMs", "operationTimeoutMs"]]);
+      this._refuseTemplateVarsIn(options, "options", "browser.recordings.start");
+      if (data === void 0 || data === null) {
+        throw new ValidationError("data is required", "data");
+      }
+      if (browser_id !== void 0 && browser_id !== null) {
+      }
+      if (instanceGeneration !== void 0 && instanceGeneration !== null) {
+      }
+      if (operationTimeoutMs !== void 0 && operationTimeoutMs !== null) {
+        const __named = typeof operationTimeoutMs === "string" && /^-?\d+$/.test(operationTimeoutMs) ? Number(operationTimeoutMs) : operationTimeoutMs;
+        {
+          const operationTimeoutMs2 = __named;
+          if (typeof operationTimeoutMs2 !== "number" || !Number.isFinite(operationTimeoutMs2) || !Number.isInteger(operationTimeoutMs2)) {
+            throw new ValidationError("operationTimeoutMs must be an integer", "operationTimeoutMs");
+          }
+          if (operationTimeoutMs2 < 1) {
+            throw new ValidationError("operationTimeoutMs must be >= 1", "operationTimeoutMs");
+          }
+          if (operationTimeoutMs2 > 3e4) {
+            throw new ValidationError("operationTimeoutMs must be <= 30000", "operationTimeoutMs");
+          }
+        }
+      }
+      const requestData = {};
+      requestData.body = data;
+      if (typeof data === "string") requestData.jsonStringBody = true;
+      requestData.query = {};
+      if (browser_id !== void 0) {
+        requestData.query["browser_id"] = browser_id;
+      }
+      if (instanceGeneration !== void 0) {
+        requestData.query["instanceGeneration"] = instanceGeneration;
+      }
+      if (operationTimeoutMs !== void 0) {
+        requestData.query["timeoutMs"] = operationTimeoutMs;
+      }
+      let requestUrl = this.buildTemplateUrl(`/api/v1/browser/recordings`, _templateVars || {}, requestData.query, void 0, requestData.body);
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.post(requestUrl, requestData);
+    }
+    /**
+     * Read a recording
+     *
+     * Returns one recording's metadata: its state, counters, size so far and, once stopped, its timeline `artifactId`. Allowed during a handoff that is not private and after any handoff ends; refused with 409 HANDOFF_ACTIVE while a handoff is being prepared (`POST /handoff` has not answered yet) or a private one is active. Never creates an instance.
+     */
+    async get(recordingId, options, _templateVars) {
+      const { browser_id, instanceGeneration, operationTimeoutMs, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      refuseRetiredOptions(options, "browser.recordings.get", [["paramTimeoutMs", "operationTimeoutMs"]]);
+      this._refuseTemplateVarsIn(options, "options", "browser.recordings.get");
+      if (recordingId === void 0 || recordingId === null) {
+        throw new ValidationError("recordingId is required", "recordingId");
+      }
+      if (typeof recordingId !== "string" && (typeof recordingId !== "number" || !Number.isFinite(recordingId))) {
+        throw new ValidationError("browser.recordings.get(recordingId): expected string, got " + (recordingId === null ? "null" : Array.isArray(recordingId) ? "array" : typeof recordingId === "number" ? "number " + recordingId : typeof recordingId), "recordingId");
+      }
+      if (recordingId !== void 0 && recordingId !== null) {
+        if (typeof recordingId === "string" && !new RegExp("^rec_[0-9a-f]{48}$").test(recordingId)) {
+          throw new ValidationError("recordingId must match pattern: ^rec_[0-9a-f]{48}$", "recordingId");
+        }
+      }
+      if (browser_id !== void 0 && browser_id !== null) {
+      }
+      if (instanceGeneration !== void 0 && instanceGeneration !== null) {
+      }
+      if (operationTimeoutMs !== void 0 && operationTimeoutMs !== null) {
+        const __named = typeof operationTimeoutMs === "string" && /^-?\d+$/.test(operationTimeoutMs) ? Number(operationTimeoutMs) : operationTimeoutMs;
+        {
+          const operationTimeoutMs2 = __named;
+          if (typeof operationTimeoutMs2 !== "number" || !Number.isFinite(operationTimeoutMs2) || !Number.isInteger(operationTimeoutMs2)) {
+            throw new ValidationError("operationTimeoutMs must be an integer", "operationTimeoutMs");
+          }
+          if (operationTimeoutMs2 < 1) {
+            throw new ValidationError("operationTimeoutMs must be >= 1", "operationTimeoutMs");
+          }
+          if (operationTimeoutMs2 > 3e4) {
+            throw new ValidationError("operationTimeoutMs must be <= 30000", "operationTimeoutMs");
+          }
+        }
+      }
+      const requestData = {};
+      requestData.query = {};
+      if (browser_id !== void 0) {
+        requestData.query["browser_id"] = browser_id;
+      }
+      if (instanceGeneration !== void 0) {
+        requestData.query["instanceGeneration"] = instanceGeneration;
+      }
+      if (operationTimeoutMs !== void 0) {
+        requestData.query["timeoutMs"] = operationTimeoutMs;
+      }
+      let requestUrl = this.buildTemplateUrl(`/api/v1/browser/recordings/{recordingId}`, _templateVars || {}, requestData.query, { "recordingId": recordingId });
+      requestUrl = requestUrl.replace("{recordingId}", () => {
+        const v = String(recordingId);
+        let d = v;
+        try {
+          d = decodeURIComponent(v);
+        } catch {
+        }
+        if (v === "") {
+          throw new ValidationError("recordingId must not be empty", "recordingId");
+        }
+        if (v === "." || v === ".." || d === "." || d === "..") {
+          throw new ValidationError('recordingId must not be a "." or ".." path segment', "recordingId");
+        }
+        return encodeURIComponent(v);
+      });
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.get(requestUrl, requestData);
+    }
+    /**
+     * Delete a recording
+     *
+     * Deletes a recording. An active one is stopped without keeping anything (its reservation is released); a stopped one is removed together with its timeline artifact (`artifactDeleted`: false when the artifact had already been deleted or had expired; an artifact being read is removed once the read ends). Waits for a start or stop in progress first, so nothing is left behind. If the artifact store cannot delete the artifact, the answer is 500 and the recording stays stopped with its `artifactId`, so the DELETE can be retried. Never creates an instance.
+     */
+    async delete(recordingId, data, options, _templateVars) {
+      const { browser_id, instanceGeneration, operationTimeoutMs, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      refuseRetiredOptions(options, "browser.recordings.delete", [["paramTimeoutMs", "operationTimeoutMs"]]);
+      this._refuseTemplateVarsIn(options, "options", "browser.recordings.delete");
+      if (recordingId === void 0 || recordingId === null) {
+        throw new ValidationError("recordingId is required", "recordingId");
+      }
+      if (typeof recordingId !== "string" && (typeof recordingId !== "number" || !Number.isFinite(recordingId))) {
+        throw new ValidationError("browser.recordings.delete(recordingId): expected string, got " + (recordingId === null ? "null" : Array.isArray(recordingId) ? "array" : typeof recordingId === "number" ? "number " + recordingId : typeof recordingId), "recordingId");
+      }
+      if (recordingId !== void 0 && recordingId !== null) {
+        if (typeof recordingId === "string" && !new RegExp("^rec_[0-9a-f]{48}$").test(recordingId)) {
+          throw new ValidationError("recordingId must match pattern: ^rec_[0-9a-f]{48}$", "recordingId");
+        }
+      }
+      if (browser_id !== void 0 && browser_id !== null) {
+      }
+      if (instanceGeneration !== void 0 && instanceGeneration !== null) {
+      }
+      if (operationTimeoutMs !== void 0 && operationTimeoutMs !== null) {
+        const __named = typeof operationTimeoutMs === "string" && /^-?\d+$/.test(operationTimeoutMs) ? Number(operationTimeoutMs) : operationTimeoutMs;
+        {
+          const operationTimeoutMs2 = __named;
+          if (typeof operationTimeoutMs2 !== "number" || !Number.isFinite(operationTimeoutMs2) || !Number.isInteger(operationTimeoutMs2)) {
+            throw new ValidationError("operationTimeoutMs must be an integer", "operationTimeoutMs");
+          }
+          if (operationTimeoutMs2 < 1) {
+            throw new ValidationError("operationTimeoutMs must be >= 1", "operationTimeoutMs");
+          }
+          if (operationTimeoutMs2 > 3e4) {
+            throw new ValidationError("operationTimeoutMs must be <= 30000", "operationTimeoutMs");
+          }
+        }
+      }
+      const requestData = {};
+      requestData.body = data;
+      if (typeof data === "string") requestData.jsonStringBody = true;
+      requestData.query = {};
+      if (browser_id !== void 0) {
+        requestData.query["browser_id"] = browser_id;
+      }
+      if (instanceGeneration !== void 0) {
+        requestData.query["instanceGeneration"] = instanceGeneration;
+      }
+      if (operationTimeoutMs !== void 0) {
+        requestData.query["timeoutMs"] = operationTimeoutMs;
+      }
+      let requestUrl = this.buildTemplateUrl(`/api/v1/browser/recordings/{recordingId}`, _templateVars || {}, requestData.query, { "recordingId": recordingId }, requestData.body);
+      requestUrl = requestUrl.replace("{recordingId}", () => {
+        const v = String(recordingId);
+        let d = v;
+        try {
+          d = decodeURIComponent(v);
+        } catch {
+        }
+        if (v === "") {
+          throw new ValidationError("recordingId must not be empty", "recordingId");
+        }
+        if (v === "." || v === ".." || d === "." || d === "..") {
+          throw new ValidationError('recordingId must not be a "." or ".." path segment', "recordingId");
+        }
+        return encodeURIComponent(v);
+      });
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.delete(requestUrl, requestData);
+    }
+    /**
+     * Stop a recording and store its timeline
+     *
+     * Stops the recording, writes the closing summary and stores the timeline as one JSON artifact (`artifactId`; read it with GET /artifacts/{artifactId}/content, schema `RecordingTimeline`). The reservation shrinks to the file's size. Stopping a stopped recording answers it again (also one that stopped on a limit). A stop that times out keeps running: read the recording to see it end. Never creates an instance.
+     */
+    async stop(recordingId, data, options, _templateVars) {
+      const { browser_id, instanceGeneration, operationTimeoutMs, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      refuseRetiredOptions(options, "browser.recordings.stop", [["paramTimeoutMs", "operationTimeoutMs"]]);
+      this._refuseTemplateVarsIn(options, "options", "browser.recordings.stop");
+      if (recordingId === void 0 || recordingId === null) {
+        throw new ValidationError("recordingId is required", "recordingId");
+      }
+      if (typeof recordingId !== "string" && (typeof recordingId !== "number" || !Number.isFinite(recordingId))) {
+        throw new ValidationError("browser.recordings.stop(recordingId): expected string, got " + (recordingId === null ? "null" : Array.isArray(recordingId) ? "array" : typeof recordingId === "number" ? "number " + recordingId : typeof recordingId), "recordingId");
+      }
+      if (recordingId !== void 0 && recordingId !== null) {
+        if (typeof recordingId === "string" && !new RegExp("^rec_[0-9a-f]{48}$").test(recordingId)) {
+          throw new ValidationError("recordingId must match pattern: ^rec_[0-9a-f]{48}$", "recordingId");
+        }
+      }
+      if (browser_id !== void 0 && browser_id !== null) {
+      }
+      if (instanceGeneration !== void 0 && instanceGeneration !== null) {
+      }
+      if (operationTimeoutMs !== void 0 && operationTimeoutMs !== null) {
+        const __named = typeof operationTimeoutMs === "string" && /^-?\d+$/.test(operationTimeoutMs) ? Number(operationTimeoutMs) : operationTimeoutMs;
+        {
+          const operationTimeoutMs2 = __named;
+          if (typeof operationTimeoutMs2 !== "number" || !Number.isFinite(operationTimeoutMs2) || !Number.isInteger(operationTimeoutMs2)) {
+            throw new ValidationError("operationTimeoutMs must be an integer", "operationTimeoutMs");
+          }
+          if (operationTimeoutMs2 < 1) {
+            throw new ValidationError("operationTimeoutMs must be >= 1", "operationTimeoutMs");
+          }
+          if (operationTimeoutMs2 > 3e4) {
+            throw new ValidationError("operationTimeoutMs must be <= 30000", "operationTimeoutMs");
+          }
+        }
+      }
+      const requestData = {};
+      requestData.body = data;
+      if (typeof data === "string") requestData.jsonStringBody = true;
+      requestData.query = {};
+      if (browser_id !== void 0) {
+        requestData.query["browser_id"] = browser_id;
+      }
+      if (instanceGeneration !== void 0) {
+        requestData.query["instanceGeneration"] = instanceGeneration;
+      }
+      if (operationTimeoutMs !== void 0) {
+        requestData.query["timeoutMs"] = operationTimeoutMs;
+      }
+      let requestUrl = this.buildTemplateUrl(`/api/v1/browser/recordings/{recordingId}/stop`, _templateVars || {}, requestData.query, { "recordingId": recordingId }, requestData.body);
+      requestUrl = requestUrl.replace("{recordingId}", () => {
+        const v = String(recordingId);
+        let d = v;
+        try {
+          d = decodeURIComponent(v);
+        } catch {
+        }
+        if (v === "") {
+          throw new ValidationError("recordingId must not be empty", "recordingId");
+        }
+        if (v === "." || v === ".." || d === "." || d === "..") {
+          throw new ValidationError('recordingId must not be a "." or ".." path segment', "recordingId");
+        }
+        return encodeURIComponent(v);
+      });
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.post(requestUrl, requestData);
+    }
+  };
+
+  // generated/browser/recordings.service.ts
+  var RecordingsService = class extends RecordingsServiceBase {
     // Add custom properties here
   };
 
@@ -108713,6 +113141,7 @@ var HoodySDK = (() => {
      * By default this call waits up to 12 h 1 min for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
      */
     async __postFileOperation(path, options, _templateVars) {
+      var _a2, _b;
       const { backend, mkdir, extract, dest, download_from, id, filename, timeout, move_to, copy_to, overwrite, owner, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", this._facadeLabel ?? "files.downloads.create");
       if (path === void 0 || path === null) {
@@ -108804,6 +113233,8 @@ var HoodySDK = (() => {
         requestData.query["owner"] = owner;
       }
       let requestUrl = this.buildTemplateUrl(`/api/v1/files/{path}`, _templateVars || {}, requestData.query, { "path": path });
+      const __filesPathText = `/api/v1/files/{path}`;
+      const __template = requestUrl.endsWith(__filesPathText) ? requestUrl.slice(0, requestUrl.length - __filesPathText.length) : void 0;
       requestUrl = requestUrl.replace("{path}", () => String(path).split("/").reduce((acc, s, i, arr) => {
         if (s === "" && acc.length === 0 && arr.slice(0, i).every((p) => p === "")) return acc;
         acc.push(s);
@@ -108819,6 +113250,30 @@ var HoodySDK = (() => {
         }
         return encodeURIComponent(s);
       }).join("/"));
+      {
+        const __baseURL = ((_b = (_a2 = this.http).getBaseURL) == null ? void 0 : _b.call(_a2)) ?? "";
+        const __hostForm = __template !== void 0 && __template.startsWith("//") && requestUrl.startsWith(__template);
+        const __bases = __template === "" ? [__baseURL] : requestUrl.charAt(0) === "/" ? [__template, __hostForm && __baseURL.replace(/\/$/, "") !== "" ? "/joined-as-a-path" : __baseURL] : [__template];
+        const __atRoot = __template !== void 0 && requestUrl.startsWith(__template) && (requestUrl.charAt(0) === "/" || /^https?:\/\//i.test(requestUrl)) && __bases.every((b) => {
+          const __b = b ?? "";
+          if (__b === "" || __b === "/") return true;
+          const __abs = /^https?:\/\//i.test(__b) ? __b : __b.startsWith("//") ? "http:" + __b : void 0;
+          if (__abs === void 0) return false;
+          try {
+            return new URL(__abs).pathname.replace(/\/+/g, "") === "";
+          } catch {
+            return false;
+          }
+        });
+        const __pathStart = __hostForm ? requestUrl.indexOf("/", 2) : requestUrl.charAt(0) === "/" ? 0 : requestUrl.indexOf("/", requestUrl.indexOf("://") + 3);
+        const __queryStart = __pathStart < 0 ? -1 : requestUrl.indexOf("?", __pathStart);
+        const __own = !__atRoot || __pathStart < 0 ? "" : requestUrl.slice(__pathStart, __queryStart < 0 ? void 0 : __queryStart).replace(/^\/+/, "");
+        const __rest = __own.startsWith("api/v1/files/") ? __own.slice("api/v1/files/".length) : void 0;
+        const __first = __rest === void 0 ? "" : __rest.split("/")[0] ?? "";
+        if (__rest !== void 0 && (["move", "copy"].includes(__first) || __rest === "health")) {
+          requestUrl = requestUrl.slice(0, __pathStart) + "/api/v1/files/%" + __first.charCodeAt(0).toString(16).toUpperCase() + __rest.slice(1) + (__queryStart < 0 ? "" : requestUrl.slice(__queryStart));
+        }
+      }
       this._mergeCallHeaders(requestData, __callHeaders);
       if (signal) {
         requestData.signal = signal;
@@ -108878,6 +113333,7 @@ var HoodySDK = (() => {
      * If the client stops waiting (a timeout, or an aborted `signal`), the work still runs to its end on the server: check its outcome there rather than calling again.
      */
     async __downloadFromUrl(directory, options, _templateVars) {
+      var _a2, _b;
       const { download, filename, timeout, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", this._facadeLabel ?? "files.downloads.create");
       if (directory === void 0 || directory === null) {
@@ -108916,6 +113372,8 @@ var HoodySDK = (() => {
         requestData.query["timeout"] = timeout;
       }
       let requestUrl = this.buildTemplateUrl(`/{directory}?download`, _templateVars || {}, requestData.query, { "directory": directory });
+      const __filesPathText = `/{directory}?download`;
+      const __template = requestUrl.endsWith(__filesPathText) ? requestUrl.slice(0, requestUrl.length - __filesPathText.length) : void 0;
       requestUrl = requestUrl.replace("{directory}", () => String(directory).split("/").reduce((acc, s, i, arr) => {
         if (s === "" && acc.length === 0 && arr.slice(0, i).every((p) => p === "")) return acc;
         acc.push(s);
@@ -108931,6 +113389,28 @@ var HoodySDK = (() => {
         }
         return encodeURIComponent(s);
       }).join("/"));
+      {
+        const __baseURL = ((_b = (_a2 = this.http).getBaseURL) == null ? void 0 : _b.call(_a2)) ?? "";
+        const __hostForm = __template !== void 0 && __template.startsWith("//") && requestUrl.startsWith(__template);
+        const __bases = __template === "" ? [__baseURL] : requestUrl.charAt(0) === "/" ? [__template, __hostForm && __baseURL.replace(/\/$/, "") !== "" ? "/joined-as-a-path" : __baseURL] : [__template];
+        const __atRoot = __template !== void 0 && requestUrl.startsWith(__template) && (requestUrl.charAt(0) === "/" || /^https?:\/\//i.test(requestUrl)) && __bases.every((b) => {
+          const __b = b ?? "";
+          if (__b === "" || __b === "/") return true;
+          const __abs = /^https?:\/\//i.test(__b) ? __b : __b.startsWith("//") ? "http:" + __b : void 0;
+          if (__abs === void 0) return false;
+          try {
+            return new URL(__abs).pathname.replace(/\/+/g, "") === "";
+          } catch {
+            return false;
+          }
+        });
+        const __pathStart = __hostForm ? requestUrl.indexOf("/", 2) : requestUrl.charAt(0) === "/" ? 0 : requestUrl.indexOf("/", requestUrl.indexOf("://") + 3);
+        const __queryStart = __pathStart < 0 ? -1 : requestUrl.indexOf("?", __pathStart);
+        const __own = !__atRoot || __pathStart < 0 ? "" : requestUrl.slice(__pathStart, __queryStart < 0 ? void 0 : __queryStart).replace(/^\/+/, "");
+        if (__own === "api/v1" || __own.startsWith("api/v1/")) {
+          requestUrl = requestUrl.slice(0, __pathStart) + "/?path=" + encodeURIComponent("/" + __own) + (__queryStart < 0 ? "" : "&" + requestUrl.slice(__queryStart + 1));
+        }
+      }
       this._mergeCallHeaders(requestData, __callHeaders);
       if (signal) {
         requestData.signal = signal;
@@ -109054,6 +113534,7 @@ var HoodySDK = (() => {
      * Get progress of currently running downloads into the directory requested. Lists only the jobs whose every path (directory and file, or archive and destination) the caller may read. A rule that lets the caller only list a folder does not count: an account limited to `/alice:rw` may list the root but not read it, so it sees only the jobs whose paths all lie under `/alice`. Unless the caller has read-write on `/`, each URL (`url`, and any URL in a past download's `error_message`) has its user, password, query and fragment removed: a presigned or `user:pass@` URL is a credential of whoever started the download.
      */
     async __listActiveDownloads(directory, options, _templateVars) {
+      var _a2, _b;
       const { downloads, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", this._facadeLabel ?? "files.downloads.listByDirectory");
       if (directory === void 0 || directory === null) {
@@ -109077,6 +113558,8 @@ var HoodySDK = (() => {
         throw new ValidationError('downloads must be one of: "" (or true to send it, false to leave it out)', "downloads");
       }
       let requestUrl = this.buildTemplateUrl(`/{directory}?downloads`, _templateVars || {}, requestData.query, { "directory": directory });
+      const __filesPathText = `/{directory}?downloads`;
+      const __template = requestUrl.endsWith(__filesPathText) ? requestUrl.slice(0, requestUrl.length - __filesPathText.length) : void 0;
       requestUrl = requestUrl.replace("{directory}", () => String(directory).split("/").reduce((acc, s, i, arr) => {
         if (s === "" && acc.length === 0 && arr.slice(0, i).every((p) => p === "")) return acc;
         acc.push(s);
@@ -109092,6 +113575,28 @@ var HoodySDK = (() => {
         }
         return encodeURIComponent(s);
       }).join("/"));
+      {
+        const __baseURL = ((_b = (_a2 = this.http).getBaseURL) == null ? void 0 : _b.call(_a2)) ?? "";
+        const __hostForm = __template !== void 0 && __template.startsWith("//") && requestUrl.startsWith(__template);
+        const __bases = __template === "" ? [__baseURL] : requestUrl.charAt(0) === "/" ? [__template, __hostForm && __baseURL.replace(/\/$/, "") !== "" ? "/joined-as-a-path" : __baseURL] : [__template];
+        const __atRoot = __template !== void 0 && requestUrl.startsWith(__template) && (requestUrl.charAt(0) === "/" || /^https?:\/\//i.test(requestUrl)) && __bases.every((b) => {
+          const __b = b ?? "";
+          if (__b === "" || __b === "/") return true;
+          const __abs = /^https?:\/\//i.test(__b) ? __b : __b.startsWith("//") ? "http:" + __b : void 0;
+          if (__abs === void 0) return false;
+          try {
+            return new URL(__abs).pathname.replace(/\/+/g, "") === "";
+          } catch {
+            return false;
+          }
+        });
+        const __pathStart = __hostForm ? requestUrl.indexOf("/", 2) : requestUrl.charAt(0) === "/" ? 0 : requestUrl.indexOf("/", requestUrl.indexOf("://") + 3);
+        const __queryStart = __pathStart < 0 ? -1 : requestUrl.indexOf("?", __pathStart);
+        const __own = !__atRoot || __pathStart < 0 ? "" : requestUrl.slice(__pathStart, __queryStart < 0 ? void 0 : __queryStart).replace(/^\/+/, "");
+        if (__own === "api/v1" || __own.startsWith("api/v1/")) {
+          requestUrl = requestUrl.slice(0, __pathStart) + "/?path=" + encodeURIComponent("/" + __own) + (__queryStart < 0 ? "" : "&" + requestUrl.slice(__queryStart + 1));
+        }
+      }
       this._mergeCallHeaders(requestData, __callHeaders);
       if (signal) {
         requestData.signal = signal;
@@ -110506,6 +115011,7 @@ var HoodySDK = (() => {
      * @param options.contentType - Content-Type of the request body (the bytes sent). It takes one value, 'application/octet-stream', which is also the default.
      */
     async upload(path, data, options, _templateVars) {
+      var _a2, _b;
       const { backend, append, chmod, owner, expectedLength, ifMatch, ifNoneMatch, ifUnmodifiedSince, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       refuseRetiredOptions(options, "files.upload", [["XExpectedLength", "expectedLength"], ["IfMatch", "ifMatch"], ["IfNoneMatch", "ifNoneMatch"], ["IfUnmodifiedSince", "ifUnmodifiedSince"]]);
       this._refuseTemplateVarsIn(options, "options", "files.upload");
@@ -110564,6 +115070,8 @@ var HoodySDK = (() => {
         requestData.query["owner"] = owner;
       }
       let requestUrl = this.buildTemplateUrl(`/api/v1/files/{path}`, _templateVars || {}, requestData.query, { "path": path }, requestData.body);
+      const __filesPathText = `/api/v1/files/{path}`;
+      const __template = requestUrl.endsWith(__filesPathText) ? requestUrl.slice(0, requestUrl.length - __filesPathText.length) : void 0;
       requestUrl = requestUrl.replace("{path}", () => String(path).split("/").reduce((acc, s, i, arr) => {
         if (s === "" && acc.length === 0 && arr.slice(0, i).every((p) => p === "")) return acc;
         acc.push(s);
@@ -110579,6 +115087,30 @@ var HoodySDK = (() => {
         }
         return encodeURIComponent(s);
       }).join("/"));
+      {
+        const __baseURL = ((_b = (_a2 = this.http).getBaseURL) == null ? void 0 : _b.call(_a2)) ?? "";
+        const __hostForm = __template !== void 0 && __template.startsWith("//") && requestUrl.startsWith(__template);
+        const __bases = __template === "" ? [__baseURL] : requestUrl.charAt(0) === "/" ? [__template, __hostForm && __baseURL.replace(/\/$/, "") !== "" ? "/joined-as-a-path" : __baseURL] : [__template];
+        const __atRoot = __template !== void 0 && requestUrl.startsWith(__template) && (requestUrl.charAt(0) === "/" || /^https?:\/\//i.test(requestUrl)) && __bases.every((b) => {
+          const __b = b ?? "";
+          if (__b === "" || __b === "/") return true;
+          const __abs = /^https?:\/\//i.test(__b) ? __b : __b.startsWith("//") ? "http:" + __b : void 0;
+          if (__abs === void 0) return false;
+          try {
+            return new URL(__abs).pathname.replace(/\/+/g, "") === "";
+          } catch {
+            return false;
+          }
+        });
+        const __pathStart = __hostForm ? requestUrl.indexOf("/", 2) : requestUrl.charAt(0) === "/" ? 0 : requestUrl.indexOf("/", requestUrl.indexOf("://") + 3);
+        const __queryStart = __pathStart < 0 ? -1 : requestUrl.indexOf("?", __pathStart);
+        const __own = !__atRoot || __pathStart < 0 ? "" : requestUrl.slice(__pathStart, __queryStart < 0 ? void 0 : __queryStart).replace(/^\/+/, "");
+        const __rest = __own.startsWith("api/v1/files/") ? __own.slice("api/v1/files/".length) : void 0;
+        const __first = __rest === void 0 ? "" : __rest.split("/")[0] ?? "";
+        if (__rest !== void 0 && (["append"].includes(__first) || __rest === "health")) {
+          requestUrl = requestUrl.slice(0, __pathStart) + "/api/v1/files/%" + __first.charCodeAt(0).toString(16).toUpperCase() + __rest.slice(1) + (__queryStart < 0 ? "" : requestUrl.slice(__queryStart));
+        }
+      }
       requestData.headers = requestData.headers || {};
       if (expectedLength !== void 0) {
         requestData.headers["X-Expected-Length"] = String(expectedLength);
@@ -110653,6 +115185,7 @@ var HoodySDK = (() => {
      * Modify file properties or move/rename via REST API v1. Supports chmod (?chmod=755), chown (?chown=user:group), rename (JSON body with name), and cross-directory move (JSON body with move_to).
      */
     async update(path, data, options, _templateVars) {
+      var _a2, _b;
       const { owner, chmod, chown, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "files.update");
       if (path === void 0 || path === null) {
@@ -110683,6 +115216,8 @@ var HoodySDK = (() => {
         requestData.query["chown"] = chown;
       }
       let requestUrl = this.buildTemplateUrl(`/api/v1/files/{path}`, _templateVars || {}, requestData.query, { "path": path }, requestData.body);
+      const __filesPathText = `/api/v1/files/{path}`;
+      const __template = requestUrl.endsWith(__filesPathText) ? requestUrl.slice(0, requestUrl.length - __filesPathText.length) : void 0;
       requestUrl = requestUrl.replace("{path}", () => String(path).split("/").reduce((acc, s, i, arr) => {
         if (s === "" && acc.length === 0 && arr.slice(0, i).every((p) => p === "")) return acc;
         acc.push(s);
@@ -110698,6 +115233,30 @@ var HoodySDK = (() => {
         }
         return encodeURIComponent(s);
       }).join("/"));
+      {
+        const __baseURL = ((_b = (_a2 = this.http).getBaseURL) == null ? void 0 : _b.call(_a2)) ?? "";
+        const __hostForm = __template !== void 0 && __template.startsWith("//") && requestUrl.startsWith(__template);
+        const __bases = __template === "" ? [__baseURL] : requestUrl.charAt(0) === "/" ? [__template, __hostForm && __baseURL.replace(/\/$/, "") !== "" ? "/joined-as-a-path" : __baseURL] : [__template];
+        const __atRoot = __template !== void 0 && requestUrl.startsWith(__template) && (requestUrl.charAt(0) === "/" || /^https?:\/\//i.test(requestUrl)) && __bases.every((b) => {
+          const __b = b ?? "";
+          if (__b === "" || __b === "/") return true;
+          const __abs = /^https?:\/\//i.test(__b) ? __b : __b.startsWith("//") ? "http:" + __b : void 0;
+          if (__abs === void 0) return false;
+          try {
+            return new URL(__abs).pathname.replace(/\/+/g, "") === "";
+          } catch {
+            return false;
+          }
+        });
+        const __pathStart = __hostForm ? requestUrl.indexOf("/", 2) : requestUrl.charAt(0) === "/" ? 0 : requestUrl.indexOf("/", requestUrl.indexOf("://") + 3);
+        const __queryStart = __pathStart < 0 ? -1 : requestUrl.indexOf("?", __pathStart);
+        const __own = !__atRoot || __pathStart < 0 ? "" : requestUrl.slice(__pathStart, __queryStart < 0 ? void 0 : __queryStart).replace(/^\/+/, "");
+        const __rest = __own.startsWith("api/v1/files/") ? __own.slice("api/v1/files/".length) : void 0;
+        const __first = __rest === void 0 ? "" : __rest.split("/")[0] ?? "";
+        if (__rest !== void 0 && (["chmod", "chown"].includes(__first) || __rest === "health")) {
+          requestUrl = requestUrl.slice(0, __pathStart) + "/api/v1/files/%" + __first.charCodeAt(0).toString(16).toUpperCase() + __rest.slice(1) + (__queryStart < 0 ? "" : requestUrl.slice(__queryStart));
+        }
+      }
       this._mergeCallHeaders(requestData, __callHeaders);
       if (signal) {
         requestData.signal = signal;
@@ -110750,6 +115309,7 @@ var HoodySDK = (() => {
      * Delete a file or directory from the server or remote backend
      */
     async delete(path, options, _templateVars) {
+      var _a2, _b;
       const { backend, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "files.delete");
       if (path === void 0 || path === null) {
@@ -110768,6 +115328,8 @@ var HoodySDK = (() => {
         requestData.query["backend"] = backend;
       }
       let requestUrl = this.buildTemplateUrl(`/api/v1/files/{path}`, _templateVars || {}, requestData.query, { "path": path });
+      const __filesPathText = `/api/v1/files/{path}`;
+      const __template = requestUrl.endsWith(__filesPathText) ? requestUrl.slice(0, requestUrl.length - __filesPathText.length) : void 0;
       requestUrl = requestUrl.replace("{path}", () => String(path).split("/").reduce((acc, s, i, arr) => {
         if (s === "" && acc.length === 0 && arr.slice(0, i).every((p) => p === "")) return acc;
         acc.push(s);
@@ -110783,6 +115345,30 @@ var HoodySDK = (() => {
         }
         return encodeURIComponent(s);
       }).join("/"));
+      {
+        const __baseURL = ((_b = (_a2 = this.http).getBaseURL) == null ? void 0 : _b.call(_a2)) ?? "";
+        const __hostForm = __template !== void 0 && __template.startsWith("//") && requestUrl.startsWith(__template);
+        const __bases = __template === "" ? [__baseURL] : requestUrl.charAt(0) === "/" ? [__template, __hostForm && __baseURL.replace(/\/$/, "") !== "" ? "/joined-as-a-path" : __baseURL] : [__template];
+        const __atRoot = __template !== void 0 && requestUrl.startsWith(__template) && (requestUrl.charAt(0) === "/" || /^https?:\/\//i.test(requestUrl)) && __bases.every((b) => {
+          const __b = b ?? "";
+          if (__b === "" || __b === "/") return true;
+          const __abs = /^https?:\/\//i.test(__b) ? __b : __b.startsWith("//") ? "http:" + __b : void 0;
+          if (__abs === void 0) return false;
+          try {
+            return new URL(__abs).pathname.replace(/\/+/g, "") === "";
+          } catch {
+            return false;
+          }
+        });
+        const __pathStart = __hostForm ? requestUrl.indexOf("/", 2) : requestUrl.charAt(0) === "/" ? 0 : requestUrl.indexOf("/", requestUrl.indexOf("://") + 3);
+        const __queryStart = __pathStart < 0 ? -1 : requestUrl.indexOf("?", __pathStart);
+        const __own = !__atRoot || __pathStart < 0 ? "" : requestUrl.slice(__pathStart, __queryStart < 0 ? void 0 : __queryStart).replace(/^\/+/, "");
+        const __rest = __own.startsWith("api/v1/files/") ? __own.slice("api/v1/files/".length) : void 0;
+        const __first = __rest === void 0 ? "" : __rest.split("/")[0] ?? "";
+        if (__rest !== void 0 && ([].includes(__first) || __rest === "health")) {
+          requestUrl = requestUrl.slice(0, __pathStart) + "/api/v1/files/%" + __first.charCodeAt(0).toString(16).toUpperCase() + __rest.slice(1) + (__queryStart < 0 ? "" : requestUrl.slice(__queryStart));
+        }
+      }
       this._mergeCallHeaders(requestData, __callHeaders);
       if (signal) {
         requestData.signal = signal;
@@ -110835,6 +115421,7 @@ var HoodySDK = (() => {
      * Search for files matching query. Returns HTML by default, or JSON when using ?json. With per-account path rules, the results hold only what the account may read: paths outside its rules, and symlinks that lead there, are left out.
      */
     async search(directory, options, _templateVars) {
+      var _a2, _b;
       const { q, json, colorScheme, font, fontSize, embedderOrigin, chromeless, borderless, hideHeader, hideSidebar, hidePreview, hideFooter, embedBg, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "files.search");
       if (directory === void 0 || directory === null) {
@@ -110940,6 +115527,8 @@ var HoodySDK = (() => {
         requestData.query["embedBg"] = embedBg;
       }
       let requestUrl = this.buildTemplateUrl(`/{directory}?q`, _templateVars || {}, requestData.query, { "directory": directory });
+      const __filesPathText = `/{directory}?q`;
+      const __template = requestUrl.endsWith(__filesPathText) ? requestUrl.slice(0, requestUrl.length - __filesPathText.length) : void 0;
       requestUrl = requestUrl.replace("{directory}", () => String(directory).split("/").reduce((acc, s, i, arr) => {
         if (s === "" && acc.length === 0 && arr.slice(0, i).every((p) => p === "")) return acc;
         acc.push(s);
@@ -110955,6 +115544,28 @@ var HoodySDK = (() => {
         }
         return encodeURIComponent(s);
       }).join("/"));
+      {
+        const __baseURL = ((_b = (_a2 = this.http).getBaseURL) == null ? void 0 : _b.call(_a2)) ?? "";
+        const __hostForm = __template !== void 0 && __template.startsWith("//") && requestUrl.startsWith(__template);
+        const __bases = __template === "" ? [__baseURL] : requestUrl.charAt(0) === "/" ? [__template, __hostForm && __baseURL.replace(/\/$/, "") !== "" ? "/joined-as-a-path" : __baseURL] : [__template];
+        const __atRoot = __template !== void 0 && requestUrl.startsWith(__template) && (requestUrl.charAt(0) === "/" || /^https?:\/\//i.test(requestUrl)) && __bases.every((b) => {
+          const __b = b ?? "";
+          if (__b === "" || __b === "/") return true;
+          const __abs = /^https?:\/\//i.test(__b) ? __b : __b.startsWith("//") ? "http:" + __b : void 0;
+          if (__abs === void 0) return false;
+          try {
+            return new URL(__abs).pathname.replace(/\/+/g, "") === "";
+          } catch {
+            return false;
+          }
+        });
+        const __pathStart = __hostForm ? requestUrl.indexOf("/", 2) : requestUrl.charAt(0) === "/" ? 0 : requestUrl.indexOf("/", requestUrl.indexOf("://") + 3);
+        const __queryStart = __pathStart < 0 ? -1 : requestUrl.indexOf("?", __pathStart);
+        const __own = !__atRoot || __pathStart < 0 ? "" : requestUrl.slice(__pathStart, __queryStart < 0 ? void 0 : __queryStart).replace(/^\/+/, "");
+        if (__own === "api/v1" || __own.startsWith("api/v1/")) {
+          requestUrl = requestUrl.slice(0, __pathStart) + "/?path=" + encodeURIComponent("/" + __own) + (__queryStart < 0 ? "" : "&" + requestUrl.slice(__queryStart + 1));
+        }
+      }
       this._mergeCallHeaders(requestData, __callHeaders);
       if (signal) {
         requestData.signal = signal;
@@ -111010,6 +115621,7 @@ var HoodySDK = (() => {
      * a missing resource and a missing route cannot be told apart here.
         */
     async __exists(path, options, _templateVars) {
+      var _a2, _b;
       const { history, at, revision, diff, from_seq, from_ts, to_seq, to_ts, after_id, limit, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "files.exists");
       if (path === void 0 || path === null) {
@@ -111127,6 +115739,8 @@ var HoodySDK = (() => {
         requestData.query["limit"] = limit;
       }
       let requestUrl = this.buildTemplateUrl(`/{path}`, _templateVars || {}, requestData.query, { "path": path });
+      const __filesPathText = `/{path}`;
+      const __template = requestUrl.endsWith(__filesPathText) ? requestUrl.slice(0, requestUrl.length - __filesPathText.length) : void 0;
       requestUrl = requestUrl.replace("{path}", () => String(path).split("/").reduce((acc, s, i, arr) => {
         if (s === "" && acc.length === 0 && arr.slice(0, i).every((p) => p === "")) return acc;
         acc.push(s);
@@ -111142,6 +115756,28 @@ var HoodySDK = (() => {
         }
         return encodeURIComponent(s);
       }).join("/"));
+      {
+        const __baseURL = ((_b = (_a2 = this.http).getBaseURL) == null ? void 0 : _b.call(_a2)) ?? "";
+        const __hostForm = __template !== void 0 && __template.startsWith("//") && requestUrl.startsWith(__template);
+        const __bases = __template === "" ? [__baseURL] : requestUrl.charAt(0) === "/" ? [__template, __hostForm && __baseURL.replace(/\/$/, "") !== "" ? "/joined-as-a-path" : __baseURL] : [__template];
+        const __atRoot = __template !== void 0 && requestUrl.startsWith(__template) && (requestUrl.charAt(0) === "/" || /^https?:\/\//i.test(requestUrl)) && __bases.every((b) => {
+          const __b = b ?? "";
+          if (__b === "" || __b === "/") return true;
+          const __abs = /^https?:\/\//i.test(__b) ? __b : __b.startsWith("//") ? "http:" + __b : void 0;
+          if (__abs === void 0) return false;
+          try {
+            return new URL(__abs).pathname.replace(/\/+/g, "") === "";
+          } catch {
+            return false;
+          }
+        });
+        const __pathStart = __hostForm ? requestUrl.indexOf("/", 2) : requestUrl.charAt(0) === "/" ? 0 : requestUrl.indexOf("/", requestUrl.indexOf("://") + 3);
+        const __queryStart = __pathStart < 0 ? -1 : requestUrl.indexOf("?", __pathStart);
+        const __own = !__atRoot || __pathStart < 0 ? "" : requestUrl.slice(__pathStart, __queryStart < 0 ? void 0 : __queryStart).replace(/^\/+/, "");
+        if (__own === "api/v1" || __own.startsWith("api/v1/")) {
+          requestUrl = requestUrl.slice(0, __pathStart) + "/?path=" + encodeURIComponent("/" + __own) + (__queryStart < 0 ? "" : "&" + requestUrl.slice(__queryStart + 1));
+        }
+      }
       this._mergeCallHeaders(requestData, __callHeaders);
       if (signal) {
         requestData.signal = signal;
@@ -111194,6 +115830,7 @@ var HoodySDK = (() => {
      * Verify authentication status. Returns the authenticated username in the response body, or empty if not authenticated.
      */
     async whoami(path, _templateVars, requestOptions) {
+      var _a2, _b;
       this._refuseTemplateVarsIn(requestOptions, "requestOptions", "files.whoami");
       if (path === void 0 || path === null) {
         throw new ValidationError("path is required", "path");
@@ -111205,6 +115842,8 @@ var HoodySDK = (() => {
       }
       const requestData = {};
       let requestUrl = this.buildTemplateUrl(`/{path}`, _templateVars || {}, requestData.query, { "path": path });
+      const __filesPathText = `/{path}`;
+      const __template = requestUrl.endsWith(__filesPathText) ? requestUrl.slice(0, requestUrl.length - __filesPathText.length) : void 0;
       requestUrl = requestUrl.replace("{path}", () => String(path).split("/").reduce((acc, s, i, arr) => {
         if (s === "" && acc.length === 0 && arr.slice(0, i).every((p) => p === "")) return acc;
         acc.push(s);
@@ -111220,6 +115859,28 @@ var HoodySDK = (() => {
         }
         return encodeURIComponent(s);
       }).join("/"));
+      {
+        const __baseURL = ((_b = (_a2 = this.http).getBaseURL) == null ? void 0 : _b.call(_a2)) ?? "";
+        const __hostForm = __template !== void 0 && __template.startsWith("//") && requestUrl.startsWith(__template);
+        const __bases = __template === "" ? [__baseURL] : requestUrl.charAt(0) === "/" ? [__template, __hostForm && __baseURL.replace(/\/$/, "") !== "" ? "/joined-as-a-path" : __baseURL] : [__template];
+        const __atRoot = __template !== void 0 && requestUrl.startsWith(__template) && (requestUrl.charAt(0) === "/" || /^https?:\/\//i.test(requestUrl)) && __bases.every((b) => {
+          const __b = b ?? "";
+          if (__b === "" || __b === "/") return true;
+          const __abs = /^https?:\/\//i.test(__b) ? __b : __b.startsWith("//") ? "http:" + __b : void 0;
+          if (__abs === void 0) return false;
+          try {
+            return new URL(__abs).pathname.replace(/\/+/g, "") === "";
+          } catch {
+            return false;
+          }
+        });
+        const __pathStart = __hostForm ? requestUrl.indexOf("/", 2) : requestUrl.charAt(0) === "/" ? 0 : requestUrl.indexOf("/", requestUrl.indexOf("://") + 3);
+        const __queryStart = __pathStart < 0 ? -1 : requestUrl.indexOf("?", __pathStart);
+        const __own = !__atRoot || __pathStart < 0 ? "" : requestUrl.slice(__pathStart, __queryStart < 0 ? void 0 : __queryStart).replace(/^\/+/, "");
+        if (__own === "api/v1" || __own.startsWith("api/v1/")) {
+          requestUrl = requestUrl.slice(0, __pathStart) + "/?path=" + encodeURIComponent("/" + __own) + (__queryStart < 0 ? "" : "&" + requestUrl.slice(__queryStart + 1));
+        }
+      }
       this._mergeCallHeaders(requestData, requestOptions == null ? void 0 : requestOptions.headers);
       if (requestOptions == null ? void 0 : requestOptions.signal) {
         requestData.signal = requestOptions.signal;
@@ -111275,6 +115936,7 @@ var HoodySDK = (() => {
      * Answers 401 with a WWW-Authenticate challenge, so a browser can forget the credentials it remembers for this server. Nothing is revoked: credentials sent with a later request are accepted as before.
      */
     async logout(path, _templateVars, requestOptions) {
+      var _a2, _b;
       this._refuseTemplateVarsIn(requestOptions, "requestOptions", "files.logout");
       if (path === void 0 || path === null) {
         throw new ValidationError("path is required", "path");
@@ -111286,6 +115948,8 @@ var HoodySDK = (() => {
       }
       const requestData = {};
       let requestUrl = this.buildTemplateUrl(`/{path}`, _templateVars || {}, requestData.query, { "path": path });
+      const __filesPathText = `/{path}`;
+      const __template = requestUrl.endsWith(__filesPathText) ? requestUrl.slice(0, requestUrl.length - __filesPathText.length) : void 0;
       requestUrl = requestUrl.replace("{path}", () => String(path).split("/").reduce((acc, s, i, arr) => {
         if (s === "" && acc.length === 0 && arr.slice(0, i).every((p) => p === "")) return acc;
         acc.push(s);
@@ -111301,6 +115965,28 @@ var HoodySDK = (() => {
         }
         return encodeURIComponent(s);
       }).join("/"));
+      {
+        const __baseURL = ((_b = (_a2 = this.http).getBaseURL) == null ? void 0 : _b.call(_a2)) ?? "";
+        const __hostForm = __template !== void 0 && __template.startsWith("//") && requestUrl.startsWith(__template);
+        const __bases = __template === "" ? [__baseURL] : requestUrl.charAt(0) === "/" ? [__template, __hostForm && __baseURL.replace(/\/$/, "") !== "" ? "/joined-as-a-path" : __baseURL] : [__template];
+        const __atRoot = __template !== void 0 && requestUrl.startsWith(__template) && (requestUrl.charAt(0) === "/" || /^https?:\/\//i.test(requestUrl)) && __bases.every((b) => {
+          const __b = b ?? "";
+          if (__b === "" || __b === "/") return true;
+          const __abs = /^https?:\/\//i.test(__b) ? __b : __b.startsWith("//") ? "http:" + __b : void 0;
+          if (__abs === void 0) return false;
+          try {
+            return new URL(__abs).pathname.replace(/\/+/g, "") === "";
+          } catch {
+            return false;
+          }
+        });
+        const __pathStart = __hostForm ? requestUrl.indexOf("/", 2) : requestUrl.charAt(0) === "/" ? 0 : requestUrl.indexOf("/", requestUrl.indexOf("://") + 3);
+        const __queryStart = __pathStart < 0 ? -1 : requestUrl.indexOf("?", __pathStart);
+        const __own = !__atRoot || __pathStart < 0 ? "" : requestUrl.slice(__pathStart, __queryStart < 0 ? void 0 : __queryStart).replace(/^\/+/, "");
+        if (__own === "api/v1" || __own.startsWith("api/v1/")) {
+          requestUrl = requestUrl.slice(0, __pathStart) + "/?path=" + encodeURIComponent("/" + __own) + (__queryStart < 0 ? "" : "&" + requestUrl.slice(__queryStart + 1));
+        }
+      }
       this._mergeCallHeaders(requestData, requestOptions == null ? void 0 : requestOptions.headers);
       if (requestOptions == null ? void 0 : requestOptions.signal) {
         requestData.signal = requestOptions.signal;
@@ -111355,6 +116041,7 @@ var HoodySDK = (() => {
      * By default this call waits up to 12 h 1 min for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
      */
     async __postFileOperation(path, options, _templateVars) {
+      var _a2, _b;
       const { backend, mkdir, extract, dest, download_from, id, filename, timeout, move_to, copy_to, overwrite, owner, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", this._facadeLabel ?? "files.mkdir");
       if (path === void 0 || path === null) {
@@ -111446,6 +116133,8 @@ var HoodySDK = (() => {
         requestData.query["owner"] = owner;
       }
       let requestUrl = this.buildTemplateUrl(`/api/v1/files/{path}`, _templateVars || {}, requestData.query, { "path": path });
+      const __filesPathText = `/api/v1/files/{path}`;
+      const __template = requestUrl.endsWith(__filesPathText) ? requestUrl.slice(0, requestUrl.length - __filesPathText.length) : void 0;
       requestUrl = requestUrl.replace("{path}", () => String(path).split("/").reduce((acc, s, i, arr) => {
         if (s === "" && acc.length === 0 && arr.slice(0, i).every((p) => p === "")) return acc;
         acc.push(s);
@@ -111461,6 +116150,30 @@ var HoodySDK = (() => {
         }
         return encodeURIComponent(s);
       }).join("/"));
+      {
+        const __baseURL = ((_b = (_a2 = this.http).getBaseURL) == null ? void 0 : _b.call(_a2)) ?? "";
+        const __hostForm = __template !== void 0 && __template.startsWith("//") && requestUrl.startsWith(__template);
+        const __bases = __template === "" ? [__baseURL] : requestUrl.charAt(0) === "/" ? [__template, __hostForm && __baseURL.replace(/\/$/, "") !== "" ? "/joined-as-a-path" : __baseURL] : [__template];
+        const __atRoot = __template !== void 0 && requestUrl.startsWith(__template) && (requestUrl.charAt(0) === "/" || /^https?:\/\//i.test(requestUrl)) && __bases.every((b) => {
+          const __b = b ?? "";
+          if (__b === "" || __b === "/") return true;
+          const __abs = /^https?:\/\//i.test(__b) ? __b : __b.startsWith("//") ? "http:" + __b : void 0;
+          if (__abs === void 0) return false;
+          try {
+            return new URL(__abs).pathname.replace(/\/+/g, "") === "";
+          } catch {
+            return false;
+          }
+        });
+        const __pathStart = __hostForm ? requestUrl.indexOf("/", 2) : requestUrl.charAt(0) === "/" ? 0 : requestUrl.indexOf("/", requestUrl.indexOf("://") + 3);
+        const __queryStart = __pathStart < 0 ? -1 : requestUrl.indexOf("?", __pathStart);
+        const __own = !__atRoot || __pathStart < 0 ? "" : requestUrl.slice(__pathStart, __queryStart < 0 ? void 0 : __queryStart).replace(/^\/+/, "");
+        const __rest = __own.startsWith("api/v1/files/") ? __own.slice("api/v1/files/".length) : void 0;
+        const __first = __rest === void 0 ? "" : __rest.split("/")[0] ?? "";
+        if (__rest !== void 0 && (["move", "copy"].includes(__first) || __rest === "health")) {
+          requestUrl = requestUrl.slice(0, __pathStart) + "/api/v1/files/%" + __first.charCodeAt(0).toString(16).toUpperCase() + __rest.slice(1) + (__queryStart < 0 ? "" : requestUrl.slice(__queryStart));
+        }
+      }
       this._mergeCallHeaders(requestData, __callHeaders);
       if (signal) {
         requestData.signal = signal;
@@ -111516,6 +116229,7 @@ var HoodySDK = (() => {
      * Get directory listing in JSON format or download a file. Supports optional backend parameter for remote files. With per-account path rules, a listing, ?q, ?grep, ?glob and ?zip hold only what the account may read, and a path that leads through a symlink to one the account may not access is refused with 403. Content search is also an operation of its own, GET /api/v1/files/grep/{path}?pattern=, which runs the same search as ?grep here. The SDK searches contents through it, as `client.files.grep(path, { pattern })`: its `client.files.get` takes neither `grep` nor the parameters that go with it, such as `ignore_case`.
      */
     async __getFile(path, options, _templateVars) {
+      var _a2, _b;
       const { backend, hash, sha256, base64, preview, contents, stat, thumbnail, format, size, width, height, resize, quality, blur, grayscale, bg, q, grep, ignore_case, fixed_string, glob, context, max_count, max_matches, max_depth, max_filesize, timeout, no_ignore, hidden, max_results, max_files_scanned, sort, order, lines, history, at, revision, diff, from_seq, from_ts, to_seq, to_ts, after_id, limit, zip, range, ifRange, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       refuseRetiredOptions(options, this._facadeLabel ?? "files.get", [["Range", "range"], ["IfRange", "ifRange"]]);
       this._refuseTemplateVarsIn(options, "options", this._facadeLabel ?? "files.get");
@@ -111974,6 +116688,8 @@ var HoodySDK = (() => {
         throw new ValidationError('zip must be one of: "" (or true to send it, false to leave it out)', "zip");
       }
       let requestUrl = this.buildTemplateUrl(`/api/v1/files/{path}`, _templateVars || {}, requestData.query, { "path": path });
+      const __filesPathText = `/api/v1/files/{path}`;
+      const __template = requestUrl.endsWith(__filesPathText) ? requestUrl.slice(0, requestUrl.length - __filesPathText.length) : void 0;
       requestUrl = requestUrl.replace("{path}", () => String(path).split("/").reduce((acc, s, i, arr) => {
         if (s === "" && acc.length === 0 && arr.slice(0, i).every((p) => p === "")) return acc;
         acc.push(s);
@@ -111989,6 +116705,30 @@ var HoodySDK = (() => {
         }
         return encodeURIComponent(s);
       }).join("/"));
+      {
+        const __baseURL = ((_b = (_a2 = this.http).getBaseURL) == null ? void 0 : _b.call(_a2)) ?? "";
+        const __hostForm = __template !== void 0 && __template.startsWith("//") && requestUrl.startsWith(__template);
+        const __bases = __template === "" ? [__baseURL] : requestUrl.charAt(0) === "/" ? [__template, __hostForm && __baseURL.replace(/\/$/, "") !== "" ? "/joined-as-a-path" : __baseURL] : [__template];
+        const __atRoot = __template !== void 0 && requestUrl.startsWith(__template) && (requestUrl.charAt(0) === "/" || /^https?:\/\//i.test(requestUrl)) && __bases.every((b) => {
+          const __b = b ?? "";
+          if (__b === "" || __b === "/") return true;
+          const __abs = /^https?:\/\//i.test(__b) ? __b : __b.startsWith("//") ? "http:" + __b : void 0;
+          if (__abs === void 0) return false;
+          try {
+            return new URL(__abs).pathname.replace(/\/+/g, "") === "";
+          } catch {
+            return false;
+          }
+        });
+        const __pathStart = __hostForm ? requestUrl.indexOf("/", 2) : requestUrl.charAt(0) === "/" ? 0 : requestUrl.indexOf("/", requestUrl.indexOf("://") + 3);
+        const __queryStart = __pathStart < 0 ? -1 : requestUrl.indexOf("?", __pathStart);
+        const __own = !__atRoot || __pathStart < 0 ? "" : requestUrl.slice(__pathStart, __queryStart < 0 ? void 0 : __queryStart).replace(/^\/+/, "");
+        const __rest = __own.startsWith("api/v1/files/") ? __own.slice("api/v1/files/".length) : void 0;
+        const __first = __rest === void 0 ? "" : __rest.split("/")[0] ?? "";
+        if (__rest !== void 0 && (["stat", "grep", "glob", "realpath"].includes(__first) || __rest === "health")) {
+          requestUrl = requestUrl.slice(0, __pathStart) + "/api/v1/files/%" + __first.charCodeAt(0).toString(16).toUpperCase() + __rest.slice(1) + (__queryStart < 0 ? "" : requestUrl.slice(__queryStart));
+        }
+      }
       requestData.headers = requestData.headers || {};
       if (range !== void 0) {
         requestData.headers["Range"] = String(range);
@@ -112049,6 +116789,7 @@ var HoodySDK = (() => {
      * @param options.contentType - Content-Type of the request body (the bytes sent). It takes one value, 'application/octet-stream', which is also the default.
      */
     async __patchFile(path, data, options, _templateVars) {
+      var _a2, _b;
       const { updateRange, ifMatch, ifNoneMatch, ifUnmodifiedSince, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       refuseRetiredOptions(options, this._facadeLabel ?? "files.writeChunk", [["XUpdateRange", "updateRange"], ["IfMatch", "ifMatch"], ["IfNoneMatch", "ifNoneMatch"], ["IfUnmodifiedSince", "ifUnmodifiedSince"]]);
       this._refuseTemplateVarsIn(options, "options", this._facadeLabel ?? "files.writeChunk");
@@ -112075,6 +116816,8 @@ var HoodySDK = (() => {
       requestData.body = data;
       if (typeof data === "string") requestData.jsonStringBody = true;
       let requestUrl = this.buildTemplateUrl(`/{path}`, _templateVars || {}, requestData.query, { "path": path }, requestData.body);
+      const __filesPathText = `/{path}`;
+      const __template = requestUrl.endsWith(__filesPathText) ? requestUrl.slice(0, requestUrl.length - __filesPathText.length) : void 0;
       requestUrl = requestUrl.replace("{path}", () => String(path).split("/").reduce((acc, s, i, arr) => {
         if (s === "" && acc.length === 0 && arr.slice(0, i).every((p) => p === "")) return acc;
         acc.push(s);
@@ -112090,6 +116833,28 @@ var HoodySDK = (() => {
         }
         return encodeURIComponent(s);
       }).join("/"));
+      {
+        const __baseURL = ((_b = (_a2 = this.http).getBaseURL) == null ? void 0 : _b.call(_a2)) ?? "";
+        const __hostForm = __template !== void 0 && __template.startsWith("//") && requestUrl.startsWith(__template);
+        const __bases = __template === "" ? [__baseURL] : requestUrl.charAt(0) === "/" ? [__template, __hostForm && __baseURL.replace(/\/$/, "") !== "" ? "/joined-as-a-path" : __baseURL] : [__template];
+        const __atRoot = __template !== void 0 && requestUrl.startsWith(__template) && (requestUrl.charAt(0) === "/" || /^https?:\/\//i.test(requestUrl)) && __bases.every((b) => {
+          const __b = b ?? "";
+          if (__b === "" || __b === "/") return true;
+          const __abs = /^https?:\/\//i.test(__b) ? __b : __b.startsWith("//") ? "http:" + __b : void 0;
+          if (__abs === void 0) return false;
+          try {
+            return new URL(__abs).pathname.replace(/\/+/g, "") === "";
+          } catch {
+            return false;
+          }
+        });
+        const __pathStart = __hostForm ? requestUrl.indexOf("/", 2) : requestUrl.charAt(0) === "/" ? 0 : requestUrl.indexOf("/", requestUrl.indexOf("://") + 3);
+        const __queryStart = __pathStart < 0 ? -1 : requestUrl.indexOf("?", __pathStart);
+        const __own = !__atRoot || __pathStart < 0 ? "" : requestUrl.slice(__pathStart, __queryStart < 0 ? void 0 : __queryStart).replace(/^\/+/, "");
+        if (__own === "api/v1" || __own.startsWith("api/v1/")) {
+          requestUrl = requestUrl.slice(0, __pathStart) + "/?path=" + encodeURIComponent("/" + __own) + (__queryStart < 0 ? "" : "&" + requestUrl.slice(__queryStart + 1));
+        }
+      }
       requestData.headers = requestData.headers || {};
       if (updateRange !== void 0) {
         requestData.headers["X-Update-Range"] = String(updateRange);
@@ -112162,6 +116927,7 @@ var HoodySDK = (() => {
      * Create an empty file if it does not exist, or update the modification time if it does. Cannot be used on directories.
      */
     async __touchFile(path, options, _templateVars) {
+      var _a2, _b;
       const { touch, type, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", this._facadeLabel ?? "files.touch");
       if (path === void 0 || path === null) {
@@ -112190,6 +116956,8 @@ var HoodySDK = (() => {
         requestData.query["type"] = type;
       }
       let requestUrl = this.buildTemplateUrl(`/{path}?touch`, _templateVars || {}, requestData.query, { "path": path });
+      const __filesPathText = `/{path}?touch`;
+      const __template = requestUrl.endsWith(__filesPathText) ? requestUrl.slice(0, requestUrl.length - __filesPathText.length) : void 0;
       requestUrl = requestUrl.replace("{path}", () => String(path).split("/").reduce((acc, s, i, arr) => {
         if (s === "" && acc.length === 0 && arr.slice(0, i).every((p) => p === "")) return acc;
         acc.push(s);
@@ -112205,6 +116973,28 @@ var HoodySDK = (() => {
         }
         return encodeURIComponent(s);
       }).join("/"));
+      {
+        const __baseURL = ((_b = (_a2 = this.http).getBaseURL) == null ? void 0 : _b.call(_a2)) ?? "";
+        const __hostForm = __template !== void 0 && __template.startsWith("//") && requestUrl.startsWith(__template);
+        const __bases = __template === "" ? [__baseURL] : requestUrl.charAt(0) === "/" ? [__template, __hostForm && __baseURL.replace(/\/$/, "") !== "" ? "/joined-as-a-path" : __baseURL] : [__template];
+        const __atRoot = __template !== void 0 && requestUrl.startsWith(__template) && (requestUrl.charAt(0) === "/" || /^https?:\/\//i.test(requestUrl)) && __bases.every((b) => {
+          const __b = b ?? "";
+          if (__b === "" || __b === "/") return true;
+          const __abs = /^https?:\/\//i.test(__b) ? __b : __b.startsWith("//") ? "http:" + __b : void 0;
+          if (__abs === void 0) return false;
+          try {
+            return new URL(__abs).pathname.replace(/\/+/g, "") === "";
+          } catch {
+            return false;
+          }
+        });
+        const __pathStart = __hostForm ? requestUrl.indexOf("/", 2) : requestUrl.charAt(0) === "/" ? 0 : requestUrl.indexOf("/", requestUrl.indexOf("://") + 3);
+        const __queryStart = __pathStart < 0 ? -1 : requestUrl.indexOf("?", __pathStart);
+        const __own = !__atRoot || __pathStart < 0 ? "" : requestUrl.slice(__pathStart, __queryStart < 0 ? void 0 : __queryStart).replace(/^\/+/, "");
+        if (__own === "api/v1" || __own.startsWith("api/v1/")) {
+          requestUrl = requestUrl.slice(0, __pathStart) + "/?path=" + encodeURIComponent("/" + __own) + (__queryStart < 0 ? "" : "&" + requestUrl.slice(__queryStart + 1));
+        }
+      }
       this._mergeCallHeaders(requestData, __callHeaders);
       if (signal) {
         requestData.signal = signal;
@@ -112257,6 +117047,7 @@ var HoodySDK = (() => {
      * Create and download directory as ZIP archive. The archive holds the folder whole: a folder of more than 1000000 files, of more than 10000000 files and folders in all, or with folders nested deeper than 50 levels is refused with 422 `ARCHIVE_TOO_LARGE` before anything is sent. A file that cannot be read, or that changes while it is added, is named in a `__hoody-files_zip_errors__.txt` entry at the end of the archive. With per-account path rules, the results hold only what the account may read: paths outside its rules, and symlinks that lead there, are left out.
      */
     async __downloadDirectoryAsZip(directory, options, _templateVars) {
+      var _a2, _b;
       const { zip, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", this._facadeLabel ?? "files.zip");
       if (directory === void 0 || directory === null) {
@@ -112280,6 +117071,8 @@ var HoodySDK = (() => {
         throw new ValidationError('zip must be one of: "" (or true to send it, false to leave it out)', "zip");
       }
       let requestUrl = this.buildTemplateUrl(`/{directory}?zip`, _templateVars || {}, requestData.query, { "directory": directory });
+      const __filesPathText = `/{directory}?zip`;
+      const __template = requestUrl.endsWith(__filesPathText) ? requestUrl.slice(0, requestUrl.length - __filesPathText.length) : void 0;
       requestUrl = requestUrl.replace("{directory}", () => String(directory).split("/").reduce((acc, s, i, arr) => {
         if (s === "" && acc.length === 0 && arr.slice(0, i).every((p) => p === "")) return acc;
         acc.push(s);
@@ -112295,6 +117088,28 @@ var HoodySDK = (() => {
         }
         return encodeURIComponent(s);
       }).join("/"));
+      {
+        const __baseURL = ((_b = (_a2 = this.http).getBaseURL) == null ? void 0 : _b.call(_a2)) ?? "";
+        const __hostForm = __template !== void 0 && __template.startsWith("//") && requestUrl.startsWith(__template);
+        const __bases = __template === "" ? [__baseURL] : requestUrl.charAt(0) === "/" ? [__template, __hostForm && __baseURL.replace(/\/$/, "") !== "" ? "/joined-as-a-path" : __baseURL] : [__template];
+        const __atRoot = __template !== void 0 && requestUrl.startsWith(__template) && (requestUrl.charAt(0) === "/" || /^https?:\/\//i.test(requestUrl)) && __bases.every((b) => {
+          const __b = b ?? "";
+          if (__b === "" || __b === "/") return true;
+          const __abs = /^https?:\/\//i.test(__b) ? __b : __b.startsWith("//") ? "http:" + __b : void 0;
+          if (__abs === void 0) return false;
+          try {
+            return new URL(__abs).pathname.replace(/\/+/g, "") === "";
+          } catch {
+            return false;
+          }
+        });
+        const __pathStart = __hostForm ? requestUrl.indexOf("/", 2) : requestUrl.charAt(0) === "/" ? 0 : requestUrl.indexOf("/", requestUrl.indexOf("://") + 3);
+        const __queryStart = __pathStart < 0 ? -1 : requestUrl.indexOf("?", __pathStart);
+        const __own = !__atRoot || __pathStart < 0 ? "" : requestUrl.slice(__pathStart, __queryStart < 0 ? void 0 : __queryStart).replace(/^\/+/, "");
+        if (__own === "api/v1" || __own.startsWith("api/v1/")) {
+          requestUrl = requestUrl.slice(0, __pathStart) + "/?path=" + encodeURIComponent("/" + __own) + (__queryStart < 0 ? "" : "&" + requestUrl.slice(__queryStart + 1));
+        }
+      }
       this._mergeCallHeaders(requestData, __callHeaders);
       if (signal) {
         requestData.signal = signal;
@@ -115308,6 +120123,7 @@ var HoodySDK = (() => {
        * If the client stops waiting (a timeout, or an aborted `signal`), the work still runs to its end on the server: check its outcome there rather than calling again.
        */
     async extractMember(archive, options, _templateVars) {
+      var _a2, _b;
       const { extract, dest, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "files.archives.extractMember");
       if (archive === void 0 || archive === null) {
@@ -115334,6 +120150,8 @@ var HoodySDK = (() => {
         requestData.query["dest"] = dest;
       }
       let requestUrl = this.buildTemplateUrl(`/{archive}?extract_file`, _templateVars || {}, requestData.query, { "archive": archive });
+      const __filesPathText = `/{archive}?extract_file`;
+      const __template = requestUrl.endsWith(__filesPathText) ? requestUrl.slice(0, requestUrl.length - __filesPathText.length) : void 0;
       requestUrl = requestUrl.replace("{archive}", () => String(archive).split("/").reduce((acc, s, i, arr) => {
         if (s === "" && acc.length === 0 && arr.slice(0, i).every((p) => p === "")) return acc;
         acc.push(s);
@@ -115349,6 +120167,28 @@ var HoodySDK = (() => {
         }
         return encodeURIComponent(s);
       }).join("/"));
+      {
+        const __baseURL = ((_b = (_a2 = this.http).getBaseURL) == null ? void 0 : _b.call(_a2)) ?? "";
+        const __hostForm = __template !== void 0 && __template.startsWith("//") && requestUrl.startsWith(__template);
+        const __bases = __template === "" ? [__baseURL] : requestUrl.charAt(0) === "/" ? [__template, __hostForm && __baseURL.replace(/\/$/, "") !== "" ? "/joined-as-a-path" : __baseURL] : [__template];
+        const __atRoot = __template !== void 0 && requestUrl.startsWith(__template) && (requestUrl.charAt(0) === "/" || /^https?:\/\//i.test(requestUrl)) && __bases.every((b) => {
+          const __b = b ?? "";
+          if (__b === "" || __b === "/") return true;
+          const __abs = /^https?:\/\//i.test(__b) ? __b : __b.startsWith("//") ? "http:" + __b : void 0;
+          if (__abs === void 0) return false;
+          try {
+            return new URL(__abs).pathname.replace(/\/+/g, "") === "";
+          } catch {
+            return false;
+          }
+        });
+        const __pathStart = __hostForm ? requestUrl.indexOf("/", 2) : requestUrl.charAt(0) === "/" ? 0 : requestUrl.indexOf("/", requestUrl.indexOf("://") + 3);
+        const __queryStart = __pathStart < 0 ? -1 : requestUrl.indexOf("?", __pathStart);
+        const __own = !__atRoot || __pathStart < 0 ? "" : requestUrl.slice(__pathStart, __queryStart < 0 ? void 0 : __queryStart).replace(/^\/+/, "");
+        if (__own === "api/v1" || __own.startsWith("api/v1/")) {
+          requestUrl = requestUrl.slice(0, __pathStart) + "/?path=" + encodeURIComponent("/" + __own) + (__queryStart < 0 ? "" : "&" + requestUrl.slice(__queryStart + 1));
+        }
+      }
       this._mergeCallHeaders(requestData, __callHeaders);
       if (signal) {
         requestData.signal = signal;
@@ -115405,6 +120245,7 @@ var HoodySDK = (() => {
      * List contents of ZIP, TAR, or compressed TAR archives without extracting, or read a specific file from the archive. With empty ?preview: returns JSON listing of all entries. With ?preview=<path>: returns the raw content of that file from the archive. Use either ?preview or ?contents (they are aliases).
      */
     async preview(archive, options, _templateVars) {
+      var _a2, _b;
       const { preview, contents, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "files.archives.preview");
       if (archive === void 0 || archive === null) {
@@ -115428,6 +120269,8 @@ var HoodySDK = (() => {
         requestData.query["contents"] = contents;
       }
       let requestUrl = this.buildTemplateUrl(`/{archive}?preview`, _templateVars || {}, requestData.query, { "archive": archive });
+      const __filesPathText = `/{archive}?preview`;
+      const __template = requestUrl.endsWith(__filesPathText) ? requestUrl.slice(0, requestUrl.length - __filesPathText.length) : void 0;
       requestUrl = requestUrl.replace("{archive}", () => String(archive).split("/").reduce((acc, s, i, arr) => {
         if (s === "" && acc.length === 0 && arr.slice(0, i).every((p) => p === "")) return acc;
         acc.push(s);
@@ -115443,6 +120286,28 @@ var HoodySDK = (() => {
         }
         return encodeURIComponent(s);
       }).join("/"));
+      {
+        const __baseURL = ((_b = (_a2 = this.http).getBaseURL) == null ? void 0 : _b.call(_a2)) ?? "";
+        const __hostForm = __template !== void 0 && __template.startsWith("//") && requestUrl.startsWith(__template);
+        const __bases = __template === "" ? [__baseURL] : requestUrl.charAt(0) === "/" ? [__template, __hostForm && __baseURL.replace(/\/$/, "") !== "" ? "/joined-as-a-path" : __baseURL] : [__template];
+        const __atRoot = __template !== void 0 && requestUrl.startsWith(__template) && (requestUrl.charAt(0) === "/" || /^https?:\/\//i.test(requestUrl)) && __bases.every((b) => {
+          const __b = b ?? "";
+          if (__b === "" || __b === "/") return true;
+          const __abs = /^https?:\/\//i.test(__b) ? __b : __b.startsWith("//") ? "http:" + __b : void 0;
+          if (__abs === void 0) return false;
+          try {
+            return new URL(__abs).pathname.replace(/\/+/g, "") === "";
+          } catch {
+            return false;
+          }
+        });
+        const __pathStart = __hostForm ? requestUrl.indexOf("/", 2) : requestUrl.charAt(0) === "/" ? 0 : requestUrl.indexOf("/", requestUrl.indexOf("://") + 3);
+        const __queryStart = __pathStart < 0 ? -1 : requestUrl.indexOf("?", __pathStart);
+        const __own = !__atRoot || __pathStart < 0 ? "" : requestUrl.slice(__pathStart, __queryStart < 0 ? void 0 : __queryStart).replace(/^\/+/, "");
+        if (__own === "api/v1" || __own.startsWith("api/v1/")) {
+          requestUrl = requestUrl.slice(0, __pathStart) + "/?path=" + encodeURIComponent("/" + __own) + (__queryStart < 0 ? "" : "&" + requestUrl.slice(__queryStart + 1));
+        }
+      }
       this._mergeCallHeaders(requestData, __callHeaders);
       if (signal) {
         requestData.signal = signal;
@@ -115497,6 +120362,7 @@ var HoodySDK = (() => {
     The `view_file` flag in this operation's path only names it and is ignored: the entry is chosen by `preview=<entry path>`, which is required. `?view_file` alone downloads the archive itself; `?preview` without a value lists the archive's contents (see `GET /{archive}?preview`).
        */
     async readMember(archive, options, _templateVars) {
+      var _a2, _b;
       const { preview, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "files.archives.readMember");
       if (archive === void 0 || archive === null) {
@@ -115518,6 +120384,8 @@ var HoodySDK = (() => {
         requestData.query["preview"] = preview;
       }
       let requestUrl = this.buildTemplateUrl(`/{archive}?view_file`, _templateVars || {}, requestData.query, { "archive": archive });
+      const __filesPathText = `/{archive}?view_file`;
+      const __template = requestUrl.endsWith(__filesPathText) ? requestUrl.slice(0, requestUrl.length - __filesPathText.length) : void 0;
       requestUrl = requestUrl.replace("{archive}", () => String(archive).split("/").reduce((acc, s, i, arr) => {
         if (s === "" && acc.length === 0 && arr.slice(0, i).every((p) => p === "")) return acc;
         acc.push(s);
@@ -115533,6 +120401,28 @@ var HoodySDK = (() => {
         }
         return encodeURIComponent(s);
       }).join("/"));
+      {
+        const __baseURL = ((_b = (_a2 = this.http).getBaseURL) == null ? void 0 : _b.call(_a2)) ?? "";
+        const __hostForm = __template !== void 0 && __template.startsWith("//") && requestUrl.startsWith(__template);
+        const __bases = __template === "" ? [__baseURL] : requestUrl.charAt(0) === "/" ? [__template, __hostForm && __baseURL.replace(/\/$/, "") !== "" ? "/joined-as-a-path" : __baseURL] : [__template];
+        const __atRoot = __template !== void 0 && requestUrl.startsWith(__template) && (requestUrl.charAt(0) === "/" || /^https?:\/\//i.test(requestUrl)) && __bases.every((b) => {
+          const __b = b ?? "";
+          if (__b === "" || __b === "/") return true;
+          const __abs = /^https?:\/\//i.test(__b) ? __b : __b.startsWith("//") ? "http:" + __b : void 0;
+          if (__abs === void 0) return false;
+          try {
+            return new URL(__abs).pathname.replace(/\/+/g, "") === "";
+          } catch {
+            return false;
+          }
+        });
+        const __pathStart = __hostForm ? requestUrl.indexOf("/", 2) : requestUrl.charAt(0) === "/" ? 0 : requestUrl.indexOf("/", requestUrl.indexOf("://") + 3);
+        const __queryStart = __pathStart < 0 ? -1 : requestUrl.indexOf("?", __pathStart);
+        const __own = !__atRoot || __pathStart < 0 ? "" : requestUrl.slice(__pathStart, __queryStart < 0 ? void 0 : __queryStart).replace(/^\/+/, "");
+        if (__own === "api/v1" || __own.startsWith("api/v1/")) {
+          requestUrl = requestUrl.slice(0, __pathStart) + "/?path=" + encodeURIComponent("/" + __own) + (__queryStart < 0 ? "" : "&" + requestUrl.slice(__queryStart + 1));
+        }
+      }
       this._mergeCallHeaders(requestData, __callHeaders);
       if (signal) {
         requestData.signal = signal;
@@ -115590,6 +120480,7 @@ var HoodySDK = (() => {
      * By default this call waits up to 12 h 1 min for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
      */
     async __postFileOperation(path, options, _templateVars) {
+      var _a2, _b;
       const { backend, mkdir, extract, dest, download_from, id, filename, timeout, move_to, copy_to, overwrite, owner, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", this._facadeLabel ?? "files.archives.extract");
       if (path === void 0 || path === null) {
@@ -115681,6 +120572,8 @@ var HoodySDK = (() => {
         requestData.query["owner"] = owner;
       }
       let requestUrl = this.buildTemplateUrl(`/api/v1/files/{path}`, _templateVars || {}, requestData.query, { "path": path });
+      const __filesPathText = `/api/v1/files/{path}`;
+      const __template = requestUrl.endsWith(__filesPathText) ? requestUrl.slice(0, requestUrl.length - __filesPathText.length) : void 0;
       requestUrl = requestUrl.replace("{path}", () => String(path).split("/").reduce((acc, s, i, arr) => {
         if (s === "" && acc.length === 0 && arr.slice(0, i).every((p) => p === "")) return acc;
         acc.push(s);
@@ -115696,6 +120589,30 @@ var HoodySDK = (() => {
         }
         return encodeURIComponent(s);
       }).join("/"));
+      {
+        const __baseURL = ((_b = (_a2 = this.http).getBaseURL) == null ? void 0 : _b.call(_a2)) ?? "";
+        const __hostForm = __template !== void 0 && __template.startsWith("//") && requestUrl.startsWith(__template);
+        const __bases = __template === "" ? [__baseURL] : requestUrl.charAt(0) === "/" ? [__template, __hostForm && __baseURL.replace(/\/$/, "") !== "" ? "/joined-as-a-path" : __baseURL] : [__template];
+        const __atRoot = __template !== void 0 && requestUrl.startsWith(__template) && (requestUrl.charAt(0) === "/" || /^https?:\/\//i.test(requestUrl)) && __bases.every((b) => {
+          const __b = b ?? "";
+          if (__b === "" || __b === "/") return true;
+          const __abs = /^https?:\/\//i.test(__b) ? __b : __b.startsWith("//") ? "http:" + __b : void 0;
+          if (__abs === void 0) return false;
+          try {
+            return new URL(__abs).pathname.replace(/\/+/g, "") === "";
+          } catch {
+            return false;
+          }
+        });
+        const __pathStart = __hostForm ? requestUrl.indexOf("/", 2) : requestUrl.charAt(0) === "/" ? 0 : requestUrl.indexOf("/", requestUrl.indexOf("://") + 3);
+        const __queryStart = __pathStart < 0 ? -1 : requestUrl.indexOf("?", __pathStart);
+        const __own = !__atRoot || __pathStart < 0 ? "" : requestUrl.slice(__pathStart, __queryStart < 0 ? void 0 : __queryStart).replace(/^\/+/, "");
+        const __rest = __own.startsWith("api/v1/files/") ? __own.slice("api/v1/files/".length) : void 0;
+        const __first = __rest === void 0 ? "" : __rest.split("/")[0] ?? "";
+        if (__rest !== void 0 && (["move", "copy"].includes(__first) || __rest === "health")) {
+          requestUrl = requestUrl.slice(0, __pathStart) + "/api/v1/files/%" + __first.charCodeAt(0).toString(16).toUpperCase() + __rest.slice(1) + (__queryStart < 0 ? "" : requestUrl.slice(__queryStart));
+        }
+      }
       this._mergeCallHeaders(requestData, __callHeaders);
       if (signal) {
         requestData.signal = signal;
@@ -115755,6 +120672,7 @@ var HoodySDK = (() => {
      * If the client stops waiting (a timeout, or an aborted `signal`), the work still runs to its end on the server: check its outcome there rather than calling again.
      */
     async __extractArchive(archive, options, _templateVars) {
+      var _a2, _b;
       const { extract, dest, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", this._facadeLabel ?? "files.archives.extract");
       if (archive === void 0 || archive === null) {
@@ -115781,6 +120699,8 @@ var HoodySDK = (() => {
         requestData.query["dest"] = dest;
       }
       let requestUrl = this.buildTemplateUrl(`/{archive}?extract`, _templateVars || {}, requestData.query, { "archive": archive });
+      const __filesPathText = `/{archive}?extract`;
+      const __template = requestUrl.endsWith(__filesPathText) ? requestUrl.slice(0, requestUrl.length - __filesPathText.length) : void 0;
       requestUrl = requestUrl.replace("{archive}", () => String(archive).split("/").reduce((acc, s, i, arr) => {
         if (s === "" && acc.length === 0 && arr.slice(0, i).every((p) => p === "")) return acc;
         acc.push(s);
@@ -115796,6 +120716,28 @@ var HoodySDK = (() => {
         }
         return encodeURIComponent(s);
       }).join("/"));
+      {
+        const __baseURL = ((_b = (_a2 = this.http).getBaseURL) == null ? void 0 : _b.call(_a2)) ?? "";
+        const __hostForm = __template !== void 0 && __template.startsWith("//") && requestUrl.startsWith(__template);
+        const __bases = __template === "" ? [__baseURL] : requestUrl.charAt(0) === "/" ? [__template, __hostForm && __baseURL.replace(/\/$/, "") !== "" ? "/joined-as-a-path" : __baseURL] : [__template];
+        const __atRoot = __template !== void 0 && requestUrl.startsWith(__template) && (requestUrl.charAt(0) === "/" || /^https?:\/\//i.test(requestUrl)) && __bases.every((b) => {
+          const __b = b ?? "";
+          if (__b === "" || __b === "/") return true;
+          const __abs = /^https?:\/\//i.test(__b) ? __b : __b.startsWith("//") ? "http:" + __b : void 0;
+          if (__abs === void 0) return false;
+          try {
+            return new URL(__abs).pathname.replace(/\/+/g, "") === "";
+          } catch {
+            return false;
+          }
+        });
+        const __pathStart = __hostForm ? requestUrl.indexOf("/", 2) : requestUrl.charAt(0) === "/" ? 0 : requestUrl.indexOf("/", requestUrl.indexOf("://") + 3);
+        const __queryStart = __pathStart < 0 ? -1 : requestUrl.indexOf("?", __pathStart);
+        const __own = !__atRoot || __pathStart < 0 ? "" : requestUrl.slice(__pathStart, __queryStart < 0 ? void 0 : __queryStart).replace(/^\/+/, "");
+        if (__own === "api/v1" || __own.startsWith("api/v1/")) {
+          requestUrl = requestUrl.slice(0, __pathStart) + "/?path=" + encodeURIComponent("/" + __own) + (__queryStart < 0 ? "" : "&" + requestUrl.slice(__queryStart + 1));
+        }
+      }
       this._mergeCallHeaders(requestData, __callHeaders);
       if (signal) {
         requestData.signal = signal;
@@ -116127,6 +121069,7 @@ var HoodySDK = (() => {
      * Returns directory listing in HTML or JSON format, or downloads a file. For file paths, use ?download (or ?download=true) to force Content-Disposition: attachment.
      */
     async getPage(path, options, _templateVars) {
+      var _a2, _b;
       const { json, simple, sort, order, hash, sha256, base64, edit, view, download, contentType, history, at, revision, diff, from_seq, from_ts, to_seq, to_ts, after_id, limit, colorScheme, font, fontSize, embedderOrigin, chromeless, borderless, hideHeader, hideSidebar, hidePreview, hideFooter, embedBg, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "files.ui.getPage");
       if (path === void 0 || path === null) {
@@ -116402,6 +121345,8 @@ var HoodySDK = (() => {
         requestData.query["embedBg"] = embedBg;
       }
       let requestUrl = this.buildTemplateUrl(`/{path}`, _templateVars || {}, requestData.query, { "path": path });
+      const __filesPathText = `/{path}`;
+      const __template = requestUrl.endsWith(__filesPathText) ? requestUrl.slice(0, requestUrl.length - __filesPathText.length) : void 0;
       requestUrl = requestUrl.replace("{path}", () => String(path).split("/").reduce((acc, s, i, arr) => {
         if (s === "" && acc.length === 0 && arr.slice(0, i).every((p) => p === "")) return acc;
         acc.push(s);
@@ -116417,6 +121362,28 @@ var HoodySDK = (() => {
         }
         return encodeURIComponent(s);
       }).join("/"));
+      {
+        const __baseURL = ((_b = (_a2 = this.http).getBaseURL) == null ? void 0 : _b.call(_a2)) ?? "";
+        const __hostForm = __template !== void 0 && __template.startsWith("//") && requestUrl.startsWith(__template);
+        const __bases = __template === "" ? [__baseURL] : requestUrl.charAt(0) === "/" ? [__template, __hostForm && __baseURL.replace(/\/$/, "") !== "" ? "/joined-as-a-path" : __baseURL] : [__template];
+        const __atRoot = __template !== void 0 && requestUrl.startsWith(__template) && (requestUrl.charAt(0) === "/" || /^https?:\/\//i.test(requestUrl)) && __bases.every((b) => {
+          const __b = b ?? "";
+          if (__b === "" || __b === "/") return true;
+          const __abs = /^https?:\/\//i.test(__b) ? __b : __b.startsWith("//") ? "http:" + __b : void 0;
+          if (__abs === void 0) return false;
+          try {
+            return new URL(__abs).pathname.replace(/\/+/g, "") === "";
+          } catch {
+            return false;
+          }
+        });
+        const __pathStart = __hostForm ? requestUrl.indexOf("/", 2) : requestUrl.charAt(0) === "/" ? 0 : requestUrl.indexOf("/", requestUrl.indexOf("://") + 3);
+        const __queryStart = __pathStart < 0 ? -1 : requestUrl.indexOf("?", __pathStart);
+        const __own = !__atRoot || __pathStart < 0 ? "" : requestUrl.slice(__pathStart, __queryStart < 0 ? void 0 : __queryStart).replace(/^\/+/, "");
+        if (__own === "api/v1" || __own.startsWith("api/v1/")) {
+          requestUrl = requestUrl.slice(0, __pathStart) + "/?path=" + encodeURIComponent("/" + __own) + (__queryStart < 0 ? "" : "&" + requestUrl.slice(__queryStart + 1));
+        }
+      }
       this._mergeCallHeaders(requestData, __callHeaders);
       if (signal) {
         requestData.signal = signal;
@@ -116724,6 +121691,7 @@ var HoodySDK = (() => {
      * Returns supported HTTP methods and WebDAV capabilities in the Allow header. Used by WebDAV clients for capability discovery. Answered the same way for any query, including a request that names a remote backend with the type query parameter: it connects to nothing, so it is never refused while the service cannot connect to remote backends.
      */
     async getOptions(path, _templateVars, requestOptions) {
+      var _a2, _b;
       this._refuseTemplateVarsIn(requestOptions, "requestOptions", "files.webdav.getOptions");
       if (path === void 0 || path === null) {
         throw new ValidationError("path is required", "path");
@@ -116735,6 +121703,8 @@ var HoodySDK = (() => {
       }
       const requestData = {};
       let requestUrl = this.buildTemplateUrl(`/{path}`, _templateVars || {}, requestData.query, { "path": path });
+      const __filesPathText = `/{path}`;
+      const __template = requestUrl.endsWith(__filesPathText) ? requestUrl.slice(0, requestUrl.length - __filesPathText.length) : void 0;
       requestUrl = requestUrl.replace("{path}", () => String(path).split("/").reduce((acc, s, i, arr) => {
         if (s === "" && acc.length === 0 && arr.slice(0, i).every((p) => p === "")) return acc;
         acc.push(s);
@@ -116750,6 +121720,28 @@ var HoodySDK = (() => {
         }
         return encodeURIComponent(s);
       }).join("/"));
+      {
+        const __baseURL = ((_b = (_a2 = this.http).getBaseURL) == null ? void 0 : _b.call(_a2)) ?? "";
+        const __hostForm = __template !== void 0 && __template.startsWith("//") && requestUrl.startsWith(__template);
+        const __bases = __template === "" ? [__baseURL] : requestUrl.charAt(0) === "/" ? [__template, __hostForm && __baseURL.replace(/\/$/, "") !== "" ? "/joined-as-a-path" : __baseURL] : [__template];
+        const __atRoot = __template !== void 0 && requestUrl.startsWith(__template) && (requestUrl.charAt(0) === "/" || /^https?:\/\//i.test(requestUrl)) && __bases.every((b) => {
+          const __b = b ?? "";
+          if (__b === "" || __b === "/") return true;
+          const __abs = /^https?:\/\//i.test(__b) ? __b : __b.startsWith("//") ? "http:" + __b : void 0;
+          if (__abs === void 0) return false;
+          try {
+            return new URL(__abs).pathname.replace(/\/+/g, "") === "";
+          } catch {
+            return false;
+          }
+        });
+        const __pathStart = __hostForm ? requestUrl.indexOf("/", 2) : requestUrl.charAt(0) === "/" ? 0 : requestUrl.indexOf("/", requestUrl.indexOf("://") + 3);
+        const __queryStart = __pathStart < 0 ? -1 : requestUrl.indexOf("?", __pathStart);
+        const __own = !__atRoot || __pathStart < 0 ? "" : requestUrl.slice(__pathStart, __queryStart < 0 ? void 0 : __queryStart).replace(/^\/+/, "");
+        if (__own === "api/v1" || __own.startsWith("api/v1/")) {
+          requestUrl = requestUrl.slice(0, __pathStart) + "/?path=" + encodeURIComponent("/" + __own) + (__queryStart < 0 ? "" : "&" + requestUrl.slice(__queryStart + 1));
+        }
+      }
       this._mergeCallHeaders(requestData, requestOptions == null ? void 0 : requestOptions.headers);
       if (requestOptions == null ? void 0 : requestOptions.signal) {
         requestData.signal = requestOptions.signal;
@@ -116802,6 +121794,7 @@ var HoodySDK = (() => {
      * WebDAV COPY: Copy a file to a new location specified by the Destination header. Send Overwrite: F to refuse a destination that already exists. The source must be a file; copying a directory over this method is refused.
      */
     async copy(path, options, _templateVars) {
+      var _a2, _b;
       const { destination, overwrite, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       refuseRetiredOptions(options, "files.webdav.copy", [["Destination", "destination"], ["Overwrite", "overwrite"]]);
       this._refuseTemplateVarsIn(options, "options", "files.webdav.copy");
@@ -116825,6 +121818,8 @@ var HoodySDK = (() => {
       }
       const requestData = {};
       let requestUrl = this.buildTemplateUrl(`/{path}`, _templateVars || {}, requestData.query, { "path": path });
+      const __filesPathText = `/{path}`;
+      const __template = requestUrl.endsWith(__filesPathText) ? requestUrl.slice(0, requestUrl.length - __filesPathText.length) : void 0;
       requestUrl = requestUrl.replace("{path}", () => String(path).split("/").reduce((acc, s, i, arr) => {
         if (s === "" && acc.length === 0 && arr.slice(0, i).every((p) => p === "")) return acc;
         acc.push(s);
@@ -116840,6 +121835,28 @@ var HoodySDK = (() => {
         }
         return encodeURIComponent(s);
       }).join("/"));
+      {
+        const __baseURL = ((_b = (_a2 = this.http).getBaseURL) == null ? void 0 : _b.call(_a2)) ?? "";
+        const __hostForm = __template !== void 0 && __template.startsWith("//") && requestUrl.startsWith(__template);
+        const __bases = __template === "" ? [__baseURL] : requestUrl.charAt(0) === "/" ? [__template, __hostForm && __baseURL.replace(/\/$/, "") !== "" ? "/joined-as-a-path" : __baseURL] : [__template];
+        const __atRoot = __template !== void 0 && requestUrl.startsWith(__template) && (requestUrl.charAt(0) === "/" || /^https?:\/\//i.test(requestUrl)) && __bases.every((b) => {
+          const __b = b ?? "";
+          if (__b === "" || __b === "/") return true;
+          const __abs = /^https?:\/\//i.test(__b) ? __b : __b.startsWith("//") ? "http:" + __b : void 0;
+          if (__abs === void 0) return false;
+          try {
+            return new URL(__abs).pathname.replace(/\/+/g, "") === "";
+          } catch {
+            return false;
+          }
+        });
+        const __pathStart = __hostForm ? requestUrl.indexOf("/", 2) : requestUrl.charAt(0) === "/" ? 0 : requestUrl.indexOf("/", requestUrl.indexOf("://") + 3);
+        const __queryStart = __pathStart < 0 ? -1 : requestUrl.indexOf("?", __pathStart);
+        const __own = !__atRoot || __pathStart < 0 ? "" : requestUrl.slice(__pathStart, __queryStart < 0 ? void 0 : __queryStart).replace(/^\/+/, "");
+        if (__own === "api/v1" || __own.startsWith("api/v1/")) {
+          requestUrl = requestUrl.slice(0, __pathStart) + "/?path=" + encodeURIComponent("/" + __own) + (__queryStart < 0 ? "" : "&" + requestUrl.slice(__queryStart + 1));
+        }
+      }
       requestData.headers = requestData.headers || {};
       if (destination !== void 0) {
         requestData.headers["Destination"] = String(destination);
@@ -116899,6 +121916,7 @@ var HoodySDK = (() => {
      * WebDAV MOVE: Move a file or directory to a new location specified by the Destination header. Send Overwrite: F to refuse a destination that already exists. Requires both upload and delete permissions.
      */
     async move(path, options, _templateVars) {
+      var _a2, _b;
       const { destination, overwrite, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       refuseRetiredOptions(options, "files.webdav.move", [["Destination", "destination"], ["Overwrite", "overwrite"]]);
       this._refuseTemplateVarsIn(options, "options", "files.webdav.move");
@@ -116922,6 +121940,8 @@ var HoodySDK = (() => {
       }
       const requestData = {};
       let requestUrl = this.buildTemplateUrl(`/{path}`, _templateVars || {}, requestData.query, { "path": path });
+      const __filesPathText = `/{path}`;
+      const __template = requestUrl.endsWith(__filesPathText) ? requestUrl.slice(0, requestUrl.length - __filesPathText.length) : void 0;
       requestUrl = requestUrl.replace("{path}", () => String(path).split("/").reduce((acc, s, i, arr) => {
         if (s === "" && acc.length === 0 && arr.slice(0, i).every((p) => p === "")) return acc;
         acc.push(s);
@@ -116937,6 +121957,28 @@ var HoodySDK = (() => {
         }
         return encodeURIComponent(s);
       }).join("/"));
+      {
+        const __baseURL = ((_b = (_a2 = this.http).getBaseURL) == null ? void 0 : _b.call(_a2)) ?? "";
+        const __hostForm = __template !== void 0 && __template.startsWith("//") && requestUrl.startsWith(__template);
+        const __bases = __template === "" ? [__baseURL] : requestUrl.charAt(0) === "/" ? [__template, __hostForm && __baseURL.replace(/\/$/, "") !== "" ? "/joined-as-a-path" : __baseURL] : [__template];
+        const __atRoot = __template !== void 0 && requestUrl.startsWith(__template) && (requestUrl.charAt(0) === "/" || /^https?:\/\//i.test(requestUrl)) && __bases.every((b) => {
+          const __b = b ?? "";
+          if (__b === "" || __b === "/") return true;
+          const __abs = /^https?:\/\//i.test(__b) ? __b : __b.startsWith("//") ? "http:" + __b : void 0;
+          if (__abs === void 0) return false;
+          try {
+            return new URL(__abs).pathname.replace(/\/+/g, "") === "";
+          } catch {
+            return false;
+          }
+        });
+        const __pathStart = __hostForm ? requestUrl.indexOf("/", 2) : requestUrl.charAt(0) === "/" ? 0 : requestUrl.indexOf("/", requestUrl.indexOf("://") + 3);
+        const __queryStart = __pathStart < 0 ? -1 : requestUrl.indexOf("?", __pathStart);
+        const __own = !__atRoot || __pathStart < 0 ? "" : requestUrl.slice(__pathStart, __queryStart < 0 ? void 0 : __queryStart).replace(/^\/+/, "");
+        if (__own === "api/v1" || __own.startsWith("api/v1/")) {
+          requestUrl = requestUrl.slice(0, __pathStart) + "/?path=" + encodeURIComponent("/" + __own) + (__queryStart < 0 ? "" : "&" + requestUrl.slice(__queryStart + 1));
+        }
+      }
       requestData.headers = requestData.headers || {};
       if (destination !== void 0) {
         requestData.headers["Destination"] = String(destination);
@@ -116996,6 +122038,7 @@ var HoodySDK = (() => {
      * WebDAV LOCK: Returns a lock token for WebDAV client compatibility. This is a compatibility stub. Locks are not enforced server-side.
      */
     async lock(path, data, options, _templateVars) {
+      var _a2, _b;
       const { depth, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       refuseRetiredOptions(options, "files.webdav.lock", [["Depth", "depth"]]);
       this._refuseTemplateVarsIn(options, "options", "files.webdav.lock");
@@ -117015,6 +122058,8 @@ var HoodySDK = (() => {
       const requestData = {};
       requestData.body = data;
       let requestUrl = this.buildTemplateUrl(`/{path}`, _templateVars || {}, requestData.query, { "path": path }, requestData.body);
+      const __filesPathText = `/{path}`;
+      const __template = requestUrl.endsWith(__filesPathText) ? requestUrl.slice(0, requestUrl.length - __filesPathText.length) : void 0;
       requestUrl = requestUrl.replace("{path}", () => String(path).split("/").reduce((acc, s, i, arr) => {
         if (s === "" && acc.length === 0 && arr.slice(0, i).every((p) => p === "")) return acc;
         acc.push(s);
@@ -117030,6 +122075,28 @@ var HoodySDK = (() => {
         }
         return encodeURIComponent(s);
       }).join("/"));
+      {
+        const __baseURL = ((_b = (_a2 = this.http).getBaseURL) == null ? void 0 : _b.call(_a2)) ?? "";
+        const __hostForm = __template !== void 0 && __template.startsWith("//") && requestUrl.startsWith(__template);
+        const __bases = __template === "" ? [__baseURL] : requestUrl.charAt(0) === "/" ? [__template, __hostForm && __baseURL.replace(/\/$/, "") !== "" ? "/joined-as-a-path" : __baseURL] : [__template];
+        const __atRoot = __template !== void 0 && requestUrl.startsWith(__template) && (requestUrl.charAt(0) === "/" || /^https?:\/\//i.test(requestUrl)) && __bases.every((b) => {
+          const __b = b ?? "";
+          if (__b === "" || __b === "/") return true;
+          const __abs = /^https?:\/\//i.test(__b) ? __b : __b.startsWith("//") ? "http:" + __b : void 0;
+          if (__abs === void 0) return false;
+          try {
+            return new URL(__abs).pathname.replace(/\/+/g, "") === "";
+          } catch {
+            return false;
+          }
+        });
+        const __pathStart = __hostForm ? requestUrl.indexOf("/", 2) : requestUrl.charAt(0) === "/" ? 0 : requestUrl.indexOf("/", requestUrl.indexOf("://") + 3);
+        const __queryStart = __pathStart < 0 ? -1 : requestUrl.indexOf("?", __pathStart);
+        const __own = !__atRoot || __pathStart < 0 ? "" : requestUrl.slice(__pathStart, __queryStart < 0 ? void 0 : __queryStart).replace(/^\/+/, "");
+        if (__own === "api/v1" || __own.startsWith("api/v1/")) {
+          requestUrl = requestUrl.slice(0, __pathStart) + "/?path=" + encodeURIComponent("/" + __own) + (__queryStart < 0 ? "" : "&" + requestUrl.slice(__queryStart + 1));
+        }
+      }
       requestData.headers = requestData.headers || {};
       if (depth !== void 0) {
         requestData.headers["Depth"] = String(depth);
@@ -117089,6 +122156,7 @@ var HoodySDK = (() => {
      * WebDAV UNLOCK: Release a lock token. This is a no-op compatibility stub: the server reads no headers on this verb, so no lock token is required.
      */
     async unlock(path, _templateVars, requestOptions) {
+      var _a2, _b;
       this._refuseTemplateVarsIn(requestOptions, "requestOptions", "files.webdav.unlock");
       if (path === void 0 || path === null) {
         throw new ValidationError("path is required", "path");
@@ -117100,6 +122168,8 @@ var HoodySDK = (() => {
       }
       const requestData = {};
       let requestUrl = this.buildTemplateUrl(`/{path}`, _templateVars || {}, requestData.query, { "path": path });
+      const __filesPathText = `/{path}`;
+      const __template = requestUrl.endsWith(__filesPathText) ? requestUrl.slice(0, requestUrl.length - __filesPathText.length) : void 0;
       requestUrl = requestUrl.replace("{path}", () => String(path).split("/").reduce((acc, s, i, arr) => {
         if (s === "" && acc.length === 0 && arr.slice(0, i).every((p) => p === "")) return acc;
         acc.push(s);
@@ -117115,6 +122185,28 @@ var HoodySDK = (() => {
         }
         return encodeURIComponent(s);
       }).join("/"));
+      {
+        const __baseURL = ((_b = (_a2 = this.http).getBaseURL) == null ? void 0 : _b.call(_a2)) ?? "";
+        const __hostForm = __template !== void 0 && __template.startsWith("//") && requestUrl.startsWith(__template);
+        const __bases = __template === "" ? [__baseURL] : requestUrl.charAt(0) === "/" ? [__template, __hostForm && __baseURL.replace(/\/$/, "") !== "" ? "/joined-as-a-path" : __baseURL] : [__template];
+        const __atRoot = __template !== void 0 && requestUrl.startsWith(__template) && (requestUrl.charAt(0) === "/" || /^https?:\/\//i.test(requestUrl)) && __bases.every((b) => {
+          const __b = b ?? "";
+          if (__b === "" || __b === "/") return true;
+          const __abs = /^https?:\/\//i.test(__b) ? __b : __b.startsWith("//") ? "http:" + __b : void 0;
+          if (__abs === void 0) return false;
+          try {
+            return new URL(__abs).pathname.replace(/\/+/g, "") === "";
+          } catch {
+            return false;
+          }
+        });
+        const __pathStart = __hostForm ? requestUrl.indexOf("/", 2) : requestUrl.charAt(0) === "/" ? 0 : requestUrl.indexOf("/", requestUrl.indexOf("://") + 3);
+        const __queryStart = __pathStart < 0 ? -1 : requestUrl.indexOf("?", __pathStart);
+        const __own = !__atRoot || __pathStart < 0 ? "" : requestUrl.slice(__pathStart, __queryStart < 0 ? void 0 : __queryStart).replace(/^\/+/, "");
+        if (__own === "api/v1" || __own.startsWith("api/v1/")) {
+          requestUrl = requestUrl.slice(0, __pathStart) + "/?path=" + encodeURIComponent("/" + __own) + (__queryStart < 0 ? "" : "&" + requestUrl.slice(__queryStart + 1));
+        }
+      }
       this._mergeCallHeaders(requestData, requestOptions == null ? void 0 : requestOptions.headers);
       if (requestOptions == null ? void 0 : requestOptions.signal) {
         requestData.signal = requestOptions.signal;
@@ -117167,6 +122259,7 @@ var HoodySDK = (() => {
      * WebDAV PROPFIND: Retrieve properties (display name, size, modification date, resource type) for a file or directory, as XML. For a directory, the Depth header selects the directory alone (0) or also its immediate children (1, the default).
      */
     async getProperties(path, data, options, _templateVars) {
+      var _a2, _b;
       const { depth, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       refuseRetiredOptions(options, "files.webdav.getProperties", [["Depth", "depth"]]);
       this._refuseTemplateVarsIn(options, "options", "files.webdav.getProperties");
@@ -117183,6 +122276,8 @@ var HoodySDK = (() => {
       const requestData = {};
       requestData.body = data;
       let requestUrl = this.buildTemplateUrl(`/{path}`, _templateVars || {}, requestData.query, { "path": path }, requestData.body);
+      const __filesPathText = `/{path}`;
+      const __template = requestUrl.endsWith(__filesPathText) ? requestUrl.slice(0, requestUrl.length - __filesPathText.length) : void 0;
       requestUrl = requestUrl.replace("{path}", () => String(path).split("/").reduce((acc, s, i, arr) => {
         if (s === "" && acc.length === 0 && arr.slice(0, i).every((p) => p === "")) return acc;
         acc.push(s);
@@ -117198,6 +122293,28 @@ var HoodySDK = (() => {
         }
         return encodeURIComponent(s);
       }).join("/"));
+      {
+        const __baseURL = ((_b = (_a2 = this.http).getBaseURL) == null ? void 0 : _b.call(_a2)) ?? "";
+        const __hostForm = __template !== void 0 && __template.startsWith("//") && requestUrl.startsWith(__template);
+        const __bases = __template === "" ? [__baseURL] : requestUrl.charAt(0) === "/" ? [__template, __hostForm && __baseURL.replace(/\/$/, "") !== "" ? "/joined-as-a-path" : __baseURL] : [__template];
+        const __atRoot = __template !== void 0 && requestUrl.startsWith(__template) && (requestUrl.charAt(0) === "/" || /^https?:\/\//i.test(requestUrl)) && __bases.every((b) => {
+          const __b = b ?? "";
+          if (__b === "" || __b === "/") return true;
+          const __abs = /^https?:\/\//i.test(__b) ? __b : __b.startsWith("//") ? "http:" + __b : void 0;
+          if (__abs === void 0) return false;
+          try {
+            return new URL(__abs).pathname.replace(/\/+/g, "") === "";
+          } catch {
+            return false;
+          }
+        });
+        const __pathStart = __hostForm ? requestUrl.indexOf("/", 2) : requestUrl.charAt(0) === "/" ? 0 : requestUrl.indexOf("/", requestUrl.indexOf("://") + 3);
+        const __queryStart = __pathStart < 0 ? -1 : requestUrl.indexOf("?", __pathStart);
+        const __own = !__atRoot || __pathStart < 0 ? "" : requestUrl.slice(__pathStart, __queryStart < 0 ? void 0 : __queryStart).replace(/^\/+/, "");
+        if (__own === "api/v1" || __own.startsWith("api/v1/")) {
+          requestUrl = requestUrl.slice(0, __pathStart) + "/?path=" + encodeURIComponent("/" + __own) + (__queryStart < 0 ? "" : "&" + requestUrl.slice(__queryStart + 1));
+        }
+      }
       requestData.headers = requestData.headers || {};
       if (depth !== void 0) {
         requestData.headers["Depth"] = String(depth);
@@ -117257,6 +122374,7 @@ var HoodySDK = (() => {
      * WebDAV PROPPATCH, for WebDAV client compatibility: stores nothing. Returns a 207 compatibility response with an empty property element and a 403 Forbidden status.
      */
     async updateProperties(path, data, _templateVars, requestOptions) {
+      var _a2, _b;
       this._refuseTemplateVarsIn(requestOptions, "requestOptions", "files.webdav.updateProperties");
       if (path === void 0 || path === null) {
         throw new ValidationError("path is required", "path");
@@ -117269,6 +122387,8 @@ var HoodySDK = (() => {
       const requestData = {};
       requestData.body = data;
       let requestUrl = this.buildTemplateUrl(`/{path}`, _templateVars || {}, requestData.query, { "path": path }, requestData.body);
+      const __filesPathText = `/{path}`;
+      const __template = requestUrl.endsWith(__filesPathText) ? requestUrl.slice(0, requestUrl.length - __filesPathText.length) : void 0;
       requestUrl = requestUrl.replace("{path}", () => String(path).split("/").reduce((acc, s, i, arr) => {
         if (s === "" && acc.length === 0 && arr.slice(0, i).every((p) => p === "")) return acc;
         acc.push(s);
@@ -117284,6 +122404,28 @@ var HoodySDK = (() => {
         }
         return encodeURIComponent(s);
       }).join("/"));
+      {
+        const __baseURL = ((_b = (_a2 = this.http).getBaseURL) == null ? void 0 : _b.call(_a2)) ?? "";
+        const __hostForm = __template !== void 0 && __template.startsWith("//") && requestUrl.startsWith(__template);
+        const __bases = __template === "" ? [__baseURL] : requestUrl.charAt(0) === "/" ? [__template, __hostForm && __baseURL.replace(/\/$/, "") !== "" ? "/joined-as-a-path" : __baseURL] : [__template];
+        const __atRoot = __template !== void 0 && requestUrl.startsWith(__template) && (requestUrl.charAt(0) === "/" || /^https?:\/\//i.test(requestUrl)) && __bases.every((b) => {
+          const __b = b ?? "";
+          if (__b === "" || __b === "/") return true;
+          const __abs = /^https?:\/\//i.test(__b) ? __b : __b.startsWith("//") ? "http:" + __b : void 0;
+          if (__abs === void 0) return false;
+          try {
+            return new URL(__abs).pathname.replace(/\/+/g, "") === "";
+          } catch {
+            return false;
+          }
+        });
+        const __pathStart = __hostForm ? requestUrl.indexOf("/", 2) : requestUrl.charAt(0) === "/" ? 0 : requestUrl.indexOf("/", requestUrl.indexOf("://") + 3);
+        const __queryStart = __pathStart < 0 ? -1 : requestUrl.indexOf("?", __pathStart);
+        const __own = !__atRoot || __pathStart < 0 ? "" : requestUrl.slice(__pathStart, __queryStart < 0 ? void 0 : __queryStart).replace(/^\/+/, "");
+        if (__own === "api/v1" || __own.startsWith("api/v1/")) {
+          requestUrl = requestUrl.slice(0, __pathStart) + "/?path=" + encodeURIComponent("/" + __own) + (__queryStart < 0 ? "" : "&" + requestUrl.slice(__queryStart + 1));
+        }
+      }
       this._mergeCallHeaders(requestData, requestOptions == null ? void 0 : requestOptions.headers);
       if (typeof data === "string" && !Object.keys(requestData.headers ?? {}).some((name) => name.toLowerCase() === "content-type")) {
         requestData.headers = { ...requestData.headers ?? {}, "Content-Type": "application/xml" };
@@ -117339,6 +122481,7 @@ var HoodySDK = (() => {
      * Connect to WebDAV server (Nextcloud, ownCloud, etc.)
      */
     async get(path, options, _templateVars) {
+      var _a2, _b;
       const { type, server, user, pass, webdav_path, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "files.webdav.get", ["server"]);
       if (path === void 0 || path === null) {
@@ -117386,6 +122529,8 @@ var HoodySDK = (() => {
         requestData.query["webdav_path"] = webdav_path;
       }
       let requestUrl = this.buildTemplateUrl(`/{path}?type=webdav`, _templateVars || {}, requestData.query, { "path": path });
+      const __filesPathText = `/{path}?type=webdav`;
+      const __template = requestUrl.endsWith(__filesPathText) ? requestUrl.slice(0, requestUrl.length - __filesPathText.length) : void 0;
       requestUrl = requestUrl.replace("{path}", () => String(path).split("/").reduce((acc, s, i, arr) => {
         if (s === "" && acc.length === 0 && arr.slice(0, i).every((p) => p === "")) return acc;
         acc.push(s);
@@ -117401,6 +122546,28 @@ var HoodySDK = (() => {
         }
         return encodeURIComponent(s);
       }).join("/"));
+      {
+        const __baseURL = ((_b = (_a2 = this.http).getBaseURL) == null ? void 0 : _b.call(_a2)) ?? "";
+        const __hostForm = __template !== void 0 && __template.startsWith("//") && requestUrl.startsWith(__template);
+        const __bases = __template === "" ? [__baseURL] : requestUrl.charAt(0) === "/" ? [__template, __hostForm && __baseURL.replace(/\/$/, "") !== "" ? "/joined-as-a-path" : __baseURL] : [__template];
+        const __atRoot = __template !== void 0 && requestUrl.startsWith(__template) && (requestUrl.charAt(0) === "/" || /^https?:\/\//i.test(requestUrl)) && __bases.every((b) => {
+          const __b = b ?? "";
+          if (__b === "" || __b === "/") return true;
+          const __abs = /^https?:\/\//i.test(__b) ? __b : __b.startsWith("//") ? "http:" + __b : void 0;
+          if (__abs === void 0) return false;
+          try {
+            return new URL(__abs).pathname.replace(/\/+/g, "") === "";
+          } catch {
+            return false;
+          }
+        });
+        const __pathStart = __hostForm ? requestUrl.indexOf("/", 2) : requestUrl.charAt(0) === "/" ? 0 : requestUrl.indexOf("/", requestUrl.indexOf("://") + 3);
+        const __queryStart = __pathStart < 0 ? -1 : requestUrl.indexOf("?", __pathStart);
+        const __own = !__atRoot || __pathStart < 0 ? "" : requestUrl.slice(__pathStart, __queryStart < 0 ? void 0 : __queryStart).replace(/^\/+/, "");
+        if (__own === "api/v1" || __own.startsWith("api/v1/")) {
+          requestUrl = requestUrl.slice(0, __pathStart) + "/?path=" + encodeURIComponent("/" + __own) + (__queryStart < 0 ? "" : "&" + requestUrl.slice(__queryStart + 1));
+        }
+      }
       this._mergeCallHeaders(requestData, __callHeaders);
       if (signal) {
         requestData.signal = signal;
@@ -117708,6 +122875,7 @@ var HoodySDK = (() => {
      * Connect to FTP server
      */
     async get(path, options, _templateVars) {
+      var _a2, _b;
       const { type, server, user, pass, ftp_secure, ftp_passive, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "files.ftp.get", ["server"]);
       if (path === void 0 || path === null) {
@@ -117760,6 +122928,8 @@ var HoodySDK = (() => {
         requestData.query["ftp_passive"] = ftp_passive;
       }
       let requestUrl = this.buildTemplateUrl(`/{path}?type=ftp`, _templateVars || {}, requestData.query, { "path": path });
+      const __filesPathText = `/{path}?type=ftp`;
+      const __template = requestUrl.endsWith(__filesPathText) ? requestUrl.slice(0, requestUrl.length - __filesPathText.length) : void 0;
       requestUrl = requestUrl.replace("{path}", () => String(path).split("/").reduce((acc, s, i, arr) => {
         if (s === "" && acc.length === 0 && arr.slice(0, i).every((p) => p === "")) return acc;
         acc.push(s);
@@ -117775,6 +122945,28 @@ var HoodySDK = (() => {
         }
         return encodeURIComponent(s);
       }).join("/"));
+      {
+        const __baseURL = ((_b = (_a2 = this.http).getBaseURL) == null ? void 0 : _b.call(_a2)) ?? "";
+        const __hostForm = __template !== void 0 && __template.startsWith("//") && requestUrl.startsWith(__template);
+        const __bases = __template === "" ? [__baseURL] : requestUrl.charAt(0) === "/" ? [__template, __hostForm && __baseURL.replace(/\/$/, "") !== "" ? "/joined-as-a-path" : __baseURL] : [__template];
+        const __atRoot = __template !== void 0 && requestUrl.startsWith(__template) && (requestUrl.charAt(0) === "/" || /^https?:\/\//i.test(requestUrl)) && __bases.every((b) => {
+          const __b = b ?? "";
+          if (__b === "" || __b === "/") return true;
+          const __abs = /^https?:\/\//i.test(__b) ? __b : __b.startsWith("//") ? "http:" + __b : void 0;
+          if (__abs === void 0) return false;
+          try {
+            return new URL(__abs).pathname.replace(/\/+/g, "") === "";
+          } catch {
+            return false;
+          }
+        });
+        const __pathStart = __hostForm ? requestUrl.indexOf("/", 2) : requestUrl.charAt(0) === "/" ? 0 : requestUrl.indexOf("/", requestUrl.indexOf("://") + 3);
+        const __queryStart = __pathStart < 0 ? -1 : requestUrl.indexOf("?", __pathStart);
+        const __own = !__atRoot || __pathStart < 0 ? "" : requestUrl.slice(__pathStart, __queryStart < 0 ? void 0 : __queryStart).replace(/^\/+/, "");
+        if (__own === "api/v1" || __own.startsWith("api/v1/")) {
+          requestUrl = requestUrl.slice(0, __pathStart) + "/?path=" + encodeURIComponent("/" + __own) + (__queryStart < 0 ? "" : "&" + requestUrl.slice(__queryStart + 1));
+        }
+      }
       this._mergeCallHeaders(requestData, __callHeaders);
       if (signal) {
         requestData.signal = signal;
@@ -118082,6 +123274,7 @@ var HoodySDK = (() => {
      * Access AWS S3 or S3-compatible storage (MinIO, DigitalOcean Spaces, etc.)
      */
     async get(path, options, _templateVars) {
+      var _a2, _b;
       const { type, server, s3_bucket, s3_region, user, pass, s3_endpoint, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "files.s3.get", ["server"]);
       if (path === void 0 || path === null) {
@@ -118145,6 +123338,8 @@ var HoodySDK = (() => {
         requestData.query["s3_endpoint"] = s3_endpoint;
       }
       let requestUrl = this.buildTemplateUrl(`/{path}?type=s3`, _templateVars || {}, requestData.query, { "path": path });
+      const __filesPathText = `/{path}?type=s3`;
+      const __template = requestUrl.endsWith(__filesPathText) ? requestUrl.slice(0, requestUrl.length - __filesPathText.length) : void 0;
       requestUrl = requestUrl.replace("{path}", () => String(path).split("/").reduce((acc, s, i, arr) => {
         if (s === "" && acc.length === 0 && arr.slice(0, i).every((p) => p === "")) return acc;
         acc.push(s);
@@ -118160,6 +123355,28 @@ var HoodySDK = (() => {
         }
         return encodeURIComponent(s);
       }).join("/"));
+      {
+        const __baseURL = ((_b = (_a2 = this.http).getBaseURL) == null ? void 0 : _b.call(_a2)) ?? "";
+        const __hostForm = __template !== void 0 && __template.startsWith("//") && requestUrl.startsWith(__template);
+        const __bases = __template === "" ? [__baseURL] : requestUrl.charAt(0) === "/" ? [__template, __hostForm && __baseURL.replace(/\/$/, "") !== "" ? "/joined-as-a-path" : __baseURL] : [__template];
+        const __atRoot = __template !== void 0 && requestUrl.startsWith(__template) && (requestUrl.charAt(0) === "/" || /^https?:\/\//i.test(requestUrl)) && __bases.every((b) => {
+          const __b = b ?? "";
+          if (__b === "" || __b === "/") return true;
+          const __abs = /^https?:\/\//i.test(__b) ? __b : __b.startsWith("//") ? "http:" + __b : void 0;
+          if (__abs === void 0) return false;
+          try {
+            return new URL(__abs).pathname.replace(/\/+/g, "") === "";
+          } catch {
+            return false;
+          }
+        });
+        const __pathStart = __hostForm ? requestUrl.indexOf("/", 2) : requestUrl.charAt(0) === "/" ? 0 : requestUrl.indexOf("/", requestUrl.indexOf("://") + 3);
+        const __queryStart = __pathStart < 0 ? -1 : requestUrl.indexOf("?", __pathStart);
+        const __own = !__atRoot || __pathStart < 0 ? "" : requestUrl.slice(__pathStart, __queryStart < 0 ? void 0 : __queryStart).replace(/^\/+/, "");
+        if (__own === "api/v1" || __own.startsWith("api/v1/")) {
+          requestUrl = requestUrl.slice(0, __pathStart) + "/?path=" + encodeURIComponent("/" + __own) + (__queryStart < 0 ? "" : "&" + requestUrl.slice(__queryStart + 1));
+        }
+      }
       this._mergeCallHeaders(requestData, __callHeaders);
       if (signal) {
         requestData.signal = signal;
@@ -118467,6 +123684,7 @@ var HoodySDK = (() => {
      * Connect to remote SSH server and access files
      */
     async get(path, options, _templateVars) {
+      var _a2, _b;
       const { type, server, user, pass, key, passphrase, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "files.ssh.get", ["server"]);
       if (path === void 0 || path === null) {
@@ -118522,6 +123740,8 @@ var HoodySDK = (() => {
         requestData.query["passphrase"] = passphrase;
       }
       let requestUrl = this.buildTemplateUrl(`/{path}?type=ssh`, _templateVars || {}, requestData.query, { "path": path });
+      const __filesPathText = `/{path}?type=ssh`;
+      const __template = requestUrl.endsWith(__filesPathText) ? requestUrl.slice(0, requestUrl.length - __filesPathText.length) : void 0;
       requestUrl = requestUrl.replace("{path}", () => String(path).split("/").reduce((acc, s, i, arr) => {
         if (s === "" && acc.length === 0 && arr.slice(0, i).every((p) => p === "")) return acc;
         acc.push(s);
@@ -118537,6 +123757,28 @@ var HoodySDK = (() => {
         }
         return encodeURIComponent(s);
       }).join("/"));
+      {
+        const __baseURL = ((_b = (_a2 = this.http).getBaseURL) == null ? void 0 : _b.call(_a2)) ?? "";
+        const __hostForm = __template !== void 0 && __template.startsWith("//") && requestUrl.startsWith(__template);
+        const __bases = __template === "" ? [__baseURL] : requestUrl.charAt(0) === "/" ? [__template, __hostForm && __baseURL.replace(/\/$/, "") !== "" ? "/joined-as-a-path" : __baseURL] : [__template];
+        const __atRoot = __template !== void 0 && requestUrl.startsWith(__template) && (requestUrl.charAt(0) === "/" || /^https?:\/\//i.test(requestUrl)) && __bases.every((b) => {
+          const __b = b ?? "";
+          if (__b === "" || __b === "/") return true;
+          const __abs = /^https?:\/\//i.test(__b) ? __b : __b.startsWith("//") ? "http:" + __b : void 0;
+          if (__abs === void 0) return false;
+          try {
+            return new URL(__abs).pathname.replace(/\/+/g, "") === "";
+          } catch {
+            return false;
+          }
+        });
+        const __pathStart = __hostForm ? requestUrl.indexOf("/", 2) : requestUrl.charAt(0) === "/" ? 0 : requestUrl.indexOf("/", requestUrl.indexOf("://") + 3);
+        const __queryStart = __pathStart < 0 ? -1 : requestUrl.indexOf("?", __pathStart);
+        const __own = !__atRoot || __pathStart < 0 ? "" : requestUrl.slice(__pathStart, __queryStart < 0 ? void 0 : __queryStart).replace(/^\/+/, "");
+        if (__own === "api/v1" || __own.startsWith("api/v1/")) {
+          requestUrl = requestUrl.slice(0, __pathStart) + "/?path=" + encodeURIComponent("/" + __own) + (__queryStart < 0 ? "" : "&" + requestUrl.slice(__queryStart + 1));
+        }
+      }
       this._mergeCallHeaders(requestData, __callHeaders);
       if (signal) {
         requestData.signal = signal;
@@ -118593,6 +123835,7 @@ var HoodySDK = (() => {
      * @param options.contentType - Content-Type of the request body (the bytes sent). It takes one value, 'application/octet-stream', which is also the default.
      */
     async upload(path, data, options, _templateVars) {
+      var _a2, _b;
       const { server, user, pass, key, passphrase, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "files.ssh.upload", ["server"]);
       if (path === void 0 || path === null) {
@@ -118642,6 +123885,8 @@ var HoodySDK = (() => {
         requestData.query["passphrase"] = passphrase;
       }
       let requestUrl = this.buildTemplateUrl(`/{path}?type=ssh`, _templateVars || {}, requestData.query, { "path": path }, requestData.body);
+      const __filesPathText = `/{path}?type=ssh`;
+      const __template = requestUrl.endsWith(__filesPathText) ? requestUrl.slice(0, requestUrl.length - __filesPathText.length) : void 0;
       requestUrl = requestUrl.replace("{path}", () => String(path).split("/").reduce((acc, s, i, arr) => {
         if (s === "" && acc.length === 0 && arr.slice(0, i).every((p) => p === "")) return acc;
         acc.push(s);
@@ -118657,6 +123902,28 @@ var HoodySDK = (() => {
         }
         return encodeURIComponent(s);
       }).join("/"));
+      {
+        const __baseURL = ((_b = (_a2 = this.http).getBaseURL) == null ? void 0 : _b.call(_a2)) ?? "";
+        const __hostForm = __template !== void 0 && __template.startsWith("//") && requestUrl.startsWith(__template);
+        const __bases = __template === "" ? [__baseURL] : requestUrl.charAt(0) === "/" ? [__template, __hostForm && __baseURL.replace(/\/$/, "") !== "" ? "/joined-as-a-path" : __baseURL] : [__template];
+        const __atRoot = __template !== void 0 && requestUrl.startsWith(__template) && (requestUrl.charAt(0) === "/" || /^https?:\/\//i.test(requestUrl)) && __bases.every((b) => {
+          const __b = b ?? "";
+          if (__b === "" || __b === "/") return true;
+          const __abs = /^https?:\/\//i.test(__b) ? __b : __b.startsWith("//") ? "http:" + __b : void 0;
+          if (__abs === void 0) return false;
+          try {
+            return new URL(__abs).pathname.replace(/\/+/g, "") === "";
+          } catch {
+            return false;
+          }
+        });
+        const __pathStart = __hostForm ? requestUrl.indexOf("/", 2) : requestUrl.charAt(0) === "/" ? 0 : requestUrl.indexOf("/", requestUrl.indexOf("://") + 3);
+        const __queryStart = __pathStart < 0 ? -1 : requestUrl.indexOf("?", __pathStart);
+        const __own = !__atRoot || __pathStart < 0 ? "" : requestUrl.slice(__pathStart, __queryStart < 0 ? void 0 : __queryStart).replace(/^\/+/, "");
+        if (__own === "api/v1" || __own.startsWith("api/v1/")) {
+          requestUrl = requestUrl.slice(0, __pathStart) + "/?path=" + encodeURIComponent("/" + __own) + (__queryStart < 0 ? "" : "&" + requestUrl.slice(__queryStart + 1));
+        }
+      }
       this._mergeCallHeaders(requestData, __callHeaders);
       if (typeof data === "string" || data instanceof Blob || data instanceof ArrayBuffer || data instanceof Uint8Array || typeof ReadableStream !== "undefined" && data instanceof ReadableStream) {
         const __blobType = data instanceof Blob ? (data.type.split(";")[0] ?? "").trim() : "";
@@ -118991,6 +124258,7 @@ var HoodySDK = (() => {
      * On-the-fly image processing with format conversion, resizing, and effects. Supports JPEG, PNG, WebP, GIF, BMP input/output. Works for local files, and for remote files named with the remote connection parameters (the REST v1 ?thumbnail answers 501 for a backend).
      */
     async __processImage(image, options, _templateVars) {
+      var _a2, _b;
       const { thumbnail, format, size, width, height, resize, quality, q, blur, grayscale, bg, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", this._facadeLabel ?? "files.images.convert");
       if (image === void 0 || image === null) {
@@ -119130,6 +124398,8 @@ var HoodySDK = (() => {
         requestData.query["bg"] = bg;
       }
       let requestUrl = this.buildTemplateUrl(`/{image}?thumbnail`, _templateVars || {}, requestData.query, { "image": image });
+      const __filesPathText = `/{image}?thumbnail`;
+      const __template = requestUrl.endsWith(__filesPathText) ? requestUrl.slice(0, requestUrl.length - __filesPathText.length) : void 0;
       requestUrl = requestUrl.replace("{image}", () => String(image).split("/").reduce((acc, s, i, arr) => {
         if (s === "" && acc.length === 0 && arr.slice(0, i).every((p) => p === "")) return acc;
         acc.push(s);
@@ -119145,6 +124415,28 @@ var HoodySDK = (() => {
         }
         return encodeURIComponent(s);
       }).join("/"));
+      {
+        const __baseURL = ((_b = (_a2 = this.http).getBaseURL) == null ? void 0 : _b.call(_a2)) ?? "";
+        const __hostForm = __template !== void 0 && __template.startsWith("//") && requestUrl.startsWith(__template);
+        const __bases = __template === "" ? [__baseURL] : requestUrl.charAt(0) === "/" ? [__template, __hostForm && __baseURL.replace(/\/$/, "") !== "" ? "/joined-as-a-path" : __baseURL] : [__template];
+        const __atRoot = __template !== void 0 && requestUrl.startsWith(__template) && (requestUrl.charAt(0) === "/" || /^https?:\/\//i.test(requestUrl)) && __bases.every((b) => {
+          const __b = b ?? "";
+          if (__b === "" || __b === "/") return true;
+          const __abs = /^https?:\/\//i.test(__b) ? __b : __b.startsWith("//") ? "http:" + __b : void 0;
+          if (__abs === void 0) return false;
+          try {
+            return new URL(__abs).pathname.replace(/\/+/g, "") === "";
+          } catch {
+            return false;
+          }
+        });
+        const __pathStart = __hostForm ? requestUrl.indexOf("/", 2) : requestUrl.charAt(0) === "/" ? 0 : requestUrl.indexOf("/", requestUrl.indexOf("://") + 3);
+        const __queryStart = __pathStart < 0 ? -1 : requestUrl.indexOf("?", __pathStart);
+        const __own = !__atRoot || __pathStart < 0 ? "" : requestUrl.slice(__pathStart, __queryStart < 0 ? void 0 : __queryStart).replace(/^\/+/, "");
+        if (__own === "api/v1" || __own.startsWith("api/v1/")) {
+          requestUrl = requestUrl.slice(0, __pathStart) + "/?path=" + encodeURIComponent("/" + __own) + (__queryStart < 0 ? "" : "&" + requestUrl.slice(__queryStart + 1));
+        }
+      }
       this._mergeCallHeaders(requestData, __callHeaders);
       if (signal) {
         requestData.signal = signal;
@@ -120372,6 +125664,8 @@ var HoodySDK = (() => {
     /**
      * @param callback Function to call when connected message received
      * @returns Unsubscribe function
+     * @deprecated The server never sends `connected` on this WebSocket, so this callback is
+     * never called. Use onConnect() to learn that the socket is open.
      */
     onConnected(callback) {
       return this.addEventListener("connected", callback);
@@ -130337,7 +135631,7 @@ var HoodySDK = (() => {
      * Execute a command in the specified terminal session. Supports both local bash and remote SSH sessions. The terminal type is determined by URL parameters on first use. By default, if a DISPLAY is configured on the session, the endpoint waits for the Hoody Display to be ready before executing the command. The wait is skipped when no X server holds that display and none can be started (no xpra installed, or a display above 40000, and no startup script that could start it), since it could only time out. It can also be disabled with skip_display_wait=true. Use ephemeral=true for a guaranteed-unique isolated PTY session with no display/dbus and automatic cleanup, ideal for programmatic command execution (like a scripted command runner). On a local session the command is handed to the shell as a file, so any text runs as written (a `!`, an unbalanced quote or an open heredoc is the command's own business: bash reports a syntax error as exit code 2 and the session stays usable), and `stdout` holds only what the command printed (no prompt, banner or earlier output). On an SSH session the command is typed into the remote shell, one command at a time: a command sent while another still runs waits (status running, started false) until the earlier one printed its end, was aborted and ended, or its wait ended and the remote side then stayed quiet for 10 seconds or 30 seconds passed (60 seconds or more of quiet are never needed, so a remote command still running past that gets the next command typed into it). Inside tmux, GNU screen or zellij the remote output goes to a private file and is printed afterwards as checked rows the server decodes, so /result shows the output once the command has finished, exactly as it printed it (its own line endings, not CRLF), cleaned as below; there the quiet and 30-second rules do not apply while the command runs: the next command waits until its end marker, at most 120 seconds after its wait ended, or 30 seconds after its output was shown when the end marker is lost (exit_code null then). `exit` or `exec` in such a command loses its output (stderr says so). With wait=true (the default) a local PTY command's response is normally the finished result (see wait), the same object GET /api/v1/terminal/result/{command_id} returns; with wait=false it returns at once with the command_id and status running (queued with defer_pid), and the result is polled from /result. The terminal is a PTY: stderr is merged into stdout, line endings are CRLF (inside a multiplexer the command's own), escape sequences are removed and leading/trailing whitespace is trimmed. exit_code is the command's own exit status when `completion` is marker; see `completion` for the other cases. For the command's exact bytes use mode raw in the body: the command then runs as `bash -c` (`/bin/sh -c` when bash is not installed; `shell` in the response says which) in a process of its own, without a terminal and without a terminal session (terminal_id, ephemeral and the other session parameters are ignored; an SSH parameter is a 400). stdin is /dev/null or the decoded stdin_b64; stdout and stderr come back apart and unchanged in stdout_b64 and stderr_b64 (binary data, bare LF, whitespace, escape sequences), each up to the server's capture limit (the rest is read and dropped, with stdout_truncated / stderr_truncated set). The response is sent once the command has exited and stdout and stderr are closed, so a background process that keeps them open holds it until the timeout; redirect its output to let the command return. At the timeout, and when the client disconnects, the command's process group gets SIGTERM, then SIGKILL after 3 s. A command started as another user through su, or through sudo with use_pty, runs in a session of its own, so a process there that ignores the SIGTERM it is passed can outlive this cleanup. Raw mode needs wait=true, and its command_id is not known to /result or /abort.
      */
     async run(data, options, _templateVars) {
-      const { terminal_id, ephemeral, defer_pid, defer_start_time_ticks, defer_timeout_ms, defer_poll_ms, reset, cwd, cwd_auto_create, shell, user, cmd, env, skip_display_wait, display_wait_timeout, display, ssh_host, ssh_user, ssh_port, ssh_password, socks5_host, socks5_port, socks5_user, ssh_key, socks5_pass, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      const { terminal_id, ephemeral, defer_pid, defer_start_time_ticks, defer_timeout_ms, defer_poll_ms, reset, cwd, cwd_auto_create, shell, user, cmd, env, skip_display_wait, display_wait_timeout, display, ssh_host, ssh_user, ssh_port, ssh_password, socks5_host, socks5_port, socks5_user, ssh_key, ssh_host_key, socks5_pass, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "terminal.commands.run");
       if (data === void 0 || data === null) {
         throw new ValidationError("data is required", "data");
@@ -130421,6 +135715,8 @@ var HoodySDK = (() => {
       }
       if (ssh_key !== void 0 && ssh_key !== null) {
       }
+      if (ssh_host_key !== void 0 && ssh_host_key !== null) {
+      }
       if (socks5_pass !== void 0 && socks5_pass !== null) {
       }
       const requestData = {};
@@ -130498,6 +135794,9 @@ var HoodySDK = (() => {
       }
       if (ssh_key !== void 0) {
         requestData.query["ssh_key"] = ssh_key;
+      }
+      if (ssh_host_key !== void 0) {
+        requestData.query["ssh_host_key"] = ssh_host_key;
       }
       if (socks5_pass !== void 0) {
         requestData.query["socks5_pass"] = socks5_pass;
@@ -133594,7 +138893,7 @@ var HoodySDK = (() => {
      */
     async connect(options, _templateVars, wsOptions) {
       var _a2;
-      const { terminal_id, readonly, cwd, cwd_auto_create, shell, user, cmd, env, display, pid, ssh_host, ssh_user, ssh_port, ssh_password, socks5_host, socks5_port, socks5_user, socks5_pass, ssh_key, display_id, ephemeral, reset, startup_script, env_inject, desktop, desktop_env, debug, welcome, arg, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      const { terminal_id, readonly, cwd, cwd_auto_create, shell, user, cmd, env, display, pid, ssh_host, ssh_user, ssh_port, ssh_password, socks5_host, socks5_port, socks5_user, socks5_pass, ssh_key, ssh_host_key, display_id, ephemeral, reset, startup_script, env_inject, desktop, desktop_env, debug, welcome, arg, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "terminal.sessions.connect");
       if (terminal_id !== void 0 && terminal_id !== null) {
         if (typeof terminal_id === "string" && !new RegExp("^[0-9]{1,5}$").test(terminal_id)) {
@@ -133643,6 +138942,8 @@ var HoodySDK = (() => {
       if (socks5_pass !== void 0 && socks5_pass !== null) {
       }
       if (ssh_key !== void 0 && ssh_key !== null) {
+      }
+      if (ssh_host_key !== void 0 && ssh_host_key !== null) {
       }
       if (display_id !== void 0 && display_id !== null) {
       }
@@ -133725,6 +139026,9 @@ var HoodySDK = (() => {
       }
       if (ssh_key !== void 0) {
         requestData.query["ssh_key"] = ssh_key;
+      }
+      if (ssh_host_key !== void 0) {
+        requestData.query["ssh_host_key"] = ssh_host_key;
       }
       if (display_id !== void 0) {
         requestData.query["display_id"] = display_id;
@@ -138359,6 +143663,11 @@ var HoodySDK = (() => {
               }
               if (this._incarnation !== void 0 && !urlObj.searchParams.has(incarnationParam)) {
                 urlObj.searchParams.set(incarnationParam, this._incarnation);
+              }
+              if (sinceParam === "since_id") {
+                for (const __superseded of ["since_timestamp"]) {
+                  if (urlObj.searchParams.has(__superseded)) urlObj.searchParams.delete(__superseded);
+                }
               }
             }
             if (this._firstIncarnation !== void 0 && !urlObj.searchParams.has(incarnationParam)) {
@@ -176065,7 +181374,7 @@ var HoodySDK = (() => {
     /**
      * Copy a delegated agent&#x27;s login to another computer, as previewed.
      *
-     * Applies a credential import preview: reads the source again and writes the file onto the target, readable by its owner only, through a staging file put in place in one step, so a failed copy leaves an existing login as it was. The token is used up by the call. When the source or the target no longer matches the preview, it is refused 409 preview_stale and nothing is written. An existing (or unchecked) target is replaced only with overwrite true, else 409 target_exists. A target the preview showed as absent is written only if nothing has appeared there since; if something has, it is left as it is (502 transfer_failed). A target path that is a directory is never written into. A lost answer from the last step is 503 outcome_unknown: the login may or may not have been replaced. Access is decided by the computer's proxy permission policy. Both computers must be in the request's realm. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     * Applies a credential import preview: reads the source again and writes the file onto the target, readable by its owner only, through a staging file put in place in one step, so a failed copy leaves an existing login as it was. The token is used up by the call. When the source's content or the target's state (whether its login files exist, not what they hold) no longer matches the preview, it is refused 409 preview_stale and nothing is written. An existing (or unchecked) target is replaced only with overwrite true, else 409 target_exists. A target the preview showed as absent is written only if nothing has appeared there since; if something has, it is left as it is (502 transfer_failed). A target path that is a directory is never written into. A lost answer from the last step is 503 outcome_unknown: the login may or may not have been replaced. Antigravity keeps its login under two file names: the copy keeps the source's name, and a login under either name on the target counts as existing (target_state is their combined state). Once the copy is in place the target's other login file is removed if the apply's own check found it or could not check it; when that check found it absent, a login that appears there afterwards is left as it is. When that removal fails or cannot be confirmed the login was copied, but the old one may still be used (502 import_incomplete). Access is decided by the computer's proxy permission policy. Both computers must be in the request's realm. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
      */
     async applyCredentialImport(agent, data, options, _templateVars) {
       const { agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -194966,6 +200275,8 @@ var HoodySDK = (() => {
      * Open an issue.
      *
      * Opens an issue on the repository the requesting cwd's checkout belongs to, via gh with the active account's token. THE TARGET COMES FROM THE CHECKOUT, not from the body: unlike GET /api/v1/agent/github/issues (which takes owner/repo explicitly), this creates the issue wherever gh resolves the bound repository's remote to, so bind the intended cwd rather than expecting to choose a repository per request. `title` is required and must be non-empty. A ran-but-failed gh (no linked account with issue permission, issues disabled on the repository, an unresolvable remote) comes back as 502 git_command_failed with gh's output. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     *
+     * By default this call waits up to 6 min for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
      */
     async createIssue(data, options, _templateVars) {
       const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -195041,6 +200352,9 @@ var HoodySDK = (() => {
       }
       if (maxResponseBytes !== void 0) {
         requestData.maxResponseBytes = maxResponseBytes;
+      }
+      if (requestData.timeoutMs === void 0) {
+        requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 36e4);
       }
       requestData.bodyAsData = true;
       return this.http.post(requestUrl, requestData);
@@ -195287,6 +200601,8 @@ var HoodySDK = (() => {
      * Sync (fetch → pull → push).
      *
      * Runs fetch → pull → push as one logical sync, stopping at the FIRST non-ok step so a later push never runs against a half-synced tree. The body `direction` lets a caller pull-only (fetch+pull) or push-only; default is the full sync (this is BODY-only; query params are not read, so there is no ?direction alias). Each step is dispatched separately. Destructive; access is decided by the computer's proxy permission policy. `force:true` makes the push leg a force-push that overwrites the remote branch's history, with no confirmation round (the request is the intent). 502 sync_step_failed carries the steps that ran plus the failing one under details; a step refused because of the repository's state (e.g. unsafe_transport_config, detached_head, upstream_exists, the codes POST /api/v1/agent/github/commit/push answers at 409) carries that code as details.steps[last].result.code. When the failing step was refused because of the ACCOUNT the answer is that github_* code instead (e.g. 403 github_token_forbidden), whose message names the steps that completed and whose details.operation carries the failed step's output, exit code and the steps. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     *
+     * By default this call waits up to 28 min for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
      */
     async sync(data, options, _templateVars) {
       const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -195359,6 +200675,9 @@ var HoodySDK = (() => {
       }
       if (maxResponseBytes !== void 0) {
         requestData.maxResponseBytes = maxResponseBytes;
+      }
+      if (requestData.timeoutMs === void 0) {
+        requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 168e4);
       }
       requestData.bodyAsData = true;
       return this.http.post(requestUrl, requestData);
@@ -195642,6 +200961,8 @@ var HoodySDK = (() => {
      * Poll a GitHub device-flow login to completion.
      *
      * Polls an in-flight GitHub device-flow login. Forward the {device_code, interval, expires_in} the start reply returned, plus `activate` if this account should become the active one: the device flow activates HERE, not at start, because the account does not exist until this call completes; the call blocks until the user authorizes (or the flow expires/cancels), then validates + persists the resulting token. Access is decided by the computer's proxy permission policy. Required to COMPLETE a device-flow login over HTTP (the start call only returns the verification URL / device code). The token is saved with the realm's GitHub accounts and is never returned; the reply is {status, key, login, host}. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     *
+     * By default this call waits up to 16 min for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
      */
     async poll(data, options, _templateVars) {
       const { agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -195702,6 +201023,9 @@ var HoodySDK = (() => {
       }
       if (maxResponseBytes !== void 0) {
         requestData.maxResponseBytes = maxResponseBytes;
+      }
+      if (requestData.timeoutMs === void 0) {
+        requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 96e4);
       }
       requestData.bodyAsData = true;
       return this.http.post(requestUrl, requestData);
@@ -196885,6 +202209,8 @@ var HoodySDK = (() => {
      * Clone a GitHub repository.
      *
      * Clones a GitHub repository (the token is passed only in the environment; cwd-scoped). The service translates `repo` (owner/name OR an https github URL) into the server-authoritative {full_name, clone_url}: the clone runs against the ACTIVE account host (a URL whose host does not match is rejected), and the destination is derived traversal-safe under the managed clone root (`dir` overrides it). Destructive (x-cli-mode interactive); access is decided by the computer's proxy permission policy. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     *
+     * By default this call waits up to 19 min for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
      */
     async clone(data, options, _templateVars) {
       const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -196957,6 +202283,9 @@ var HoodySDK = (() => {
       }
       if (maxResponseBytes !== void 0) {
         requestData.maxResponseBytes = maxResponseBytes;
+      }
+      if (requestData.timeoutMs === void 0) {
+        requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 114e4);
       }
       requestData.bodyAsData = true;
       return this.http.post(requestUrl, requestData);
@@ -198174,6 +203503,8 @@ var HoodySDK = (() => {
      * Open a pull request.
      *
      * Opens a pull request for the requesting cwd's repo (the token is passed only in the environment; cwd-scoped). Destructive; access is decided by the computer's proxy permission policy. A repository whose .git/config sets an http.* option that could redirect the credential is refused before anything runs with 409 unsafe_transport_config. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     *
+     * By default this call waits up to 7 min for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
      */
     async create(data, options, _templateVars) {
       const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -198249,6 +203580,9 @@ var HoodySDK = (() => {
       }
       if (maxResponseBytes !== void 0) {
         requestData.maxResponseBytes = maxResponseBytes;
+      }
+      if (requestData.timeoutMs === void 0) {
+        requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 42e4);
       }
       requestData.bodyAsData = true;
       return this.http.post(requestUrl, requestData);
@@ -198340,6 +203674,8 @@ var HoodySDK = (() => {
      * Merge a pull request.
      *
      * Merges a pull request ON GITHUB with the active account's token (`gh pr merge`), in the repository the requesting cwd's checkout belongs to. It changes the BASE BRANCH ON THE REMOTE and cannot be undone by this API. DESTRUCTIVE, with NO confirmation round: calling this route is the intent (a body `confirmed` is ignored; the gateway confirms server-side). `method` picks merge (default), squash or rebase; any other value is refused with 400 rather than falling back to a merge commit. The head branch is not deleted and the local checkout is not updated. To pull the merged result, switch to a checkout of the base branch that tracks its remote, then call POST /api/v1/agent/github/sync with direction pull. A PR that cannot be merged (conflicts, failing required checks, missing permission) comes back as 502 git_command_failed with gh's output, or as the account's github_* code when the token itself is refused. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     *
+     * By default this call waits up to 6 min for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
      */
     async merge(data, options, _templateVars) {
       const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -198415,6 +203751,9 @@ var HoodySDK = (() => {
       }
       if (maxResponseBytes !== void 0) {
         requestData.maxResponseBytes = maxResponseBytes;
+      }
+      if (requestData.timeoutMs === void 0) {
+        requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 36e4);
       }
       requestData.bodyAsData = true;
       return this.http.post(requestUrl, requestData);
@@ -202305,7 +207644,7 @@ var HoodySDK = (() => {
     /**
      * Change the Jev settings.
      *
-     * Patches jev.enabled, jev.model and/or jev.timeout_ms; an omitted field is left unchanged, and at least one is required. `model` is a provider/model spec from GET /api/v1/agent/jev/models, or any model id the provider accepts (a new Jev version needs no agent update); model ids a provider is known to reject are refused (AI provider rejects jev-1.14.0, jev-1.13.0, jev-preview and jev-1.12). "" clears the model so it is derived again. Returns the updated settings, as GET /api/v1/agent/jev/settings does. Keys are not set here: use PUT /api/v1/agent/providers/{id}/auth/api-key. X-Hoody-Config-Dir selects the install; a computer header is rejected. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins). A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. Omitted, an agent pinned to one realm uses that realm's settings and any other agent the Global realm's. With X-Hoody-Config-Dir, the settings of that root are read or changed instead (the realm is still checked). A session decides with the settings of the root it was opened in, and `effective` answers for the settings this request selects. Credentials and `usage` belong to the whole agent.
+     * Patches jev.enabled, jev.model and/or jev.timeout_ms; an omitted field is left unchanged, and at least one is required. `model` is a provider/model spec from GET /api/v1/agent/jev/models, or any model id the provider accepts (a new Jev version needs no agent update); model ids a provider is known to reject are refused (AI provider rejects jev-1.16.0, jev-1.14.0, jev-1.13.0, jev-preview and jev-1.12). "" clears the model so it is derived again. Returns the updated settings, as GET /api/v1/agent/jev/settings does. Keys are not set here: use PUT /api/v1/agent/providers/{id}/auth/api-key. X-Hoody-Config-Dir selects the install; a computer header is rejected. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins). A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. Omitted, an agent pinned to one realm uses that realm's settings and any other agent the Global realm's. With X-Hoody-Config-Dir, the settings of that root are read or changed instead (the realm is still checked). A session decides with the settings of the root it was opened in, and `effective` answers for the settings this request selects. Credentials and `usage` belong to the whole agent.
      */
     async updateSettings(data, options, _templateVars) {
       var _a2;
@@ -205647,6 +210986,7 @@ var HoodySDK = (() => {
      * Probe an MCP server without saving it.
      *
      * Connects to a candidate server config and reports the tools it advertises and the protocol revision it negotiated, then tears the connection down. Nothing is written. HUMAN-ONLY: probing STARTS A PROCESS (stdio) or makes an outbound request to a caller-chosen URL (http/sse), so a machine caller may not self-approve it. Over HTTP it never runs: the session is resolved first (a missing or unknown session gets that error), then the call returns 403 human_only. To check a server over HTTP, write it with PUT /api/v1/agent/mcp/servers, enable it if needed, and read `servers[].connected` in the reply or in GET /api/v1/agent/mcp/servers. The deny list is enforced on the candidate config before anything is started. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     * @deprecated Over HTTP this call never succeeds: a resolved session gets 403 human_only (probing is human-only). To check a server, write it with mcp.upsert(), enable it if needed, and read its connected field in (await mcp.list({ session_id })).data.servers.
      */
     async test(data, options, _templateVars) {
       const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -209147,7 +214487,7 @@ var HoodySDK = (() => {
     /**
      * Get a model by spec.
      *
-     * Returns one catalogued model by its full spec (e.g. anthropic/claude-opus-4-8), OR a fusion composite by its fusion/<slug> spec (resolved against the cwd/config_dir-scoped fusion loader: X-Hoody-Cwd / X-Hoody-Config-Dir are honored). A provider model carries the same fields as in GET /api/v1/agent/models: its prices, cost_reported_by_provider, efforts, input_modalities and tool_call. Note the spec itself contains a slash; pass it URL-encoded or as the trailing path segment. A per-request realm header (and X-Hoody-Computer) returns 400 realm_scope_unsupported.
+     * Returns one catalogued model by its full spec (e.g. anthropic/claude-opus-4-8), OR a fusion composite by its fusion/<slug> spec (resolved against the cwd/config_dir-scoped fusion loader: X-Hoody-Cwd / X-Hoody-Config-Dir are honored). A provider model carries the same fields as in GET /api/v1/agent/models: its prices, cost_reported_by_provider, efforts, input_modalities and tool_call. The spec contains a slash: over plain HTTP put it in the path as it is (/api/v1/agent/models/anthropic/claude-opus-4-8) or URL-encoded once (anthropic%2Fclaude-opus-4-8). The SDK and CLI take the plain spec and encode it themselves, so a spec passed to them already encoded is encoded twice and names no model. A per-request realm header (and X-Hoody-Computer) returns 400 realm_scope_unsupported.
      */
     async get(spec, options, _templateVars) {
       const { cwd, configDir, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -221837,11 +227177,11 @@ var HoodySDK = (() => {
     /**
      * Set the session&#x27;s automatic-review settings.
      *
-     * Replaces the session's own automatic-review settings on a live session; the next turn starts under them, and a turn already running keeps the ones it started with. The body is the settings object itself. Each member wins over the same member of the chat agent's frontmatter `auto_review`; an empty object ({}) removes the session's settings, so the agent's apply again, while a missing body, null, a null member or anything that is not an object is 400 auto_review_invalid. Settings that leave review on where it can never run are refused (409: automatic review is turned off for this computer, a freehand session, a session with a tool ceiling, a delegated session with no reviewer model), also when it is the agent's frontmatter that turns it on; a reviewer or verifier model no session can use is 422, whichever of the two layers names it; turning review off is always accepted. The settings are saved before the answer: 200 means the session keeps them across a restart. 503 session_terminating or admission_write_failed means nothing changed and the request can be sent again; 503 admission_unconfirmed means the answer did not arrive in time. Read the result back on GET /api/v1/agent/sessions/{id}/state (auto_review).
+     * Replaces the session's own automatic-review settings on a live session; the next turn starts under them, and a turn already running keeps the ones it started with. The body is the settings object itself, and it replaces the session's whole settings: a member you leave out is removed from them (the agent's value applies again), so send every member you want to keep. Each member wins over the same member of the chat agent's frontmatter `auto_review`; an empty object ({}) removes the session's settings, so the agent's apply again, while a missing body, null, a null member or anything that is not an object is 400 auto_review_invalid. Settings that leave review on where it can never run are refused (409: automatic review is turned off for this computer, a freehand session, a session with a tool ceiling, a delegated session with no reviewer model), also when it is the agent's frontmatter that turns it on; a reviewer or verifier model no session can use is 422, whichever of the two layers names it; turning review off is always accepted. The settings are saved before the answer: 200 means the session keeps them across a restart. 503 session_terminating or admission_write_failed means nothing changed and the request can be sent again; 503 admission_unconfirmed means the outcome is unknown: the answer did not arrive in time, or the settings apply but their save could not be confirmed, so they may not survive a restart. Read the result back on GET /api/v1/agent/sessions/{id}/state (auto_review). To change one member of the settings read without overwriting a change made since, send the read's auto_review.session_revision as If-Match: a stale one is 412 precondition_failed and nothing changes.
      */
     async update(id, data, options, _templateVars) {
-      const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-      refuseRetiredOptions(options, "agent.sessions.autoReview.update", [["realm", "agentRealm"], ["XHoodyCwd", "cwd"], ["XHoodyConfigDir", "configDir"], ["XHoodyComputer", "toolComputer"], ["XHoodyRealm", "agentRealm"], ["XHoodyContainer", "toolComputer"]]);
+      const { ifMatch, cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      refuseRetiredOptions(options, "agent.sessions.autoReview.update", [["realm", "agentRealm"], ["IfMatch", "ifMatch"], ["XHoodyCwd", "cwd"], ["XHoodyConfigDir", "configDir"], ["XHoodyComputer", "toolComputer"], ["XHoodyRealm", "agentRealm"], ["XHoodyContainer", "toolComputer"]]);
       this._refuseTemplateVarsIn(options, "options", "agent.sessions.autoReview.update");
       if (id === void 0 || id === null) {
         throw new ValidationError("id is required", "id");
@@ -221850,6 +227190,8 @@ var HoodySDK = (() => {
         throw new ValidationError("agent.sessions.autoReview.update(id): expected string, got " + (id === null ? "null" : Array.isArray(id) ? "array" : typeof id === "number" ? "number " + id : typeof id), "id");
       }
       if (id !== void 0 && id !== null) {
+      }
+      if (ifMatch !== void 0 && ifMatch !== null) {
       }
       if (cwd !== void 0 && cwd !== null) {
       }
@@ -221879,6 +227221,9 @@ var HoodySDK = (() => {
         return encodeURIComponent(v);
       });
       requestData.headers = requestData.headers || {};
+      if (ifMatch !== void 0) {
+        requestData.headers["If-Match"] = String(ifMatch);
+      }
       if (cwd !== void 0) {
         requestData.headers["X-Hoody-Cwd"] = String(cwd);
       }
@@ -224537,11 +229882,11 @@ var HoodySDK = (() => {
     /**
      * Set how many of the session&#x27;s helpers run at once.
      *
-     * Replaces the session's own parallel-helpers setting on a live session. The body is the setting itself: parallel_helpers (auto or off) and max_parallel_helpers (0 to 16), each optional; each wins over the chat agent's frontmatter key of the same name, and {} removes the session's setting, so the agent's applies again. A missing body, null, a null member or anything that is not an object is 400 parallel_helpers_invalid. The next helper launch runs under it, and a helper waiting for a slot re-reads it; helpers already running keep running. The setting is saved before the answer: 200 means the session keeps it across a restart. 503 session_terminating or admission_write_failed means nothing changed and the request can be sent again; 503 admission_unconfirmed means the outcome is unknown: the answer did not arrive in time, or the settings apply but their save could not be confirmed, so they may not survive a restart. Read the result back on GET /api/v1/agent/sessions/{id}/state (helper_concurrency).
+     * Replaces the session's own parallel-helpers setting on a live session. The body is the setting itself: parallel_helpers (auto or off) and max_parallel_helpers (0 to 16), each optional; each wins over the chat agent's frontmatter key of the same name, and {} removes the session's setting, so the agent's applies again. The body replaces the session's whole setting: a member you leave out is removed from it (the agent's value applies again), so send every member you want to keep. A missing body, null, a null member or anything that is not an object is 400 parallel_helpers_invalid. The next helper launch runs under it, and a helper waiting for a slot re-reads it; helpers already running keep running. The setting is saved before the answer: 200 means the session keeps it across a restart. 503 session_terminating or admission_write_failed means nothing changed and the request can be sent again; 503 admission_unconfirmed means the outcome is unknown: the answer did not arrive in time, or the settings apply but their save could not be confirmed, so they may not survive a restart. Read the result back on GET /api/v1/agent/sessions/{id}/state (helper_concurrency). To change one member without overwriting a change made since the read, send the read's helper_concurrency.session_revision as If-Match: a stale one is 412 precondition_failed and nothing changes.
      */
     async update(id, data, options, _templateVars) {
-      const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
-      refuseRetiredOptions(options, "agent.sessions.parallelHelpers.update", [["realm", "agentRealm"], ["XHoodyCwd", "cwd"], ["XHoodyConfigDir", "configDir"], ["XHoodyComputer", "toolComputer"], ["XHoodyRealm", "agentRealm"], ["XHoodyContainer", "toolComputer"]]);
+      const { ifMatch, cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      refuseRetiredOptions(options, "agent.sessions.parallelHelpers.update", [["realm", "agentRealm"], ["IfMatch", "ifMatch"], ["XHoodyCwd", "cwd"], ["XHoodyConfigDir", "configDir"], ["XHoodyComputer", "toolComputer"], ["XHoodyRealm", "agentRealm"], ["XHoodyContainer", "toolComputer"]]);
       this._refuseTemplateVarsIn(options, "options", "agent.sessions.parallelHelpers.update");
       if (id === void 0 || id === null) {
         throw new ValidationError("id is required", "id");
@@ -224550,6 +229895,8 @@ var HoodySDK = (() => {
         throw new ValidationError("agent.sessions.parallelHelpers.update(id): expected string, got " + (id === null ? "null" : Array.isArray(id) ? "array" : typeof id === "number" ? "number " + id : typeof id), "id");
       }
       if (id !== void 0 && id !== null) {
+      }
+      if (ifMatch !== void 0 && ifMatch !== null) {
       }
       if (cwd !== void 0 && cwd !== null) {
       }
@@ -224579,6 +229926,9 @@ var HoodySDK = (() => {
         return encodeURIComponent(v);
       });
       requestData.headers = requestData.headers || {};
+      if (ifMatch !== void 0) {
+        requestData.headers["If-Match"] = String(ifMatch);
+      }
       if (cwd !== void 0) {
         requestData.headers["X-Hoody-Cwd"] = String(cwd);
       }
@@ -235797,6 +241147,8 @@ var HoodySDK = (() => {
      * Run a tool (sessionless, gated).
      *
      * Runs a tool with NO open session, through the same permission checks as the agent's own tool calls: caller-supplied control keys are ignored, an ephemeral local session is created from the scope headers (X-Hoody-Cwd / X-Hoody-Config-Dir), and the tool runs with every check applied (deny list / high-risk command shapes / read-before-edit / dir-scope / write-permission / tool-membership). Sessionless runs are read-only by default: the first call of a non-read-only tool needs allow_mutations:true (else 400 tool_mutation_refused; a confirm:true without a valid confirm_token is refused the same way). A parked confirmation returns 409 tool_needs_confirmation with details.confirm_token and the echoed tool+params; re-issue the same request with confirm:true, that confirm_token and the params originally sent (the echo may be redacted). A tool-call rule (POST /api/v1/agent/hooks/rules) is checked here too: a `limit` the call breaks answers 200 is_error; a `check_in` it falls under, or a rules check that could not complete, answers 409 tool_needs_confirmation with details.gate_cause "rules" and details.reason naming the rule. FILESYSTEM REACH: a sessionless run resolves paths under the caller-supplied X-Hoody-Cwd subtree (dir-scope defaults to home/restricted-to-cwd). Runs locally only: X-Hoody-Computer is refused 400 realm_scope_unsupported; open a session to run on a computer. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins). A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. With no realm named, an agent pinned to one realm runs in that realm, and any other agent uses its base settings (the files realm global uses).
+     *
+     * By default this call waits up to 11 min for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
      */
     async __runTool(name, data, options, _templateVars) {
       const { confirm, confirm_token, toolMode, dirScope, cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -235913,6 +241265,9 @@ var HoodySDK = (() => {
       }
       if (maxResponseBytes !== void 0) {
         requestData.maxResponseBytes = maxResponseBytes;
+      }
+      if (requestData.timeoutMs === void 0) {
+        requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 66e4);
       }
       requestData.bodyAsData = true;
       return this.http.post(requestUrl, requestData);
@@ -237120,7 +242475,7 @@ var HoodySDK = (() => {
     /**
      * Run one tool-free model completion.
      *
-     * Sends `messages` (and an optional `system` prompt) to `model` once, with no tools, no session and no transcript, and answers the whole reply as JSON. `settings` sets per-call thinking, temperature, max_tokens and response_format; a setting the model or its adapter cannot honour is refused with 400 unsupported_setting before any network call, never dropped. `applied` reports what was actually sent. A reply that stops on max_tokens, refusal or content_filter is still a 200 carrying the text so far (read stop_reason); a tool call or an error stop is 502 upstream_error. `json_valid` (present when response_format is set) is a syntax check of the text, not a schema check. OpenAI-style json_object mode needs the word "json" in the prompt. Usage is recorded in the usage log whenever the model was called, success or not. This route takes no stream slot: each client IP may hold up to the gateway's completion cap (default 32) in flight, above which it answers 503 service_unavailable with Retry-After; the request-rate limit applies as usual. Fan-out clients should use this route rather than POST /api/v1/agent/completions/stream. Every X-Hoody-Realm / ?realm= (including global), X-Hoody-Cwd, X-Hoody-Computer and X-Hoody-Config-Dir is refused with 400 realm_scope_unsupported: a completion has no scope. Per-IP limits key on the direct peer unless the gateway's trusted proxies are configured (deploy configuration); without that, every browser behind the proxy shares one per-IP bucket.
+     * Sends `messages` (and an optional `system` prompt) to `model` once, with no tools, no session and no transcript, and answers the whole reply as JSON. `settings` sets per-call thinking, temperature, max_tokens and response_format; a setting the model or its adapter cannot honour is refused with 400 unsupported_setting before any network call, never dropped. `applied` reports what was actually sent. A reply that stops on max_tokens is still a 200 carrying the text so far; a reply the provider refused or filtered is a 200 with stop_reason refusal or content_filter and empty text, since that text is the provider's verdict, not an answer (read stop_reason); a tool call or an error stop is 502 upstream_error. `json_valid` (present when response_format is set) is a syntax check of the text, not a schema check: false for a refused or filtered reply. OpenAI-style json_object mode needs the word "json" in the prompt. Usage is recorded in the usage log whenever the model was called, success or not. This route takes no stream slot: each client IP may hold up to the gateway's completion cap (default 32) in flight, above which it answers 503 service_unavailable with Retry-After; the request-rate limit applies as usual. Fan-out clients should use this route rather than POST /api/v1/agent/completions/stream. Every X-Hoody-Realm / ?realm= (including global), X-Hoody-Cwd, X-Hoody-Computer and X-Hoody-Config-Dir is refused with 400 realm_scope_unsupported: a completion has no scope. Per-IP limits key on the direct peer unless the gateway's trusted proxies are configured (deploy configuration); without that, every browser behind the proxy shares one per-IP bucket.
      *
      * By default this call waits up to 2 min 5 s for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
      *
@@ -237683,7 +243038,7 @@ var HoodySDK = (() => {
   };
 
   // generated/version.ts
-  var SDK_VERSION = "1.0.6";
+  var SDK_VERSION = "1.0.7";
 
   // lib/http-wire.ts
   var RETRY_SAFE_CODES2 = ["FILE_PATH_BUSY", "PATH_BUSY"];
@@ -241887,7 +247242,7 @@ var HoodySDK = (() => {
       __publicField(this, "proxyLogs");
       __publicField(this, "vm");
       __publicField(this, "agent");
-      var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B, _C, _D, _E, _F, _G, _H, _I, _J, _K, _L, _M, _N, _O, _P, _Q, _R, _S, _T, _U, _V, _W, _X, _Y, _Z, __, _$, _aa, _ba, _ca, _da, _ea, _fa, _ga, _ha, _ia, _ja, _ka, _la, _ma, _na, _oa, _pa, _qa, _ra, _sa, _ta, _ua, _va, _wa, _xa, _ya, _za, _Aa, _Ba, _Ca, _Da, _Ea, _Fa, _Ga, _Ha, _Ia, _Ja, _Ka, _La, _Ma, _Na, _Oa, _Pa, _Qa, _Ra, _Sa, _Ta, _Ua, _Va, _Wa, _Xa, _Ya, _Za, __a, _$a, _ab, _bb, _cb, _db, _eb, _fb, _gb, _hb, _ib, _jb, _kb, _lb, _mb, _nb, _ob, _pb, _qb, _rb, _sb, _tb, _ub, _vb, _wb, _xb, _yb, _zb, _Ab, _Bb, _Cb, _Db, _Eb, _Fb, _Gb, _Hb, _Ib, _Jb, _Kb, _Lb, _Mb, _Nb, _Ob, _Pb, _Qb, _Rb, _Sb, _Tb, _Ub, _Vb, _Wb, _Xb, _Yb, _Zb, __b, _$b, _ac, _bc, _cc, _dc, _ec, _fc, _gc, _hc, _ic, _jc, _kc, _lc, _mc, _nc, _oc, _pc, _qc, _rc, _sc, _tc, _uc, _vc, _wc, _xc, _yc, _zc, _Ac, _Bc, _Cc, _Dc, _Ec, _Fc, _Gc, _Hc, _Ic, _Jc, _Kc, _Lc, _Mc, _Nc, _Oc;
+      var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B, _C, _D, _E, _F, _G, _H, _I, _J, _K, _L, _M, _N, _O, _P, _Q, _R, _S, _T, _U, _V, _W, _X, _Y, _Z, __, _$, _aa, _ba, _ca, _da, _ea, _fa, _ga, _ha, _ia, _ja, _ka, _la, _ma, _na, _oa, _pa, _qa, _ra, _sa, _ta, _ua, _va, _wa, _xa, _ya, _za, _Aa, _Ba, _Ca, _Da, _Ea, _Fa, _Ga, _Ha, _Ia, _Ja, _Ka, _La, _Ma, _Na, _Oa, _Pa, _Qa, _Ra, _Sa, _Ta, _Ua, _Va, _Wa, _Xa, _Ya, _Za, __a, _$a, _ab, _bb, _cb, _db, _eb, _fb, _gb, _hb, _ib, _jb, _kb, _lb, _mb, _nb, _ob, _pb, _qb, _rb, _sb, _tb, _ub, _vb, _wb, _xb, _yb, _zb, _Ab, _Bb, _Cb, _Db, _Eb, _Fb, _Gb, _Hb, _Ib, _Jb, _Kb, _Lb, _Mb, _Nb, _Ob, _Pb, _Qb, _Rb, _Sb, _Tb, _Ub, _Vb, _Wb, _Xb, _Yb, _Zb, __b, _$b, _ac, _bc, _cc, _dc, _ec, _fc, _gc, _hc, _ic, _jc, _kc, _lc, _mc, _nc, _oc, _pc, _qc, _rc, _sc, _tc, _uc, _vc, _wc, _xc, _yc, _zc, _Ac, _Bc, _Cc, _Dc, _Ec, _Fc, _Gc, _Hc, _Ic, _Jc, _Kc, _Lc, _Mc, _Nc, _Oc, _Pc, _Qc, _Rc, _Sc, _Tc, _Uc;
       refuseRetiredOptions(config, "HoodyClient", [["forceIPv4", "forceIpv4"], ["forceIPv4Cache", "forceIpv4Cache"]]);
       this.ownCredentials = config.credentials ? config.credentials : void 0;
       this.session = _SESSION_HANDOFF.get(config) ?? _newSessionState(this.ownCredentials);
@@ -242126,254 +247481,261 @@ var HoodySDK = (() => {
         users: new UsersService(apiHttp, "api", this.realmId),
         vault: new VaultService(apiHttp, "api", this.realmId),
         wallet: Object.assign(new WalletService(apiHttp, "api", this.realmId), {
+          billingProfile: new WalletBillingProfileService(apiHttp, "api", this.realmId),
           credits: new WalletCreditsService(apiHttp, "api", this.realmId),
           invoices: new WalletInvoicesService(apiHttp, "api", this.realmId),
           payments: new WalletPaymentsService(apiHttp, "api", this.realmId)
         })
       };
       this.browser = {
-        cookies: new CookiesService(kitHttp("browser"), "browser", (_a2 = this.urlTemplates) == null ? void 0 : _a2["browser"], this.getKitUrlTemplatePattern("browser")),
-        events: new EventsService2(kitHttp("browser"), "browser", (_b = this.urlTemplates) == null ? void 0 : _b["browser"], this.getKitUrlTemplatePattern("browser")),
-        frames: new FramesService(kitHttp("browser"), "browser", (_c = this.urlTemplates) == null ? void 0 : _c["browser"], this.getKitUrlTemplatePattern("browser")),
-        history: new HistoryService(kitHttp("browser"), "browser", (_d = this.urlTemplates) == null ? void 0 : _d["browser"], this.getKitUrlTemplatePattern("browser")),
-        instances: new InstancesService(kitHttp("browser"), "browser", (_e = this.urlTemplates) == null ? void 0 : _e["browser"], this.getKitUrlTemplatePattern("browser")),
-        kit: new KitService(kitHttp("browser"), "browser", (_f = this.urlTemplates) == null ? void 0 : _f["browser"], this.getKitUrlTemplatePattern("browser")),
-        logs: new LogsService(kitHttp("browser"), "browser", (_g = this.urlTemplates) == null ? void 0 : _g["browser"], this.getKitUrlTemplatePattern("browser")),
-        operations: new OperationsService(kitHttp("browser"), "browser", (_h = this.urlTemplates) == null ? void 0 : _h["browser"], this.getKitUrlTemplatePattern("browser")),
-        page: new PageService(kitHttp("browser"), "browser", (_i = this.urlTemplates) == null ? void 0 : _i["browser"], this.getKitUrlTemplatePattern("browser")),
-        tabs: new TabsService(kitHttp("browser"), "browser", (_j = this.urlTemplates) == null ? void 0 : _j["browser"], this.getKitUrlTemplatePattern("browser")),
-        viewport: new ViewportService(kitHttp("browser"), "browser", (_k = this.urlTemplates) == null ? void 0 : _k["browser"], this.getKitUrlTemplatePattern("browser"))
+        artifacts: new ArtifactsService(kitHttp("browser"), "browser", (_a2 = this.urlTemplates) == null ? void 0 : _a2["browser"], this.getKitUrlTemplatePattern("browser")),
+        challenges: new ChallengesService(kitHttp("browser"), "browser", (_b = this.urlTemplates) == null ? void 0 : _b["browser"], this.getKitUrlTemplatePattern("browser")),
+        checkpoints: new CheckpointsService(kitHttp("browser"), "browser", (_c = this.urlTemplates) == null ? void 0 : _c["browser"], this.getKitUrlTemplatePattern("browser")),
+        contexts: new ContextsService(kitHttp("browser"), "browser", (_d = this.urlTemplates) == null ? void 0 : _d["browser"], this.getKitUrlTemplatePattern("browser")),
+        cookies: new CookiesService(kitHttp("browser"), "browser", (_e = this.urlTemplates) == null ? void 0 : _e["browser"], this.getKitUrlTemplatePattern("browser")),
+        events: new EventsService2(kitHttp("browser"), "browser", (_f = this.urlTemplates) == null ? void 0 : _f["browser"], this.getKitUrlTemplatePattern("browser")),
+        frames: new FramesService(kitHttp("browser"), "browser", (_g = this.urlTemplates) == null ? void 0 : _g["browser"], this.getKitUrlTemplatePattern("browser")),
+        handoff: new HandoffService(kitHttp("browser"), "browser", (_h = this.urlTemplates) == null ? void 0 : _h["browser"], this.getKitUrlTemplatePattern("browser")),
+        history: new HistoryService(kitHttp("browser"), "browser", (_i = this.urlTemplates) == null ? void 0 : _i["browser"], this.getKitUrlTemplatePattern("browser")),
+        instances: new InstancesService(kitHttp("browser"), "browser", (_j = this.urlTemplates) == null ? void 0 : _j["browser"], this.getKitUrlTemplatePattern("browser")),
+        kit: new KitService(kitHttp("browser"), "browser", (_k = this.urlTemplates) == null ? void 0 : _k["browser"], this.getKitUrlTemplatePattern("browser")),
+        logs: new LogsService(kitHttp("browser"), "browser", (_l = this.urlTemplates) == null ? void 0 : _l["browser"], this.getKitUrlTemplatePattern("browser")),
+        operations: new OperationsService(kitHttp("browser"), "browser", (_m = this.urlTemplates) == null ? void 0 : _m["browser"], this.getKitUrlTemplatePattern("browser")),
+        page: new PageService(kitHttp("browser"), "browser", (_n = this.urlTemplates) == null ? void 0 : _n["browser"], this.getKitUrlTemplatePattern("browser")),
+        recordings: new RecordingsService(kitHttp("browser"), "browser", (_o = this.urlTemplates) == null ? void 0 : _o["browser"], this.getKitUrlTemplatePattern("browser")),
+        tabs: new TabsService(kitHttp("browser"), "browser", (_p = this.urlTemplates) == null ? void 0 : _p["browser"], this.getKitUrlTemplatePattern("browser")),
+        viewport: new ViewportService(kitHttp("browser"), "browser", (_q = this.urlTemplates) == null ? void 0 : _q["browser"], this.getKitUrlTemplatePattern("browser"))
       };
-      this.code = Object.assign(new CodeService(kitHttp("code"), "code", (_l = this.urlTemplates) == null ? void 0 : _l["code"], this.getKitUrlTemplatePattern("code")), {
-        extensions: new ExtensionsService(kitHttp("code"), "code", (_m = this.urlTemplates) == null ? void 0 : _m["code"], this.getKitUrlTemplatePattern("code")),
-        kit: new KitService2(kitHttp("code"), "code", (_n = this.urlTemplates) == null ? void 0 : _n["code"], this.getKitUrlTemplatePattern("code")),
-        ui: new UiService(kitHttp("code"), "code", (_o = this.urlTemplates) == null ? void 0 : _o["code"], this.getKitUrlTemplatePattern("code"))
+      this.code = Object.assign(new CodeService(kitHttp("code"), "code", (_r = this.urlTemplates) == null ? void 0 : _r["code"], this.getKitUrlTemplatePattern("code")), {
+        extensions: new ExtensionsService(kitHttp("code"), "code", (_s = this.urlTemplates) == null ? void 0 : _s["code"], this.getKitUrlTemplatePattern("code")),
+        kit: new KitService2(kitHttp("code"), "code", (_t = this.urlTemplates) == null ? void 0 : _t["code"], this.getKitUrlTemplatePattern("code")),
+        ui: new UiService(kitHttp("code"), "code", (_u = this.urlTemplates) == null ? void 0 : _u["code"], this.getKitUrlTemplatePattern("code"))
       });
-      this.curl = Object.assign(new CurlService(kitHttp("curl"), "curl", (_p = this.urlTemplates) == null ? void 0 : _p["curl"], this.getKitUrlTemplatePattern("curl")), {
-        channel: new ChannelService(kitHttp("curl"), "curl", (_q = this.urlTemplates) == null ? void 0 : _q["curl"], this.getKitUrlTemplatePattern("curl")),
-        jobs: new JobsService(kitHttp("curl"), "curl", (_r = this.urlTemplates) == null ? void 0 : _r["curl"], this.getKitUrlTemplatePattern("curl")),
-        kit: new KitService3(kitHttp("curl"), "curl", (_s = this.urlTemplates) == null ? void 0 : _s["curl"], this.getKitUrlTemplatePattern("curl")),
-        schedules: new SchedulesService(kitHttp("curl"), "curl", (_t = this.urlTemplates) == null ? void 0 : _t["curl"], this.getKitUrlTemplatePattern("curl")),
-        sessions: new SessionsService(kitHttp("curl"), "curl", (_u = this.urlTemplates) == null ? void 0 : _u["curl"], this.getKitUrlTemplatePattern("curl")),
-        storage: new StorageService(kitHttp("curl"), "curl", (_v = this.urlTemplates) == null ? void 0 : _v["curl"], this.getKitUrlTemplatePattern("curl"))
+      this.curl = Object.assign(new CurlService(kitHttp("curl"), "curl", (_v = this.urlTemplates) == null ? void 0 : _v["curl"], this.getKitUrlTemplatePattern("curl")), {
+        channel: new ChannelService(kitHttp("curl"), "curl", (_w = this.urlTemplates) == null ? void 0 : _w["curl"], this.getKitUrlTemplatePattern("curl")),
+        jobs: new JobsService(kitHttp("curl"), "curl", (_x = this.urlTemplates) == null ? void 0 : _x["curl"], this.getKitUrlTemplatePattern("curl")),
+        kit: new KitService3(kitHttp("curl"), "curl", (_y = this.urlTemplates) == null ? void 0 : _y["curl"], this.getKitUrlTemplatePattern("curl")),
+        schedules: new SchedulesService(kitHttp("curl"), "curl", (_z = this.urlTemplates) == null ? void 0 : _z["curl"], this.getKitUrlTemplatePattern("curl")),
+        sessions: new SessionsService(kitHttp("curl"), "curl", (_A = this.urlTemplates) == null ? void 0 : _A["curl"], this.getKitUrlTemplatePattern("curl")),
+        storage: new StorageService(kitHttp("curl"), "curl", (_B = this.urlTemplates) == null ? void 0 : _B["curl"], this.getKitUrlTemplatePattern("curl"))
       });
       this.daemon = {
-        ephemeralPrograms: new EphemeralProgramsService(kitHttp("daemon"), "daemon", (_w = this.urlTemplates) == null ? void 0 : _w["daemon"], this.getKitUrlTemplatePattern("daemon")),
-        kit: new KitService4(kitHttp("daemon"), "daemon", (_x = this.urlTemplates) == null ? void 0 : _x["daemon"], this.getKitUrlTemplatePattern("daemon")),
-        programs: new ProgramsService(kitHttp("daemon"), "daemon", (_y = this.urlTemplates) == null ? void 0 : _y["daemon"], this.getKitUrlTemplatePattern("daemon"))
+        ephemeralPrograms: new EphemeralProgramsService(kitHttp("daemon"), "daemon", (_C = this.urlTemplates) == null ? void 0 : _C["daemon"], this.getKitUrlTemplatePattern("daemon")),
+        kit: new KitService4(kitHttp("daemon"), "daemon", (_D = this.urlTemplates) == null ? void 0 : _D["daemon"], this.getKitUrlTemplatePattern("daemon")),
+        programs: new ProgramsService(kitHttp("daemon"), "daemon", (_E = this.urlTemplates) == null ? void 0 : _E["daemon"], this.getKitUrlTemplatePattern("daemon"))
       };
-      this.display = Object.assign(new DisplayService(kitHttp("display"), "display", (_z = this.urlTemplates) == null ? void 0 : _z["display"], this.getKitUrlTemplatePattern("display")), {
-        clipboard: new ClipboardService(kitHttp("display"), "display", (_A = this.urlTemplates) == null ? void 0 : _A["display"], this.getKitUrlTemplatePattern("display")),
-        input: new InputService(kitHttp("display"), "display", (_B = this.urlTemplates) == null ? void 0 : _B["display"], this.getKitUrlTemplatePattern("display")),
-        keyboard: new KeyboardService(kitHttp("display"), "display", (_C = this.urlTemplates) == null ? void 0 : _C["display"], this.getKitUrlTemplatePattern("display")),
-        kit: new KitService5(kitHttp("display"), "display", (_D = this.urlTemplates) == null ? void 0 : _D["display"], this.getKitUrlTemplatePattern("display")),
-        mouse: new MouseService(kitHttp("display"), "display", (_E = this.urlTemplates) == null ? void 0 : _E["display"], this.getKitUrlTemplatePattern("display")),
-        screenshots: new ScreenshotsService(kitHttp("display"), "display", (_F = this.urlTemplates) == null ? void 0 : _F["display"], this.getKitUrlTemplatePattern("display")),
-        thumbnails: new ThumbnailsService(kitHttp("display"), "display", (_G = this.urlTemplates) == null ? void 0 : _G["display"], this.getKitUrlTemplatePattern("display")),
-        windows: new WindowsService(kitHttp("display"), "display", (_H = this.urlTemplates) == null ? void 0 : _H["display"], this.getKitUrlTemplatePattern("display"))
+      this.display = Object.assign(new DisplayService(kitHttp("display"), "display", (_F = this.urlTemplates) == null ? void 0 : _F["display"], this.getKitUrlTemplatePattern("display")), {
+        clipboard: new ClipboardService(kitHttp("display"), "display", (_G = this.urlTemplates) == null ? void 0 : _G["display"], this.getKitUrlTemplatePattern("display")),
+        input: new InputService(kitHttp("display"), "display", (_H = this.urlTemplates) == null ? void 0 : _H["display"], this.getKitUrlTemplatePattern("display")),
+        keyboard: new KeyboardService(kitHttp("display"), "display", (_I = this.urlTemplates) == null ? void 0 : _I["display"], this.getKitUrlTemplatePattern("display")),
+        kit: new KitService5(kitHttp("display"), "display", (_J = this.urlTemplates) == null ? void 0 : _J["display"], this.getKitUrlTemplatePattern("display")),
+        mouse: new MouseService(kitHttp("display"), "display", (_K = this.urlTemplates) == null ? void 0 : _K["display"], this.getKitUrlTemplatePattern("display")),
+        screenshots: new ScreenshotsService(kitHttp("display"), "display", (_L = this.urlTemplates) == null ? void 0 : _L["display"], this.getKitUrlTemplatePattern("display")),
+        thumbnails: new ThumbnailsService(kitHttp("display"), "display", (_M = this.urlTemplates) == null ? void 0 : _M["display"], this.getKitUrlTemplatePattern("display")),
+        windows: new WindowsService(kitHttp("display"), "display", (_N = this.urlTemplates) == null ? void 0 : _N["display"], this.getKitUrlTemplatePattern("display"))
       });
-      this.exec = Object.assign(new ExecService(kitHttp("exec"), "exec", (_I = this.urlTemplates) == null ? void 0 : _I["exec"], this.getKitUrlTemplatePattern("exec")), {
-        cache: new CacheService(kitHttp("exec"), "exec", (_J = this.urlTemplates) == null ? void 0 : _J["exec"], this.getKitUrlTemplatePattern("exec")),
-        env: new EnvService(kitHttp("exec"), "exec", (_K = this.urlTemplates) == null ? void 0 : _K["exec"], this.getKitUrlTemplatePattern("exec")),
-        kit: new KitService6(kitHttp("exec"), "exec", (_L = this.urlTemplates) == null ? void 0 : _L["exec"], this.getKitUrlTemplatePattern("exec")),
-        logs: new LogsService2(kitHttp("exec"), "exec", (_M = this.urlTemplates) == null ? void 0 : _M["exec"], this.getKitUrlTemplatePattern("exec")),
-        magicComments: new MagicCommentsService(kitHttp("exec"), "exec", (_N = this.urlTemplates) == null ? void 0 : _N["exec"], this.getKitUrlTemplatePattern("exec")),
-        modules: new ModulesService(kitHttp("exec"), "exec", (_O = this.urlTemplates) == null ? void 0 : _O["exec"], this.getKitUrlTemplatePattern("exec")),
-        namespaces: new NamespacesService(kitHttp("exec"), "exec", (_P = this.urlTemplates) == null ? void 0 : _P["exec"], this.getKitUrlTemplatePattern("exec")),
-        openapi: new OpenapiService(kitHttp("exec"), "exec", (_Q = this.urlTemplates) == null ? void 0 : _Q["exec"], this.getKitUrlTemplatePattern("exec")),
-        ops: new OpsService(kitHttp("exec"), "exec", (_R = this.urlTemplates) == null ? void 0 : _R["exec"], this.getKitUrlTemplatePattern("exec")),
-        packages: Object.assign(new PackagesService(kitHttp("exec"), "exec", (_S = this.urlTemplates) == null ? void 0 : _S["exec"], this.getKitUrlTemplatePattern("exec")), {
-          manifest: new PackagesManifestService(kitHttp("exec"), "exec", (_T = this.urlTemplates) == null ? void 0 : _T["exec"], this.getKitUrlTemplatePattern("exec"))
+      this.exec = Object.assign(new ExecService(kitHttp("exec"), "exec", (_O = this.urlTemplates) == null ? void 0 : _O["exec"], this.getKitUrlTemplatePattern("exec")), {
+        cache: new CacheService(kitHttp("exec"), "exec", (_P = this.urlTemplates) == null ? void 0 : _P["exec"], this.getKitUrlTemplatePattern("exec")),
+        env: new EnvService(kitHttp("exec"), "exec", (_Q = this.urlTemplates) == null ? void 0 : _Q["exec"], this.getKitUrlTemplatePattern("exec")),
+        kit: new KitService6(kitHttp("exec"), "exec", (_R = this.urlTemplates) == null ? void 0 : _R["exec"], this.getKitUrlTemplatePattern("exec")),
+        logs: new LogsService2(kitHttp("exec"), "exec", (_S = this.urlTemplates) == null ? void 0 : _S["exec"], this.getKitUrlTemplatePattern("exec")),
+        magicComments: new MagicCommentsService(kitHttp("exec"), "exec", (_T = this.urlTemplates) == null ? void 0 : _T["exec"], this.getKitUrlTemplatePattern("exec")),
+        modules: new ModulesService(kitHttp("exec"), "exec", (_U = this.urlTemplates) == null ? void 0 : _U["exec"], this.getKitUrlTemplatePattern("exec")),
+        namespaces: new NamespacesService(kitHttp("exec"), "exec", (_V = this.urlTemplates) == null ? void 0 : _V["exec"], this.getKitUrlTemplatePattern("exec")),
+        openapi: new OpenapiService(kitHttp("exec"), "exec", (_W = this.urlTemplates) == null ? void 0 : _W["exec"], this.getKitUrlTemplatePattern("exec")),
+        ops: new OpsService(kitHttp("exec"), "exec", (_X = this.urlTemplates) == null ? void 0 : _X["exec"], this.getKitUrlTemplatePattern("exec")),
+        packages: Object.assign(new PackagesService(kitHttp("exec"), "exec", (_Y = this.urlTemplates) == null ? void 0 : _Y["exec"], this.getKitUrlTemplatePattern("exec")), {
+          manifest: new PackagesManifestService(kitHttp("exec"), "exec", (_Z = this.urlTemplates) == null ? void 0 : _Z["exec"], this.getKitUrlTemplatePattern("exec"))
         }),
-        routes: new RoutesService(kitHttp("exec"), "exec", (_U = this.urlTemplates) == null ? void 0 : _U["exec"], this.getKitUrlTemplatePattern("exec")),
-        schedules: new SchedulesService2(kitHttp("exec"), "exec", (_V = this.urlTemplates) == null ? void 0 : _V["exec"], this.getKitUrlTemplatePattern("exec")),
-        scripts: new ScriptsService(kitHttp("exec"), "exec", (_W = this.urlTemplates) == null ? void 0 : _W["exec"], this.getKitUrlTemplatePattern("exec")),
-        sdkTypes: new SdkTypesService(kitHttp("exec"), "exec", (_X = this.urlTemplates) == null ? void 0 : _X["exec"], this.getKitUrlTemplatePattern("exec")),
-        sdks: new SdksService(kitHttp("exec"), "exec", (_Y = this.urlTemplates) == null ? void 0 : _Y["exec"], this.getKitUrlTemplatePattern("exec")),
-        store: new StoreService(kitHttp("exec"), "exec", (_Z = this.urlTemplates) == null ? void 0 : _Z["exec"], this.getKitUrlTemplatePattern("exec")),
-        templates: new TemplatesService(kitHttp("exec"), "exec", (__ = this.urlTemplates) == null ? void 0 : __["exec"], this.getKitUrlTemplatePattern("exec")),
-        tests: new TestsService(kitHttp("exec"), "exec", (_$ = this.urlTemplates) == null ? void 0 : _$["exec"], this.getKitUrlTemplatePattern("exec"))
+        routes: new RoutesService(kitHttp("exec"), "exec", (__ = this.urlTemplates) == null ? void 0 : __["exec"], this.getKitUrlTemplatePattern("exec")),
+        schedules: new SchedulesService2(kitHttp("exec"), "exec", (_$ = this.urlTemplates) == null ? void 0 : _$["exec"], this.getKitUrlTemplatePattern("exec")),
+        scripts: new ScriptsService(kitHttp("exec"), "exec", (_aa = this.urlTemplates) == null ? void 0 : _aa["exec"], this.getKitUrlTemplatePattern("exec")),
+        sdkTypes: new SdkTypesService(kitHttp("exec"), "exec", (_ba = this.urlTemplates) == null ? void 0 : _ba["exec"], this.getKitUrlTemplatePattern("exec")),
+        sdks: new SdksService(kitHttp("exec"), "exec", (_ca = this.urlTemplates) == null ? void 0 : _ca["exec"], this.getKitUrlTemplatePattern("exec")),
+        store: new StoreService(kitHttp("exec"), "exec", (_da = this.urlTemplates) == null ? void 0 : _da["exec"], this.getKitUrlTemplatePattern("exec")),
+        templates: new TemplatesService(kitHttp("exec"), "exec", (_ea = this.urlTemplates) == null ? void 0 : _ea["exec"], this.getKitUrlTemplatePattern("exec")),
+        tests: new TestsService(kitHttp("exec"), "exec", (_fa = this.urlTemplates) == null ? void 0 : _fa["exec"], this.getKitUrlTemplatePattern("exec"))
       });
-      this.files = Object.assign(new FilesService(kitHttp("files"), "files", (_aa = this.urlTemplates) == null ? void 0 : _aa["files"], this.getKitUrlTemplatePattern("files")), {
-        archives: new ArchivesService(kitHttp("files"), "files", (_ba = this.urlTemplates) == null ? void 0 : _ba["files"], this.getKitUrlTemplatePattern("files")),
-        backends: Object.assign(new BackendsService(kitHttp("files"), "files", (_ca = this.urlTemplates) == null ? void 0 : _ca["files"], this.getKitUrlTemplatePattern("files")), {
-          providers: new BackendsProvidersService(kitHttp("files"), "files", (_da = this.urlTemplates) == null ? void 0 : _da["files"], this.getKitUrlTemplatePattern("files"))
+      this.files = Object.assign(new FilesService(kitHttp("files"), "files", (_ga = this.urlTemplates) == null ? void 0 : _ga["files"], this.getKitUrlTemplatePattern("files")), {
+        archives: new ArchivesService(kitHttp("files"), "files", (_ha = this.urlTemplates) == null ? void 0 : _ha["files"], this.getKitUrlTemplatePattern("files")),
+        backends: Object.assign(new BackendsService(kitHttp("files"), "files", (_ia = this.urlTemplates) == null ? void 0 : _ia["files"], this.getKitUrlTemplatePattern("files")), {
+          providers: new BackendsProvidersService(kitHttp("files"), "files", (_ja = this.urlTemplates) == null ? void 0 : _ja["files"], this.getKitUrlTemplatePattern("files"))
         }),
-        downloads: new DownloadsService(kitHttp("files"), "files", (_ea = this.urlTemplates) == null ? void 0 : _ea["files"], this.getKitUrlTemplatePattern("files")),
-        extractions: new ExtractionsService(kitHttp("files"), "files", (_fa = this.urlTemplates) == null ? void 0 : _fa["files"], this.getKitUrlTemplatePattern("files")),
-        ftp: new FtpService(kitHttp("files"), "files", (_ga = this.urlTemplates) == null ? void 0 : _ga["files"], this.getKitUrlTemplatePattern("files")),
-        images: new ImagesService2(kitHttp("files"), "files", (_ha = this.urlTemplates) == null ? void 0 : _ha["files"], this.getKitUrlTemplatePattern("files")),
-        journal: new JournalService(kitHttp("files"), "files", (_ia = this.urlTemplates) == null ? void 0 : _ia["files"], this.getKitUrlTemplatePattern("files")),
-        kit: new KitService7(kitHttp("files"), "files", (_ja = this.urlTemplates) == null ? void 0 : _ja["files"], this.getKitUrlTemplatePattern("files")),
-        mounts: new MountsService(kitHttp("files"), "files", (_ka = this.urlTemplates) == null ? void 0 : _ka["files"], this.getKitUrlTemplatePattern("files")),
-        s3: new S3Service(kitHttp("files"), "files", (_la = this.urlTemplates) == null ? void 0 : _la["files"], this.getKitUrlTemplatePattern("files")),
-        ssh: new SshService(kitHttp("files"), "files", (_ma = this.urlTemplates) == null ? void 0 : _ma["files"], this.getKitUrlTemplatePattern("files")),
-        ui: new UiService2(kitHttp("files"), "files", (_na = this.urlTemplates) == null ? void 0 : _na["files"], this.getKitUrlTemplatePattern("files")),
-        uploads: new UploadsService(kitHttp("files"), "files", (_oa = this.urlTemplates) == null ? void 0 : _oa["files"], this.getKitUrlTemplatePattern("files")),
-        webdav: new WebdavService(kitHttp("files"), "files", (_pa = this.urlTemplates) == null ? void 0 : _pa["files"], this.getKitUrlTemplatePattern("files"))
+        downloads: new DownloadsService(kitHttp("files"), "files", (_ka = this.urlTemplates) == null ? void 0 : _ka["files"], this.getKitUrlTemplatePattern("files")),
+        extractions: new ExtractionsService(kitHttp("files"), "files", (_la = this.urlTemplates) == null ? void 0 : _la["files"], this.getKitUrlTemplatePattern("files")),
+        ftp: new FtpService(kitHttp("files"), "files", (_ma = this.urlTemplates) == null ? void 0 : _ma["files"], this.getKitUrlTemplatePattern("files")),
+        images: new ImagesService2(kitHttp("files"), "files", (_na = this.urlTemplates) == null ? void 0 : _na["files"], this.getKitUrlTemplatePattern("files")),
+        journal: new JournalService(kitHttp("files"), "files", (_oa = this.urlTemplates) == null ? void 0 : _oa["files"], this.getKitUrlTemplatePattern("files")),
+        kit: new KitService7(kitHttp("files"), "files", (_pa = this.urlTemplates) == null ? void 0 : _pa["files"], this.getKitUrlTemplatePattern("files")),
+        mounts: new MountsService(kitHttp("files"), "files", (_qa = this.urlTemplates) == null ? void 0 : _qa["files"], this.getKitUrlTemplatePattern("files")),
+        s3: new S3Service(kitHttp("files"), "files", (_ra = this.urlTemplates) == null ? void 0 : _ra["files"], this.getKitUrlTemplatePattern("files")),
+        ssh: new SshService(kitHttp("files"), "files", (_sa = this.urlTemplates) == null ? void 0 : _sa["files"], this.getKitUrlTemplatePattern("files")),
+        ui: new UiService2(kitHttp("files"), "files", (_ta = this.urlTemplates) == null ? void 0 : _ta["files"], this.getKitUrlTemplatePattern("files")),
+        uploads: new UploadsService(kitHttp("files"), "files", (_ua = this.urlTemplates) == null ? void 0 : _ua["files"], this.getKitUrlTemplatePattern("files")),
+        webdav: new WebdavService(kitHttp("files"), "files", (_va = this.urlTemplates) == null ? void 0 : _va["files"], this.getKitUrlTemplatePattern("files"))
       });
-      this.notifications = Object.assign(new NotificationsService(kitHttp("notifications"), "notifications", (_qa = this.urlTemplates) == null ? void 0 : _qa["notifications"], this.getKitUrlTemplatePattern("notifications")), {
-        icons: new IconsService(kitHttp("notifications"), "notifications", (_ra = this.urlTemplates) == null ? void 0 : _ra["notifications"], this.getKitUrlTemplatePattern("notifications")),
-        kit: new KitService8(kitHttp("notifications"), "notifications", (_sa = this.urlTemplates) == null ? void 0 : _sa["notifications"], this.getKitUrlTemplatePattern("notifications")),
-        push: Object.assign(new PushService(kitHttp("notifications"), "notifications", (_ta = this.urlTemplates) == null ? void 0 : _ta["notifications"], this.getKitUrlTemplatePattern("notifications")), {
-          subscriptions: new PushSubscriptionsService(kitHttp("notifications"), "notifications", (_ua = this.urlTemplates) == null ? void 0 : _ua["notifications"], this.getKitUrlTemplatePattern("notifications"))
+      this.notifications = Object.assign(new NotificationsService(kitHttp("notifications"), "notifications", (_wa = this.urlTemplates) == null ? void 0 : _wa["notifications"], this.getKitUrlTemplatePattern("notifications")), {
+        icons: new IconsService(kitHttp("notifications"), "notifications", (_xa = this.urlTemplates) == null ? void 0 : _xa["notifications"], this.getKitUrlTemplatePattern("notifications")),
+        kit: new KitService8(kitHttp("notifications"), "notifications", (_ya = this.urlTemplates) == null ? void 0 : _ya["notifications"], this.getKitUrlTemplatePattern("notifications")),
+        push: Object.assign(new PushService(kitHttp("notifications"), "notifications", (_za = this.urlTemplates) == null ? void 0 : _za["notifications"], this.getKitUrlTemplatePattern("notifications")), {
+          subscriptions: new PushSubscriptionsService(kitHttp("notifications"), "notifications", (_Aa = this.urlTemplates) == null ? void 0 : _Aa["notifications"], this.getKitUrlTemplatePattern("notifications"))
         })
       });
       this.sqlite = {
-        databases: new DatabasesService(kitHttp("sqlite"), "sqlite", (_va = this.urlTemplates) == null ? void 0 : _va["sqlite"], this.getKitUrlTemplatePattern("sqlite")),
-        history: new HistoryService2(kitHttp("sqlite"), "sqlite", (_wa = this.urlTemplates) == null ? void 0 : _wa["sqlite"], this.getKitUrlTemplatePattern("sqlite")),
-        kit: new KitService9(kitHttp("sqlite"), "sqlite", (_xa = this.urlTemplates) == null ? void 0 : _xa["sqlite"], this.getKitUrlTemplatePattern("sqlite")),
-        kv: Object.assign(new KvService(kitHttp("sqlite"), "sqlite", (_ya = this.urlTemplates) == null ? void 0 : _ya["sqlite"], this.getKitUrlTemplatePattern("sqlite")), {
-          arrays: new KvArraysService(kitHttp("sqlite"), "sqlite", (_za = this.urlTemplates) == null ? void 0 : _za["sqlite"], this.getKitUrlTemplatePattern("sqlite")),
-          table: new KvTableService(kitHttp("sqlite"), "sqlite", (_Aa = this.urlTemplates) == null ? void 0 : _Aa["sqlite"], this.getKitUrlTemplatePattern("sqlite"))
+        databases: new DatabasesService(kitHttp("sqlite"), "sqlite", (_Ba = this.urlTemplates) == null ? void 0 : _Ba["sqlite"], this.getKitUrlTemplatePattern("sqlite")),
+        history: new HistoryService2(kitHttp("sqlite"), "sqlite", (_Ca = this.urlTemplates) == null ? void 0 : _Ca["sqlite"], this.getKitUrlTemplatePattern("sqlite")),
+        kit: new KitService9(kitHttp("sqlite"), "sqlite", (_Da = this.urlTemplates) == null ? void 0 : _Da["sqlite"], this.getKitUrlTemplatePattern("sqlite")),
+        kv: Object.assign(new KvService(kitHttp("sqlite"), "sqlite", (_Ea = this.urlTemplates) == null ? void 0 : _Ea["sqlite"], this.getKitUrlTemplatePattern("sqlite")), {
+          arrays: new KvArraysService(kitHttp("sqlite"), "sqlite", (_Fa = this.urlTemplates) == null ? void 0 : _Fa["sqlite"], this.getKitUrlTemplatePattern("sqlite")),
+          table: new KvTableService(kitHttp("sqlite"), "sqlite", (_Ga = this.urlTemplates) == null ? void 0 : _Ga["sqlite"], this.getKitUrlTemplatePattern("sqlite"))
         }),
-        sql: new SqlService(kitHttp("sqlite"), "sqlite", (_Ba = this.urlTemplates) == null ? void 0 : _Ba["sqlite"], this.getKitUrlTemplatePattern("sqlite"))
+        sql: new SqlService(kitHttp("sqlite"), "sqlite", (_Ha = this.urlTemplates) == null ? void 0 : _Ha["sqlite"], this.getKitUrlTemplatePattern("sqlite"))
       };
       this.terminal = {
-        commands: new CommandsService(kitHttp("terminal"), "terminal", (_Ca = this.urlTemplates) == null ? void 0 : _Ca["terminal"], this.getKitUrlTemplatePattern("terminal")),
-        drops: new DropsService(kitHttp("terminal"), "terminal", (_Da = this.urlTemplates) == null ? void 0 : _Da["terminal"], this.getKitUrlTemplatePattern("terminal")),
-        keys: new KeysService(kitHttp("terminal"), "terminal", (_Ea = this.urlTemplates) == null ? void 0 : _Ea["terminal"], this.getKitUrlTemplatePattern("terminal")),
-        kit: new KitService10(kitHttp("terminal"), "terminal", (_Fa = this.urlTemplates) == null ? void 0 : _Fa["terminal"], this.getKitUrlTemplatePattern("terminal")),
-        processes: new ProcessesService(kitHttp("terminal"), "terminal", (_Ga = this.urlTemplates) == null ? void 0 : _Ga["terminal"], this.getKitUrlTemplatePattern("terminal")),
-        sessions: new SessionsService2(kitHttp("terminal"), "terminal", (_Ha = this.urlTemplates) == null ? void 0 : _Ha["terminal"], this.getKitUrlTemplatePattern("terminal")),
-        system: new SystemService(kitHttp("terminal"), "terminal", (_Ia = this.urlTemplates) == null ? void 0 : _Ia["terminal"], this.getKitUrlTemplatePattern("terminal")),
-        workloads: new WorkloadsService(kitHttp("terminal"), "terminal", (_Ja = this.urlTemplates) == null ? void 0 : _Ja["terminal"], this.getKitUrlTemplatePattern("terminal"))
+        commands: new CommandsService(kitHttp("terminal"), "terminal", (_Ia = this.urlTemplates) == null ? void 0 : _Ia["terminal"], this.getKitUrlTemplatePattern("terminal")),
+        drops: new DropsService(kitHttp("terminal"), "terminal", (_Ja = this.urlTemplates) == null ? void 0 : _Ja["terminal"], this.getKitUrlTemplatePattern("terminal")),
+        keys: new KeysService(kitHttp("terminal"), "terminal", (_Ka = this.urlTemplates) == null ? void 0 : _Ka["terminal"], this.getKitUrlTemplatePattern("terminal")),
+        kit: new KitService10(kitHttp("terminal"), "terminal", (_La = this.urlTemplates) == null ? void 0 : _La["terminal"], this.getKitUrlTemplatePattern("terminal")),
+        processes: new ProcessesService(kitHttp("terminal"), "terminal", (_Ma = this.urlTemplates) == null ? void 0 : _Ma["terminal"], this.getKitUrlTemplatePattern("terminal")),
+        sessions: new SessionsService2(kitHttp("terminal"), "terminal", (_Na = this.urlTemplates) == null ? void 0 : _Na["terminal"], this.getKitUrlTemplatePattern("terminal")),
+        system: new SystemService(kitHttp("terminal"), "terminal", (_Oa = this.urlTemplates) == null ? void 0 : _Oa["terminal"], this.getKitUrlTemplatePattern("terminal")),
+        workloads: new WorkloadsService(kitHttp("terminal"), "terminal", (_Pa = this.urlTemplates) == null ? void 0 : _Pa["terminal"], this.getKitUrlTemplatePattern("terminal"))
       };
       this.watch = {
-        events: new EventsService3(kitHttp("watch"), "watch", (_Ka = this.urlTemplates) == null ? void 0 : _Ka["watch"], this.getKitUrlTemplatePattern("watch")),
-        kit: new KitService11(kitHttp("watch"), "watch", (_La = this.urlTemplates) == null ? void 0 : _La["watch"], this.getKitUrlTemplatePattern("watch")),
-        watchers: new WatchersService(kitHttp("watch"), "watch", (_Ma = this.urlTemplates) == null ? void 0 : _Ma["watch"], this.getKitUrlTemplatePattern("watch"))
+        events: new EventsService3(kitHttp("watch"), "watch", (_Qa = this.urlTemplates) == null ? void 0 : _Qa["watch"], this.getKitUrlTemplatePattern("watch")),
+        kit: new KitService11(kitHttp("watch"), "watch", (_Ra = this.urlTemplates) == null ? void 0 : _Ra["watch"], this.getKitUrlTemplatePattern("watch")),
+        watchers: new WatchersService(kitHttp("watch"), "watch", (_Sa = this.urlTemplates) == null ? void 0 : _Sa["watch"], this.getKitUrlTemplatePattern("watch"))
       };
       this.cron = {
-        crontabs: new CrontabsService(kitHttp("cron"), "cron", (_Na = this.urlTemplates) == null ? void 0 : _Na["cron"], this.getKitUrlTemplatePattern("cron")),
-        entries: new EntriesService(kitHttp("cron"), "cron", (_Oa = this.urlTemplates) == null ? void 0 : _Oa["cron"], this.getKitUrlTemplatePattern("cron")),
-        events: new EventsService4(kitHttp("cron"), "cron", (_Pa = this.urlTemplates) == null ? void 0 : _Pa["cron"], this.getKitUrlTemplatePattern("cron")),
-        kit: new KitService12(kitHttp("cron"), "cron", (_Qa = this.urlTemplates) == null ? void 0 : _Qa["cron"], this.getKitUrlTemplatePattern("cron")),
-        runs: new RunsService(kitHttp("cron"), "cron", (_Ra = this.urlTemplates) == null ? void 0 : _Ra["cron"], this.getKitUrlTemplatePattern("cron"))
+        crontabs: new CrontabsService(kitHttp("cron"), "cron", (_Ta = this.urlTemplates) == null ? void 0 : _Ta["cron"], this.getKitUrlTemplatePattern("cron")),
+        entries: new EntriesService(kitHttp("cron"), "cron", (_Ua = this.urlTemplates) == null ? void 0 : _Ua["cron"], this.getKitUrlTemplatePattern("cron")),
+        events: new EventsService4(kitHttp("cron"), "cron", (_Va = this.urlTemplates) == null ? void 0 : _Va["cron"], this.getKitUrlTemplatePattern("cron")),
+        kit: new KitService12(kitHttp("cron"), "cron", (_Wa = this.urlTemplates) == null ? void 0 : _Wa["cron"], this.getKitUrlTemplatePattern("cron")),
+        runs: new RunsService(kitHttp("cron"), "cron", (_Xa = this.urlTemplates) == null ? void 0 : _Xa["cron"], this.getKitUrlTemplatePattern("cron"))
       };
-      this.pipe = Object.assign(new PipeService(kitHttp("pipe"), "pipe", (_Sa = this.urlTemplates) == null ? void 0 : _Sa["pipe"], this.getKitUrlTemplatePattern("pipe")), {
-        kit: new KitService13(kitHttp("pipe"), "pipe", (_Ta = this.urlTemplates) == null ? void 0 : _Ta["pipe"], this.getKitUrlTemplatePattern("pipe"))
+      this.pipe = Object.assign(new PipeService(kitHttp("pipe"), "pipe", (_Ya = this.urlTemplates) == null ? void 0 : _Ya["pipe"], this.getKitUrlTemplatePattern("pipe")), {
+        kit: new KitService13(kitHttp("pipe"), "pipe", (_Za = this.urlTemplates) == null ? void 0 : _Za["pipe"], this.getKitUrlTemplatePattern("pipe"))
       });
-      this.notes = Object.assign(new NotesService(kitHttp("notes"), "notes", (_Ua = this.urlTemplates) == null ? void 0 : _Ua["notes"], this.getKitUrlTemplatePattern("notes")), {
-        avatars: new AvatarsService(kitHttp("notes"), "notes", (_Va = this.urlTemplates) == null ? void 0 : _Va["notes"], this.getKitUrlTemplatePattern("notes")),
-        collaborators: new CollaboratorsService(kitHttp("notes"), "notes", (_Wa = this.urlTemplates) == null ? void 0 : _Wa["notes"], this.getKitUrlTemplatePattern("notes")),
-        comments: new CommentsService(kitHttp("notes"), "notes", (_Xa = this.urlTemplates) == null ? void 0 : _Xa["notes"], this.getKitUrlTemplatePattern("notes")),
-        document: new DocumentService(kitHttp("notes"), "notes", (_Ya = this.urlTemplates) == null ? void 0 : _Ya["notes"], this.getKitUrlTemplatePattern("notes")),
-        files: Object.assign(new FilesService2(kitHttp("notes"), "notes", (_Za = this.urlTemplates) == null ? void 0 : _Za["notes"], this.getKitUrlTemplatePattern("notes")), {
-          uploads: new FilesUploadsService(kitHttp("notes"), "notes", (__a = this.urlTemplates) == null ? void 0 : __a["notes"], this.getKitUrlTemplatePattern("notes"))
+      this.notes = Object.assign(new NotesService(kitHttp("notes"), "notes", (__a = this.urlTemplates) == null ? void 0 : __a["notes"], this.getKitUrlTemplatePattern("notes")), {
+        avatars: new AvatarsService(kitHttp("notes"), "notes", (_$a = this.urlTemplates) == null ? void 0 : _$a["notes"], this.getKitUrlTemplatePattern("notes")),
+        collaborators: new CollaboratorsService(kitHttp("notes"), "notes", (_ab = this.urlTemplates) == null ? void 0 : _ab["notes"], this.getKitUrlTemplatePattern("notes")),
+        comments: new CommentsService(kitHttp("notes"), "notes", (_bb = this.urlTemplates) == null ? void 0 : _bb["notes"], this.getKitUrlTemplatePattern("notes")),
+        document: new DocumentService(kitHttp("notes"), "notes", (_cb = this.urlTemplates) == null ? void 0 : _cb["notes"], this.getKitUrlTemplatePattern("notes")),
+        files: Object.assign(new FilesService2(kitHttp("notes"), "notes", (_db = this.urlTemplates) == null ? void 0 : _db["notes"], this.getKitUrlTemplatePattern("notes")), {
+          uploads: new FilesUploadsService(kitHttp("notes"), "notes", (_eb = this.urlTemplates) == null ? void 0 : _eb["notes"], this.getKitUrlTemplatePattern("notes"))
         }),
-        kit: new KitService14(kitHttp("notes"), "notes", (_$a = this.urlTemplates) == null ? void 0 : _$a["notes"], this.getKitUrlTemplatePattern("notes")),
-        members: new MembersService(kitHttp("notes"), "notes", (_ab = this.urlTemplates) == null ? void 0 : _ab["notes"], this.getKitUrlTemplatePattern("notes")),
-        mutations: new MutationsService(kitHttp("notes"), "notes", (_bb = this.urlTemplates) == null ? void 0 : _bb["notes"], this.getKitUrlTemplatePattern("notes")),
-        nodes: new NodesService(kitHttp("notes"), "notes", (_cb = this.urlTemplates) == null ? void 0 : _cb["notes"], this.getKitUrlTemplatePattern("notes")),
-        notebooks: new NotebooksService(kitHttp("notes"), "notes", (_db = this.urlTemplates) == null ? void 0 : _db["notes"], this.getKitUrlTemplatePattern("notes")),
-        reactions: new ReactionsService(kitHttp("notes"), "notes", (_eb = this.urlTemplates) == null ? void 0 : _eb["notes"], this.getKitUrlTemplatePattern("notes")),
-        records: new RecordsService(kitHttp("notes"), "notes", (_fb = this.urlTemplates) == null ? void 0 : _fb["notes"], this.getKitUrlTemplatePattern("notes")),
-        sockets: new SocketsService(kitHttp("notes"), "notes", (_gb = this.urlTemplates) == null ? void 0 : _gb["notes"], this.getKitUrlTemplatePattern("notes")),
-        versions: new VersionsService(kitHttp("notes"), "notes", (_hb = this.urlTemplates) == null ? void 0 : _hb["notes"], this.getKitUrlTemplatePattern("notes"))
+        kit: new KitService14(kitHttp("notes"), "notes", (_fb = this.urlTemplates) == null ? void 0 : _fb["notes"], this.getKitUrlTemplatePattern("notes")),
+        members: new MembersService(kitHttp("notes"), "notes", (_gb = this.urlTemplates) == null ? void 0 : _gb["notes"], this.getKitUrlTemplatePattern("notes")),
+        mutations: new MutationsService(kitHttp("notes"), "notes", (_hb = this.urlTemplates) == null ? void 0 : _hb["notes"], this.getKitUrlTemplatePattern("notes")),
+        nodes: new NodesService(kitHttp("notes"), "notes", (_ib = this.urlTemplates) == null ? void 0 : _ib["notes"], this.getKitUrlTemplatePattern("notes")),
+        notebooks: new NotebooksService(kitHttp("notes"), "notes", (_jb = this.urlTemplates) == null ? void 0 : _jb["notes"], this.getKitUrlTemplatePattern("notes")),
+        reactions: new ReactionsService(kitHttp("notes"), "notes", (_kb = this.urlTemplates) == null ? void 0 : _kb["notes"], this.getKitUrlTemplatePattern("notes")),
+        records: new RecordsService(kitHttp("notes"), "notes", (_lb = this.urlTemplates) == null ? void 0 : _lb["notes"], this.getKitUrlTemplatePattern("notes")),
+        sockets: new SocketsService(kitHttp("notes"), "notes", (_mb = this.urlTemplates) == null ? void 0 : _mb["notes"], this.getKitUrlTemplatePattern("notes")),
+        versions: new VersionsService(kitHttp("notes"), "notes", (_nb = this.urlTemplates) == null ? void 0 : _nb["notes"], this.getKitUrlTemplatePattern("notes"))
       });
-      this.tunnel = Object.assign(new TunnelService(kitHttp("tunnel"), "tunnel", (_ib = this.urlTemplates) == null ? void 0 : _ib["tunnel"], this.getKitUrlTemplatePattern("tunnel")), {
-        bindings: new BindingsService(kitHttp("tunnel"), "tunnel", (_jb = this.urlTemplates) == null ? void 0 : _jb["tunnel"], this.getKitUrlTemplatePattern("tunnel")),
-        kit: new KitService15(kitHttp("tunnel"), "tunnel", (_kb = this.urlTemplates) == null ? void 0 : _kb["tunnel"], this.getKitUrlTemplatePattern("tunnel")),
-        sessions: new SessionsService3(kitHttp("tunnel"), "tunnel", (_lb = this.urlTemplates) == null ? void 0 : _lb["tunnel"], this.getKitUrlTemplatePattern("tunnel"))
+      this.tunnel = Object.assign(new TunnelService(kitHttp("tunnel"), "tunnel", (_ob = this.urlTemplates) == null ? void 0 : _ob["tunnel"], this.getKitUrlTemplatePattern("tunnel")), {
+        bindings: new BindingsService(kitHttp("tunnel"), "tunnel", (_pb = this.urlTemplates) == null ? void 0 : _pb["tunnel"], this.getKitUrlTemplatePattern("tunnel")),
+        kit: new KitService15(kitHttp("tunnel"), "tunnel", (_qb = this.urlTemplates) == null ? void 0 : _qb["tunnel"], this.getKitUrlTemplatePattern("tunnel")),
+        sessions: new SessionsService3(kitHttp("tunnel"), "tunnel", (_rb = this.urlTemplates) == null ? void 0 : _rb["tunnel"], this.getKitUrlTemplatePattern("tunnel"))
       });
       this.egress = {
-        kit: new KitService16(kitHttp("egress"), "egress", (_mb = this.urlTemplates) == null ? void 0 : _mb["egress"], this.getKitUrlTemplatePattern("egress")),
-        upstream: new UpstreamService(kitHttp("egress"), "egress", (_nb = this.urlTemplates) == null ? void 0 : _nb["egress"], this.getKitUrlTemplatePattern("egress"))
+        kit: new KitService16(kitHttp("egress"), "egress", (_sb = this.urlTemplates) == null ? void 0 : _sb["egress"], this.getKitUrlTemplatePattern("egress")),
+        upstream: new UpstreamService(kitHttp("egress"), "egress", (_tb = this.urlTemplates) == null ? void 0 : _tb["egress"], this.getKitUrlTemplatePattern("egress"))
       };
-      this.run = Object.assign(new RunService(kitHttp("run"), "run", (_ob = this.urlTemplates) == null ? void 0 : _ob["run"], this.getKitUrlTemplatePattern("run")), {
-        catalog: new CatalogService(kitHttp("run"), "run", (_pb = this.urlTemplates) == null ? void 0 : _pb["run"], this.getKitUrlTemplatePattern("run")),
-        jobs: new JobsService2(kitHttp("run"), "run", (_qb = this.urlTemplates) == null ? void 0 : _qb["run"], this.getKitUrlTemplatePattern("run")),
-        kit: new KitService17(kitHttp("run"), "run", (_rb = this.urlTemplates) == null ? void 0 : _rb["run"], this.getKitUrlTemplatePattern("run")),
-        profiles: new ProfilesService(kitHttp("run"), "run", (_sb = this.urlTemplates) == null ? void 0 : _sb["run"], this.getKitUrlTemplatePattern("run")),
-        recipes: new RecipesService(kitHttp("run"), "run", (_tb = this.urlTemplates) == null ? void 0 : _tb["run"], this.getKitUrlTemplatePattern("run")),
-        sources: new SourcesService(kitHttp("run"), "run", (_ub = this.urlTemplates) == null ? void 0 : _ub["run"], this.getKitUrlTemplatePattern("run"))
+      this.run = Object.assign(new RunService(kitHttp("run"), "run", (_ub = this.urlTemplates) == null ? void 0 : _ub["run"], this.getKitUrlTemplatePattern("run")), {
+        catalog: new CatalogService(kitHttp("run"), "run", (_vb = this.urlTemplates) == null ? void 0 : _vb["run"], this.getKitUrlTemplatePattern("run")),
+        jobs: new JobsService2(kitHttp("run"), "run", (_wb = this.urlTemplates) == null ? void 0 : _wb["run"], this.getKitUrlTemplatePattern("run")),
+        kit: new KitService17(kitHttp("run"), "run", (_xb = this.urlTemplates) == null ? void 0 : _xb["run"], this.getKitUrlTemplatePattern("run")),
+        profiles: new ProfilesService(kitHttp("run"), "run", (_yb = this.urlTemplates) == null ? void 0 : _yb["run"], this.getKitUrlTemplatePattern("run")),
+        recipes: new RecipesService(kitHttp("run"), "run", (_zb = this.urlTemplates) == null ? void 0 : _zb["run"], this.getKitUrlTemplatePattern("run")),
+        sources: new SourcesService(kitHttp("run"), "run", (_Ab = this.urlTemplates) == null ? void 0 : _Ab["run"], this.getKitUrlTemplatePattern("run"))
       });
-      this.proxyLogs = new ProxyLogsService(kitHttp("proxyLogs"), "proxyLogs", (_vb = this.urlTemplates) == null ? void 0 : _vb["proxyLogs"], this.getKitUrlTemplatePattern("proxyLogs"));
+      this.proxyLogs = new ProxyLogsService(kitHttp("proxyLogs"), "proxyLogs", (_Bb = this.urlTemplates) == null ? void 0 : _Bb["proxyLogs"], this.getKitUrlTemplatePattern("proxyLogs"));
       this.vm = {
-        console: new ConsoleService(kitHttp("vm"), "vm", (_wb = this.urlTemplates) == null ? void 0 : _wb["vm"], this.getKitUrlTemplatePattern("vm")),
-        events: new EventsService5(kitHttp("vm"), "vm", (_xb = this.urlTemplates) == null ? void 0 : _xb["vm"], this.getKitUrlTemplatePattern("vm")),
-        guestAgent: new GuestAgentService(kitHttp("vm"), "vm", (_yb = this.urlTemplates) == null ? void 0 : _yb["vm"], this.getKitUrlTemplatePattern("vm")),
-        imports: new ImportsService(kitHttp("vm"), "vm", (_zb = this.urlTemplates) == null ? void 0 : _zb["vm"], this.getKitUrlTemplatePattern("vm")),
-        isos: Object.assign(new IsosService(kitHttp("vm"), "vm", (_Ab = this.urlTemplates) == null ? void 0 : _Ab["vm"], this.getKitUrlTemplatePattern("vm")), {
-          downloads: new IsosDownloadsService(kitHttp("vm"), "vm", (_Bb = this.urlTemplates) == null ? void 0 : _Bb["vm"], this.getKitUrlTemplatePattern("vm"))
+        console: new ConsoleService(kitHttp("vm"), "vm", (_Cb = this.urlTemplates) == null ? void 0 : _Cb["vm"], this.getKitUrlTemplatePattern("vm")),
+        events: new EventsService5(kitHttp("vm"), "vm", (_Db = this.urlTemplates) == null ? void 0 : _Db["vm"], this.getKitUrlTemplatePattern("vm")),
+        guestAgent: new GuestAgentService(kitHttp("vm"), "vm", (_Eb = this.urlTemplates) == null ? void 0 : _Eb["vm"], this.getKitUrlTemplatePattern("vm")),
+        imports: new ImportsService(kitHttp("vm"), "vm", (_Fb = this.urlTemplates) == null ? void 0 : _Fb["vm"], this.getKitUrlTemplatePattern("vm")),
+        isos: Object.assign(new IsosService(kitHttp("vm"), "vm", (_Gb = this.urlTemplates) == null ? void 0 : _Gb["vm"], this.getKitUrlTemplatePattern("vm")), {
+          downloads: new IsosDownloadsService(kitHttp("vm"), "vm", (_Hb = this.urlTemplates) == null ? void 0 : _Hb["vm"], this.getKitUrlTemplatePattern("vm"))
         }),
-        kit: new KitService18(kitHttp("vm"), "vm", (_Cb = this.urlTemplates) == null ? void 0 : _Cb["vm"], this.getKitUrlTemplatePattern("vm")),
-        osinfo: new OsinfoService(kitHttp("vm"), "vm", (_Db = this.urlTemplates) == null ? void 0 : _Db["vm"], this.getKitUrlTemplatePattern("vm")),
-        snapshots: Object.assign(new SnapshotsService2(kitHttp("vm"), "vm", (_Eb = this.urlTemplates) == null ? void 0 : _Eb["vm"], this.getKitUrlTemplatePattern("vm")), {
-          export: new SnapshotsExportService(kitHttp("vm"), "vm", (_Fb = this.urlTemplates) == null ? void 0 : _Fb["vm"], this.getKitUrlTemplatePattern("vm"))
+        kit: new KitService18(kitHttp("vm"), "vm", (_Ib = this.urlTemplates) == null ? void 0 : _Ib["vm"], this.getKitUrlTemplatePattern("vm")),
+        osinfo: new OsinfoService(kitHttp("vm"), "vm", (_Jb = this.urlTemplates) == null ? void 0 : _Jb["vm"], this.getKitUrlTemplatePattern("vm")),
+        snapshots: Object.assign(new SnapshotsService2(kitHttp("vm"), "vm", (_Kb = this.urlTemplates) == null ? void 0 : _Kb["vm"], this.getKitUrlTemplatePattern("vm")), {
+          export: new SnapshotsExportService(kitHttp("vm"), "vm", (_Lb = this.urlTemplates) == null ? void 0 : _Lb["vm"], this.getKitUrlTemplatePattern("vm"))
         }),
-        templates: new TemplatesService2(kitHttp("vm"), "vm", (_Gb = this.urlTemplates) == null ? void 0 : _Gb["vm"], this.getKitUrlTemplatePattern("vm")),
-        unidentifiedRuns: new UnidentifiedRunsService(kitHttp("vm"), "vm", (_Hb = this.urlTemplates) == null ? void 0 : _Hb["vm"], this.getKitUrlTemplatePattern("vm")),
-        vms: new VmsService(kitHttp("vm"), "vm", (_Ib = this.urlTemplates) == null ? void 0 : _Ib["vm"], this.getKitUrlTemplatePattern("vm"))
+        templates: new TemplatesService2(kitHttp("vm"), "vm", (_Mb = this.urlTemplates) == null ? void 0 : _Mb["vm"], this.getKitUrlTemplatePattern("vm")),
+        unidentifiedRuns: new UnidentifiedRunsService(kitHttp("vm"), "vm", (_Nb = this.urlTemplates) == null ? void 0 : _Nb["vm"], this.getKitUrlTemplatePattern("vm")),
+        vms: new VmsService(kitHttp("vm"), "vm", (_Ob = this.urlTemplates) == null ? void 0 : _Ob["vm"], this.getKitUrlTemplatePattern("vm"))
       };
-      this.agent = Object.assign(new AgentService(kitHttp("agent"), "agent", (_Jb = this.urlTemplates) == null ? void 0 : _Jb["agent"], this.getKitUrlTemplatePattern("agent")), {
-        acp: new AcpService(kitHttp("agent"), "agent", (_Kb = this.urlTemplates) == null ? void 0 : _Kb["agent"], this.getKitUrlTemplatePattern("agent")),
-        audio: new AudioService(kitHttp("agent"), "agent", (_Lb = this.urlTemplates) == null ? void 0 : _Lb["agent"], this.getKitUrlTemplatePattern("agent")),
-        bots: Object.assign(new BotsService(kitHttp("agent"), "agent", (_Mb = this.urlTemplates) == null ? void 0 : _Mb["agent"], this.getKitUrlTemplatePattern("agent")), {
-          channels: new BotsChannelsService(kitHttp("agent"), "agent", (_Nb = this.urlTemplates) == null ? void 0 : _Nb["agent"], this.getKitUrlTemplatePattern("agent")),
-          files: new BotsFilesService(kitHttp("agent"), "agent", (_Ob = this.urlTemplates) == null ? void 0 : _Ob["agent"], this.getKitUrlTemplatePattern("agent")),
-          messages: new BotsMessagesService(kitHttp("agent"), "agent", (_Pb = this.urlTemplates) == null ? void 0 : _Pb["agent"], this.getKitUrlTemplatePattern("agent")),
-          peers: new BotsPeersService(kitHttp("agent"), "agent", (_Qb = this.urlTemplates) == null ? void 0 : _Qb["agent"], this.getKitUrlTemplatePattern("agent"))
+      this.agent = Object.assign(new AgentService(kitHttp("agent"), "agent", (_Pb = this.urlTemplates) == null ? void 0 : _Pb["agent"], this.getKitUrlTemplatePattern("agent")), {
+        acp: new AcpService(kitHttp("agent"), "agent", (_Qb = this.urlTemplates) == null ? void 0 : _Qb["agent"], this.getKitUrlTemplatePattern("agent")),
+        audio: new AudioService(kitHttp("agent"), "agent", (_Rb = this.urlTemplates) == null ? void 0 : _Rb["agent"], this.getKitUrlTemplatePattern("agent")),
+        bots: Object.assign(new BotsService(kitHttp("agent"), "agent", (_Sb = this.urlTemplates) == null ? void 0 : _Sb["agent"], this.getKitUrlTemplatePattern("agent")), {
+          channels: new BotsChannelsService(kitHttp("agent"), "agent", (_Tb = this.urlTemplates) == null ? void 0 : _Tb["agent"], this.getKitUrlTemplatePattern("agent")),
+          files: new BotsFilesService(kitHttp("agent"), "agent", (_Ub = this.urlTemplates) == null ? void 0 : _Ub["agent"], this.getKitUrlTemplatePattern("agent")),
+          messages: new BotsMessagesService(kitHttp("agent"), "agent", (_Vb = this.urlTemplates) == null ? void 0 : _Vb["agent"], this.getKitUrlTemplatePattern("agent")),
+          peers: new BotsPeersService(kitHttp("agent"), "agent", (_Wb = this.urlTemplates) == null ? void 0 : _Wb["agent"], this.getKitUrlTemplatePattern("agent"))
         }),
-        changes: new ChangesService(kitHttp("agent"), "agent", (_Rb = this.urlTemplates) == null ? void 0 : _Rb["agent"], this.getKitUrlTemplatePattern("agent")),
-        completions: new CompletionsService(kitHttp("agent"), "agent", (_Sb = this.urlTemplates) == null ? void 0 : _Sb["agent"], this.getKitUrlTemplatePattern("agent")),
-        computers: new ComputersService2(kitHttp("agent"), "agent", (_Tb = this.urlTemplates) == null ? void 0 : _Tb["agent"], this.getKitUrlTemplatePattern("agent")),
-        definitions: new DefinitionsService(kitHttp("agent"), "agent", (_Ub = this.urlTemplates) == null ? void 0 : _Ub["agent"], this.getKitUrlTemplatePattern("agent")),
-        files: new FilesService3(kitHttp("agent"), "agent", (_Vb = this.urlTemplates) == null ? void 0 : _Vb["agent"], this.getKitUrlTemplatePattern("agent")),
-        fusions: new FusionsService(kitHttp("agent"), "agent", (_Wb = this.urlTemplates) == null ? void 0 : _Wb["agent"], this.getKitUrlTemplatePattern("agent")),
-        gates: new GatesService(kitHttp("agent"), "agent", (_Xb = this.urlTemplates) == null ? void 0 : _Xb["agent"], this.getKitUrlTemplatePattern("agent")),
-        github: Object.assign(new GithubService(kitHttp("agent"), "agent", (_Yb = this.urlTemplates) == null ? void 0 : _Yb["agent"], this.getKitUrlTemplatePattern("agent")), {
-          auth: new GithubAuthService(kitHttp("agent"), "agent", (_Zb = this.urlTemplates) == null ? void 0 : _Zb["agent"], this.getKitUrlTemplatePattern("agent")),
-          branches: new GithubBranchesService(kitHttp("agent"), "agent", (__b = this.urlTemplates) == null ? void 0 : __b["agent"], this.getKitUrlTemplatePattern("agent")),
-          commits: new GithubCommitsService(kitHttp("agent"), "agent", (_$b = this.urlTemplates) == null ? void 0 : _$b["agent"], this.getKitUrlTemplatePattern("agent")),
-          prs: new GithubPrsService(kitHttp("agent"), "agent", (_ac = this.urlTemplates) == null ? void 0 : _ac["agent"], this.getKitUrlTemplatePattern("agent")),
-          repos: new GithubReposService(kitHttp("agent"), "agent", (_bc = this.urlTemplates) == null ? void 0 : _bc["agent"], this.getKitUrlTemplatePattern("agent")),
-          worktrees: new GithubWorktreesService(kitHttp("agent"), "agent", (_cc = this.urlTemplates) == null ? void 0 : _cc["agent"], this.getKitUrlTemplatePattern("agent"))
+        changes: new ChangesService(kitHttp("agent"), "agent", (_Xb = this.urlTemplates) == null ? void 0 : _Xb["agent"], this.getKitUrlTemplatePattern("agent")),
+        completions: new CompletionsService(kitHttp("agent"), "agent", (_Yb = this.urlTemplates) == null ? void 0 : _Yb["agent"], this.getKitUrlTemplatePattern("agent")),
+        computers: new ComputersService2(kitHttp("agent"), "agent", (_Zb = this.urlTemplates) == null ? void 0 : _Zb["agent"], this.getKitUrlTemplatePattern("agent")),
+        definitions: new DefinitionsService(kitHttp("agent"), "agent", (__b = this.urlTemplates) == null ? void 0 : __b["agent"], this.getKitUrlTemplatePattern("agent")),
+        files: new FilesService3(kitHttp("agent"), "agent", (_$b = this.urlTemplates) == null ? void 0 : _$b["agent"], this.getKitUrlTemplatePattern("agent")),
+        fusions: new FusionsService(kitHttp("agent"), "agent", (_ac = this.urlTemplates) == null ? void 0 : _ac["agent"], this.getKitUrlTemplatePattern("agent")),
+        gates: new GatesService(kitHttp("agent"), "agent", (_bc = this.urlTemplates) == null ? void 0 : _bc["agent"], this.getKitUrlTemplatePattern("agent")),
+        github: Object.assign(new GithubService(kitHttp("agent"), "agent", (_cc = this.urlTemplates) == null ? void 0 : _cc["agent"], this.getKitUrlTemplatePattern("agent")), {
+          auth: new GithubAuthService(kitHttp("agent"), "agent", (_dc = this.urlTemplates) == null ? void 0 : _dc["agent"], this.getKitUrlTemplatePattern("agent")),
+          branches: new GithubBranchesService(kitHttp("agent"), "agent", (_ec = this.urlTemplates) == null ? void 0 : _ec["agent"], this.getKitUrlTemplatePattern("agent")),
+          commits: new GithubCommitsService(kitHttp("agent"), "agent", (_fc = this.urlTemplates) == null ? void 0 : _fc["agent"], this.getKitUrlTemplatePattern("agent")),
+          prs: new GithubPrsService(kitHttp("agent"), "agent", (_gc = this.urlTemplates) == null ? void 0 : _gc["agent"], this.getKitUrlTemplatePattern("agent")),
+          repos: new GithubReposService(kitHttp("agent"), "agent", (_hc = this.urlTemplates) == null ? void 0 : _hc["agent"], this.getKitUrlTemplatePattern("agent")),
+          worktrees: new GithubWorktreesService(kitHttp("agent"), "agent", (_ic = this.urlTemplates) == null ? void 0 : _ic["agent"], this.getKitUrlTemplatePattern("agent"))
         }),
-        headless: new HeadlessService(kitHttp("agent"), "agent", (_dc = this.urlTemplates) == null ? void 0 : _dc["agent"], this.getKitUrlTemplatePattern("agent")),
-        hooks: new HooksService(kitHttp("agent"), "agent", (_ec = this.urlTemplates) == null ? void 0 : _ec["agent"], this.getKitUrlTemplatePattern("agent")),
-        jev: new JevService(kitHttp("agent"), "agent", (_fc = this.urlTemplates) == null ? void 0 : _fc["agent"], this.getKitUrlTemplatePattern("agent")),
-        jobs: new JobsService3(kitHttp("agent"), "agent", (_gc = this.urlTemplates) == null ? void 0 : _gc["agent"], this.getKitUrlTemplatePattern("agent")),
-        kit: new KitService19(kitHttp("agent"), "agent", (_hc = this.urlTemplates) == null ? void 0 : _hc["agent"], this.getKitUrlTemplatePattern("agent")),
-        logs: new LogsService3(kitHttp("agent"), "agent", (_ic = this.urlTemplates) == null ? void 0 : _ic["agent"], this.getKitUrlTemplatePattern("agent")),
-        loops: new LoopsService(kitHttp("agent"), "agent", (_jc = this.urlTemplates) == null ? void 0 : _jc["agent"], this.getKitUrlTemplatePattern("agent")),
-        mcp: new McpService(kitHttp("agent"), "agent", (_kc = this.urlTemplates) == null ? void 0 : _kc["agent"], this.getKitUrlTemplatePattern("agent")),
-        memory: Object.assign(new MemoryService(kitHttp("agent"), "agent", (_lc = this.urlTemplates) == null ? void 0 : _lc["agent"], this.getKitUrlTemplatePattern("agent")), {
-          items: new MemoryItemsService(kitHttp("agent"), "agent", (_mc = this.urlTemplates) == null ? void 0 : _mc["agent"], this.getKitUrlTemplatePattern("agent"))
+        headless: new HeadlessService(kitHttp("agent"), "agent", (_jc = this.urlTemplates) == null ? void 0 : _jc["agent"], this.getKitUrlTemplatePattern("agent")),
+        hooks: new HooksService(kitHttp("agent"), "agent", (_kc = this.urlTemplates) == null ? void 0 : _kc["agent"], this.getKitUrlTemplatePattern("agent")),
+        jev: new JevService(kitHttp("agent"), "agent", (_lc = this.urlTemplates) == null ? void 0 : _lc["agent"], this.getKitUrlTemplatePattern("agent")),
+        jobs: new JobsService3(kitHttp("agent"), "agent", (_mc = this.urlTemplates) == null ? void 0 : _mc["agent"], this.getKitUrlTemplatePattern("agent")),
+        kit: new KitService19(kitHttp("agent"), "agent", (_nc = this.urlTemplates) == null ? void 0 : _nc["agent"], this.getKitUrlTemplatePattern("agent")),
+        logs: new LogsService3(kitHttp("agent"), "agent", (_oc = this.urlTemplates) == null ? void 0 : _oc["agent"], this.getKitUrlTemplatePattern("agent")),
+        loops: new LoopsService(kitHttp("agent"), "agent", (_pc = this.urlTemplates) == null ? void 0 : _pc["agent"], this.getKitUrlTemplatePattern("agent")),
+        mcp: new McpService(kitHttp("agent"), "agent", (_qc = this.urlTemplates) == null ? void 0 : _qc["agent"], this.getKitUrlTemplatePattern("agent")),
+        memory: Object.assign(new MemoryService(kitHttp("agent"), "agent", (_rc = this.urlTemplates) == null ? void 0 : _rc["agent"], this.getKitUrlTemplatePattern("agent")), {
+          items: new MemoryItemsService(kitHttp("agent"), "agent", (_sc = this.urlTemplates) == null ? void 0 : _sc["agent"], this.getKitUrlTemplatePattern("agent"))
         }),
-        models: new ModelsService(kitHttp("agent"), "agent", (_nc = this.urlTemplates) == null ? void 0 : _nc["agent"], this.getKitUrlTemplatePattern("agent")),
-        providers: Object.assign(new ProvidersService(kitHttp("agent"), "agent", (_oc = this.urlTemplates) == null ? void 0 : _oc["agent"], this.getKitUrlTemplatePattern("agent")), {
-          accounts: new ProvidersAccountsService(kitHttp("agent"), "agent", (_pc = this.urlTemplates) == null ? void 0 : _pc["agent"], this.getKitUrlTemplatePattern("agent")),
-          auth: new ProvidersAuthService(kitHttp("agent"), "agent", (_qc = this.urlTemplates) == null ? void 0 : _qc["agent"], this.getKitUrlTemplatePattern("agent")),
-          oauth: new ProvidersOauthService(kitHttp("agent"), "agent", (_rc = this.urlTemplates) == null ? void 0 : _rc["agent"], this.getKitUrlTemplatePattern("agent"))
+        models: new ModelsService(kitHttp("agent"), "agent", (_tc = this.urlTemplates) == null ? void 0 : _tc["agent"], this.getKitUrlTemplatePattern("agent")),
+        providers: Object.assign(new ProvidersService(kitHttp("agent"), "agent", (_uc = this.urlTemplates) == null ? void 0 : _uc["agent"], this.getKitUrlTemplatePattern("agent")), {
+          accounts: new ProvidersAccountsService(kitHttp("agent"), "agent", (_vc = this.urlTemplates) == null ? void 0 : _vc["agent"], this.getKitUrlTemplatePattern("agent")),
+          auth: new ProvidersAuthService(kitHttp("agent"), "agent", (_wc = this.urlTemplates) == null ? void 0 : _wc["agent"], this.getKitUrlTemplatePattern("agent")),
+          oauth: new ProvidersOauthService(kitHttp("agent"), "agent", (_xc = this.urlTemplates) == null ? void 0 : _xc["agent"], this.getKitUrlTemplatePattern("agent"))
         }),
-        realms: new RealmsService2(kitHttp("agent"), "agent", (_sc = this.urlTemplates) == null ? void 0 : _sc["agent"], this.getKitUrlTemplatePattern("agent")),
-        scripts: Object.assign(new ScriptsService2(kitHttp("agent"), "agent", (_tc = this.urlTemplates) == null ? void 0 : _tc["agent"], this.getKitUrlTemplatePattern("agent")), {
-          templates: new ScriptsTemplatesService(kitHttp("agent"), "agent", (_uc = this.urlTemplates) == null ? void 0 : _uc["agent"], this.getKitUrlTemplatePattern("agent"))
+        realms: new RealmsService2(kitHttp("agent"), "agent", (_yc = this.urlTemplates) == null ? void 0 : _yc["agent"], this.getKitUrlTemplatePattern("agent")),
+        scripts: Object.assign(new ScriptsService2(kitHttp("agent"), "agent", (_zc = this.urlTemplates) == null ? void 0 : _zc["agent"], this.getKitUrlTemplatePattern("agent")), {
+          templates: new ScriptsTemplatesService(kitHttp("agent"), "agent", (_Ac = this.urlTemplates) == null ? void 0 : _Ac["agent"], this.getKitUrlTemplatePattern("agent"))
         }),
-        sessions: Object.assign(new SessionsService4(kitHttp("agent"), "agent", (_vc = this.urlTemplates) == null ? void 0 : _vc["agent"], this.getKitUrlTemplatePattern("agent")), {
-          approval: new SessionsApprovalService(kitHttp("agent"), "agent", (_wc = this.urlTemplates) == null ? void 0 : _wc["agent"], this.getKitUrlTemplatePattern("agent")),
-          approverLease: new SessionsApproverLeaseService(kitHttp("agent"), "agent", (_xc = this.urlTemplates) == null ? void 0 : _xc["agent"], this.getKitUrlTemplatePattern("agent")),
-          attachments: new SessionsAttachmentsService(kitHttp("agent"), "agent", (_yc = this.urlTemplates) == null ? void 0 : _yc["agent"], this.getKitUrlTemplatePattern("agent")),
-          autoReply: new SessionsAutoReplyService(kitHttp("agent"), "agent", (_zc = this.urlTemplates) == null ? void 0 : _zc["agent"], this.getKitUrlTemplatePattern("agent")),
-          autoReview: new SessionsAutoReviewService(kitHttp("agent"), "agent", (_Ac = this.urlTemplates) == null ? void 0 : _Ac["agent"], this.getKitUrlTemplatePattern("agent")),
-          commands: new SessionsCommandsService(kitHttp("agent"), "agent", (_Bc = this.urlTemplates) == null ? void 0 : _Bc["agent"], this.getKitUrlTemplatePattern("agent")),
-          parallelHelpers: new SessionsParallelHelpersService(kitHttp("agent"), "agent", (_Cc = this.urlTemplates) == null ? void 0 : _Cc["agent"], this.getKitUrlTemplatePattern("agent")),
-          tasks: new SessionsTasksService(kitHttp("agent"), "agent", (_Dc = this.urlTemplates) == null ? void 0 : _Dc["agent"], this.getKitUrlTemplatePattern("agent")),
-          tools: new SessionsToolsService(kitHttp("agent"), "agent", (_Ec = this.urlTemplates) == null ? void 0 : _Ec["agent"], this.getKitUrlTemplatePattern("agent")),
-          turns: new SessionsTurnsService(kitHttp("agent"), "agent", (_Fc = this.urlTemplates) == null ? void 0 : _Fc["agent"], this.getKitUrlTemplatePattern("agent")),
-          waiters: new SessionsWaitersService(kitHttp("agent"), "agent", (_Gc = this.urlTemplates) == null ? void 0 : _Gc["agent"], this.getKitUrlTemplatePattern("agent"))
+        sessions: Object.assign(new SessionsService4(kitHttp("agent"), "agent", (_Bc = this.urlTemplates) == null ? void 0 : _Bc["agent"], this.getKitUrlTemplatePattern("agent")), {
+          approval: new SessionsApprovalService(kitHttp("agent"), "agent", (_Cc = this.urlTemplates) == null ? void 0 : _Cc["agent"], this.getKitUrlTemplatePattern("agent")),
+          approverLease: new SessionsApproverLeaseService(kitHttp("agent"), "agent", (_Dc = this.urlTemplates) == null ? void 0 : _Dc["agent"], this.getKitUrlTemplatePattern("agent")),
+          attachments: new SessionsAttachmentsService(kitHttp("agent"), "agent", (_Ec = this.urlTemplates) == null ? void 0 : _Ec["agent"], this.getKitUrlTemplatePattern("agent")),
+          autoReply: new SessionsAutoReplyService(kitHttp("agent"), "agent", (_Fc = this.urlTemplates) == null ? void 0 : _Fc["agent"], this.getKitUrlTemplatePattern("agent")),
+          autoReview: new SessionsAutoReviewService(kitHttp("agent"), "agent", (_Gc = this.urlTemplates) == null ? void 0 : _Gc["agent"], this.getKitUrlTemplatePattern("agent")),
+          commands: new SessionsCommandsService(kitHttp("agent"), "agent", (_Hc = this.urlTemplates) == null ? void 0 : _Hc["agent"], this.getKitUrlTemplatePattern("agent")),
+          parallelHelpers: new SessionsParallelHelpersService(kitHttp("agent"), "agent", (_Ic = this.urlTemplates) == null ? void 0 : _Ic["agent"], this.getKitUrlTemplatePattern("agent")),
+          tasks: new SessionsTasksService(kitHttp("agent"), "agent", (_Jc = this.urlTemplates) == null ? void 0 : _Jc["agent"], this.getKitUrlTemplatePattern("agent")),
+          tools: new SessionsToolsService(kitHttp("agent"), "agent", (_Kc = this.urlTemplates) == null ? void 0 : _Kc["agent"], this.getKitUrlTemplatePattern("agent")),
+          turns: new SessionsTurnsService(kitHttp("agent"), "agent", (_Lc = this.urlTemplates) == null ? void 0 : _Lc["agent"], this.getKitUrlTemplatePattern("agent")),
+          waiters: new SessionsWaitersService(kitHttp("agent"), "agent", (_Mc = this.urlTemplates) == null ? void 0 : _Mc["agent"], this.getKitUrlTemplatePattern("agent"))
         }),
-        settings: new SettingsService(kitHttp("agent"), "agent", (_Hc = this.urlTemplates) == null ? void 0 : _Hc["agent"], this.getKitUrlTemplatePattern("agent")),
-        skills: Object.assign(new SkillsService(kitHttp("agent"), "agent", (_Ic = this.urlTemplates) == null ? void 0 : _Ic["agent"], this.getKitUrlTemplatePattern("agent")), {
-          hub: new SkillsHubService(kitHttp("agent"), "agent", (_Jc = this.urlTemplates) == null ? void 0 : _Jc["agent"], this.getKitUrlTemplatePattern("agent"))
+        settings: new SettingsService(kitHttp("agent"), "agent", (_Nc = this.urlTemplates) == null ? void 0 : _Nc["agent"], this.getKitUrlTemplatePattern("agent")),
+        skills: Object.assign(new SkillsService(kitHttp("agent"), "agent", (_Oc = this.urlTemplates) == null ? void 0 : _Oc["agent"], this.getKitUrlTemplatePattern("agent")), {
+          hub: new SkillsHubService(kitHttp("agent"), "agent", (_Pc = this.urlTemplates) == null ? void 0 : _Pc["agent"], this.getKitUrlTemplatePattern("agent"))
         }),
-        todos: new TodosService(kitHttp("agent"), "agent", (_Kc = this.urlTemplates) == null ? void 0 : _Kc["agent"], this.getKitUrlTemplatePattern("agent")),
-        tools: new ToolsService(kitHttp("agent"), "agent", (_Lc = this.urlTemplates) == null ? void 0 : _Lc["agent"], this.getKitUrlTemplatePattern("agent")),
-        usage: new UsageService(kitHttp("agent"), "agent", (_Mc = this.urlTemplates) == null ? void 0 : _Mc["agent"], this.getKitUrlTemplatePattern("agent")),
-        workflows: Object.assign(new WorkflowsService(kitHttp("agent"), "agent", (_Nc = this.urlTemplates) == null ? void 0 : _Nc["agent"], this.getKitUrlTemplatePattern("agent")), {
-          runs: new WorkflowsRunsService(kitHttp("agent"), "agent", (_Oc = this.urlTemplates) == null ? void 0 : _Oc["agent"], this.getKitUrlTemplatePattern("agent"))
+        todos: new TodosService(kitHttp("agent"), "agent", (_Qc = this.urlTemplates) == null ? void 0 : _Qc["agent"], this.getKitUrlTemplatePattern("agent")),
+        tools: new ToolsService(kitHttp("agent"), "agent", (_Rc = this.urlTemplates) == null ? void 0 : _Rc["agent"], this.getKitUrlTemplatePattern("agent")),
+        usage: new UsageService(kitHttp("agent"), "agent", (_Sc = this.urlTemplates) == null ? void 0 : _Sc["agent"], this.getKitUrlTemplatePattern("agent")),
+        workflows: Object.assign(new WorkflowsService(kitHttp("agent"), "agent", (_Tc = this.urlTemplates) == null ? void 0 : _Tc["agent"], this.getKitUrlTemplatePattern("agent")), {
+          runs: new WorkflowsRunsService(kitHttp("agent"), "agent", (_Uc = this.urlTemplates) == null ? void 0 : _Uc["agent"], this.getKitUrlTemplatePattern("agent"))
         })
       });
       this.installAuthLifecycleHooks();
@@ -245761,6 +251123,70 @@ var HoodySDK = (() => {
       return encodeURIComponent(segment);
     }).join("/");
   }
+  function filesBaseAtRoot(base) {
+    const bases = Array.isArray(base) ? base : [base];
+    return bases.every((raw) => {
+      const b = raw ?? "";
+      if (b === "" || b === "/") return true;
+      const abs = /^https?:\/\//i.test(b) ? b : b.startsWith("//") ? "http:" + b : void 0;
+      if (abs === void 0) return false;
+      try {
+        return new URL(abs).pathname.replace(/\/+/g, "") === "";
+      } catch {
+        return false;
+      }
+    });
+  }
+  function filesUrlParts(url2, base) {
+    if (!filesBaseAtRoot(base)) return void 0;
+    if (url2.charAt(0) !== "/" && !/^https?:\/\//i.test(url2)) return void 0;
+    const pathStart = url2.charAt(0) === "/" ? 0 : url2.indexOf("/", url2.indexOf("://") + 3);
+    if (pathStart < 0) return void 0;
+    const queryStart = url2.indexOf("?", pathStart);
+    const own = url2.slice(pathStart, queryStart < 0 ? void 0 : queryStart).replace(/^\/+/, "");
+    return { head: url2.slice(0, pathStart), own, query: queryStart < 0 ? "" : url2.slice(queryStart + 1) };
+  }
+  function filesRootEscape(url2, base) {
+    const p = filesUrlParts(url2, base);
+    if (!p || p.own !== "api/v1" && !p.own.startsWith("api/v1/")) return url2;
+    return p.head + "/?path=" + encodeURIComponent("/" + p.own) + (url2.indexOf("?", p.head.length) < 0 ? "" : "&" + p.query);
+  }
+  var FILES_REST_ALIASES = Object.freeze({
+    GET: Object.freeze(["stat", "grep", "glob", "realpath"]),
+    HEAD: Object.freeze(["stat", "grep", "glob", "realpath"]),
+    PUT: Object.freeze(["append"]),
+    POST: Object.freeze(["move", "copy"]),
+    PATCH: Object.freeze(["chmod", "chown"])
+  });
+  function filesRestAliasEscape(method, url2, base) {
+    const prefix = "api/v1/files/";
+    const p = filesUrlParts(url2, base);
+    if (!p || !p.own.startsWith(prefix)) return url2;
+    const rawPath = p.own.slice(prefix.length);
+    const first = rawPath.split("/")[0] ?? "";
+    const aliases = FILES_REST_ALIASES[method.toUpperCase()] ?? [];
+    if (rawPath !== "health" && !aliases.includes(first)) return url2;
+    return p.head + "/" + prefix + "%" + first.charCodeAt(0).toString(16).toUpperCase() + rawPath.slice(1) + (url2.indexOf("?", p.head.length) < 0 ? "" : "?" + p.query);
+  }
+  function filesBaseOf(service, url2, template) {
+    var _a2, _b;
+    const s = service;
+    const read2 = ((_b = (_a2 = s.http) == null ? void 0 : _a2.getBaseURL) == null ? void 0 : _b.call(_a2)) ?? "";
+    const hostForm = template !== void 0 && template.startsWith("//") && url2.startsWith(template);
+    const baseURL = hostForm && read2.replace(/\/$/, "") !== "" ? "/joined-as-a-path" : read2;
+    if (template === void 0 || !url2.startsWith(template)) return ["/not-built-on-its-template"];
+    if (template === "") return [baseURL];
+    return url2.charAt(0) === "/" ? [template, baseURL] : [template];
+  }
+  function filesEscapeBuilt(service, url2, template, escape) {
+    const bases = filesBaseOf(service, url2, template);
+    if (template === void 0 || !template.startsWith("//") || !url2.startsWith(template)) return escape(url2, bases);
+    const out = escape("http:" + url2, bases.map((b) => b.startsWith("//") ? "http:" + b : b));
+    return out.startsWith("http:") ? out.slice("http:".length) : url2;
+  }
+  function filesTemplateOf(built, pattern) {
+    return built.endsWith(pattern) ? built.slice(0, built.length - pattern.length) : void 0;
+  }
   var FILES_GET_RETIRED_OPTIONS = [["Range", "range"], ["IfRange", "ifRange"]];
   function getRaw(service, method, path, responseType, options, templateVars) {
     if (typeof path !== "string" || path === "") {
@@ -245835,11 +251261,12 @@ var HoodySDK = (() => {
       const cleanPath = absPath.startsWith("/") ? absPath.slice(1) : absPath;
       const encoded = encodeFilePathSegments(cleanPath, "file path");
       let requestUrl = this.buildTemplateUrl("/api/v1/files/{path}", templateVars || {});
+      const template = filesTemplateOf(requestUrl, "/api/v1/files/{path}");
       requestUrl = requestUrl.replace("{path}", () => encoded);
       if (options && "download" in options) {
         requestUrl += (requestUrl.includes("?") ? "&" : "?") + "download";
       }
-      return requestUrl;
+      return filesEscapeBuilt(this, requestUrl, template, (u, b) => filesRestAliasEscape("GET", u, b));
     };
     proto.getZipUrl = function(directory, templateVars) {
       if (!directory) {
@@ -245848,8 +251275,9 @@ var HoodySDK = (() => {
       const cleanDir = directory.startsWith("/") ? directory.slice(1) : directory;
       const encoded = encodeFilePathSegments(cleanDir, "directory");
       let requestUrl = this.buildTemplateUrl("/{directory}?zip", templateVars || {});
+      const template = filesTemplateOf(requestUrl, "/{directory}?zip");
       requestUrl = requestUrl.replace("{directory}", () => encoded);
-      return requestUrl;
+      return filesEscapeBuilt(this, requestUrl, template, filesRootEscape);
     };
     const standaloneUi = /* @__PURE__ */ new WeakMap();
     proto.list = function(path, options, templateVars) {
@@ -245891,6 +251319,7 @@ var HoodySDK = (() => {
       const cleanPath = imagePath.startsWith("/") ? imagePath.slice(1) : imagePath;
       const encoded = encodeFilePathSegments(cleanPath, "image path");
       let requestUrl = this.buildTemplateUrl("/{image}", templateVars || {});
+      const template = filesTemplateOf(requestUrl, "/{image}");
       requestUrl = requestUrl.replace("{image}", () => encoded);
       const params = ["thumbnail"];
       if ((options == null ? void 0 : options.width) !== void 0) params.push(`width=${options.width}`);
@@ -245898,7 +251327,7 @@ var HoodySDK = (() => {
       if ((options == null ? void 0 : options.format) !== void 0) params.push(`format=${encodeURIComponent(options.format)}`);
       if ((options == null ? void 0 : options.quality) !== void 0) params.push(`quality=${encodeURIComponent(options.quality)}`);
       requestUrl += (requestUrl.includes("?") ? "&" : "?") + params.join("&");
-      return requestUrl;
+      return filesEscapeBuilt(this, requestUrl, template, filesRootEscape);
     };
     proto[IMAGE_PATCH_MARKER] = true;
   }
@@ -261193,7 +266622,17 @@ ${bodyStr}`
     const apiSvc = () => serviceInternals(client.api.botUrls, "client.api.botUrls");
     return {
       api: {
-        request: async (call) => sdkSend(apiSvc().http, call.method, call.path, call)
+        request: async (call) => {
+          var _a2;
+          const svc = apiSvc();
+          try {
+            const url2 = ((_a2 = svc.buildRealmUrl) == null ? void 0 : _a2.call(svc, call.path)) ?? call.path;
+            return await sdkSend(svc.http, call.method, url2, call);
+          } catch (e) {
+            if (e instanceof Error && e.name === "ValidationError") throw localError("INVALID_INPUT");
+            throw e;
+          }
+        }
       },
       agent(computerId) {
         return client.withComputer(computerId).then((box) => {
@@ -261338,6 +266777,12 @@ ${bodyStr}`
       server_full: "The answering Bot needs a Bot URL, and its server has no free Bot URL left. Delete a Bot URL on that server, or create one for the Bot first.",
       hourly: "The answering Bot needs a Bot URL, and this account made many Bot URLs in the last hour. Please try again later."
     },
+    VERIFICATION_REQUIRED: {
+      code_rejected: "The two-factor code was not accepted. Get a fresh code from your authenticator app and try again."
+    },
+    SIGN_IN_AGAIN: {
+      credentials_rejected: "Invalid username or password. Check your credentials and try again."
+    },
     RATE_LIMITED: {
       two_factor: "Too many two-factor codes were not accepted. Wait a few minutes, then try again with a fresh code."
     }
@@ -261365,7 +266810,7 @@ ${bodyStr}`
        * BOT_URL_UNUSABLE `bot_url_off` (the answering Bot's link is turned off); BOT_URL_UNUSABLE and COMPUTER_UNUSABLE
        * `asker` | `answerer` (COMPUTER_UNUSABLE also `server_on_hold`), when the
        * answer says which; LINK_LIMIT `server_full` | `hourly`; RATE_LIMITED `two_factor`;
-       * VERIFICATION_REQUIRED `code_missing` | `code_rejected`.
+       * VERIFICATION_REQUIRED `code_missing` | `code_rejected`; SIGN_IN_AGAIN `credentials_rejected`.
        */
       __publicField(this, "reason");
       /** The request may have taken effect (no answer, a gateway error, or an answer that could not be read). */
@@ -261511,6 +266956,8 @@ ${bodyStr}`
       case "MESSAGING_UNAVAILABLE":
       case "PEER_CONFLICT":
         return readReason(e);
+      case "SIGN_IN_AGAIN":
+        return loginRefused(e) ? "credentials_rejected" : void 0;
       case "VERIFICATION_REQUIRED":
         return remoteCode === "INVALID_OTP_CODE" ? "code_rejected" : "code_missing";
       case "NOT_ALLOWED":
@@ -261546,6 +266993,28 @@ ${bodyStr}`
     e.name = "AbortError";
     return e;
   }
+  function removalAbort(signal, cause, receipt) {
+    const error = new Error("The operation was aborted.", { cause: (signal == null ? void 0 : signal.aborted) ? signal.reason : cause });
+    error.name = "AbortError";
+    return Object.assign(error, { removed: true, receipt });
+  }
+  function loginRefused(source) {
+    return isRecord2(source) && typeof source.url === "string" && /\/auth\/login\b/.test(source.url);
+  }
+  function keepAccountAuth(error, source) {
+    if (error.code !== "SIGN_IN_AGAIN" || error.status !== 401 || error.reason === "credentials_rejected" || !isRecord2(source) || !isRecord2(source.httpAuth)) return error;
+    const { tokenSource, renewalUnanswered } = source.httpAuth;
+    const facts = {
+      renewalUnanswered: renewalUnanswered === true
+    };
+    if (isRecord2(tokenSource)) {
+      if (tokenSource.source === "flag") facts.tokenSource = { source: "flag" };
+      else if (tokenSource.source === "env" && typeof tokenSource.envName === "string" && /^[A-Z_][A-Z0-9_]*$/.test(tokenSource.envName)) {
+        facts.tokenSource = { source: "env", envName: tokenSource.envName };
+      }
+    }
+    return Object.defineProperty(error, "httpAuth", { value: facts });
+  }
   function fromRemote(e, where, bot) {
     const status = readStatus(e);
     const side = where === "api" ? "api" : "agent";
@@ -261556,9 +267025,9 @@ ${bodyStr}`
     const code = mapped ?? byStatus(status, side);
     let reason = reasonOf(code, remoteCode, e, side);
     if (reason !== void 0 && code !== "VERIFICATION_REQUIRED" && !Object.prototype.hasOwnProperty.call(BOT_PEER_REASON_TEXT[code] ?? {}, reason)) reason = void 0;
-    const unknownEffect = mapped === void 0 && (status === void 0 || status === 0 || status >= 500);
+    const unknownEffect = mapped === void 0 && (status === void 0 || status === 0 || status >= 500) && !(isRecord2(e) && e.notSent === true);
     const text = textOf(code, reason);
-    return new BotPeerError(code, text, {
+    const error = new BotPeerError(code, text, {
       status: status ?? 0,
       ...remoteCode !== void 0 ? { remoteCode } : {},
       where,
@@ -261566,6 +267035,7 @@ ${bodyStr}`
       ...reason !== void 0 ? { reason } : {},
       ...unknownEffect ? { effectUnknown: true } : {}
     });
+    return where === "api" ? keepAccountAuth(error, e) : error;
   }
   function byStatus(status, side) {
     if (status === void 0 || status === 0 || status === 502 || status === 503 || status === 504) {
@@ -261762,6 +267232,7 @@ ${bodyStr}`
     return {
       signal: ctl.signal,
       fired: () => fired,
+      abort: () => ctl.abort(),
       clear: () => {
         clearTimeout(timer);
         parent == null ? void 0 : parent.removeEventListener("abort", onParent);
@@ -261814,16 +267285,20 @@ ${bodyStr}`
       return readBotPeerAnswererLinkOff(this.t.api, pair, this.signal);
     }
     /**
-     * The computer's agent transport. A computer that cannot be reached (looked up, scoped) is AGENT_UNREACHABLE, or
-     * NOT_ALLOWED when the lookup was refused: never mistaken for an answer of the agent itself.
+     * The computer's agent transport. A 401 during the account lookup needs account sign-in recovery.
+     * A 403 means the lookup was forbidden. Neither is an answer from the agent.
      */
     agentOf(computerId, where) {
       let p = this.agents.get(computerId);
       if (p === void 0) {
         p = Promise.resolve().then(() => this.t.agent(computerId)).catch((e) => {
           if (isAbort(e, this.signal)) throw abortError4(this.signal);
+          if (e instanceof Error && e.name === "ValidationError" && "field" in e && e.field === "_realm") {
+            throw localError("INVALID_INPUT");
+          }
           const st = readStatus(e);
-          const err = localError(st === 401 || st === 403 ? "NOT_ALLOWED" : "AGENT_UNREACHABLE", void 0, { where, ...st !== void 0 ? { status: st } : {} });
+          const reason = st === 401 && loginRefused(e) ? "credentials_rejected" : void 0;
+          const err = st === 401 ? keepAccountAuth(localError("SIGN_IN_AGAIN", textOf("SIGN_IN_AGAIN", reason), { where: "api", status: st, ...reason ? { reason } : {} }), e) : localError(st === 403 ? "NOT_ALLOWED" : "AGENT_UNREACHABLE", void 0, { where, ...st !== void 0 ? { status: st } : {} });
           LOOKUP_ERRORS.add(err);
           throw err;
         });
@@ -261848,11 +267323,12 @@ ${bodyStr}`
         throw fromRemote(e, "api");
       }
     }
-    async agent(bot, where, call) {
+    async agent(bot, where, call, signal = this.signal) {
       this.checkAbort();
       try {
         const http = await this.agentOf(bot.computerId, where);
-        const r = await http.request({ ...call, headers: { "X-Hoody-Realm": bot.realm }, ...this.signal !== void 0 ? { signal: this.signal } : {} });
+        if (signal == null ? void 0 : signal.aborted) throw abortError4(signal);
+        const r = await http.request({ ...call, headers: { "X-Hoody-Realm": bot.realm }, ...signal !== void 0 ? { signal } : {} });
         return isRecord2(r) ? r.data : void 0;
       } catch (e) {
         if (isAbort(e, this.signal)) throw abortError4(this.signal);
@@ -261889,13 +267365,13 @@ ${bodyStr}`
       if (!await this.supported(bot.computerId, where)) throw localError("AGENT_UPDATE_NEEDED", void 0, { where, bot });
     }
   };
-  async function readBot(c, bot, where) {
-    const data = await c.agent(bot, where, { method: "GET", path: botPath(bot), fresh: true });
+  async function readBot(c, bot, where, signal) {
+    const data = await c.agent(bot, where, { method: "GET", path: botPath(bot), fresh: true }, signal);
     if (!isRecord2(data) || typeof data.uid !== "string" || data.uid === "") throw malformed(where, bot);
-    return { uid: data.uid, name: str(data.name) ?? "" };
+    return { uid: data.uid, name: str(data.name) ?? "", sessionId: str(data.session_id) };
   }
-  async function readMessaging(c, bot, where) {
-    const m = asMessaging(await c.agent(bot, where, { method: "GET", path: botPath(bot, "/messaging"), fresh: true }));
+  async function readMessaging(c, bot, where, signal) {
+    const m = asMessaging(await c.agent(bot, where, { method: "GET", path: botPath(bot, "/messaging"), fresh: true }, signal));
     if (m === void 0) throw malformed(where, bot);
     return m;
   }
@@ -261903,7 +267379,7 @@ ${bodyStr}`
     return m.computer_id !== null && m.computer_id.toLowerCase() !== bot.computerId;
   }
   async function botReady(c, bot, where) {
-    const { uid, name } = await readBot(c, bot, where);
+    const { uid, name, sessionId } = await readBot(c, bot, where);
     const messaging = await readMessaging(c, bot, where);
     if (messaging.bot_uid !== "" && messaging.bot_uid !== uid) throw localError("BOT_CHANGED", void 0, { where, bot });
     if (computerMismatch(messaging, bot)) {
@@ -261913,7 +267389,18 @@ ${bodyStr}`
       throw localError("MESSAGING_UNAVAILABLE", UNAVAILABLE_TEXT[messaging.unavailable], { where, bot, reason: messaging.unavailable });
     }
     if (!messaging.enabled || messaging.keys === null) throw localError("MESSAGING_OFF", void 0, { where, bot });
-    return { ref: bot, uid, name, messaging };
+    return { ref: bot, uid, name, messaging, sessionId };
+  }
+  function sessionReady(active, sessionId) {
+    if (active === true) return true;
+    return sessionId === void 0 ? void 0 : sessionId === "";
+  }
+  async function readSessionReady(c, bot, uid, where, signal) {
+    const messaging = await readMessaging(c, bot, where, signal);
+    if (!messaging.enabled || messaging.bot_uid !== uid || computerMismatch(messaging, bot)) return void 0;
+    if (messaging.active === true) return true;
+    const current = await readBot(c, bot, where, signal);
+    return current.uid === uid ? sessionReady(messaging.active, current.sessionId) : void 0;
   }
   function stateOf(bot, m) {
     const k = m.keys;
@@ -261988,9 +267475,10 @@ ${bodyStr}`
   };
   var HALF_STEPS = ["install_answerer", "install_asker", "activate_pair", "wait_hosts", "activate_contacts"];
   var Run = class {
-    constructor(c, opts) {
+    constructor(c, opts, resuming = false) {
       this.c = c;
       this.opts = opts;
+      this.resuming = resuming;
       __publicField(this, "pair");
       /** The key id this run installs: every answer after it must name it. */
       __publicField(this, "keyId");
@@ -262034,6 +267522,7 @@ ${bodyStr}`
     end(step, error, side, halfNext) {
       const n = BOT_PEER_STEP_NUMBER[step];
       if (this.pair !== void 0 && HALF_STEPS.includes(step) && !(step === "activate_pair" && this.stoppedActivate)) {
+        const removedDuringSetup = error.code === "PAIR_NOT_FOUND";
         return {
           outcome: "half_finished",
           step,
@@ -262041,7 +267530,7 @@ ${bodyStr}`
           ...side !== void 0 ? { side } : {},
           error,
           pair: this.pair,
-          next: halfNext ?? ["finish", "remove"]
+          next: removedDuringSetup ? ["remove"] : halfNext ?? ["finish", "remove"]
         };
       }
       const readOnly = step === "check_agents" || step === "check_messaging";
@@ -262067,7 +267556,7 @@ ${bodyStr}`
         ...side !== void 0 ? { side } : {},
         error,
         pair: this.pair,
-        next
+        next: error.code === "PAIR_NOT_FOUND" ? ["remove"] : next
       });
     }
     /**
@@ -262249,12 +267738,14 @@ ${bodyStr}`
     });
     await waitHosts(r);
     await activateContacts(r, [{ ref: b.ref, uid: b.uid, role: "answerer" }, { ref: a.ref, uid: a.uid, role: "asker" }]);
+    const askerReady = sessionReady(a.messaging.active, a.sessionId);
+    const answererReady = sessionReady(b.messaging.active, b.sessionId);
     return {
       outcome: "done",
       pair: r.pair,
       propagation: r.propagation,
       hosts: hostsOf(r.propagation),
-      sessions: { asker: a.messaging.active === true, answerer: b.messaging.active === true },
+      ...askerReady !== void 0 && answererReady !== void 0 ? { sessions: { asker: askerReady, answerer: answererReady } } : {},
       ...await r.c.answererLinkOff(r.pair) ? { answererLinkOff: true } : {}
     };
   }
@@ -262336,7 +267827,7 @@ ${bodyStr}`
     const deadline = r.hostsDeadline ?? (r.hostsDeadline = monoNow() + limit);
     const timeout = () => r.half(
       "wait_hosts",
-      r.keyOff ? localError("REQUEST_FAILED", textOf("REQUEST_FAILED", "key_held"), { where: "api", reason: "key_held" }) : localError("REQUEST_FAILED", "The hosts have not all taken the change yet. Wait a minute; if it does not settle, finish the pair.", { where: "api" }),
+      r.keyOff ? localError("REQUEST_FAILED", r.resuming ? "Hoody is holding this pair's key for the moment, so the Bots' contacts were not turned on yet. Check again in a few minutes, then resume the pair once the key is enabled." : textOf("REQUEST_FAILED", "key_held"), { where: "api", reason: "key_held" }) : localError("REQUEST_FAILED", r.resuming ? "The hosts have not all taken the change yet. Check again in a minute, then resume the pair once the hosts are ready." : "The hosts have not all taken the change yet. Wait a minute; if it does not settle, finish the pair.", { where: "api" }),
       void 0,
       ["wait", "finish", "remove"]
     );
@@ -262394,16 +267885,21 @@ ${bodyStr}`
     for (const x of order) {
       await r.step("activate_contacts", async () => {
         const query2 = { expect_uid: x.uid, ...r.keyId !== void 0 ? { expect_key_id: r.keyId } : {} };
+        const activate = () => r.c.agent(x.ref, x.role, { method: "POST", path: botPath(x.ref, `/peers/${enc(id)}/activate`), query: query2 });
         let answer;
         try {
-          answer = await r.c.agent(x.ref, x.role, { method: "POST", path: botPath(x.ref, `/peers/${enc(id)}/activate`), query: query2 });
+          answer = await activate();
         } catch (e) {
           if (!(e instanceof BotPeerError) || e.effectUnknown !== true) throw e;
-          const seen = await readContactSafe(r.c, x, id);
-          if (!isRecord2(seen) || seen.state !== "active" || r.keyId !== void 0 && contactKeyId(seen) !== r.keyId) {
-            throw new Ended(r.end("activate_contacts", e, x.role, ["check", "finish", "remove"]));
+          if (r.resuming) {
+            answer = await activate();
+          } else {
+            const seen = await readContactSafe(r.c, x, id);
+            if (!isRecord2(seen) || seen.state !== "active" || r.keyId !== void 0 && contactKeyId(seen) !== r.keyId) {
+              throw r.half("activate_contacts", e, x.role, ["check", "finish", "remove"]);
+            }
+            answer = seen;
           }
-          answer = seen;
         }
         const k = contactKeyId(answer);
         if (k === void 0) throw malformed(x.role, x.ref);
@@ -262543,7 +268039,7 @@ ${bodyStr}`
       if (!matchesSide(a, found.asker)) return r.stopped("create_pair", botChanged("asker", a.ref), "none", "asker");
       if (!matchesSide(b, found.answerer)) return r.stopped("create_pair", botChanged("answerer", b.ref), "none", "answerer");
       r.progress("create_pair", "done");
-      return reissueAndInstall(r, a, b);
+      return reissueAndInstall(r, a, b, true);
     });
   }
   async function whichPermission(c, refused) {
@@ -262586,14 +268082,18 @@ ${bodyStr}`
     var _a2;
     return b.uid === s.bot_uid && ((_a2 = b.messaging.keys) == null ? void 0 : _a2.fingerprint) === s.fingerprint;
   }
-  async function reissueAndInstall(r, a, b) {
+  async function reissueAndInstall(r, a, b, recoveringCreate = false) {
     var _a2;
+    const beforeReissue = (e) => {
+      if (recoveringCreate) throw r.half("reissue_key", e);
+      return r.stopped("reissue_key", e, "none");
+    };
     const id = r.pair.id;
     const oldKey = (_a2 = r.pair.peer_key) == null ? void 0 : _a2.id;
     const answererHeld = await heldKeyOf(r.c, { ref: b.ref, uid: b.uid, role: "answerer" }, id);
-    if (answererHeld instanceof BotPeerError) return r.stopped("reissue_key", answererHeld, "none");
+    if (answererHeld instanceof BotPeerError) return beforeReissue(answererHeld);
     const askerHeld = await heldKeyOf(r.c, { ref: a.ref, uid: a.uid, role: "asker" }, id);
-    if (askerHeld instanceof BotPeerError) return r.stopped("reissue_key", askerHeld, "none");
+    if (askerHeld instanceof BotPeerError) return beforeReissue(askerHeld);
     const held = { answerer: answererHeld, asker: askerHeld };
     r.progress("reissue_key", "start");
     let created;
@@ -262604,7 +268104,7 @@ ${bodyStr}`
       });
     } catch (e) {
       if (!(e instanceof BotPeerError)) throw e;
-      if (e.effectUnknown !== true) return r.stopped("reissue_key", e, "none");
+      if (e.effectUnknown !== true) return beforeReissue(e);
       return settleReissue(r, id, oldKey, e);
     }
     if (created.pair === void 0) {
@@ -262627,10 +268127,16 @@ ${bodyStr}`
     const id = checkPairId(pairId);
     checkConfirmed(opts.confirmed);
     const c = new Calls(t, opts.signal);
-    const { pair } = await readPair(c, id);
     const r = new Run(c, opts);
-    r.pair = pair;
     return runPairing(r, async () => {
+      let pair;
+      try {
+        pair = (await readPair(c, id)).pair;
+      } catch (e) {
+        if (!(e instanceof BotPeerError) || e.effectUnknown !== true) throw e;
+        return r.stopped("reissue_key", e, "none");
+      }
+      r.pair = pair;
       if (pair.state === "paused") return r.stopped("reissue_key", localError("PAIR_STATE", textOf("PAIR_STATE", "paused"), { where: "api", reason: "paused" }), "none");
       if (pair.state !== "pending" && pair.state !== "active") return r.stopped("reissue_key", localError("PAIR_STATE", void 0, { where: "api" }), "none");
       const asker = refOfSide(pair.asker);
@@ -262661,14 +268167,32 @@ ${bodyStr}`
     const propagation = projectPropagation(res.propagation);
     return { pair, propagation, hosts: hostsOf(propagation) };
   }
+  function resumeNext(result) {
+    var _a2, _b;
+    if (result.outcome === "stopped" && result.effect === "unknown") return ["check"];
+    const { code, reason } = result.error;
+    if (code === "PAIR_NOT_FOUND" || ((_a2 = result.pair) == null ? void 0 : _a2.state) === "removed") return [];
+    if (code === "CONTACT_NOT_FOUND" || code === "KEY_CHANGED" || code === "PAIR_STATE" && ((_b = result.pair) == null ? void 0 : _b.state) === "pending") return ["finish"];
+    if (code === "VERIFICATION_REQUIRED") return ["resume"];
+    const auth = result.error.httpAuth;
+    if (code === "SIGN_IN_AGAIN") return (auth == null ? void 0 : auth.renewalUnanswered) ? ["check", "resume", "remove"] : [];
+    if (code === "RATE_LIMITED" || code === "BOT_BUSY" || code === "AGENT_UNREACHABLE" || code === "REQUEST_FAILED" || code === "FEATURE_OFF" || code === "MESSAGING_OFF" || code === "BOT_URL_UNUSABLE" || code === "COMPUTER_UNUSABLE" || code === "EMAIL_NOT_VERIFIED" || code === "ACCOUNT_RESTRICTED" || code === "PAIR_THROTTLED" || code === "BOT_FROZEN" || code === "NOT_ALLOWED" && result.outcome === "half_finished" || code === "PAIR_STATE" && reason === "paused" || code === "LINK_LIMIT" && reason === "hourly" || code === "MESSAGING_UNAVAILABLE" && (reason === "owner_unknown" || reason === "computer_mismatch")) return ["check", "resume", "remove"];
+    if (code === "AGENT_UPDATE_NEEDED" || code === "UNSAFE_CLIENT") return [];
+    if (code === "BOT_NOT_FOUND" || code === "BOT_CHANGED" || code === "IDENTITY_CHANGED" || result.outcome === "half_finished") return ["remove"];
+    return [];
+  }
   async function resumeBotPeer(t, pairId, opts = {}) {
     const id = checkPairId(pairId);
     const c = new Calls(t, opts.signal);
-    const { pair } = await readPair(c, id);
-    const r = new Run(c, opts);
-    r.pair = pair;
-    return runPairing(r, async () => {
+    const r = new Run(c, opts, true);
+    const result = await runPairing(r, async () => {
       var _a2;
+      try {
+        r.pair = (await readPair(c, id)).pair;
+      } catch (e) {
+        if (!(e instanceof BotPeerError)) throw e;
+        return r.stopped("activate_pair", e, "none");
+      }
       r.stoppedActivate = true;
       r.progress("activate_pair", "start");
       try {
@@ -262678,7 +268202,13 @@ ${bodyStr}`
         r.pair = next;
       } catch (e) {
         if (!(e instanceof BotPeerError)) throw e;
-        if (e.effectUnknown !== true) return r.stopped("activate_pair", e, "none");
+        if (e.effectUnknown !== true) {
+          if (e.code === "PAIR_STATE") {
+            const current = await readPairSafe(c, id);
+            if (current !== void 0) r.pair = current.pair;
+          }
+          return r.stopped("activate_pair", e, "none");
+        }
         const read2 = await readPairSafe(c, id);
         if (read2 === void 0) return r.stopped("activate_pair", e, "unknown");
         r.pair = read2.pair;
@@ -262689,29 +268219,54 @@ ${bodyStr}`
       r.keyId = (_a2 = r.pair.peer_key) == null ? void 0 : _a2.id;
       await waitHosts(r);
       const p = r.pair;
+      const asker = refOfSide(p.asker);
+      const answerer = refOfSide(p.answerer);
       await activateContacts(r, [
-        { ref: refOfSide(p.answerer), uid: p.answerer.bot_uid, role: "answerer" },
-        { ref: refOfSide(p.asker), uid: p.asker.bot_uid, role: "asker" }
+        { ref: answerer, uid: p.answerer.bot_uid, role: "answerer" },
+        { ref: asker, uid: p.asker.bot_uid, role: "asker" }
       ]);
+      let sessions;
+      const deadline = timedSignal(2e3, c.signal);
+      try {
+        const [a, b] = await raceDeadline(Promise.all([
+          readSessionReady(c, asker, p.asker.bot_uid, "asker", deadline.signal),
+          readSessionReady(c, answerer, p.answerer.bot_uid, "answerer", deadline.signal)
+        ]), deadline.signal);
+        if (a !== void 0 && b !== void 0) sessions = { asker: a, answerer: b };
+      } catch (e) {
+        if (!(e instanceof BotPeerError) && !(e instanceof DeadlineHit) && !isAbort(e, c.signal)) throw e;
+      } finally {
+        deadline.abort();
+        deadline.clear();
+      }
       return {
         outcome: "done",
         pair: r.pair,
         propagation: r.propagation,
         hosts: hostsOf(r.propagation),
+        ...sessions !== void 0 ? { sessions } : {},
         ...await c.answererLinkOff(r.pair) ? { answererLinkOff: true } : {}
       };
     });
+    return result.outcome === "done" ? result : { ...result, next: resumeNext(result) };
   }
   function cleanupSideOf(s) {
     return { computerId: s.computer_id, realm: s.realm, botId: s.bot_id, botUid: s.bot_uid };
   }
-  async function dropContact(c, pairId, side, role) {
-    const ref = normalBot({ computerId: side.computerId, botId: side.botId, realm: side.realm }, role === "asker" ? "Asking Bot" : "Answering Bot");
+  function normalCleanupSide(side, what) {
+    if (side === void 0) return void 0;
+    const ref = normalBot(side, what);
+    const uid = side.botUid;
+    if (uid === void 0) return ref;
+    if (typeof uid !== "string" || !BOT_UID_RE.test(uid)) throw localError("INVALID_INPUT", "A Bot uid is a lowercase UUID.");
+    return { ...ref, botUid: uid };
+  }
+  async function dropContact(c, pairId, ref, role) {
     try {
       await c.agent(ref, role, {
         method: "DELETE",
         path: botPath(ref, `/peers/${enc(pairId)}`),
-        ...side.botUid !== void 0 && side.botUid !== "" ? { query: { expect_uid: side.botUid } } : {}
+        ...ref.botUid !== void 0 ? { query: { expect_uid: ref.botUid } } : {}
       });
       return { removed: true };
     } catch (e) {
@@ -262731,14 +268286,13 @@ ${bodyStr}`
   async function cleanupBotPeerContacts(t, receipt, opts = {}) {
     if (receipt === null || typeof receipt !== "object") throw localError("INVALID_INPUT", "Give the receipt of the removed pair.");
     const pairId = checkPairId(receipt.pairId);
-    if (receipt.asker === void 0 && receipt.answerer === void 0) throw localError("INVALID_INPUT", "Name at least one Bot to clean up.");
-    for (const s of [receipt.asker, receipt.answerer]) {
-      if (s !== void 0 && s.botUid !== void 0 && !BOT_UID_RE.test(s.botUid)) throw localError("INVALID_INPUT", "A Bot uid is a lowercase UUID.");
-    }
+    const askingBot = normalCleanupSide(receipt.asker, "Asking Bot");
+    const answeringBot = normalCleanupSide(receipt.answerer, "Answering Bot");
+    if (askingBot === void 0 && answeringBot === void 0) throw localError("INVALID_INPUT", "Name at least one Bot to clean up.");
     const c = new Calls(t, opts.signal);
     const [asker, answerer] = await Promise.all([
-      receipt.asker !== void 0 ? dropContact(c, pairId, receipt.asker, "asker") : Promise.resolve(void 0),
-      receipt.answerer !== void 0 ? dropContact(c, pairId, receipt.answerer, "answerer") : Promise.resolve(void 0)
+      askingBot ? dropContact(c, pairId, askingBot, "asker") : Promise.resolve(void 0),
+      answeringBot ? dropContact(c, pairId, answeringBot, "answerer") : Promise.resolve(void 0)
     ]);
     return {
       ...asker !== void 0 ? { asker } : {},
@@ -262752,35 +268306,49 @@ ${bodyStr}`
   async function removeBotPeer(t, pairId, opts = {}) {
     const id = checkPairId(pairId);
     const c = new Calls(t, opts.signal);
-    const before = await readPair(c, id);
-    let pair;
-    let propagation;
+    const before = await readPairSafe(c, id);
+    let removed;
     try {
-      const res = await c.api({ method: "DELETE", path: `/api/v1/bot-peers/${enc(id)}` });
-      const p = projectPair(res.data);
-      pair = p ?? { ...before.pair, state: "removed", peer_key: null };
-      propagation = projectPropagation(res.propagation);
+      removed = await deletePair(c, id);
     } catch (e) {
       if (!(e instanceof BotPeerError) || e.effectUnknown !== true) throw e;
-      let gone = false;
       try {
         await readPair(c, id);
       } catch (readErr) {
         if (!(readErr instanceof BotPeerError)) throw readErr;
         if (readErr.code !== "PAIR_NOT_FOUND") throw e;
-        gone = true;
+        removed = await deletePair(c, id).catch((retryError) => {
+          if ((before == null ? void 0 : before.pair.id) === id && isAbort(retryError, c.signal)) {
+            throw removalAbort(c.signal, retryError, removalReceipt(before.pair));
+          }
+          if (!(retryError instanceof BotPeerError)) throw retryError;
+          if ((before == null ? void 0 : before.pair.id) !== id) throw e;
+          if (retryError.code === "PAIR_NOT_FOUND") throw Object.assign(e, { receipt: removalReceipt(before.pair) });
+          return { pair: { ...before.pair, state: "removed", peer_key: null }, propagation: null };
+        });
       }
-      if (!gone) throw localError(e.code, e.message, { where: "api", ...e.status !== void 0 ? { status: e.status } : {}, effectUnknown: true });
-      pair = { ...before.pair, state: "removed", peer_key: null };
-      propagation = null;
+      if (removed === void 0) throw e;
     }
-    const receipt = { pairId: id, asker: cleanupSideOf(before.pair.asker), answerer: cleanupSideOf(before.pair.answerer) };
+    return cleanRemovedPair(c, removed);
+  }
+  async function deletePair(c, id) {
+    const res = await c.api({ method: "DELETE", path: `/api/v1/bot-peers/${enc(id)}` });
+    const pair = projectPair(res.data);
+    if ((pair == null ? void 0 : pair.id) !== id || pair.state !== "removed") throw malformed("api");
+    return { pair, propagation: projectPropagation(res.propagation) };
+  }
+  function removalReceipt(pair) {
+    return { pairId: pair.id, asker: cleanupSideOf(pair.asker), answerer: cleanupSideOf(pair.answerer) };
+  }
+  async function cleanRemovedPair(c, { pair, propagation }) {
+    const id = pair.id;
+    const receipt = removalReceipt(pair);
     let asker;
     let answerer;
     try {
       [asker, answerer] = await Promise.all([dropContact(c, id, receipt.asker, "asker"), dropContact(c, id, receipt.answerer, "answerer")]);
     } catch (e) {
-      if (isAbort(e, c.signal)) throw Object.assign(abortError4(c.signal), { removed: true, receipt: { ...receipt, asker: { ...receipt.asker }, answerer: { ...receipt.answerer } } });
+      if (isAbort(e, c.signal)) throw removalAbort(c.signal, e, receipt);
       throw e;
     }
     return {
@@ -262799,7 +268367,7 @@ ${bodyStr}`
   async function snapshot(c, bot, role) {
     try {
       if (!await c.supported(bot.computerId, role)) return { state: "agent_update_needed" };
-      const { uid, name } = await readBot(c, bot, role);
+      const { uid, name, sessionId } = await readBot(c, bot, role);
       const m = await readMessaging(c, bot, role);
       const list = await c.agent(bot, role, { method: "GET", path: botPath(bot, "/peers"), fresh: true });
       const contacts = /* @__PURE__ */ new Map();
@@ -262808,7 +268376,7 @@ ${bodyStr}`
         if (!isRecord2(row) || typeof row.pair_id !== "string" || !PAIR_ID_RE.test(row.pair_id)) continue;
         contacts.set(row.pair_id, { state: str(row.state) ?? "", unusableCode: strOrNull(row.unusable_code), keyId: contactKeyId(row) });
       }
-      return { state: "ok", uid, name, enabled: m.enabled, active: m.active, ...m.keys !== null ? { fingerprint: m.keys.fingerprint } : {}, contacts };
+      return { state: "ok", uid, name, enabled: m.enabled, active: m.active, ...sessionId !== void 0 ? { sessionId } : {}, ...m.keys !== null ? { fingerprint: m.keys.fingerprint } : {}, contacts };
     } catch (e) {
       if (isAbort(e, c.signal)) throw e;
       if (e instanceof BotPeerError) {
@@ -262894,7 +268462,9 @@ ${bodyStr}`
       status = "active";
       actions = ["pause", "remove"];
     }
-    const sessions = status === "active" && (askerSnap == null ? void 0 : askerSnap.active) !== void 0 && (answererSnap == null ? void 0 : answererSnap.active) !== void 0 ? { sessions: { asker: askerSnap.active, answerer: answererSnap.active } } : {};
+    const askerReady = sessionReady(askerSnap == null ? void 0 : askerSnap.active, askerSnap == null ? void 0 : askerSnap.sessionId);
+    const answererReady = sessionReady(answererSnap == null ? void 0 : answererSnap.active, answererSnap == null ? void 0 : answererSnap.sessionId);
+    const sessions = status === "active" && askerReady !== void 0 && answererReady !== void 0 ? { sessions: { asker: askerReady, answerer: answererReady } } : {};
     return { pair, propagation, hosts: hostsOf(propagation), status, asker, answerer, actions, ...sessions };
   }
   async function snapshotsFor(c, pairs) {
@@ -262941,6 +268511,9 @@ ${bodyStr}`
       }
       const nextCursor = typeof data.next_cursor === "string" && data.next_cursor !== "" ? data.next_cursor : void 0;
       if (nextCursor === void 0 || nextCursor === cursor) break;
+      if (page === LIST_PAGE_MAX - 1) {
+        throw localError("REQUEST_FAILED", "The Bot pair list is incomplete. Try listing pairs for one Bot or computer.", { where: "api" });
+      }
       cursor = nextCursor;
     }
     const snaps = opts.contacts === false ? void 0 : await snapshotsFor(c, pairs);
@@ -267053,6 +272626,10 @@ ${bodyStr}`
             "class": "excluded",
             "reasonCode": "credential"
           },
+          "ssh_host_key": {
+            "class": "excluded",
+            "reasonCode": "credential"
+          },
           "socks5_host": {
             "class": "excluded",
             "reasonCode": "credential"
@@ -267176,6 +272753,10 @@ ${bodyStr}`
             "reasonCode": "credential"
           },
           "ssh_key": {
+            "class": "excluded",
+            "reasonCode": "credential"
+          },
+          "ssh_host_key": {
             "class": "excluded",
             "reasonCode": "credential"
           },

@@ -304,9 +304,12 @@ export class InstancesServiceBase {
   
   The response includes the `webSocketDebuggerUrl` field which provides the Chrome DevTools
   WebSocket endpoint for remote debugging (when available with `useRemoteDebuggingPort: true`).
+  
+  
+  **Checkpoints**: `checkpointId` launches with saved browser state. Needs checkpoint storage on the server: `GET /checkpoints` answers `enabled: false` when there is none, and a `checkpointId` is then `400 VALIDATION_ERROR`. A checkpoint keeps browser data that may include signed-in sessions. Only the default context is saved. Chromium refuses a checkpoint saved by a newer Chrome major.
      */
     async start(options, _templateVars) {
-        const { browser_id, chromiumVersion, fingerprintId, useRemoteDebuggingPort, remoteDebuggingPort, remoteDebuggingAddress, extensions, extensionsDir, extensionsStoreIds, proxyServer, proxyUsername, proxyPassword, proxyBypass, enableQuic, enableDnsOverHttps, dnsOverHttpsUrl, display, showBrowser, sessionName, timezoneId, locale, userAgent, viewport, noViewport, geolocation, launchArguments, browser, firefoxVersion, firefoxExecutablePath, showDevtools, userProfile, isMobile, hasTouch, colorScheme, reducedMotion, forcedColors, permissions, webrtcPolicy, expectedGeneration, stealth, iframe, iframe_url, maximize_new_windows, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        const { browser_id, chromiumVersion, fingerprintId, useRemoteDebuggingPort, remoteDebuggingPort, remoteDebuggingAddress, extensions, extensionsDir, extensionsStoreIds, proxyServer, proxyUsername, proxyPassword, proxyBypass, enableQuic, enableDnsOverHttps, dnsOverHttpsUrl, display, showBrowser, sessionName, timezoneId, locale, userAgent, viewport, noViewport, geolocation, launchArguments, browser, firefoxVersion, firefoxExecutablePath, showDevtools, userProfile, isMobile, hasTouch, colorScheme, reducedMotion, forcedColors, permissions, webrtcPolicy, expectedGeneration, stealth, iframe, iframe_url, maximize_new_windows, allowedOrigins, checkpointId, defaultMotion, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
         this._refuseTemplateVarsIn(options, 'options', 'browser.instances.start');
         // Runtime constraint validation for browser_id
         if (browser_id !== undefined && browser_id !== null) {
@@ -462,6 +465,21 @@ export class InstancesServiceBase {
         // Runtime constraint validation for maximize_new_windows
         if (maximize_new_windows !== undefined && maximize_new_windows !== null) {
         }
+        // Runtime constraint validation for allowedOrigins
+        if (allowedOrigins !== undefined && allowedOrigins !== null) {
+        }
+        // Runtime constraint validation for checkpointId
+        if (checkpointId !== undefined && checkpointId !== null) {
+            if (typeof checkpointId === 'string' && !new RegExp('^cp_[0-9a-f]{32}$').test(checkpointId)) {
+                throw new ValidationError('checkpointId must match pattern: ^cp_[0-9a-f]{32}$', 'checkpointId');
+            }
+        }
+        // Runtime constraint validation for defaultMotion
+        if (defaultMotion !== undefined && defaultMotion !== null) {
+            if (!['instant', 'smooth'].includes(defaultMotion)) {
+                throw new ValidationError('defaultMotion must be one of: instant, smooth', 'defaultMotion');
+            }
+        }
         const requestData = {};
         // Build query params, filtering out undefined values (allows proxy auto-population)
         requestData.query = {};
@@ -595,6 +613,15 @@ export class InstancesServiceBase {
         if (maximize_new_windows !== undefined) {
             requestData.query['maximize_new_windows'] = maximize_new_windows;
         }
+        if (allowedOrigins !== undefined) {
+            requestData.query['allowedOrigins'] = allowedOrigins;
+        }
+        if (checkpointId !== undefined) {
+            requestData.query['checkpointId'] = checkpointId;
+        }
+        if (defaultMotion !== undefined) {
+            requestData.query['defaultMotion'] = defaultMotion;
+        }
         // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
         // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
         // the query or the body, picks the host.
@@ -674,6 +701,9 @@ export class InstancesServiceBase {
   
   The response includes the `webSocketDebuggerUrl` field which provides the Chrome DevTools
   WebSocket endpoint for remote debugging (when available with `useRemoteDebuggingPort: true`).
+  
+  
+  **Checkpoints**: `checkpointId` launches with saved browser state. Needs checkpoint storage on the server: `GET /checkpoints` answers `enabled: false` when there is none, and a `checkpointId` is then `400 VALIDATION_ERROR`. A checkpoint keeps browser data that may include signed-in sessions. Only the default context is saved. Chromium refuses a checkpoint saved by a newer Chrome major.
      */
     async launch(data, options, _templateVars) {
         const { browser_id, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -835,9 +865,12 @@ export class InstancesServiceBase {
   
   `unset` clears inherited options (the names listed under that parameter) before the merge, and `expectedGeneration` restarts only the instance with that `instanceGeneration` (another instance, or none, is `409 INSTANCE_CHANGED` and nothing stops; a restart that arrives while another restart runs then answers `409` too, since that restart replaces the instance named). Both are checked before anything stops.
   Accepts the same parameters as `/start`, in the query or, with `POST /api/v1/browser/restart`, in a JSON object body (the way to send proxy credentials and `extraHTTPHeaders`).
+  
+  
+  **Checkpoints**: `checkpointId` launches with saved browser state. Needs checkpoint storage on the server: `GET /checkpoints` answers `enabled: false` when there is none, and a `checkpointId` is then `400 VALIDATION_ERROR`. A checkpoint keeps browser data that may include signed-in sessions. Only the default context is saved. Chromium refuses a checkpoint saved by a newer Chrome major.
      */
     async restart(options, _templateVars) {
-        const { browser_id, start, chromiumVersion, fingerprintId, useRemoteDebuggingPort, remoteDebuggingPort, remoteDebuggingAddress, extensions, extensionsDir, extensionsStoreIds, proxyServer, proxyUsername, proxyPassword, proxyBypass, enableQuic, enableDnsOverHttps, dnsOverHttpsUrl, display, showBrowser, sessionName, timezoneId, locale, userAgent, viewport, noViewport, geolocation, launchArguments, browser, firefoxVersion, firefoxExecutablePath, showDevtools, userProfile, isMobile, hasTouch, colorScheme, reducedMotion, forcedColors, permissions, webrtcPolicy, expectedGeneration, unset, stealth, iframe, iframe_url, maximize_new_windows, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        const { browser_id, start, chromiumVersion, fingerprintId, useRemoteDebuggingPort, remoteDebuggingPort, remoteDebuggingAddress, extensions, extensionsDir, extensionsStoreIds, proxyServer, proxyUsername, proxyPassword, proxyBypass, enableQuic, enableDnsOverHttps, dnsOverHttpsUrl, display, showBrowser, sessionName, timezoneId, locale, userAgent, viewport, noViewport, geolocation, launchArguments, browser, firefoxVersion, firefoxExecutablePath, showDevtools, userProfile, isMobile, hasTouch, colorScheme, reducedMotion, forcedColors, permissions, webrtcPolicy, expectedGeneration, unset, stealth, iframe, iframe_url, maximize_new_windows, allowedOrigins, checkpointId, defaultMotion, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
         this._refuseTemplateVarsIn(options, 'options', 'browser.instances.restart');
         // Runtime constraint validation for browser_id
         if (browser_id !== undefined && browser_id !== null) {
@@ -999,6 +1032,21 @@ export class InstancesServiceBase {
         // Runtime constraint validation for maximize_new_windows
         if (maximize_new_windows !== undefined && maximize_new_windows !== null) {
         }
+        // Runtime constraint validation for allowedOrigins
+        if (allowedOrigins !== undefined && allowedOrigins !== null) {
+        }
+        // Runtime constraint validation for checkpointId
+        if (checkpointId !== undefined && checkpointId !== null) {
+            if (typeof checkpointId === 'string' && !new RegExp('^cp_[0-9a-f]{32}$').test(checkpointId)) {
+                throw new ValidationError('checkpointId must match pattern: ^cp_[0-9a-f]{32}$', 'checkpointId');
+            }
+        }
+        // Runtime constraint validation for defaultMotion
+        if (defaultMotion !== undefined && defaultMotion !== null) {
+            if (!['instant', 'smooth'].includes(defaultMotion)) {
+                throw new ValidationError('defaultMotion must be one of: instant, smooth', 'defaultMotion');
+            }
+        }
         const requestData = {};
         // Build query params, filtering out undefined values (allows proxy auto-population)
         requestData.query = {};
@@ -1138,6 +1186,15 @@ export class InstancesServiceBase {
         if (maximize_new_windows !== undefined) {
             requestData.query['maximize_new_windows'] = maximize_new_windows;
         }
+        if (allowedOrigins !== undefined) {
+            requestData.query['allowedOrigins'] = allowedOrigins;
+        }
+        if (checkpointId !== undefined) {
+            requestData.query['checkpointId'] = checkpointId;
+        }
+        if (defaultMotion !== undefined) {
+            requestData.query['defaultMotion'] = defaultMotion;
+        }
         // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
         // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
         // the query or the body, picks the host.
@@ -1204,6 +1261,9 @@ export class InstancesServiceBase {
   
   `unset` clears inherited options (the names listed under that parameter) before the merge, and `expectedGeneration` restarts only the instance with that `instanceGeneration` (another instance, or none, is `409 INSTANCE_CHANGED` and nothing stops; a restart that arrives while another restart runs then answers `409` too, since that restart replaces the instance named). Both are checked before anything stops.
   Accepts the same parameters as `/start`, in the query or, with `POST /api/v1/browser/restart`, in a JSON object body (the way to send proxy credentials and `extraHTTPHeaders`).
+  
+  
+  **Checkpoints**: `checkpointId` launches with saved browser state. Needs checkpoint storage on the server: `GET /checkpoints` answers `enabled: false` when there is none, and a `checkpointId` is then `400 VALIDATION_ERROR`. A checkpoint keeps browser data that may include signed-in sessions. Only the default context is saved. Chromium refuses a checkpoint saved by a newer Chrome major.
      */
     async relaunch(data, options, _templateVars) {
         const { browser_id, start, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -1297,7 +1357,7 @@ export class InstancesServiceBase {
   Use this URL to connect Chrome DevTools, Puppeteer, or Playwright to the browser instance.
      */
     async get(options, _templateVars) {
-        const { browser_id, start, instanceGeneration, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        const { browser_id, start, instanceGeneration, allowedOrigins, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
         this._refuseTemplateVarsIn(options, 'options', 'browser.instances.get');
         // Runtime constraint validation for browser_id
         if (browser_id !== undefined && browser_id !== null) {
@@ -1307,6 +1367,9 @@ export class InstancesServiceBase {
         }
         // Runtime constraint validation for instanceGeneration
         if (instanceGeneration !== undefined && instanceGeneration !== null) {
+        }
+        // Runtime constraint validation for allowedOrigins
+        if (allowedOrigins !== undefined && allowedOrigins !== null) {
         }
         const requestData = {};
         // Build query params, filtering out undefined values (allows proxy auto-population)
@@ -1319,6 +1382,9 @@ export class InstancesServiceBase {
         }
         if (instanceGeneration !== undefined) {
             requestData.query['instanceGeneration'] = instanceGeneration;
+        }
+        if (allowedOrigins !== undefined) {
+            requestData.query['allowedOrigins'] = allowedOrigins;
         }
         // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
         // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,

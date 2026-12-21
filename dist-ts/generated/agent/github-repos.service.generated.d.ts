@@ -80,6 +80,8 @@ export declare abstract class GithubReposServiceBase {
      * Clone a GitHub repository.
      *
      * Clones a GitHub repository (the token is passed only in the environment; cwd-scoped). The service translates `repo` (owner/name OR an https github URL) into the server-authoritative {full_name, clone_url}: the clone runs against the ACTIVE account host (a URL whose host does not match is rejected), and the destination is derived traversal-safe under the managed clone root (`dir` overrides it). Destructive (x-cli-mode interactive); access is decided by the computer's proxy permission policy. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     *
+     * By default this call waits up to 19 min for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
      */
     clone(data?: AgentGithubReposCloneRequest, options?: {
         cwd?: string;

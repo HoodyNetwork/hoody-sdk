@@ -407,6 +407,8 @@ export class GithubPrsServiceBase {
      * Open a pull request.
      *
      * Opens a pull request for the requesting cwd's repo (the token is passed only in the environment; cwd-scoped). Destructive; access is decided by the computer's proxy permission policy. A repository whose .git/config sets an http.* option that could redirect the credential is refused before anything runs with 409 unsafe_transport_config. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     *
+     * By default this call waits up to 7 min for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
      */
     async create(data, options, _templateVars) {
         const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -498,6 +500,11 @@ export class GithubPrsServiceBase {
         }
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
+        }
+        // This operation's own deadline (x-request-timeout): the least the call waits, unless the
+        // caller passes timeoutMs. A longer client timeout, or none (0), stands.
+        if (requestData.timeoutMs === undefined) {
+            requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 420000);
         }
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
@@ -607,6 +614,8 @@ export class GithubPrsServiceBase {
      * Merge a pull request.
      *
      * Merges a pull request ON GITHUB with the active account's token (`gh pr merge`), in the repository the requesting cwd's checkout belongs to. It changes the BASE BRANCH ON THE REMOTE and cannot be undone by this API. DESTRUCTIVE, with NO confirmation round: calling this route is the intent (a body `confirmed` is ignored; the gateway confirms server-side). `method` picks merge (default), squash or rebase; any other value is refused with 400 rather than falling back to a merge commit. The head branch is not deleted and the local checkout is not updated. To pull the merged result, switch to a checkout of the base branch that tracks its remote, then call POST /api/v1/agent/github/sync with direction pull. A PR that cannot be merged (conflicts, failing required checks, missing permission) comes back as 502 git_command_failed with gh's output, or as the account's github_* code when the token itself is refused. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     *
+     * By default this call waits up to 6 min for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
      */
     async merge(data, options, _templateVars) {
         const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -698,6 +707,11 @@ export class GithubPrsServiceBase {
         }
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
+        }
+        // This operation's own deadline (x-request-timeout): the least the call waits, unless the
+        // caller passes timeoutMs. A longer client timeout, or none (0), stands.
+        if (requestData.timeoutMs === undefined) {
+            requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 360000);
         }
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;

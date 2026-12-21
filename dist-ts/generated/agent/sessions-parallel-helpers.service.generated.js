@@ -287,12 +287,12 @@ export class SessionsParallelHelpersServiceBase {
     /**
      * Set how many of the session&#x27;s helpers run at once.
      *
-     * Replaces the session's own parallel-helpers setting on a live session. The body is the setting itself: parallel_helpers (auto or off) and max_parallel_helpers (0 to 16), each optional; each wins over the chat agent's frontmatter key of the same name, and {} removes the session's setting, so the agent's applies again. A missing body, null, a null member or anything that is not an object is 400 parallel_helpers_invalid. The next helper launch runs under it, and a helper waiting for a slot re-reads it; helpers already running keep running. The setting is saved before the answer: 200 means the session keeps it across a restart. 503 session_terminating or admission_write_failed means nothing changed and the request can be sent again; 503 admission_unconfirmed means the outcome is unknown: the answer did not arrive in time, or the settings apply but their save could not be confirmed, so they may not survive a restart. Read the result back on GET /api/v1/agent/sessions/{id}/state (helper_concurrency).
+     * Replaces the session's own parallel-helpers setting on a live session. The body is the setting itself: parallel_helpers (auto or off) and max_parallel_helpers (0 to 16), each optional; each wins over the chat agent's frontmatter key of the same name, and {} removes the session's setting, so the agent's applies again. The body replaces the session's whole setting: a member you leave out is removed from it (the agent's value applies again), so send every member you want to keep. A missing body, null, a null member or anything that is not an object is 400 parallel_helpers_invalid. The next helper launch runs under it, and a helper waiting for a slot re-reads it; helpers already running keep running. The setting is saved before the answer: 200 means the session keeps it across a restart. 503 session_terminating or admission_write_failed means nothing changed and the request can be sent again; 503 admission_unconfirmed means the outcome is unknown: the answer did not arrive in time, or the settings apply but their save could not be confirmed, so they may not survive a restart. Read the result back on GET /api/v1/agent/sessions/{id}/state (helper_concurrency). To change one member without overwriting a change made since the read, send the read's helper_concurrency.session_revision as If-Match: a stale one is 412 precondition_failed and nothing changes.
      */
     async update(id, data, options, _templateVars) {
-        const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        const { ifMatch, cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
         // Retired option names are refused by name, never dropped.
-        refuseRetiredOptions(options, 'agent.sessions.parallelHelpers.update', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
+        refuseRetiredOptions(options, 'agent.sessions.parallelHelpers.update', [['realm', 'agentRealm'], ['IfMatch', 'ifMatch'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.parallelHelpers.update');
         // Validate required parameter: id
         if (id === undefined || id === null) {
@@ -304,6 +304,9 @@ export class SessionsParallelHelpersServiceBase {
         }
         // Runtime constraint validation for id
         if (id !== undefined && id !== null) {
+        }
+        // Runtime constraint validation for ifMatch
+        if (ifMatch !== undefined && ifMatch !== null) {
         }
         // Runtime constraint validation for cwd
         if (cwd !== undefined && cwd !== null) {
@@ -346,6 +349,9 @@ export class SessionsParallelHelpersServiceBase {
         });
         // Forward declared header parameters (e.g. If-Match) into requestData.headers.
         requestData.headers = requestData.headers || {};
+        if (ifMatch !== undefined) {
+            requestData.headers['If-Match'] = String(ifMatch);
+        }
         if (cwd !== undefined) {
             requestData.headers['X-Hoody-Cwd'] = String(cwd);
         }

@@ -7,7 +7,7 @@
  * To add custom methods, extend this class in PageService.
  */
 import { HttpClient } from '../http-client.js';
-import type { ApiResponse, BrowserPageCaptureScreenshotResponse, BrowserPageNavigateRequest, BrowserPageNavigateResponse, BrowserPageEvaluateRequest, BrowserPageEvaluateResponse, BrowserPageGetSnapshotResponse, BrowserPageGetScopedSnapshotRequest, BrowserPageGetScopedSnapshotResponse, BrowserPageActRequest, BrowserPageActResponse, BrowserPageWaitRequest, BrowserPageWaitResponse, BrowserPageActManyRequest, BrowserPageActManyResponse, BrowserPageGetMarkdownResponse } from '../types.js';
+import type { ApiResponse, BrowserPageCaptureScreenshotResponse, BrowserPageNavigateRequest, BrowserPageNavigateResponse, BrowserPageEvaluateRequest, BrowserPageEvaluateResponse, BrowserPageGetSnapshotResponse, BrowserPageGetScopedSnapshotRequest, BrowserPageGetScopedSnapshotResponse, BrowserPageTraverseRequest, BrowserPageTraverseResponse, BrowserPageActRequest, BrowserPageActResponse, BrowserPageExtractRequest, BrowserPageExtractResponse, BrowserPageWaitRequest, BrowserPageWaitResponse, BrowserPageActManyRequest, BrowserPageActManyResponse, BrowserPageGetMarkdownResponse } from '../types.js';
 export declare abstract class PageServiceBase {
     private defaultUrlTemplateVariables?;
     protected readonly http: HttpClient;
@@ -95,6 +95,8 @@ export declare abstract class PageServiceBase {
   - `scale=css` for one image pixel per CSS pixel
   
   **Common use cases**: Visual regression testing, website monitoring, content verification
+  
+  **Marks (the visual loop)**: `marks=interactive&format=base64` answers JSON with the viewport image (CSS pixels), numbered `marks` (`{n, ref, box}`) for the interactive elements visible in it, in document order (at most 500, `truncated` when more may exist), a `captureId` for `point`/`toPoint` on /action and /actions, and the `snapshotId` the marks' refs belong to (they replace the tab's previous refs). `annotate=true` adds `annotatedData`, a copy with numbered outlines drawn off the page. A marks request takes the tab gate (`409 TAB_BUSY`), never starts an instance, and is bounded by its own `timeoutMs` (default 10000); `url`, `selector`, `clip`, `mask`, `hide`, `maskColor`, `fullPage=true` and `scale=device` are refused with it. A zoomed page (browser zoom or pinch) is `501 NOT_SUPPORTED` before anything is captured. Marks are geometric: not hit-tested, not clipped by overflow or overlays. A capture goes stale on any main-frame navigation, viewport change, observed scroll or resize (the kit's own wheel and drag included) and when a newer capture evicts it (8 per tab, 64 per instance).
      */
     captureScreenshot(options?: {
         browser_id?: string;
@@ -111,6 +113,10 @@ export declare abstract class PageServiceBase {
         maskColor?: string;
         hide?: string;
         scale?: "device" | "css";
+        marks?: "interactive";
+        annotate?: boolean;
+        operationTimeoutMs?: number;
+        allowedOrigins?: string[];
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -136,11 +142,12 @@ export declare abstract class PageServiceBase {
     /**
      * Navigate to URL (POST)
      *
-     * Opens a new tab (or uses an existing one) and navigates to a URL using POST method
+     * Opens a new tab (or uses an existing one) and navigates to a URL. If `tabId` names an already-crashed tab, the instance returns `502 PAGE_CRASHED` with `instanceGeneration`, `tabId`, `created: false`, `reused: true`, `details.phase` set to `validate` and `details.outcome` set to `not-started`. The request creates no history entry. With `download: "collect"`, a URL that answers with a file download (for example `Content-Disposition: attachment`) is stored as an artifact of kind `download` (at most 64 MiB, kept one hour; see `/artifacts`) and returned in `download`; the default `cancel` keeps answering such a URL with `422 NAVIGATION_IS_DOWNLOAD`.
      */
     navigate(data: BrowserPageNavigateRequest, options?: {
         browser_id?: string;
         start?: boolean;
+        allowedOrigins?: string[];
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -172,6 +179,7 @@ export declare abstract class PageServiceBase {
         browser_id?: string;
         start?: boolean;
         instanceGeneration?: string;
+        allowedOrigins?: string[];
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -271,9 +279,38 @@ export declare abstract class PageServiceBase {
         server?: string;
     }): Promise<BrowserPageGetScopedSnapshotResponse>;
     /**
+     * Navigate tab history (back, forward, reload)
+     *
+     * Single-step session-history traversal (`back`, `forward`) or page `reload` on an existing tab. Returns a `/browse`-style result plus `direction`, `navigated`, `reason` and `dialog`. When there is no history entry in the requested direction, answers `200` with `navigated: false` and `reason: "no-history-entry"` without invalidating snapshot refs. A same-document traversal (`pushState` or hash change) answers `200` with `navigated: true`, `reason: null`, `httpStatus: null`, and invalidates snapshot refs. Never creates an instance and takes the per-tab mutation gate (`409 TAB_BUSY`). An unauthorized `beforeunload` or load-time dialog is dismissed and answers `409 UNEXPECTED_DIALOG`; pass `dialog` (`DialogPolicy`) to authorize handling one dialog raised after dispatch (dismissing a `beforeunload` dialog under policy answers `200` with `navigated: false` and `reason: "beforeunload-dismissed"` without invalidating snapshot refs). History can change concurrently. On Firefox, a simultaneous page history change can make an absent entry look like a traversal.
+     */
+    traverse(data: BrowserPageTraverseRequest, options?: {
+        browser_id?: string;
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }): Promise<BrowserPageTraverseResponse>;
+    /**
      * Perform a native element action
      *
-     * click | fill | type | press | select | check | hover | scroll | drag on a Target with Playwright's actionability checks. `press` without a `target` sends the key to the element that has focus. `scroll` sends native mouse-wheel input (`deltaX`, `deltaY`, CSS pixels): over the visible centre of the `target` (scrolled into view first; a target with no visible area is 422 INVALID_ACTION_TARGET), or over the centre of the viewport without one; a `target` without deltas only scrolls it into view. `drag` presses the mouse on `target`, moves to `to` and releases it there; a mouse button the drag pressed is always released, also when it fails. The phases run in this order: validate, before (only with `before`), expect (only with `expect`: the expectations are armed), resolve, actionability, action, dialog; a TIMEOUT names the phase it stopped in. With `expect`, the expectations are then collected: the action has already succeeded, so one still unmet when the budget ends is reported in `expected`, never as an error. The dialog policy ends with the dialog phase: a dialog the page raises afterwards takes the default handling and does not change the answer. With an optional `operationId`, a repeat while its record is kept is answered from the stored result instead of running again, unless the first settled `not-started` (see the `operationId` field and `GET /operations/{operationId}`). 200 means the browser operation completed, not that the website's transaction succeeded (observe with /wait and /snapshot). Never creates an instance; takes the per-tab mutation gate. An optional DialogPolicy authorizes handling one dialog raised by the action. Values (`value`, `promptText`, `values`) are never echoed in responses or logs. Timeouts report details.phase and details.outcome (not-started only when the final call was never invoked: click/hover/check run a trial pass first). An optional `before` lists 1 to 8 preconditions (WaitConditions; at most 16 non-compound conditions in all; no stableForMs) that are checked once, in order and without waiting, before the target is resolved: the first one that does not hold answers 409 PRECONDITION_FAILED (details.phase before, details.outcome not-started, details.index, details.kind and details.reason) and nothing is done; a precondition the page cannot answer within the budget is 504 TIMEOUT (phase before, outcome not-started). A target with `frameId` acts in that frame: a frameId the tab does not know is 404 FRAME_NOT_FOUND, one whose frame was removed is 409 FRAME_DETACHED, both with nothing done. A ref target (the target's ref, or the ref of its `within`) goes stale only through a main-frame navigation, or for a ref inside an iframe a new document in that frame (details.reason frame-navigated) or its removal (frame-gone), that lands BEFORE the input is dispatched (409 STALE_SNAPSHOT, details.reason navigated, details.outcome not-started when nothing was dispatched); a navigation the action itself causes (a link, a form submit, a script changing the URL) is its effect: the action answers 200 and the NEXT use of that snapshot's refs is stale. A navigation while the action is still resolving its target or waiting for actionability answers the same 409 (not-started) at once. A dialog that appears before the input is dispatched stops the action, even one the policy matches (a policy covers dialogs from dispatch on): 409 UNEXPECTED_DIALOG with details.outcome not-started. A popup expectation waits through the remaining budget. Only the first post-dispatch dialog can use the policy. During collection the browser accepts beforeunload and dismisses other dialogs. Confirmed dismissals appear in /events.
+     * click | fill | type | press | select | check | hover | scroll | drag | upload on a Target with Playwright's actionability checks. `press` without a `target` sends the key to the element that has focus. `scroll` sends native mouse-wheel input (`deltaX`, `deltaY`, CSS pixels): over the visible centre of the `target` (scrolled into view first; a target with no visible area is 422 INVALID_ACTION_TARGET), or over the centre of the viewport without one; a `target` without deltas only scrolls it into view. `drag` presses the mouse on `target`, moves to `to` and releases it there; a mouse button the drag pressed is always released, also when it fails. `upload` puts the files of 1 to 10 stored artifacts (`files`, from `POST /artifacts` or a collected download, at most 16 MiB each) into a file input: an `<input type=file>` (a hidden one too) or its `<label>` directly, any other target (a styled button, a drop zone) through the file chooser a real click on it opens. Directories cannot be uploaded (`422 INVALID_ACTION_TARGET`). The 200 reports `upload: {fileCount, mode, acceptMismatch}`; a file the input's `accept` list does not name is a warning there, never a refusal. An uploaded file stays held (and counts against the instance's artifact store) until its tab closes, crashes or loads a new document, also when the artifact is deleted or expires earlier, so a form submitted later still sends it. A file chooser the page opens with no `upload` waiting for it is cancelled and never shown. The phases run in this order: validate, before (only with `before`), expect (only with `expect`: the expectations are armed), resolve, actionability, action, dialog; a TIMEOUT names the phase it stopped in. With `expect`, the expectations are then collected: the action has already succeeded, so one still unmet when the budget ends is reported in `expected`, never as an error. The dialog policy ends with the dialog phase: a dialog the page raises afterwards takes the default handling and does not change the answer. With an optional `operationId`, a repeat while its record is kept is answered from the stored result instead of running again, unless the first settled `not-started` (see the `operationId` field and `GET /operations/{operationId}`). 200 means the browser operation completed, not that the website's transaction succeeded (observe with /wait and /snapshot). Never creates an instance; takes the per-tab mutation gate. An optional DialogPolicy authorizes handling one dialog raised by the action. Values (`value`, `promptText`, `values`) are never echoed in responses or logs. Timeouts report details.phase and details.outcome (not-started only when the final call was never invoked: click/hover/check run a trial pass first). An optional `before` lists 1 to 8 preconditions (WaitConditions; at most 16 non-compound conditions in all; no stableForMs) that are checked once, in order and without waiting, before the target is resolved: the first one that does not hold answers 409 PRECONDITION_FAILED (details.phase before, details.outcome not-started, details.index, details.kind and details.reason) and nothing is done; a precondition the page cannot answer within the budget is 504 TIMEOUT (phase before, outcome not-started). A target with `frameId` acts in that frame: a frameId the tab does not know is 404 FRAME_NOT_FOUND, one whose frame was removed is 409 FRAME_DETACHED, both with nothing done. A ref target (the target's ref, or the ref of its `within`) goes stale only through a main-frame navigation, or for a ref inside an iframe a new document in that frame (details.reason frame-navigated) or its removal (frame-gone), that lands BEFORE the input is dispatched (409 STALE_SNAPSHOT, details.reason navigated, details.outcome not-started when nothing was dispatched); a navigation the action itself causes (a link, a form submit, a script changing the URL) is its effect: the action answers 200 and the NEXT use of that snapshot's refs is stale. A navigation while the action is still resolving its target or waiting for actionability answers the same 409 (not-started) at once. A dialog that appears before the input is dispatched stops the action, even one the policy matches (a policy covers dialogs from dispatch on): 409 UNEXPECTED_DIALOG with details.outcome not-started. A popup expectation waits through the remaining budget. Only the first post-dispatch dialog can use the policy. During collection the browser accepts beforeunload and dismisses other dialogs. Confirmed dismissals appear in /events.
      */
     act(data: BrowserPageActRequest, options?: {
         browser_id?: string;
@@ -299,6 +336,35 @@ export declare abstract class PageServiceBase {
         serverName?: string;
         server?: string;
     }): Promise<BrowserPageActResponse>;
+    /**
+     * Extract structured rows from a tab
+     *
+     * Read-only. Never starts a browser instance: without a running one it answers 404 NOT_FOUND, so start one with /start first. Runs alongside actions and returns no snapshot refs. Each row has every requested field. Editable controls, their descendants and enclosing elements are withheld before every read, including an aria-owns owner and the iframe element that embeds the frame. URLs and attributes are filtered. CSS row and field selectors use native light-DOM matching, without shadow piercing. All selectors are limited to 1024 characters and must omit value attribute selectors, engine-only pseudo-classes, chaining (>>), braces, comments and url() functions. Quoted strings must be closed and cannot contain unescaped line breaks. At most 1000 rows, 20 fields, 65536 bytes per field, 1000 errors and 1048576 bytes per reply. Truncation keeps complete rows. The output_bytes limit also applies when raw field strings would exceed 16 MiB before filtering and conversion. The 250000-visit traversal budget covers application scans. The deadline bounds selector matching. A subtree over 10000 uncached nodes is withheld.
+     */
+    extract(data: BrowserPageExtractRequest, options?: {
+        browser_id?: string;
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }): Promise<BrowserPageExtractResponse>;
     /**
      * Wait for a condition in a tab
      *
@@ -367,6 +433,7 @@ export declare abstract class PageServiceBase {
         tabId?: number;
         start?: boolean;
         instanceGeneration?: string;
+        allowedOrigins?: string[];
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -399,6 +466,7 @@ export declare abstract class PageServiceBase {
         tabId?: number;
         start?: boolean;
         instanceGeneration?: string;
+        allowedOrigins?: string[];
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -449,6 +517,7 @@ export declare abstract class PageServiceBase {
         includeLinks?: boolean;
         frontmatter?: boolean;
         maxChars?: number;
+        allowedOrigins?: string[];
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -490,6 +559,7 @@ export declare abstract class PageServiceBase {
         landscape?: boolean;
         printBackground?: boolean;
         margin?: string;
+        allowedOrigins?: string[];
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;

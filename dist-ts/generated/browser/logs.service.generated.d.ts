@@ -89,6 +89,7 @@ export declare abstract class LogsServiceBase {
         type?: string;
         since?: string;
         clear?: boolean;
+        allowedOrigins?: string[];
         after?: string;
         limit?: number;
         signal?: AbortSignal;
@@ -125,6 +126,7 @@ export declare abstract class LogsServiceBase {
         instanceGeneration?: string;
         since?: string;
         clear?: boolean;
+        allowedOrigins?: string[];
         after?: string;
         limit?: number;
         signal?: AbortSignal;

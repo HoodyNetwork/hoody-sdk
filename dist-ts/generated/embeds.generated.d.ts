@@ -855,6 +855,10 @@ export declare const EMBEDS_CATALOG: {
                     readonly class: "excluded";
                     readonly reasonCode: "credential";
                 };
+                readonly ssh_host_key: {
+                    readonly class: "excluded";
+                    readonly reasonCode: "credential";
+                };
                 readonly socks5_host: {
                     readonly class: "excluded";
                     readonly reasonCode: "credential";
@@ -976,6 +980,10 @@ export declare const EMBEDS_CATALOG: {
                     readonly reasonCode: "credential";
                 };
                 readonly ssh_key: {
+                    readonly class: "excluded";
+                    readonly reasonCode: "credential";
+                };
+                readonly ssh_host_key: {
                     readonly class: "excluded";
                     readonly reasonCode: "credential";
                 };

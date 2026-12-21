@@ -317,6 +317,10 @@ export interface INotificationsConnectWebSocket {
     unsubscribe(displays: string[]): void;
     onNotification(callback: (message: NotificationServerMessage) => void): () => void;
     onHeartbeat(callback: (message: HeartbeatServerMessage) => void): () => void;
+    /**
+     * @deprecated The server never sends `connected` on this WebSocket, so this callback is
+     * never called. Use onConnect() to learn that the socket is open.
+     */
     onConnected(callback: (message: ConnectedServerMessage) => void): () => void;
     onSubscribed(callback: (message: SubscribedServerMessage) => void): () => void;
     onResync(callback: (message: ResyncServerMessage) => void): () => void;
@@ -583,6 +587,8 @@ export declare class NotificationsConnectWebSocket implements INotificationsConn
     /**
      * @param callback Function to call when connected message received
      * @returns Unsubscribe function
+     * @deprecated The server never sends `connected` on this WebSocket, so this callback is
+     * never called. Use onConnect() to learn that the socket is open.
      */
     onConnected(callback: (message: ConnectedServerMessage) => void): () => void;
     /**

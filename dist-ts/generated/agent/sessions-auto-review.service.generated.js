@@ -287,12 +287,12 @@ export class SessionsAutoReviewServiceBase {
     /**
      * Set the session&#x27;s automatic-review settings.
      *
-     * Replaces the session's own automatic-review settings on a live session; the next turn starts under them, and a turn already running keeps the ones it started with. The body is the settings object itself. Each member wins over the same member of the chat agent's frontmatter `auto_review`; an empty object ({}) removes the session's settings, so the agent's apply again, while a missing body, null, a null member or anything that is not an object is 400 auto_review_invalid. Settings that leave review on where it can never run are refused (409: automatic review is turned off for this computer, a freehand session, a session with a tool ceiling, a delegated session with no reviewer model), also when it is the agent's frontmatter that turns it on; a reviewer or verifier model no session can use is 422, whichever of the two layers names it; turning review off is always accepted. The settings are saved before the answer: 200 means the session keeps them across a restart. 503 session_terminating or admission_write_failed means nothing changed and the request can be sent again; 503 admission_unconfirmed means the answer did not arrive in time. Read the result back on GET /api/v1/agent/sessions/{id}/state (auto_review).
+     * Replaces the session's own automatic-review settings on a live session; the next turn starts under them, and a turn already running keeps the ones it started with. The body is the settings object itself, and it replaces the session's whole settings: a member you leave out is removed from them (the agent's value applies again), so send every member you want to keep. Each member wins over the same member of the chat agent's frontmatter `auto_review`; an empty object ({}) removes the session's settings, so the agent's apply again, while a missing body, null, a null member or anything that is not an object is 400 auto_review_invalid. Settings that leave review on where it can never run are refused (409: automatic review is turned off for this computer, a freehand session, a session with a tool ceiling, a delegated session with no reviewer model), also when it is the agent's frontmatter that turns it on; a reviewer or verifier model no session can use is 422, whichever of the two layers names it; turning review off is always accepted. The settings are saved before the answer: 200 means the session keeps them across a restart. 503 session_terminating or admission_write_failed means nothing changed and the request can be sent again; 503 admission_unconfirmed means the outcome is unknown: the answer did not arrive in time, or the settings apply but their save could not be confirmed, so they may not survive a restart. Read the result back on GET /api/v1/agent/sessions/{id}/state (auto_review). To change one member of the settings read without overwriting a change made since, send the read's auto_review.session_revision as If-Match: a stale one is 412 precondition_failed and nothing changes.
      */
     async update(id, data, options, _templateVars) {
-        const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        const { ifMatch, cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
         // Retired option names are refused by name, never dropped.
-        refuseRetiredOptions(options, 'agent.sessions.autoReview.update', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
+        refuseRetiredOptions(options, 'agent.sessions.autoReview.update', [['realm', 'agentRealm'], ['IfMatch', 'ifMatch'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
         this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.autoReview.update');
         // Validate required parameter: id
         if (id === undefined || id === null) {
@@ -304,6 +304,9 @@ export class SessionsAutoReviewServiceBase {
         }
         // Runtime constraint validation for id
         if (id !== undefined && id !== null) {
+        }
+        // Runtime constraint validation for ifMatch
+        if (ifMatch !== undefined && ifMatch !== null) {
         }
         // Runtime constraint validation for cwd
         if (cwd !== undefined && cwd !== null) {
@@ -346,6 +349,9 @@ export class SessionsAutoReviewServiceBase {
         });
         // Forward declared header parameters (e.g. If-Match) into requestData.headers.
         requestData.headers = requestData.headers || {};
+        if (ifMatch !== undefined) {
+            requestData.headers['If-Match'] = String(ifMatch);
+        }
         if (cwd !== undefined) {
             requestData.headers['X-Hoody-Cwd'] = String(cwd);
         }

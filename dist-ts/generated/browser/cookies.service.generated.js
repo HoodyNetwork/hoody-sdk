@@ -290,7 +290,7 @@ export class CookiesServiceBase {
      * Returns all cookies for the browser context, optionally filtered by URL.
      */
     async list(options, _templateVars) {
-        const { browser_id, start, instanceGeneration, url, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        const { browser_id, start, instanceGeneration, url, allowedOrigins, contextId, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
         this._refuseTemplateVarsIn(options, 'options', 'browser.cookies.list');
         // Runtime constraint validation for browser_id
         if (browser_id !== undefined && browser_id !== null) {
@@ -303,6 +303,15 @@ export class CookiesServiceBase {
         }
         // Runtime constraint validation for url
         if (url !== undefined && url !== null) {
+        }
+        // Runtime constraint validation for allowedOrigins
+        if (allowedOrigins !== undefined && allowedOrigins !== null) {
+        }
+        // Runtime constraint validation for contextId
+        if (contextId !== undefined && contextId !== null) {
+            if (typeof contextId === 'string' && !new RegExp('^ctx_(default|[0-9a-f]{48})$').test(contextId)) {
+                throw new ValidationError('contextId must match pattern: ^ctx_(default|[0-9a-f]{48})$', 'contextId');
+            }
         }
         const requestData = {};
         // Build query params, filtering out undefined values (allows proxy auto-population)
@@ -318,6 +327,12 @@ export class CookiesServiceBase {
         }
         if (url !== undefined) {
             requestData.query['url'] = url;
+        }
+        if (allowedOrigins !== undefined) {
+            requestData.query['allowedOrigins'] = allowedOrigins;
+        }
+        if (contextId !== undefined) {
+            requestData.query['contextId'] = contextId;
         }
         // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
         // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
@@ -379,7 +394,7 @@ export class CookiesServiceBase {
      * Adds cookies to the browser context.
      */
     async setMany(data, options, _templateVars) {
-        const { browser_id, start, instanceGeneration, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        const { browser_id, start, instanceGeneration, allowedOrigins, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
         this._refuseTemplateVarsIn(options, 'options', 'browser.cookies.setMany');
         // Validate required parameter: data
         if (data === undefined || data === null) {
@@ -393,6 +408,9 @@ export class CookiesServiceBase {
         }
         // Runtime constraint validation for instanceGeneration
         if (instanceGeneration !== undefined && instanceGeneration !== null) {
+        }
+        // Runtime constraint validation for allowedOrigins
+        if (allowedOrigins !== undefined && allowedOrigins !== null) {
         }
         const requestData = {};
         requestData.body = data;
@@ -410,6 +428,9 @@ export class CookiesServiceBase {
         }
         if (instanceGeneration !== undefined) {
             requestData.query['instanceGeneration'] = instanceGeneration;
+        }
+        if (allowedOrigins !== undefined) {
+            requestData.query['allowedOrigins'] = allowedOrigins;
         }
         // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
         // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
@@ -471,7 +492,7 @@ export class CookiesServiceBase {
      * Removes all cookies from the browser context.
      */
     async clear(options, _templateVars) {
-        const { browser_id, start, instanceGeneration, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        const { browser_id, start, instanceGeneration, allowedOrigins, contextId, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
         this._refuseTemplateVarsIn(options, 'options', 'browser.cookies.clear');
         // Runtime constraint validation for browser_id
         if (browser_id !== undefined && browser_id !== null) {
@@ -481,6 +502,15 @@ export class CookiesServiceBase {
         }
         // Runtime constraint validation for instanceGeneration
         if (instanceGeneration !== undefined && instanceGeneration !== null) {
+        }
+        // Runtime constraint validation for allowedOrigins
+        if (allowedOrigins !== undefined && allowedOrigins !== null) {
+        }
+        // Runtime constraint validation for contextId
+        if (contextId !== undefined && contextId !== null) {
+            if (typeof contextId === 'string' && !new RegExp('^ctx_(default|[0-9a-f]{48})$').test(contextId)) {
+                throw new ValidationError('contextId must match pattern: ^ctx_(default|[0-9a-f]{48})$', 'contextId');
+            }
         }
         const requestData = {};
         // Build query params, filtering out undefined values (allows proxy auto-population)
@@ -493,6 +523,12 @@ export class CookiesServiceBase {
         }
         if (instanceGeneration !== undefined) {
             requestData.query['instanceGeneration'] = instanceGeneration;
+        }
+        if (allowedOrigins !== undefined) {
+            requestData.query['allowedOrigins'] = allowedOrigins;
+        }
+        if (contextId !== undefined) {
+            requestData.query['contextId'] = contextId;
         }
         // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
         // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,

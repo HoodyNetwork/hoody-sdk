@@ -96,6 +96,9 @@ export declare abstract class InstancesServiceBase {
   
   The response includes the `webSocketDebuggerUrl` field which provides the Chrome DevTools
   WebSocket endpoint for remote debugging (when available with `useRemoteDebuggingPort: true`).
+  
+  
+  **Checkpoints**: `checkpointId` launches with saved browser state. Needs checkpoint storage on the server: `GET /checkpoints` answers `enabled: false` when there is none, and a `checkpointId` is then `400 VALIDATION_ERROR`. A checkpoint keeps browser data that may include signed-in sessions. Only the default context is saved. Chromium refuses a checkpoint saved by a newer Chrome major.
      */
     start(options?: {
         browser_id?: string;
@@ -141,6 +144,9 @@ export declare abstract class InstancesServiceBase {
         iframe?: boolean;
         iframe_url?: string;
         maximize_new_windows?: boolean;
+        allowedOrigins?: string[];
+        checkpointId?: string;
+        defaultMotion?: "instant" | "smooth";
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -185,6 +191,9 @@ export declare abstract class InstancesServiceBase {
   
   The response includes the `webSocketDebuggerUrl` field which provides the Chrome DevTools
   WebSocket endpoint for remote debugging (when available with `useRemoteDebuggingPort: true`).
+  
+  
+  **Checkpoints**: `checkpointId` launches with saved browser state. Needs checkpoint storage on the server: `GET /checkpoints` answers `enabled: false` when there is none, and a `checkpointId` is then `400 VALIDATION_ERROR`. A checkpoint keeps browser data that may include signed-in sessions. Only the default context is saved. Chromium refuses a checkpoint saved by a newer Chrome major.
      */
     launch(data?: BrowserInstancesLaunchRequest, options?: {
         browser_id?: string;
@@ -249,6 +258,9 @@ export declare abstract class InstancesServiceBase {
   
   `unset` clears inherited options (the names listed under that parameter) before the merge, and `expectedGeneration` restarts only the instance with that `instanceGeneration` (another instance, or none, is `409 INSTANCE_CHANGED` and nothing stops; a restart that arrives while another restart runs then answers `409` too, since that restart replaces the instance named). Both are checked before anything stops.
   Accepts the same parameters as `/start`, in the query or, with `POST /api/v1/browser/restart`, in a JSON object body (the way to send proxy credentials and `extraHTTPHeaders`).
+  
+  
+  **Checkpoints**: `checkpointId` launches with saved browser state. Needs checkpoint storage on the server: `GET /checkpoints` answers `enabled: false` when there is none, and a `checkpointId` is then `400 VALIDATION_ERROR`. A checkpoint keeps browser data that may include signed-in sessions. Only the default context is saved. Chromium refuses a checkpoint saved by a newer Chrome major.
      */
     restart(options?: {
         browser_id?: string;
@@ -296,6 +308,9 @@ export declare abstract class InstancesServiceBase {
         iframe?: boolean;
         iframe_url?: string;
         maximize_new_windows?: boolean;
+        allowedOrigins?: string[];
+        checkpointId?: string;
+        defaultMotion?: "instant" | "smooth";
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -327,6 +342,9 @@ export declare abstract class InstancesServiceBase {
   
   `unset` clears inherited options (the names listed under that parameter) before the merge, and `expectedGeneration` restarts only the instance with that `instanceGeneration` (another instance, or none, is `409 INSTANCE_CHANGED` and nothing stops; a restart that arrives while another restart runs then answers `409` too, since that restart replaces the instance named). Both are checked before anything stops.
   Accepts the same parameters as `/start`, in the query or, with `POST /api/v1/browser/restart`, in a JSON object body (the way to send proxy credentials and `extraHTTPHeaders`).
+  
+  
+  **Checkpoints**: `checkpointId` launches with saved browser state. Needs checkpoint storage on the server: `GET /checkpoints` answers `enabled: false` when there is none, and a `checkpointId` is then `400 VALIDATION_ERROR`. A checkpoint keeps browser data that may include signed-in sessions. Only the default context is saved. Chromium refuses a checkpoint saved by a newer Chrome major.
      */
     relaunch(data?: BrowserInstancesRelaunchRequest, options?: {
         browser_id?: string;
@@ -371,6 +389,7 @@ export declare abstract class InstancesServiceBase {
         browser_id?: string;
         start?: boolean;
         instanceGeneration?: string;
+        allowedOrigins?: string[];
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;

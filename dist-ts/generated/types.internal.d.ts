@@ -3,7 +3,7 @@
  * names (use the `<Ns><Schema>` alias), and shapes of removed operations that another type still uses.
  * No barrel re-exports this file; a public method or type that uses one of these names its own alias.
  */
-import type { ArchiveContents, Base64ImageData, CaptureContext, CapturedImageData, ChmodRequest, ChownRequest, CopyResponse, CurlRequest, DownloadProgress, DownloadResult, ExtractionResult, FileBase64Response, FileHashResponse, FileInfo, FileListing, FileStatResponse, GlobResults, GrepResults, HealthCacheSnapshot, JobKind, JobResultType, LastRun, MoveResponse, OverviewProgram, Program, RenameRequest, ResponseHeader, ResponseMetadata, ResponseTiming, ScreenshotInfo } from './types.js';
+import type { ArchiveContents, Base64ImageData, CaptureContext, CapturedImageData, ChmodRequest, ChownRequest, ContextEntry, CopyResponse, CurlRequest, DownloadProgress, DownloadResult, ExtractionResult, FileBase64Response, FileHashResponse, FileInfo, FileListing, FileStatResponse, GlobResults, GrepResults, HealthCacheSnapshot, JobKind, JobResultType, LastRun, MoveResponse, OverviewProgram, Program, RenameRequest, ResponseHeader, ResponseMetadata, ResponseTiming, ScreenshotInfo } from './types.js';
 export interface AddProgramResponse2 {
     success: boolean;
     /** Not sent by this endpoint. `id` is omitted from the add response (the field is skipped when absent), so read the new id from `program.id`. It is carried by the responses that have no `program` to put it in, such as remove. */
@@ -530,6 +530,7 @@ export interface AgentPromptStreamEvents {
             wall_ms: number;
         };
         fix_sent?: boolean;
+        fix_turn_id?: string;
         effects_may_have_occurred?: boolean;
         ended_at?: string;
     };
@@ -862,7 +863,7 @@ export interface AgentPromptStreamEvents {
     "event.replay": Record<string, unknown>;
     /** Mid-turn join with an overflowed turn journal: the active turn's earlier output is elided (connection-local frame). */
     "event.replay_gap": Record<string, unknown>;
-    /** A model call is retried: attempt of max_retries, after wait_secs, with the cause in reason. With attempt 0 and max_retries 0 it is a one-off notice instead, its whole text in reason, to show as a status line and not as a retry: a Claude Code session reconnecting, a previous Claude Code conversation that could not be resumed (a new one was started), a fork or trim whose Claude Code conversation starts fresh with the history passed in as text, the model an auto-reply round uses on a Claude Code session, or a note about a workflow step that runs on Antigravity (it waits for a free Antigravity slot, it continues another step's work from that step's prompts, answers and tool calls passed in as text, or it ran without a setting Antigravity cannot apply). */
+    /** A model call is retried: attempt of max_retries, after wait_secs, with the cause in reason. With attempt 0 and max_retries 0 it is a one-off notice instead, its whole text in reason, to show as a status line and not as a retry: a Claude Code session reconnecting, a previous Claude Code conversation that could not be resumed (a new one was started), a fork or trim whose Claude Code conversation starts fresh with the history passed in as text, the model an auto-reply round uses on a Claude Code session, or a note about a workflow step that runs on Antigravity (it waits for a free Antigravity slot, it continues another step's work from that step's prompts, answers and tool calls passed in as text, or it ran without a setting Antigravity cannot apply), or a delegated turn continued by a Stop hook or a nudge (reason "continuing the turn"). A continuation redoes nothing: with reason "output limit reached; continuing" (an attempt counted against max_retries) or "continuing the turn" (a notice), the text so far stands and the next response begins after it. */
     "event.retry": Record<string, unknown>;
     /** The session was archived for every attached client. */
     "event.session_closed": Record<string, unknown>;
@@ -886,8 +887,9 @@ export interface AgentPromptStreamEvents {
         helper_id?: string;
         parent_tool_call_id?: string;
     };
-    /** Assistant text stream complete. */
+    /** Assistant text stream complete. A response the model provider refused or filtered sends its event.error (code refusal or content_filter) before any stream_done of it, so a stream_done without retired closes text that stands; on that event.error, drop the session's own text since its last response boundary, whichever came later: a stream_done of its own foreground response (one with no helper_id and neither background nor usage_only), its own event.tool_call or event.tool_result (no helper_id), or a continuation (event.retry with reason "output limit reached; continuing" or "continuing the turn"). */
     "event.stream_done": {
+        retired?: boolean;
         input_tokens: number;
         output_tokens: number;
         cache_creation_tokens: number;
@@ -1013,6 +1015,7 @@ export interface AgentPromptStreamEvents {
             delivered: boolean;
         }[];
         turn_id?: string;
+        provenance?: "auto_review";
     };
     /** Question posed to the user (parks a gate). On a helper_gates session a helper's question carries helper_id, parent_tool_call_id and, for a background helper, task_id; it parks beside the session's own gate and is answered by its own id. */
     "event.user_question": {
@@ -1215,6 +1218,7 @@ export interface AgentPromptStreamFrames {
                     wall_ms: number;
                 };
                 fix_sent?: boolean;
+                fix_turn_id?: string;
                 effects_may_have_occurred?: boolean;
                 ended_at?: string;
             };
@@ -2249,7 +2253,7 @@ export interface AgentPromptStreamFrames {
             data: Record<string, unknown>;
         };
     };
-    /** A model call is retried: attempt of max_retries, after wait_secs, with the cause in reason. With attempt 0 and max_retries 0 it is a one-off notice instead, its whole text in reason, to show as a status line and not as a retry: a Claude Code session reconnecting, a previous Claude Code conversation that could not be resumed (a new one was started), a fork or trim whose Claude Code conversation starts fresh with the history passed in as text, the model an auto-reply round uses on a Claude Code session, or a note about a workflow step that runs on Antigravity (it waits for a free Antigravity slot, it continues another step's work from that step's prompts, answers and tool calls passed in as text, or it ran without a setting Antigravity cannot apply). */
+    /** A model call is retried: attempt of max_retries, after wait_secs, with the cause in reason. With attempt 0 and max_retries 0 it is a one-off notice instead, its whole text in reason, to show as a status line and not as a retry: a Claude Code session reconnecting, a previous Claude Code conversation that could not be resumed (a new one was started), a fork or trim whose Claude Code conversation starts fresh with the history passed in as text, the model an auto-reply round uses on a Claude Code session, or a note about a workflow step that runs on Antigravity (it waits for a free Antigravity slot, it continues another step's work from that step's prompts, answers and tool calls passed in as text, or it ran without a setting Antigravity cannot apply), or a delegated turn continued by a Stop hook or a nudge (reason "continuing the turn"). A continuation redoes nothing: with reason "output limit reached; continuing" (an attempt counted against max_retries) or "continuing the turn" (a notice), the text so far stands and the next response begins after it. */
     "retry": {
         seq: number;
         incarnation: string;
@@ -2385,7 +2389,7 @@ export interface AgentPromptStreamFrames {
             };
         };
     };
-    /** Assistant text stream complete. */
+    /** Assistant text stream complete. A response the model provider refused or filtered sends its event.error (code refusal or content_filter) before any stream_done of it, so a stream_done without retired closes text that stands; on that event.error, drop the session's own text since its last response boundary, whichever came later: a stream_done of its own foreground response (one with no helper_id and neither background nor usage_only), its own event.tool_call or event.tool_result (no helper_id), or a continuation (event.retry with reason "output limit reached; continuing" or "continuing the turn"). */
     "stream_done": {
         seq: number;
         incarnation: string;
@@ -2399,6 +2403,7 @@ export interface AgentPromptStreamFrames {
         event: {
             type: "event.stream_done";
             data: {
+                retired?: boolean;
                 input_tokens: number;
                 output_tokens: number;
                 cache_creation_tokens: number;
@@ -2734,6 +2739,7 @@ export interface AgentPromptStreamFrames {
                     delivered: boolean;
                 }[];
                 turn_id?: string;
+                provenance?: "auto_review";
             };
         };
     };
@@ -3177,7 +3183,7 @@ export type AgentStreamCompletionErrorCode = "bad_request" | "unsupported_settin
 export interface AgentStreamCompletionEvents {
     /** The model call started; carries {model}. */
     "start": Record<string, unknown>;
-    /** A piece of reply text; carries {text}. */
+    /** A piece of reply text; carries {text}. Provisional: when the `result` says stop_reason refusal or content_filter, its text is empty and the deltas before it are not the answer. */
     "delta": Record<string, unknown>;
     /** A piece of reasoning text; carries {text}. Sent only by adapters that stream reasoning (Anthropic Messages, OpenAI Responses, Bedrock). */
     "thinking": Record<string, unknown>;
@@ -3192,7 +3198,7 @@ export interface AgentStreamCompletionEvents {
 export interface AgentStreamCompletionFrames {
     /** The model call started; carries {model}. */
     "start": Record<string, unknown>;
-    /** A piece of reply text; carries {text}. */
+    /** A piece of reply text; carries {text}. Provisional: when the `result` says stop_reason refusal or content_filter, its text is empty and the deltas before it are not the answer. */
     "delta": Record<string, unknown>;
     /** A piece of reasoning text; carries {text}. Sent only by adapters that stream reasoning (Anthropic Messages, OpenAI Responses, Bedrock). */
     "thinking": Record<string, unknown>;
@@ -3382,6 +3388,8 @@ export type ApiSetProxyAliasStateErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" |
 export type ApiSetSubserverSubscriptionAutoRenewErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SUBSCRIPTION_NOT_FOUND" | "PLAN_NOT_AVAILABLE" | "PLAN_CHANGE_NOT_UPGRADE" | "SUBSCRIPTION_PERIOD_ENDED" | "SUBSCRIPTION_NOT_PAYABLE" | "SUBSERVER_WIPE_IN_PROGRESS" | "NO_PAID_CAPACITY" | "HOST_UNAVAILABLE" | "PAID_SUBSERVER_LIMIT_REACHED" | "SUBSERVER_DORMANT" | "IDEMPOTENCY_INTENT_MISMATCH" | "CHARGE_CONFIRMATION_REQUIRED" | "CHARGE_EXCEEDS_MAX" | "NO_PAID_CAPACITY_IN_REGION" | "SUBSCRIPTION_REGION_FIXED" | "BILLING_TERM_NOT_AVAILABLE" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_setTokenGate documents (x-error-codes); see isApiErrorCode. */
 export type ApiSetTokenGateErrorCode = "OTP_REQUIRED" | "TWOFACTOR_NOT_ENABLED" | "MISSING_REQUIRED_FIELD" | "PASSWORD_NOT_SET" | "INVALID_OTP_CODE" | "INVALID_TOKEN" | "MISSING_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "CREDENTIALS_CHANGED" | "TWOFACTOR_RATE_LIMIT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
+/** The error codes api_setUserRentalAutoRenew documents (x-error-codes); see isApiErrorCode. */
+export type ApiSetUserRentalAutoRenewErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NOT_FOUND" | "RENTAL_NOT_RENEWABLE" | "ACCOUNT_DELETION_IN_PROGRESS" | "SERVER_DELETION_IN_PROGRESS" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_toggleEgressRule documents (x-error-codes); see isApiErrorCode. */
 export type ApiToggleEgressRuleErrorCode = "FIREWALL_UNKNOWN_FILTER" | "INVALID_RULE_DEFINITION" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "computer_finalizing" | "COMPUTER_EXPIRED" | "OPERATION_STATE_CONFLICT" | "COMPUTER_CHANGED_DURING_REQUEST" | "SUBSERVER_DORMANT" | "FIREWALL_FILTER_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "INTERNAL_SERVER_ERROR" | "FIREWALL_HOST_UNAVAILABLE";
 /** The error codes api_toggleIncomingShareMount documents (x-error-codes); see isApiErrorCode. */
@@ -3428,6 +3436,18 @@ export interface CaptureDisplayScreenshotResponse {
         capture?: CaptureContext;
     };
 }
+/**
+ * A new, empty browser context: its own cookies, localStorage and tabs. It has no tab yet; open one with `POST /api/v1/browser/tab/new` and `contextId`.
+ */
+export interface CreateContextResponse2 {
+    /** The instance the context belongs to; the id carries it, so an id of an earlier instance is refused. */
+    instanceGeneration: string;
+    /**
+     * The new context's id: `ctx_`, the 16 hex digits of the instance generation, then 32 random hex digits.
+     * @pattern ^ctx_[0-9a-f]{48}$
+     */
+    contextId: string;
+}
 export interface CreateDatabaseResponse2 {
     /** The kv_table parameter (default kv_store). Present even when init_kv is false, in which case no KV table was created. */
     kv_table: string;
@@ -3459,6 +3479,21 @@ export interface CreateScheduleRequest2 {
 export type CurlCancelJobErrorCode = "INVALID_PARAMETER" | "ORIGIN_NOT_ALLOWED" | "JOB_NOT_FOUND" | "JOB_NOT_FINISHED" | "STORAGE_ERROR" | "INTERNAL_ERROR";
 /** The error codes curl_executeCurlRequest documents (x-error-codes); see isApiErrorCode. */
 export type CurlExecuteCurlRequestErrorCode = "INVALID_PARAMETER" | "INVALID_URL" | "ORIGIN_NOT_ALLOWED" | "SESSION_NOT_FOUND" | "PAYLOAD_TOO_LARGE" | "STORAGE_ERROR" | "INTERNAL_ERROR" | "UPSTREAM_ERROR" | "DNS_RESOLUTION_FAILED" | "RESPONSE_TOO_LARGE" | "QUEUE_FULL" | "SSE_CAPACITY_EXHAUSTED" | "UPSTREAM_TIMEOUT";
+export interface DeleteArtifactResponse2 {
+    /** Generation of the instance that stored the artifact (see /metadata). */
+    instanceGeneration: string;
+    /** @pattern ^art_[0-9a-f]{32}$ */
+    artifactId: string;
+    deleted: true;
+}
+export interface DeleteContextResponse2 {
+    instanceGeneration: string;
+    /** @pattern ^ctx_[0-9a-f]{48}$ */
+    contextId: string;
+    deleted: true;
+    /** Every tab the close took, ascending (the same list for each caller that joined the close). */
+    closedTabIds: number[];
+}
 export interface DeleteDatabaseResponse2 {
     /** Number of files removed: the database itself plus any -wal, -shm or -journal file beside it. */
     files_removed: number;
@@ -3940,6 +3975,23 @@ export interface ListActiveDownloadsResponse {
     data: {
         downloads?: DownloadProgress[];
     };
+}
+export interface ListContextsResponse2 {
+    instanceGeneration: string;
+    /** The default context first, then the extra contexts in creation order. A context still being created, or one thrown away after a failed or late creation, is never listed. */
+    contexts: ContextEntry[];
+    /**
+     * How many extra contexts an instance may hold: 4.
+     * @minimum 0
+     * @maximum 4
+     */
+    maxExtraContexts: number;
+    /**
+     * Extra-context slots taken now: listed contexts, plus creations in flight and contexts whose close is not yet confirmed. A create is refused with `409 QUOTA_EXCEEDED` while all 4 are taken.
+     * @minimum 0
+     * @maximum 4
+     */
+    slotsInUse: number;
 }
 export interface LogResponse2 {
     name: string;
@@ -4449,6 +4501,7 @@ export interface SetProxyAliasStateResponse {
         url?: string | null;
         managed_by_domain?: boolean;
         server_id?: string | null;
+        server_display_name?: string | null;
         server_name?: string | null;
         subserver_name?: string;
     };
@@ -4465,6 +4518,7 @@ export interface SetSubserverSubscriptionAutoRenewResponse {
         plan_id?: string;
         state?: string;
         server_id?: string | null;
+        server_display_name?: string | null;
         server_name?: string | null;
         region?: {
             region?: string;
@@ -4546,6 +4600,22 @@ export interface SetTokenGateResponse {
     message: string;
     data: {
         require_for_tokens?: boolean;
+    };
+}
+export interface SetUserRentalAutoRenewRequest {
+    /** Renew from your wallet at the confirmed price or less. First-payment discounts and setup fees do not repeat. Cards are never charged automatically, so add funds to your wallet before renewal. */
+    auto_renew: boolean;
+}
+export interface SetUserRentalAutoRenewResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        id: string;
+        auto_renew: boolean;
+        auto_renew_term_days: number | null;
+        auto_renew_price_cents?: number | null;
+        auto_renew_needs_confirm: boolean;
+        next_renewal_at: string | null;
     };
 }
 export interface ToggleEgressRuleRequest {

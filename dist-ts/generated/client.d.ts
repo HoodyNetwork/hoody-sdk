@@ -347,21 +347,28 @@ export declare class HoodyClient {
         users: api.UsersService;
         vault: api.VaultService;
         wallet: api.WalletService & {
+            billingProfile: api.WalletBillingProfileService;
             credits: api.WalletCreditsService;
             invoices: api.WalletInvoicesService;
             payments: api.WalletPaymentsService;
         };
     };
     readonly browser: {
+        artifacts: browser.ArtifactsService;
+        challenges: browser.ChallengesService;
+        checkpoints: browser.CheckpointsService;
+        contexts: browser.ContextsService;
         cookies: browser.CookiesService;
         events: browser.EventsService;
         frames: browser.FramesService;
+        handoff: browser.HandoffService;
         history: browser.HistoryService;
         instances: browser.InstancesService;
         kit: browser.KitService;
         logs: browser.LogsService;
         operations: browser.OperationsService;
         page: browser.PageService;
+        recordings: browser.RecordingsService;
         tabs: browser.TabsService;
         viewport: browser.ViewportService;
     };

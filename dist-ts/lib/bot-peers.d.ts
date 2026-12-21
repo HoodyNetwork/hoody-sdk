@@ -17,8 +17,9 @@
  *   8 activate_contacts  POST /bots/{id}/peers/{pair}/activate on B, then A
  *
  * Nothing is rolled back automatically. A refusal in steps 1-3 leaves nothing behind (`stopped`, effect `none`). A
- * refusal from step 4 on leaves a pair that is not fully working (`half_finished`), shown with two actions: Finish (a
- * fresh key, then steps 4-8 again) or Remove. A write whose answer was lost (no answer, a gateway error, an answer that
+ * refusal from step 4 on leaves a pair that is not fully working (`half_finished`). For setup the usual actions are
+ * Finish (a fresh key, then steps 4-8 again) or Remove. Resume uses the existing key and offers the recovery its
+ * refusal permits. A write whose answer was lost (no answer, a gateway error, an answer that
  * cannot be read) is reconciled with a fresh read; when the read cannot settle it, the result says the effect is
  * `unknown` and names the read to run, never "nothing changed".
  *
@@ -148,7 +149,7 @@ export declare class BotPeerError extends Error {
      * BOT_URL_UNUSABLE `bot_url_off` (the answering Bot's link is turned off); BOT_URL_UNUSABLE and COMPUTER_UNUSABLE
      * `asker` | `answerer` (COMPUTER_UNUSABLE also `server_on_hold`), when the
      * answer says which; LINK_LIMIT `server_full` | `hourly`; RATE_LIMITED `two_factor`;
-     * VERIFICATION_REQUIRED `code_missing` | `code_rejected`.
+     * VERIFICATION_REQUIRED `code_missing` | `code_rejected`; SIGN_IN_AGAIN `credentials_rejected`.
      */
     readonly reason?: string;
     /** The request may have taken effect (no answer, a gateway error, or an answer that could not be read). */
@@ -289,8 +290,9 @@ export type BotPeerPairingResult = {
     propagation: BotPeerPropagation | null;
     hosts: BotPeerHostsState;
     /**
-     * Whether each Bot's running conversation already has messaging (read before the pair was made; absent for
-     * Resume). A false side needs its conversation restarted before it can ask or answer.
+     * Whether each Bot can message without a restart. A Bot with no running conversation can start one with messaging.
+     * Allow and Finish read readiness before setup. Resume reads it after reactivating the contacts.
+     * Omitted if either side's readiness could not be confirmed.
      */
     sessions?: {
         asker: boolean;
@@ -355,7 +357,7 @@ export declare function allowBotPeer(t: BotPeerTransport, pair: {
 }, opts?: AllowBotPeerOptions): Promise<BotPeerPairingResult>;
 /**
  * Finish a half-finished pair: check both agents and Bots (steps 1-2), issue a fresh key (the old one stops working
- * and the pair goes back to pending), then steps 4-8. A refusal before the fresh key is `stopped` with the pair. A
+ * and the pair goes back to pending), then steps 4-8. A refusal before the fresh key is `stopped` when the pair is known. An unanswered initial read is also `stopped`. A
  * paused pair is not finished (PAIR_STATE, reason `paused`): resume it instead.
  */
 export declare function finishBotPeer(t: BotPeerTransport, pairId: string, opts?: AllowBotPeerOptions): Promise<BotPeerPairingResult>;
@@ -421,12 +423,15 @@ export interface BotPeerRemoveResult extends BotPeerChange {
  */
 export declare function cleanupBotPeerContacts(t: BotPeerTransport, receipt: BotPeerCleanupReceipt, opts?: BotPeerCallOptions): Promise<BotPeerCleanupResult>;
 /**
- * Remove a pair: read it (for the receipt), hoody-api DELETE (a refusal throws), then its contact on both agents, best
- * effort. The DELETE answer is the only propagation snapshot (later reads answer PAIR_NOT_FOUND). A lost DELETE answer
- * is settled by a read: PAIR_NOT_FOUND means it was removed. An abort after the DELETE throws the abort error with
- * `removed: true` and the `receipt` (retry the contact cleanup with cleanupBotPeerContacts).
+ * Remove a pair, then remove its contact on both agents, best effort. A repeat DELETE returns the removed pair
+ * so the cleanup can be retried by id. If the first DELETE has no answer and the pair is no longer readable,
+ * a repeat DELETE can confirm removal. If it says the pair was not found, the outcome stays unknown and the
+ * error carries the earlier Bot references when available. Once removal is confirmed, an abort carries the
+ * cleanup receipt when those references are known.
  */
 export declare function removeBotPeer(t: BotPeerTransport, pairId: string, opts?: BotPeerCallOptions): Promise<BotPeerRemoveResult>;
+/** Reconcile an unanswered removal using one DELETE. Only its removed record authorizes contact cleanup. @internal */
+export declare function confirmBotPeerRemoval(t: BotPeerTransport, pairId: string): Promise<BotPeerRemoveResult>;
 /**
  * A contact as seen from its Bot's agent. `stale_key`: the contact holds another key than the pair's current one
  * (an older or interleaved Finish). `messaging_off`: the Bot has messaging off or reports no keys (it cannot message).

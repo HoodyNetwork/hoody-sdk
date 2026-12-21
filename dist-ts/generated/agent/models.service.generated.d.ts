@@ -133,7 +133,7 @@ export declare abstract class ModelsServiceBase {
     /**
      * Get a model by spec.
      *
-     * Returns one catalogued model by its full spec (e.g. anthropic/claude-opus-4-8), OR a fusion composite by its fusion/<slug> spec (resolved against the cwd/config_dir-scoped fusion loader: X-Hoody-Cwd / X-Hoody-Config-Dir are honored). A provider model carries the same fields as in GET /api/v1/agent/models: its prices, cost_reported_by_provider, efforts, input_modalities and tool_call. Note the spec itself contains a slash; pass it URL-encoded or as the trailing path segment. A per-request realm header (and X-Hoody-Computer) returns 400 realm_scope_unsupported.
+     * Returns one catalogued model by its full spec (e.g. anthropic/claude-opus-4-8), OR a fusion composite by its fusion/<slug> spec (resolved against the cwd/config_dir-scoped fusion loader: X-Hoody-Cwd / X-Hoody-Config-Dir are honored). A provider model carries the same fields as in GET /api/v1/agent/models: its prices, cost_reported_by_provider, efforts, input_modalities and tool_call. The spec contains a slash: over plain HTTP put it in the path as it is (/api/v1/agent/models/anthropic/claude-opus-4-8) or URL-encoded once (anthropic%2Fclaude-opus-4-8). The SDK and CLI take the plain spec and encode it themselves, so a spec passed to them already encoded is encoded twice and names no model. A per-request realm header (and X-Hoody-Computer) returns 400 realm_scope_unsupported.
      */
     get(spec: string, options?: {
         cwd?: string;

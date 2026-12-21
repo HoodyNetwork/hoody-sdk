@@ -112,6 +112,8 @@ export declare abstract class WalletServiceBase {
         sort_by?: "id" | "transaction_type" | "status" | "amount" | "created_at" | "updated_at";
         sort_order?: "asc" | "desc";
         filter?: string;
+        purchases_only?: boolean;
+        document_status?: "missing" | "issued";
         _realm?: string | null;
         signal?: AbortSignal;
         timeoutMs?: number;

@@ -7,7 +7,7 @@
  * To add custom methods, extend this class in WalletInvoicesService.
  */
 import { HttpClient } from '../http-client.js';
-import type { ApiResponse, ApiWalletInvoicesListResponse, ApiWalletInvoicesGetResponse, ApiWalletInvoicesCreateResponse } from '../types.js';
+import type { ApiResponse, ApiWalletInvoicesListResponse, ApiWalletInvoicesGetResponse, ApiWalletInvoicesCreateResponse, ApiWalletInvoicesReissueRequest, ApiWalletInvoicesReissueResponse } from '../types.js';
 export declare abstract class WalletInvoicesServiceBase {
     protected readonly http: HttpClient;
     protected readonly _kitNamespace: string | undefined;
@@ -53,9 +53,9 @@ export declare abstract class WalletInvoicesServiceBase {
      */
     protected getPathValue(input: unknown, path: string): unknown;
     /**
-     * Get all invoices
+     * List billing documents
      *
-     * Get all invoices for the current user Account-wide: an auth token limited to realms is refused (403 REALM_TOKEN_ACCOUNT_MONEY); use a signed-in session or a token that is not limited to realms.
+     * Your billing documents, newest first: invoices for purchases, payment receipts for wallet top-ups, credit notes for refunds and credit advices for credits. Account-wide: an auth token limited to realms is refused (403 REALM_TOKEN_ACCOUNT_MONEY); use a signed-in session or a token that is not limited to realms.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     list(options?: {
@@ -64,6 +64,7 @@ export declare abstract class WalletInvoicesServiceBase {
         sort_by?: string;
         sort_order?: "asc" | "desc";
         filter?: string;
+        document_kind?: "invoice" | "wallet_receipt" | "credit_note" | "credit_advice" | "legacy";
         _realm?: string | null;
         signal?: AbortSignal;
         timeoutMs?: number;
@@ -102,9 +103,9 @@ export declare abstract class WalletInvoicesServiceBase {
         invoices?: infer T1;
     } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown)[]>;
     /**
-     * Get invoice by ID
+     * Get a billing document
      *
-     * Get a specific invoice by ID Account-wide: an auth token limited to realms is refused (403 REALM_TOKEN_ACCOUNT_MONEY); use a signed-in session or a token that is not limited to realms.
+     * One billing document with its line items, payment, seller and related documents. Billing details (name, address, tax ID) are shown to a signed-in session, or to an auth token that also has `financial.billing.read_details`. `buyer_state` says whether billing details are present, missing, or withheld from this credential. Account-wide: an auth token limited to realms is refused (403 REALM_TOKEN_ACCOUNT_MONEY); use a signed-in session or a token that is not limited to realms.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     get(id: string, options?: {
@@ -126,9 +127,9 @@ export declare abstract class WalletInvoicesServiceBase {
         maxResponseBytes?: number;
     }): Promise<ApiWalletInvoicesGetResponse>;
     /**
-     * Download invoice PDF
+     * Download a billing document as PDF
      *
-     * Download a specific invoice as PDF Account-wide: an auth token limited to realms is refused (403 REALM_TOKEN_ACCOUNT_MONEY); use a signed-in session or a token that is not limited to realms.
+     * The document as a PDF file. A PDF that shows billing details, and any document issued before the current rules, needs a signed-in session or an auth token with `financial.billing.download_invoices` and `financial.billing.read_details`. A replaced document answers 409 with its replacement. Account-wide: an auth token limited to realms is refused (403 REALM_TOKEN_ACCOUNT_MONEY); use a signed-in session or a token that is not limited to realms.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     download(id: string, options?: {
@@ -150,12 +151,13 @@ export declare abstract class WalletInvoicesServiceBase {
         maxResponseBytes?: number;
     }): Promise<ApiResponse<ArrayBuffer>>;
     /**
-     * Generate invoice for transaction
+     * Create the document for a past transaction
      *
-     * Generate an invoice for a specific transaction Account-wide: an auth token limited to realms is refused (403 REALM_TOKEN_ACCOUNT_MONEY); use a signed-in session or a token that is not limited to realms.
+     * Create the billing document of one of your completed transactions, with your saved billing details. Answers 200 with the existing document when it already has one. Pass `expected_profile_version` (the billing details revision you reviewed) to be refused with 409 if they changed. An auth token without `financial.billing.read_details` is refused while billing details are saved. Account-wide: an auth token limited to realms is refused (403 REALM_TOKEN_ACCOUNT_MONEY); use a signed-in session or a token that is not limited to realms.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     create(id: string, options?: {
+        expected_profile_version?: number;
         _realm?: string | null;
         signal?: AbortSignal;
         timeoutMs?: number;
@@ -173,4 +175,28 @@ export declare abstract class WalletInvoicesServiceBase {
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
     }): Promise<ApiWalletInvoicesCreateResponse>;
+    /**
+     * Replace an invoice with one showing your billing details
+     *
+     * Replace a paid invoice that shows no billing details with a new invoice that shows your saved billing details. The old invoice is marked void and keeps its number. Nothing is charged or refunded. Needs a signed-in session. Answers 200 when the same replacement was already made.
+     * @param options._realm - Realm host-scope override (subdomain routing only)
+     */
+    reissue(id: string, data: ApiWalletInvoicesReissueRequest, options?: {
+        _realm?: string | null;
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }): Promise<ApiWalletInvoicesReissueResponse>;
 }

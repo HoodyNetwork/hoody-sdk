@@ -94,6 +94,8 @@ export declare abstract class GithubAuthServiceBase {
      * Poll a GitHub device-flow login to completion.
      *
      * Polls an in-flight GitHub device-flow login. Forward the {device_code, interval, expires_in} the start reply returned, plus `activate` if this account should become the active one: the device flow activates HERE, not at start, because the account does not exist until this call completes; the call blocks until the user authorizes (or the flow expires/cancels), then validates + persists the resulting token. Access is decided by the computer's proxy permission policy. Required to COMPLETE a device-flow login over HTTP (the start call only returns the verification URL / device code). The token is saved with the realm's GitHub accounts and is never returned; the reply is {status, key, login, host}. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     *
+     * By default this call waits up to 16 min for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
      */
     poll(data: AgentGithubAuthPollRequest, options?: {
         agentRealm?: "global" | (string & {});

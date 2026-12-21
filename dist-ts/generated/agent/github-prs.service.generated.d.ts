@@ -115,6 +115,8 @@ export declare abstract class GithubPrsServiceBase {
      * Open a pull request.
      *
      * Opens a pull request for the requesting cwd's repo (the token is passed only in the environment; cwd-scoped). Destructive; access is decided by the computer's proxy permission policy. A repository whose .git/config sets an http.* option that could redirect the credential is refused before anything runs with 409 unsafe_transport_config. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     *
+     * By default this call waits up to 7 min for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
      */
     create(data: AgentGithubPrsCreateRequest, options?: {
         cwd?: string;
@@ -179,6 +181,8 @@ export declare abstract class GithubPrsServiceBase {
      * Merge a pull request.
      *
      * Merges a pull request ON GITHUB with the active account's token (`gh pr merge`), in the repository the requesting cwd's checkout belongs to. It changes the BASE BRANCH ON THE REMOTE and cannot be undone by this API. DESTRUCTIVE, with NO confirmation round: calling this route is the intent (a body `confirmed` is ignored; the gateway confirms server-side). `method` picks merge (default), squash or rebase; any other value is refused with 400 rather than falling back to a merge commit. The head branch is not deleted and the local checkout is not updated. To pull the merged result, switch to a checkout of the base branch that tracks its remote, then call POST /api/v1/agent/github/sync with direction pull. A PR that cannot be merged (conflicts, failing required checks, missing permission) comes back as 502 git_command_failed with gh's output, or as the account's github_* code when the token itself is refused. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     *
+     * By default this call waits up to 6 min for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
      */
     merge(data: AgentGithubPrsMergeRequest, options?: {
         cwd?: string;

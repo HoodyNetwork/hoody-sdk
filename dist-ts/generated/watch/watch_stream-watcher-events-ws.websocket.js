@@ -940,6 +940,16 @@ export class WatchEventsConnectWebSocket {
                         if (this._incarnation !== undefined && !urlObj.searchParams.has(incarnationParam)) {
                             urlObj.searchParams.set(incarnationParam, this._incarnation);
                         }
+                        // A cursor sent as since_id replaces every other starting point the
+                        // caller began with: the server takes one and refuses both (400
+                        // INVALID_CURSOR). Under any other name the server ignores the cursor,
+                        // so the caller's own starting point stays.
+                        if (sinceParam === "since_id") {
+                            for (const __superseded of ["since_timestamp"]) {
+                                if (urlObj.searchParams.has(__superseded))
+                                    urlObj.searchParams.delete(__superseded);
+                            }
+                        }
                     }
                     // An incarnation given without a cursor rides every attempt until one
                     // socket opens (cleared in onopen), so a failed first open keeps it.

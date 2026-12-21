@@ -486,6 +486,10 @@ export class ImagesServiceBase {
         // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
         // the query or the body, picks the host.
         let requestUrl = this.buildTemplateUrl(`/{image}?thumbnail`, _templateVars || {}, requestData.query, { 'image': image });
+        // FILES_TEMPLATE_CAPTURE: the base this request was built on, from its one expansion above (the
+        // path is still unreplaced here): the expanded template, '' when none was built, undefined if unknown.
+        const __filesPathText = `/{image}?thumbnail`;
+        const __template = requestUrl.endsWith(__filesPathText) ? requestUrl.slice(0, requestUrl.length - __filesPathText.length) : undefined;
         // Replace path parameters
         requestUrl = requestUrl.replace('{' + 'image' + '}', () => String(image).split('/').reduce((acc, s, i, arr) => {
             // Drop LEADING empties only. A leading separator would otherwise emit a
@@ -508,6 +512,38 @@ export class ImagesServiceBase {
             }
             return encodeURIComponent(s);
         }).join('/'));
+        // hoody-files reads a request path that starts with api/v1 as its own REST API (another operation, on
+        // another file): a file there goes as the root with its path in ?path=, the server's escape for it.
+        // Behind a base path the request is sent as built. Every other path is sent as built.
+        {
+            const __baseURL = this.http.getBaseURL?.() ?? '';
+            const __hostForm = __template !== undefined && __template.startsWith('//') && requestUrl.startsWith(__template);
+            const __bases = __template === '' ? [__baseURL] : requestUrl.charAt(0) === '/'
+                ? [__template, __hostForm && __baseURL.replace(/\/$/, '') !== '' ? '/joined-as-a-path' : __baseURL] : [__template];
+            const __atRoot = __template !== undefined && requestUrl.startsWith(__template)
+                && (requestUrl.charAt(0) === '/' || /^https?:\/\//i.test(requestUrl)) && __bases.every((b) => {
+                const __b = b ?? '';
+                if (__b === '' || __b === '/')
+                    return true;
+                const __abs = /^https?:\/\//i.test(__b) ? __b : __b.startsWith('//') ? 'http:' + __b : undefined;
+                if (__abs === undefined)
+                    return false;
+                try {
+                    return new URL(__abs).pathname.replace(/\/+/g, '') === '';
+                }
+                catch {
+                    return false;
+                }
+            });
+            const __pathStart = __hostForm ? requestUrl.indexOf('/', 2)
+                : requestUrl.charAt(0) === '/' ? 0 : requestUrl.indexOf('/', requestUrl.indexOf('://') + 3);
+            const __queryStart = __pathStart < 0 ? -1 : requestUrl.indexOf('?', __pathStart);
+            const __own = !__atRoot || __pathStart < 0 ? '' : requestUrl.slice(__pathStart, __queryStart < 0 ? undefined : __queryStart).replace(/^\/+/, '');
+            if (__own === 'api/v1' || __own.startsWith('api/v1/')) {
+                requestUrl = requestUrl.slice(0, __pathStart) + '/?path=' + encodeURIComponent('/' + __own)
+                    + (__queryStart < 0 ? '' : '&' + requestUrl.slice(__queryStart + 1));
+            }
+        }
         // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
         this._mergeCallHeaders(requestData, __callHeaders);
         if (signal) {

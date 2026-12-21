@@ -196,6 +196,7 @@ export declare abstract class UsersServiceBase {
      * Redeem a single-use invite code to unlock free-tier server claiming, and try to provision a free server. When none is available the answer is still 200, with server null and claim_blocked_reason pool_empty: the account stays unlocked and POST /api/v1/users/me/retry-setup claims one later. Idempotent if already unlocked. No-op (no code consumed) when the gate is disabled. Refused with 403 FREE_TIER_MAILBOX_ALREADY_USED, before the code is redeemed, when another account with this mailbox already received a free server. Requires a first-party signed-in session (JWT); API auth tokens and HTTP Basic are refused.
      */
     redeemInvite(data: ApiUsersRedeemInviteRequest, options?: {
+        eligibility?: "full";
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -216,10 +217,9 @@ export declare abstract class UsersServiceBase {
      * Get free-tier claim status
      *
      * Returns whether the invite gate is enabled, whether this account is unlocked, whether it already owns a free server, and (advisory, point-in-time) why a claim is currently blocked. Never attempts a claim. Auth-token callers must hold the `resources.read_account` permission (account-level status); tokens without it receive 403, and so does a token restricted to realms (non-empty `realm_ids` or `allow_no_realm: false`), because the status covers the whole account. JWT/owner callers are unaffected.
-     * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     getFreeTierStatus(options?: {
-        _realm?: string | null;
+        eligibility?: "full";
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;

@@ -300,6 +300,8 @@ export declare abstract class ToolsServiceBase {
      * Run a tool (sessionless, gated).
      *
      * Runs a tool with NO open session, through the same permission checks as the agent's own tool calls: caller-supplied control keys are ignored, an ephemeral local session is created from the scope headers (X-Hoody-Cwd / X-Hoody-Config-Dir), and the tool runs with every check applied (deny list / high-risk command shapes / read-before-edit / dir-scope / write-permission / tool-membership). Sessionless runs are read-only by default: the first call of a non-read-only tool needs allow_mutations:true (else 400 tool_mutation_refused; a confirm:true without a valid confirm_token is refused the same way). A parked confirmation returns 409 tool_needs_confirmation with details.confirm_token and the echoed tool+params; re-issue the same request with confirm:true, that confirm_token and the params originally sent (the echo may be redacted). A tool-call rule (POST /api/v1/agent/hooks/rules) is checked here too: a `limit` the call breaks answers 200 is_error; a `check_in` it falls under, or a rules check that could not complete, answers 409 tool_needs_confirmation with details.gate_cause "rules" and details.reason naming the rule. FILESYSTEM REACH: a sessionless run resolves paths under the caller-supplied X-Hoody-Cwd subtree (dir-scope defaults to home/restricted-to-cwd). Runs locally only: X-Hoody-Computer is refused 400 realm_scope_unsupported; open a session to run on a computer. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins). A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. With no realm named, an agent pinned to one realm runs in that realm, and any other agent uses its base settings (the files realm global uses).
+     *
+     * By default this call waits up to 11 min for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
      */
     protected __runTool(name: string, data?: AgentRunToolRequest, options?: {
         confirm?: boolean;
@@ -334,6 +336,9 @@ export declare abstract class ToolsServiceBase {
     }): Promise<AgentRunToolResponse>;
     /**
      * Run a tool (sessionless, gated).
+     *
+     * When `stream` is true: this call uses the client's general request timeout.
+     * Otherwise: by default this call waits up to 11 min for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
      *
      * @param options.stream - Stream the tool output as server-sent events.
      */

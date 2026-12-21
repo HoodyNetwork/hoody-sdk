@@ -7,12 +7,26 @@
  * To add custom methods, extend this class in ServersService.
  */
 import { HttpClient } from '../http-client.js';
-import type { ApiServersGetJobResponse, ApiServersListMarketplaceResponse, ApiServersRentRequest, ApiServersRentResponse, ApiServersListResponse, ApiServersGetResponse, ApiServersExtendRequest, ApiServersExtendResponse, ApiServersGetStatsResponse, ApiServersRunCommandRequest, ApiServersRunCommandResponse, ApiServersListCommandsResponse, ApiServersRebootGracefulResponse, ApiServersRebootForcedResponse, ApiServersListRegionsResponse, ApiServersListOffersResponse, ApiServersReserveOfferRequest, ApiServersReserveOfferResponse, ApiServersListReservationsResponse, ApiServersGetReservationResponse } from '../types.js';
+import type { ApiServersGetJobResponse, ApiServersListMarketplaceResponse, ApiServersRentRequest, ApiServersRentResponse, ApiServersListResponse, ApiServersGetResponse, ApiServersExtendRequest, ApiServersExtendResponse, ApiServersGetStatsResponse, ApiServersRenameRequest, ApiServersRenameResponse, ApiServersRunCommandRequest, ApiServersRunCommandResponse, ApiServersListCommandsResponse, ApiServersRebootGracefulResponse, ApiServersRebootForcedResponse, ApiServersListRegionsResponse, ApiServersListOffersResponse, ApiServersReserveOfferRequest, ApiServersReserveOfferResponse, ApiServersListReservationsResponse, ApiServersGetReservationResponse } from '../types.js';
+import type { SetUserRentalAutoRenewRequest, SetUserRentalAutoRenewResponse } from '../types.internal.js';
+import type { FacadeWithout, FacadeBodyArgs } from '../facade-types.js';
 export declare abstract class ServersServiceBase {
     protected readonly http: HttpClient;
     protected readonly _kitNamespace: string | undefined;
     protected readonly defaultRealmId: string | undefined;
+    /**
+     * The public method (`agent.gates.approve`) a facade is running a protected backing method for,
+     * set only while that method's synchronous checks run: its refusals name what the caller called,
+     * never the `__` method behind it.
+     */
+    protected _facadeLabel: string | undefined;
     constructor(http: HttpClient, namespace?: string, defaultRealmId?: string);
+    /**
+     * Call a backing method for the public method `label`. An async method runs up to its first
+     * `await` before it returns, and every argument check comes before that, so the label is read by
+     * this call alone; it is put back before the promise is returned.
+     */
+    protected _asFacade<T>(label: string, call: () => T): T;
     /**
      * Wrap HttpClient to auto-inject _kitNamespace into middlewareContext
      */
@@ -264,6 +278,30 @@ export declare abstract class ServersServiceBase {
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
     }): Promise<ApiServersGetStatsResponse>;
+    /**
+     * Rename your server
+     *
+     * Requires a direct owner login session (Bearer JWT). No Basic, delegated tokens or impersonation. Returns 404 when renaming is disabled. Read GET /servers/{id} first. Supply its current display_name_version, even for an unchanged name. Use 1–48 Unicode code points before and after NFC and trimming and collapsing ASCII spaces. Include a letter or digit. No symbols, emoji, reserved identities or technical IDs. Names are unique per account across realms and plans after NFKC and lowercase. Addresses and technical names stay unchanged. After a conflict read again before choosing another name. Ten attempts per account per minute. Respect Retry-After and data.retry_after_seconds.
+     * @param options._realm - Realm host-scope override (subdomain routing only)
+     */
+    rename(id: string, data: ApiServersRenameRequest, options?: {
+        _realm?: string | null;
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }): Promise<ApiServersRenameResponse>;
     /**
      * Execute server command
      *
@@ -532,4 +570,40 @@ export declare abstract class ServersServiceBase {
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
     }): Promise<ApiServersGetReservationResponse>;
+    /**
+     * Set auto-renew for a dedicated server rental
+     *
+     * Renew from your wallet at the confirmed price or less. First-payment discounts and setup fees do not repeat. Cards are never charged automatically, so add funds to your wallet before renewal. Tokens need financial.server_rental.extend_rentals and, to turn it on, financial.billing.read. Turning it off keeps all paid time.
+     * @param options._realm - Realm host-scope override (subdomain routing only)
+     */
+    protected __setUserRentalAutoRenew(id: string, data: SetUserRentalAutoRenewRequest, options?: {
+        _realm?: string | null;
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }): Promise<SetUserRentalAutoRenewResponse>;
+    /**
+     * Set auto-renew for a dedicated server rental
+     *
+     * Sends auto_renew=true on every call; the caller cannot override it.
+     */
+    enableAutoRenew(id: Parameters<ServersServiceBase['__setUserRentalAutoRenew']>[0], ...args: FacadeBodyArgs<FacadeWithout<NonNullable<Parameters<ServersServiceBase['__setUserRentalAutoRenew']>[1]>, "auto_renew">, [options?: NonNullable<Parameters<ServersServiceBase['__setUserRentalAutoRenew']>[2]>]>): ReturnType<ServersServiceBase['__setUserRentalAutoRenew']>;
+    /**
+     * Set auto-renew for a dedicated server rental
+     *
+     * Sends auto_renew=false on every call; the caller cannot override it.
+     */
+    disableAutoRenew(id: Parameters<ServersServiceBase['__setUserRentalAutoRenew']>[0], ...args: FacadeBodyArgs<FacadeWithout<NonNullable<Parameters<ServersServiceBase['__setUserRentalAutoRenew']>[1]>, "auto_renew">, [options?: NonNullable<Parameters<ServersServiceBase['__setUserRentalAutoRenew']>[2]>]>): ReturnType<ServersServiceBase['__setUserRentalAutoRenew']>;
 }

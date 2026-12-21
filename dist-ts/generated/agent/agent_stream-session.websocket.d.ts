@@ -356,6 +356,8 @@ export interface UnknownServerMessage {
     };
     /** On a requested review: true when its findings were sent to the agent to fix, as a new turn. That turn is reviewed and reports under its own turn_id; this report never says the findings were fixed. Omitted otherwise. */
     fix_sent?: boolean;
+    /** On a requested review whose findings were handed to the agent: the turn they were sent as, the turn_id its event.user_echo (provenance auto_review) and agent_done carry. With fix_sent the turn was queued; without it (the daemon stopped after the hand-off) whether it ran is not known. Omitted otherwise. */
+    fix_turn_id?: string;
     /** true when a correction was recorded as sent: the agent may have acted on findings, whatever status says. Omitted otherwise. */
     effects_may_have_occurred?: boolean;
     /** With state done: when the review ended (RFC 3339, UTC). */
@@ -521,8 +523,8 @@ export interface UnknownServerMessage {
     kind?: 'confirm' | 'question';
     /** The agent's own number for this question, for diagnostics. Answer with the frame envelope's gate ref, not this. */
     question_id?: number;
-    /** What resolved the gate. Only decision is a real answer; every other value means nobody decided, and the outcome is then never answered. timeout is a helper's gate that ran out of time. Omitted by an older agent. */
-    provenance?: 'decision' | 'yolo' | 'cancelled' | 'closed' | 'context_cancelled' | 'timeout';
+    /** Set when the agent's own machinery wrote the message, by what wrote it, as the transcript's message carries it: auto_review is the message that starts the turn a requested review sent its findings to fix. Omitted on a person's message. */
+    provenance?: 'decision' | 'yolo' | 'cancelled' | 'closed' | 'context_cancelled' | 'timeout' | 'auto_review';
     /** The approver-lease holder whose decision resolved a confirm gate (the holder sent when the lease was acquired). Omitted when there is none. */
     holder?: string;
     /** The request id of the trim this answers. */
@@ -626,6 +628,8 @@ export interface UnknownServerMessage {
     name_auto?: boolean;
     /** The message that started the turn. */
     text?: string;
+    /** true on the flush of a failed attempt that is redone: the text streamed since the previous stream_done does not stand, and the event.retry or event.account_rotated that follows starts the attempt again. Drop that text when one follows. Omitted on every other response, including one that reports no usage. */
+    retired?: boolean;
     /** How long the tool ran, in milliseconds (0 is a real value). Omitted when the tool never ran or its run was not timed. */
     elapsed_ms?: number;
     /** The context window to measure context use against, when the agent knows it better than the model catalogue (a delegated agent reports its own). Omitted when unknown: keep the value you had. */

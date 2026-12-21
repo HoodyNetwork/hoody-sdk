@@ -350,7 +350,7 @@ export class WalletServiceBase {
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async listTransactions(options) {
-        const { page, limit, sort_by, sort_order, filter, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        const { page, limit, sort_by, sort_order, filter, purchases_only, document_status, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
         // Runtime constraint validation for page
         if (page !== undefined && page !== null) {
             // An integer written as a string ('42', an id read back from a response or a CLI argument)
@@ -401,6 +401,15 @@ export class WalletServiceBase {
         // Runtime constraint validation for filter
         if (filter !== undefined && filter !== null) {
         }
+        // Runtime constraint validation for purchases_only
+        if (purchases_only !== undefined && purchases_only !== null) {
+        }
+        // Runtime constraint validation for document_status
+        if (document_status !== undefined && document_status !== null) {
+            if (!['missing', 'issued'].includes(document_status)) {
+                throw new ValidationError('document_status must be one of: missing, issued', 'document_status');
+            }
+        }
         // Build URL with realm support (host scope + optional operation override)
         let requestUrl = this.buildRealmUrl(`/api/v1/wallet/transactions`, _realm, {
             optional: true,
@@ -425,6 +434,12 @@ export class WalletServiceBase {
         }
         if (filter !== undefined) {
             requestData.query['filter'] = filter;
+        }
+        if (purchases_only !== undefined) {
+            requestData.query['purchases_only'] = purchases_only;
+        }
+        if (document_status !== undefined) {
+            requestData.query['document_status'] = document_status;
         }
         // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
         this._mergeCallHeaders(requestData, __callHeaders);

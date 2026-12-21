@@ -524,6 +524,7 @@ export declare abstract class SessionsServiceBase {
         socks5_user?: string;
         socks5_pass?: string;
         ssh_key?: string;
+        ssh_host_key?: string;
         display_id?: string;
         ephemeral?: boolean;
         reset?: boolean;

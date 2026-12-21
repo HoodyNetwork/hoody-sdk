@@ -1599,7 +1599,7 @@ export class SessionsServiceBase {
      * shows the status and body of a refused upgrade; default "auto").
      */
     async connect(options, _templateVars, wsOptions) {
-        const { terminal_id, readonly, cwd, cwd_auto_create, shell, user, cmd, env, display, pid, ssh_host, ssh_user, ssh_port, ssh_password, socks5_host, socks5_port, socks5_user, socks5_pass, ssh_key, display_id, ephemeral, reset, startup_script, env_inject, desktop, desktop_env, debug, welcome, arg, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        const { terminal_id, readonly, cwd, cwd_auto_create, shell, user, cmd, env, display, pid, ssh_host, ssh_user, ssh_port, ssh_password, socks5_host, socks5_port, socks5_user, socks5_pass, ssh_key, ssh_host_key, display_id, ephemeral, reset, startup_script, env_inject, desktop, desktop_env, debug, welcome, arg, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
         this._refuseTemplateVarsIn(options, 'options', 'terminal.sessions.connect');
         // Runtime constraint validation for terminal_id
         if (terminal_id !== undefined && terminal_id !== null) {
@@ -1670,6 +1670,9 @@ export class SessionsServiceBase {
         }
         // Runtime constraint validation for ssh_key
         if (ssh_key !== undefined && ssh_key !== null) {
+        }
+        // Runtime constraint validation for ssh_host_key
+        if (ssh_host_key !== undefined && ssh_host_key !== null) {
         }
         // Runtime constraint validation for display_id
         if (display_id !== undefined && display_id !== null) {
@@ -1763,6 +1766,9 @@ export class SessionsServiceBase {
         }
         if (ssh_key !== undefined) {
             requestData.query['ssh_key'] = ssh_key;
+        }
+        if (ssh_host_key !== undefined) {
+            requestData.query['ssh_host_key'] = ssh_host_key;
         }
         if (display_id !== undefined) {
             requestData.query['display_id'] = display_id;

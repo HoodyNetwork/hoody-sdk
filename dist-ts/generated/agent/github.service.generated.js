@@ -606,6 +606,8 @@ export class GithubServiceBase {
      * Open an issue.
      *
      * Opens an issue on the repository the requesting cwd's checkout belongs to, via gh with the active account's token. THE TARGET COMES FROM THE CHECKOUT, not from the body: unlike GET /api/v1/agent/github/issues (which takes owner/repo explicitly), this creates the issue wherever gh resolves the bound repository's remote to, so bind the intended cwd rather than expecting to choose a repository per request. `title` is required and must be non-empty. A ran-but-failed gh (no linked account with issue permission, issues disabled on the repository, an unresolvable remote) comes back as 502 git_command_failed with gh's output. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     *
+     * By default this call waits up to 6 min for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
      */
     async createIssue(data, options, _templateVars) {
         const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -697,6 +699,11 @@ export class GithubServiceBase {
         }
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
+        }
+        // This operation's own deadline (x-request-timeout): the least the call waits, unless the
+        // caller passes timeoutMs. A longer client timeout, or none (0), stands.
+        if (requestData.timeoutMs === undefined) {
+            requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 360000);
         }
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
@@ -989,6 +996,8 @@ export class GithubServiceBase {
      * Sync (fetch → pull → push).
      *
      * Runs fetch → pull → push as one logical sync, stopping at the FIRST non-ok step so a later push never runs against a half-synced tree. The body `direction` lets a caller pull-only (fetch+pull) or push-only; default is the full sync (this is BODY-only; query params are not read, so there is no ?direction alias). Each step is dispatched separately. Destructive; access is decided by the computer's proxy permission policy. `force:true` makes the push leg a force-push that overwrites the remote branch's history, with no confirmation round (the request is the intent). 502 sync_step_failed carries the steps that ran plus the failing one under details; a step refused because of the repository's state (e.g. unsafe_transport_config, detached_head, upstream_exists, the codes POST /api/v1/agent/github/commit/push answers at 409) carries that code as details.steps[last].result.code. When the failing step was refused because of the ACCOUNT the answer is that github_* code instead (e.g. 403 github_token_forbidden), whose message names the steps that completed and whose details.operation carries the failed step's output, exit code and the steps. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     *
+     * By default this call waits up to 28 min for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
      */
     async sync(data, options, _templateVars) {
         const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -1076,6 +1085,11 @@ export class GithubServiceBase {
         }
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
+        }
+        // This operation's own deadline (x-request-timeout): the least the call waits, unless the
+        // caller passes timeoutMs. A longer client timeout, or none (0), stands.
+        if (requestData.timeoutMs === undefined) {
+            requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 1680000);
         }
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;

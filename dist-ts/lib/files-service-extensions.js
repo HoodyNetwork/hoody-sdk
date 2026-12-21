@@ -122,6 +122,116 @@ function encodeFilePathSegments(path, label) {
     })
         .join('/');
 }
+/**
+ * Whether every base (a base URL, an expanded URL template) has no path of its own (the files server at the host
+ * root). Only '', '/', an absolute http(s) base or a `//host` base can: any other relative base ('./', 'api', '/api')
+ * carries a path of its own (in a page it resolves against the page's address). The path is read as the HTTP
+ * client's URL parser reads it: a `\` is a path separator, `//h` is a host with no path.
+ */
+function filesBaseAtRoot(base) {
+    const bases = Array.isArray(base) ? base : [base];
+    return bases.every((raw) => {
+        const b = raw ?? '';
+        if (b === '' || b === '/')
+            return true;
+        const abs = /^https?:\/\//i.test(b) ? b : b.startsWith('//') ? 'http:' + b : undefined;
+        if (abs === undefined)
+            return false;
+        try {
+            return new URL(abs).pathname.replace(/\/+/g, '') === '';
+        }
+        catch {
+            return false;
+        }
+    });
+}
+/** Splits a built URL into its origin, the files path and the query; undefined when it has none or a base has a path. */
+function filesUrlParts(url, base) {
+    if (!filesBaseAtRoot(base))
+        return undefined;
+    // Only a path or an http(s) URL, the two forms the HTTP client sends as such; any other scheme is sent as built.
+    if (url.charAt(0) !== '/' && !/^https?:\/\//i.test(url))
+        return undefined;
+    const pathStart = url.charAt(0) === '/' ? 0 : url.indexOf('/', url.indexOf('://') + 3);
+    if (pathStart < 0)
+        return undefined;
+    const queryStart = url.indexOf('?', pathStart);
+    const own = url.slice(pathStart, queryStart < 0 ? undefined : queryStart).replace(/^\/+/, '');
+    return { head: url.slice(0, pathStart), own, query: queryStart < 0 ? '' : url.slice(queryStart + 1) };
+}
+/**
+ * A legacy-surface URL (`/<path>?<query>`) whose path starts with `api/v1` names the kit's REST
+ * API, not the file: it goes as the root with the path in `?path=`, the server's escape for it.
+ */
+export function filesRootEscape(url, base) {
+    const p = filesUrlParts(url, base);
+    if (!p || (p.own !== 'api/v1' && !p.own.startsWith('api/v1/')))
+        return url;
+    return p.head + '/?path=' + encodeURIComponent('/' + p.own)
+        + (url.indexOf('?', p.head.length) < 0 ? '' : '&' + p.query);
+}
+/** The first segments hoody-files reads as a command at `/api/v1/files/<first>/…`, by method (HEAD is routed as GET). */
+export const FILES_REST_ALIASES = Object.freeze({
+    GET: Object.freeze(['stat', 'grep', 'glob', 'realpath']),
+    HEAD: Object.freeze(['stat', 'grep', 'glob', 'realpath']),
+    PUT: Object.freeze(['append']),
+    POST: Object.freeze(['move', 'copy']),
+    PATCH: Object.freeze(['chmod', 'chown']),
+});
+/**
+ * A REST files URL (`/api/v1/files/<path>`) whose first segment is an alias name of `method`, or
+ * whose whole path is exactly `health`, gets that segment's first letter percent-encoded (the
+ * file, not the command). `health/` already names the file on every server and is left alone.
+ */
+export function filesRestAliasEscape(method, url, base) {
+    const prefix = 'api/v1/files/';
+    const p = filesUrlParts(url, base);
+    if (!p || !p.own.startsWith(prefix))
+        return url;
+    const rawPath = p.own.slice(prefix.length);
+    const first = rawPath.split('/')[0] ?? '';
+    const aliases = FILES_REST_ALIASES[method.toUpperCase()] ?? [];
+    if (rawPath !== 'health' && !aliases.includes(first))
+        return url;
+    return p.head + '/' + prefix + '%' + first.charCodeAt(0).toString(16).toUpperCase() + rawPath.slice(1)
+        + (url.indexOf('?', p.head.length) < 0 ? '' : '?' + p.query);
+}
+/**
+ * The bases a service's built URL was built on, as the generated methods read them: the URL template as
+ * buildTemplateUrl expanded it (every variable it reads, inherited or per call; a relative one builds a path on the
+ * client's baseURL), or, when it built no template (none in use, or one left incomplete), the client's baseURL. A
+ * built URL that does not start with the expanded template gets a base with a path (sent as built).
+ */
+function filesBaseOf(service, url, template) {
+    const s = service;
+    const read = s.http?.getBaseURL?.() ?? '';
+    // A URL built on a `//host` template is a host and a path only on an empty baseURL; the HTTP client joins it as a
+    // path onto any other, so there it is sent as built.
+    const hostForm = template !== undefined && template.startsWith('//') && url.startsWith(template);
+    const baseURL = hostForm && read.replace(/\/$/, '') !== '' ? '/joined-as-a-path' : read;
+    if (template === undefined || !url.startsWith(template))
+        return ['/not-built-on-its-template'];
+    if (template === '')
+        return [baseURL];
+    return url.charAt(0) === '/' ? [template, baseURL] : [template];
+}
+/**
+ * Applies `escape` to a service's built URL on the bases it was built on (filesBaseOf). A URL built on a `//host`
+ * template (`//{serverName}`) is a host, then a path, as a `//host` base is: it is read as `http:` + the URL and given
+ * back without that prefix (the escapes change only what follows the host). Any other URL is passed as it is.
+ */
+function filesEscapeBuilt(service, url, template, escape) {
+    const bases = filesBaseOf(service, url, template);
+    if (template === undefined || !template.startsWith('//') || !url.startsWith(template))
+        return escape(url, bases);
+    const out = escape('http:' + url, bases.map((b) => (b.startsWith('//') ? 'http:' + b : b)));
+    return out.startsWith('http:') ? out.slice('http:'.length) : url;
+}
+/** The template part of a URL buildTemplateUrl built from `pattern` (one expansion, read once): the URL before the
+ *  still unreplaced pattern ('' in base-URL mode), or undefined when it does not end with it. */
+function filesTemplateOf(built, pattern) {
+    return built.endsWith(pattern) ? built.slice(0, built.length - pattern.length) : undefined;
+}
 // ---------------------------------------------------------------------------
 // Value readers
 // ---------------------------------------------------------------------------
@@ -234,11 +344,12 @@ function patchFilesService(proto, includeFilesKitHelpers) {
         const cleanPath = absPath.startsWith('/') ? absPath.slice(1) : absPath;
         const encoded = encodeFilePathSegments(cleanPath, 'file path');
         let requestUrl = this.buildTemplateUrl('/api/v1/files/{path}', templateVars || {});
+        const template = filesTemplateOf(requestUrl, '/api/v1/files/{path}');
         requestUrl = requestUrl.replace('{path}', () => encoded);
         if (options && 'download' in options) {
             requestUrl += (requestUrl.includes('?') ? '&' : '?') + 'download';
         }
-        return requestUrl;
+        return filesEscapeBuilt(this, requestUrl, template, (u, b) => filesRestAliasEscape('GET', u, b));
     };
     proto.getZipUrl = function (directory, templateVars) {
         if (!directory) {
@@ -247,8 +358,9 @@ function patchFilesService(proto, includeFilesKitHelpers) {
         const cleanDir = directory.startsWith('/') ? directory.slice(1) : directory;
         const encoded = encodeFilePathSegments(cleanDir, 'directory');
         let requestUrl = this.buildTemplateUrl('/{directory}?zip', templateVars || {});
+        const template = filesTemplateOf(requestUrl, '/{directory}?zip');
         requestUrl = requestUrl.replace('{directory}', () => encoded);
-        return requestUrl;
+        return filesEscapeBuilt(this, requestUrl, template, filesRootEscape);
     };
     // Inside a HoodyClient `ui` sits on the same `files` object (Object.assign in the client). A
     // FilesService built on its own (`hoody-sdk/files` subpath) has no `ui`, so `list` builds one from the
@@ -294,6 +406,7 @@ function patchImagesService(proto) {
         const cleanPath = imagePath.startsWith('/') ? imagePath.slice(1) : imagePath;
         const encoded = encodeFilePathSegments(cleanPath, 'image path');
         let requestUrl = this.buildTemplateUrl('/{image}', templateVars || {});
+        const template = filesTemplateOf(requestUrl, '/{image}');
         requestUrl = requestUrl.replace('{image}', () => encoded);
         const params = ['thumbnail'];
         if (options?.width !== undefined)
@@ -305,7 +418,7 @@ function patchImagesService(proto) {
         if (options?.quality !== undefined)
             params.push(`quality=${encodeURIComponent(options.quality)}`);
         requestUrl += (requestUrl.includes('?') ? '&' : '?') + params.join('&');
-        return requestUrl;
+        return filesEscapeBuilt(this, requestUrl, template, filesRootEscape);
     };
     proto[IMAGE_PATCH_MARKER] = true;
 }

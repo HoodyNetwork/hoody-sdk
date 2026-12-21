@@ -86,6 +86,8 @@ export declare abstract class CookiesServiceBase {
         start?: boolean;
         instanceGeneration?: string;
         url?: string;
+        allowedOrigins?: string[];
+        contextId?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -117,6 +119,7 @@ export declare abstract class CookiesServiceBase {
         browser_id?: string;
         start?: boolean;
         instanceGeneration?: string;
+        allowedOrigins?: string[];
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -148,6 +151,8 @@ export declare abstract class CookiesServiceBase {
         browser_id?: string;
         start?: boolean;
         instanceGeneration?: string;
+        allowedOrigins?: string[];
+        contextId?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;

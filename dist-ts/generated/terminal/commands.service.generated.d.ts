@@ -106,6 +106,7 @@ export declare abstract class CommandsServiceBase {
         socks5_port?: string;
         socks5_user?: string;
         ssh_key?: string;
+        ssh_host_key?: string;
         socks5_pass?: string;
         signal?: AbortSignal;
         timeoutMs?: number;
