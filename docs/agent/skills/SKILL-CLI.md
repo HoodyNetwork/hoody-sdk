@@ -1,4 +1,4 @@
-> _**CLI skill (basic)** · ~28,743 tokens · hoody-sdk v1.0.6_
+> _**CLI skill (basic)** · ~28,944 tokens · hoody-sdk v1.0.7_
 
 # CLI mode — `hoody` command
 
@@ -102,8 +102,10 @@ Priority: `--token`/`-t` > `HOODY_TOKEN` > stored session. Kit-service routing u
 Every command that targets a computer kit (`hoody browser|code|cron|curl|daemon|display|exec|files|notes|notifications|pipe|db|kv|terminal|tunnel|watch …`; `db` is the sqlite kit's SQL group, and `kv` is its key-value group; `logs` is a kit URL slug only and has no CLI command group; tail logs via `proxy logs` / `exec logs` / `daemon programs logs`) needs a computer id. Pipe commands also take `--pipe-url <url>` or `HOODY_PIPE_URL`, which skip computer resolution. (`hoody agent` IS a kit command group whose *bare* form opens the Hub, like `hoody hub`; `hoody agent prompt …` and the generated `agent sessions|models|…` subcommands live under it.) Resolution order:
 
 1. `--computer <id>` / `-c <id>` (global flag, before or after the subcommand)
-2. `HOODY_COMPUTER` env var
-3. Per-profile sticky default via `hoody local defaults set computer <id>` (recommended; `local defaults` covers the curated user-facing keys `computer`/`realm`/`output`/`noColor`/`quiet`). `local defaults` acts on the profile named by `--for-profile`, `--profile`, `HOODY_PROFILE` or `defaultProfile`, else `default`; `hoody config set computer <id>` writes the same setting, but to the profile named by `--for-profile` or `--profile` only, else the root, so with `HOODY_PROFILE` or `defaultProfile` set the two can write different places.
+2. `HOODY_COMPUTER` env var (else `HOODY_COMPUTER_ID`, `HOODY_CONTAINER`, `HOODY_CONTAINER_ID`: the first nonempty one, in that order)
+3. Per-profile sticky default via `hoody local defaults set computer <id>` (recommended for kit commands; `local defaults` covers the curated user-facing keys `computer`/`realm`/`output`/`noColor`/`quiet`). `local defaults` acts on the profile named by `--for-profile`, `--profile`, `HOODY_PROFILE` or `defaultProfile`, else `default`; `hoody config set computer <id>` writes the same setting, but to the profile named by `--for-profile` or `--profile` only, else the root, so with `HOODY_PROFILE` or `defaultProfile` set the two can write different places.
+
+This profile default is not the account's default computer. `hoody computers default set <id>` makes a computer the account's default, the one `hoody login` selects (sign-in session only); `hoody local defaults set computer <id>` only picks this profile's target when neither `--computer` nor a computer environment variable from step 2 names one, and changes nothing on the account. A later `hoody login` with a password or the browser replaces this profile's computer with the account's default (clears it when the account has none), `hoody login --token` clears it (the interactive setup that can follow may then save a computer it finds or you pick), and `--no-save` leaves it.
 
 A computer id is the 24-hex id from `hoody computers list`. `--computer`/`-c` also takes the exact, case-sensitive name of one computer, for kit routing (`files`, `terminal`, …) as well: the CLI looks the name up among your computers and uses its id; an unknown or ambiguous name, or a lookup that could not read every computer, is refused and asks for the id. Prefer the id in scripts: a name can later belong to another computer. `hoody agent` resolves a name given as its positional argument or through `-c`, and `hoody computers get <name>` and `hoody config set computer <name>` take a name the same way and use its id.
 

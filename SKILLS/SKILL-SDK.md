@@ -1,4 +1,4 @@
-> _**SDK skill (basic)** · ~32,729 tokens · hoody-sdk v1.0.6_
+> _**SDK skill (basic)** · ~32,729 tokens · hoody-sdk v1.0.7_
 
 # SDK mode — drive Hoody from TypeScript/JavaScript
 

@@ -1,4 +1,4 @@
-> _**CLI skill · `agent` namespace** · ~37,641 tokens · hoody-sdk v1.0.6_
+> _**CLI skill · `agent` namespace** · ~37,622 tokens · hoody-sdk v1.0.7_
 
 # `agent` — In-computer AI coding agent over HTTP
 
@@ -287,8 +287,8 @@ hoody boturls panic "$BU" -y
 
 | Command | Category | Summary | SDK Link | Example |
 |---|---|---|---|---|
-| `hoody agent acp credentialimports apply` | destructive | Apply a Claude Code credential import preview by its token | `agent.acp.applyCredentialImport` | `hoody agent acp credentialimports apply --agent claude --preview-token <preview_token> --overwrite` |
-| `hoody agent acp credentialimports preview` | write | Preview importing Claude Code credentials into a computer; returns a preview token | `agent.acp.previewCredentialImport` | `hoody agent acp credentialimports preview --agent claude --source-kind host --target-computer <target_computer>` |
+| `hoody agent acp credentialimports apply` | destructive | Apply a Claude Code credential import preview by its token (an Antigravity one too) | `agent.acp.applyCredentialImport` | `hoody agent acp credentialimports apply --agent claude --preview-token <preview_token>` |
+| `hoody agent acp credentialimports preview` | write | Preview importing Claude Code credentials into a computer; returns a preview token. Antigravity credentials too | `agent.acp.previewCredentialImport` | `hoody agent acp credentialimports preview --agent claude --source-kind host --target-computer <target_computer>` |
 | `hoody agent acp disable` | write | Disable a delegated ACP agent | `agent.acp.disable` | `hoody agent acp disable --agent claude` |
 | `hoody agent acp enable` | write | Enable a delegated ACP agent | `agent.acp.enable` | `hoody agent acp enable --agent claude` |
 | `hoody agent acp filesyncs apply` | destructive | Apply a Claude Code file sync preview by its token | `agent.acp.applyFileSync` | `hoody agent acp filesyncs apply --agent claude --preview-token <preview_token>` |
@@ -362,14 +362,14 @@ hoody boturls panic "$BU" -y
 | `hoody agent fusions set` | write | Create or update a fusion composite | `agent.fusions.set` | `hoody agent fusions set --slug <slug> --spec-name my-resource --spec-method synthesize --spec-members 'spec=<spec>' --spec-params-member-deadline-ms 100 --spec-params-max-parallel 10` |
 | `hoody agent gates answer` | write | Answer a parked question gate | `agent.gates.answer` | `hoody agent gates answer --session-id abc-123 --generation 10 --answers key=hello` |
 | `hoody agent gates approve` | write | Approve a pending gate | `agent.gates.approve` | `hoody agent gates approve --session-id abc-123 --generation 10 --persist-dirs` |
-| `hoody agent gates deny` | write | Deny a pending gate | `agent.gates.deny` | `hoody agent gates deny --session-id abc-123 --generation 10 --persist-dirs` |
+| `hoody agent gates deny` | write | Deny a pending gate | `agent.gates.deny` | `hoody agent gates deny --session-id abc-123 --generation 10` |
 | `hoody agent gates list` | read | List the gates waiting for a human | `agent.gates.list` | `hoody agent gates list --include-system --page 1` |
 | `hoody agent gates suggest` | write | Propose answers for a parked question (helper model) | `agent.gates.suggest` | `hoody agent gates suggest --session-id abc-123 --mode suggest --model openai/gpt-5.4-nano` |
 | `hoody agent github accounts use` | write | Select the active GitHub account | `agent.github.useAccount` | `hoody agent github accounts use --account github.com/octocat` |
 | `hoody agent github auth login` | write | Sign in to GitHub with a personal access token | `agent.github.auth.login` | `hoody agent github auth login --github-token <token> --host github.com` |
 | `hoody agent github auth logout` | write | Log out of GitHub | `agent.github.auth.logout` | `hoody agent github auth logout --account github.com/octocat` |
 | `hoody agent github auth poll` | write | Poll a GitHub device-flow login to completion | `agent.github.auth.poll` | `hoody agent github auth poll --host github.com --device-code <device_code> --interval 10` |
-| `hoody agent github auth start` | write | Start a GitHub device-flow login (finish with `agent github auth poll`) | `agent.github.auth.start` | `hoody agent github auth start --host github.com --activate` |
+| `hoody agent github auth start` | write | Start a GitHub device-flow login (finish with `agent github auth poll`) | `agent.github.auth.start` | `hoody agent github auth start --host github.com` |
 | `hoody agent github auth status` | read | GitHub auth status | `agent.github.auth.getStatus` | `hoody agent github auth status` |
 | `hoody agent github branches create` | write | Create a branch at HEAD and switch to it | `agent.github.branches.create` | `hoody agent github branches create --branch <branch>` |
 | `hoody agent github branches delete` | destructive | Force-delete a local branch | `agent.github.branches.delete` | `hoody agent github branches delete --branch <branch> -y` |
@@ -394,18 +394,18 @@ hoody boturls panic "$BU" -y
 | `hoody agent github stash pop` | write | Apply and drop the most recent stash entry | `agent.github.popStash` | `hoody agent github stash pop` |
 | `hoody agent github stash push` | write | Stash the working tree, untracked files included | `agent.github.pushStash` | `hoody agent github stash push` |
 | `hoody agent github status` | read | GitHub working-tree status | `agent.github.getStatus` | `hoody agent github status` |
-| `hoody agent github sync` | write | Sync (fetch → pull → push) | `agent.github.sync` | `hoody agent github sync --set-upstream --force` |
+| `hoody agent github sync` | write | Sync (fetch → pull → push) | `agent.github.sync` | `hoody agent github sync --set-upstream` |
 | `hoody agent github worktrees create` | write | Add a linked worktree | `agent.github.worktrees.create` | `hoody agent github worktrees create --path /home/user/file.txt` |
 | `hoody agent github worktrees delete` | destructive | Remove a linked worktree | `agent.github.worktrees.delete` | `hoody agent github worktrees delete --path /home/user/file.txt --force -y` |
 | `hoody agent github worktrees list` | read | List linked worktrees | `agent.github.worktrees.list` | `hoody agent github worktrees list` |
 | `hoody agent headless start` | write | Start a headless run and follow its result as a stream _(not listed in `--help`)_ | `agent.headless.start` | `hoody agent headless start --stream --prompt "summarize the repo" -o json` |
 | `hoody agent headless start` | write | Start a headless run and return its job id _(not listed in `--help`)_ | `agent.headless.start` | `hoody agent headless start --prompt "summarize the repo" -o json` |
 | `hoody agent health` | read | Standardized health check | `agent.kit.getHealth` | `hoody agent health` |
-| `hoody agent hooks delete` | destructive | Delete a hook | `agent.hooks.delete` | `hoody agent hooks delete --session-id abc-123 --nonce <nonce> --scope user --event Notification --command 'ls -la' --matcher-index 10` |
+| `hoody agent hooks delete` | destructive | Delete a hook | `agent.hooks.delete` | `hoody agent hooks delete --session-id abc-123 --nonce <nonce> --scope user --event Notification --command 'ls -la'` |
 | `hoody agent hooks disable` | write | Suspend every hook of the session | `agent.hooks.disableAll` | `hoody agent hooks disable --all --session-id abc-123 --nonce <nonce> --scope user` |
-| `hoody agent hooks disable` | write | Disable a hook (a shipped hook by --shipped-id, an ordinary hook by event, matcher and command) | `agent.hooks.disable` | `hoody agent hooks disable --nonce <nonce> --scope project --session-id <session_id> --shipped-id hoody-cli-autofix -o json` |
+| `hoody agent hooks disable` | write | Disable a hook (a shipped hook by --shipped-id, an ordinary hook by event, matcher and command) | `agent.hooks.disable` | `hoody agent hooks disable --nonce <nonce> --scope user --session-id <session_id> --shipped-id hoody-cli-autofix -o json` |
 | `hoody agent hooks enable` | write | Resume hooks (clears the hook suspension in the selected scope; another settings layer can still suspend them) | `agent.hooks.enableAll` | `hoody agent hooks enable --all --session-id abc-123 --nonce <nonce> --scope user` |
-| `hoody agent hooks enable` | write | Enable a hook (a shipped hook by --shipped-id, an ordinary hook by event, matcher and command) | `agent.hooks.enable` | `hoody agent hooks enable --nonce <nonce> --scope project --session-id <session_id> --shipped-id hoody-cli-autofix -o json` |
+| `hoody agent hooks enable` | write | Enable a hook (a shipped hook by --shipped-id, an ordinary hook by event, matcher and command) | `agent.hooks.enable` | `hoody agent hooks enable --nonce <nonce> --scope user --session-id <session_id> --shipped-id hoody-cli-autofix -o json` |
 | `hoody agent hooks list` | read | List hooks | `agent.hooks.list` | `hoody agent hooks list --session-id abc-123` |
 | `hoody agent hooks reload` | write | Reload hooks from disk | `agent.hooks.reload` | `hoody agent hooks reload` |
 | `hoody agent hooks rules get` | read | Get the tool-call rules of the settings scopes | `agent.hooks.getRules` | `hoody agent hooks rules get` |
@@ -441,7 +441,7 @@ hoody boturls panic "$BU" -y
 | `hoody agent mcp import` | write | Import MCP servers from a Claude/Cursor/VS Code config (needs a begin-write nonce + expect-hash) | `agent.mcp.import` | `hoody agent mcp import --session-id abc-123 --document <document> --nonce <nonce> --expect-hash <expect-hash>` |
 | `hoody agent mcp list` | read | List configured MCP servers with live connection state | `agent.mcp.list` | `hoody agent mcp list --session-id abc-123` |
 | `hoody agent mcp reconnect` | write | Reload MCP config from disk and reconnect live sessions | `agent.mcp.reconnect` | `hoody agent mcp reconnect --session-id abc-123` |
-| `hoody agent mcp test` | write | Try a candidate MCP server config without saving it (human-only) | `agent.mcp.test` | `hoody agent mcp test --session-id abc-123 --name my-resource --server-command my-mcp-server --server-env key=hello` |
+| Deprecated: `hoody agent mcp test` | write | Try a candidate MCP server config without saving it (human-only) | `agent.mcp.test` | `hoody agent mcp test --session-id abc-123 --name my-resource --server-command my-mcp-server --server-env key=hello` |
 | `hoody agent mcp upsert` | write | Create or update an MCP server (needs a begin-write nonce + expect-hash) | `agent.mcp.upsert` | `hoody agent mcp upsert --session-id abc-123 --nonce <nonce> --scope user --expect-hash <expect_hash> --name my-resource --server-command my-mcp-server --server-env key=hello` |
 | `hoody agent mcp writeintents create` | write | Mint the single-use nonce every MCP write requires | `agent.mcp.createWriteIntent` | `hoody agent mcp writeintents create --session-id abc-123 --op upsert --scope user` |
 | `hoody agent memory consolidate` | write | Trigger a memory consolidation pass (needs a consolidate write intent) | `agent.memory.consolidate` | `hoody agent memory consolidate --project proj-abc --nonce <nonce> --min-observations 10` |
@@ -546,7 +546,7 @@ hoody boturls panic "$BU" -y
 | `hoody agent sessions turns list` | read | List a session's durable turn receipts | `agent.sessions.turns.list` | `hoody agent sessions turns list --id abc-123 --limit 10` |
 | `hoody agent sessions turns run` | write | Dispatch a turn and block to completion | `agent.sessions.turns.run` | `hoody agent sessions turns run --id abc-123 --text Hello --tool-mode standard --dir-scope home` |
 | `hoody agent sessions turns start` | write | Dispatch a turn (fire-and-observe) _(not listed in `--help`)_ | `agent.sessions.turns.start` | `hoody agent sessions turns start --id <sessionId> --text 'Summarize the open todos' -o json` |
-| `hoody agent sessions turns start` | write | Dispatch the turn and follow the session stream from the dispatch cursor (it does not end with the turn) _(not listed in `--help`)_ | `agent.sessions.turns.start` | `hoody agent sessions turns start --stream --id <sessionId> --text 'Summarize the open todos' -o json` |
+| `hoody agent sessions turns start` | write | Dispatch the turn and follow the session stream from the dispatch cursor until this turn ends _(not listed in `--help`)_ | `agent.sessions.turns.start` | `hoody agent sessions turns start --stream --id <sessionId> --text 'Summarize the open todos' -o json` |
 | `hoody agent sessions usage get` | read | Read a session's per-call LLM usage and totals | `agent.sessions.getUsage` | `hoody agent sessions usage get --id abc-123 --after-id 10 --limit 10` |
 | `hoody agent sessions verbosity set` | write | Set response verbosity | `agent.sessions.setVerbosity` | `hoody agent sessions verbosity set --id abc-123 --level normal` |
 | `hoody agent sessions waiters cancel` | write | Cancel a waiter | `agent.sessions.waiters.cancel` | `hoody agent sessions waiters cancel --id abc-123 --waiter-id abc-123` |
@@ -571,10 +571,10 @@ hoody boturls panic "$BU" -y
 | `hoody agent skills enable` | write | Enable a skill | `agent.skills.enable` | `hoody agent skills enable --name my-resource` |
 | `hoody agent skills hub cache clear` | write | Clear the skill hub cache | `agent.skills.hub.clearCache` | `hoody agent skills hub cache clear` |
 | `hoody agent skills hub cache stats` | read | Skill hub cache stats | `agent.skills.hub.getCacheStats` | `hoody agent skills hub cache stats` |
-| `hoody agent skills hub install` | write | Install a hub skill | `agent.skills.hub.install` | `hoody agent skills hub install --package-digest <package_digest> --overwrite` |
+| `hoody agent skills hub install` | write | Install a hub skill | `agent.skills.hub.install` | `hoody agent skills hub install --package-digest <package_digest>` |
 | `hoody agent skills hub preview` | read | Preview a hub skill | `agent.skills.hub.preview` | `hoody agent skills hub preview --provider <provider> --source <source> --skill-id abc-123` |
 | `hoody agent skills hub search` | read | Search the skill hub | `agent.skills.hub.search` | `hoody agent skills hub search --query 'my search'` |
-| `hoody agent skills import` | write | Apply a skill import | `agent.skills.import` | `hoody agent skills import --source claude --items 'rel_dir=<rel_dir>' --overwrite` |
+| `hoody agent skills import` | write | Apply a skill import | `agent.skills.import` | `hoody agent skills import --source claude --items 'rel_dir=<rel_dir>'` |
 | `hoody agent skills list` | read | List skills | `agent.skills.list` | `hoody agent skills list --page 1 --limit 10` |
 | `hoody agent skills rename` | write | Rename a skill | `agent.skills.rename` | `hoody agent skills rename --root-dir <root_dir> --rel-dir <rel_dir> --new-name <new_name>` |
 | `hoody agent skills scan` | read | Scan for importable skills | `agent.skills.scan` | `hoody agent skills scan --source claude` |
@@ -610,7 +610,7 @@ hoody boturls panic "$BU" -y
 | `hoody agent usage stats` | read | Cross-session statistics | `agent.usage.getStats` | `hoody agent usage stats --scope cwd` |
 | `hoody agent version` | read | Agent API version and capabilities | `agent.kit.getVersion` | `hoody agent version` |
 | `hoody agent whoami` | read | Hoody platform identity and realm scope | `agent.whoami` | `hoody agent whoami` |
-| `hoody agent work stop` | write | Stop the work running in the realm that the caller may see, up to 256 items per call (loops are paused); continue with --after <next_cursor> until the answer says complete | `agent.stopAllWork` | `hoody agent work stop --all` |
+| `hoody agent work stop` | write | Stop the work running in the realm that the caller may see, up to 256 items per call (loops are paused); repeat with --after <next_cursor> while the answer has one | `agent.stopAllWork` | `hoody agent work stop --all` |
 | `hoody agent workflows delete` | destructive | Delete a workflow definition | `agent.workflows.delete` | `hoody agent workflows delete --name my-resource` |
 | `hoody agent workflows get` | read | Read one workflow definition | `agent.workflows.get` | `hoody agent workflows get --name my-resource --include-revision` |
 | `hoody agent workflows hide` | write | Hide a workflow | `agent.workflows.hide` | `hoody agent workflows hide --name my-resource` |
@@ -619,7 +619,7 @@ hoody boturls panic "$BU" -y
 | `hoody agent workflows runs cancel` | write | Cancel a workflow run | `agent.workflows.runs.cancel` | `hoody agent workflows runs cancel --run-id abc-123` |
 | `hoody agent workflows runs get` | read | Get one workflow run by id | `agent.workflows.runs.get` | `hoody agent workflows runs get --run-id abc-123` |
 | `hoody agent workflows runs list` | read | Snapshot in-flight and recent workflow runs | `agent.workflows.runs.list` | `hoody agent workflows runs list --page 1 --limit 10` |
-| `hoody agent workflows runs resume` | write | Resume a failed or cancelled workflow run | `agent.workflows.runs.resume` | `hoody agent workflows runs resume --run-id abc-123 --session-id abc-123 --acknowledge-unknown-outcome` |
+| `hoody agent workflows runs resume` | write | Resume a failed or cancelled workflow run | `agent.workflows.runs.resume` | `hoody agent workflows runs resume --run-id abc-123 --session-id abc-123` |
 | `hoody agent workflows set` | write | Create or replace a workflow definition | `agent.workflows.set` | `hoody agent workflows set --name my-resource --definition @workflow.json` |
 | `hoody agent workflows start` | write | Run a workflow in a new session | `agent.workflows.start` | `hoody agent workflows start --name my-resource --model openai/gpt-5.4-nano --agent my-agent` |
 | `hoody agent workflows summary set` | write | Set or clear a workflow's summary | `agent.workflows.setSummary` | `hoody agent workflows summary set --name my-resource --summary <summary>` |

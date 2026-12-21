@@ -1,4 +1,4 @@
-> _**HTTP skill · `display` namespace** · ~14,546 tokens · hoody-sdk v1.0.6_
+> _**HTTP skill · `display` namespace** · ~14,976 tokens · hoody-sdk v1.0.7_
 
 # `display` — programmatic GUI desktops with screenshots, input, and windows
 
@@ -45,6 +45,8 @@ On a phone or a slow link, send `maxWidth` (and `format: jpeg`) with the capture
 5. `GET /api/v1/display/window/{windowId}/geometry` — coords.
 6. `GET /api/v1/display/window/active` — confirms activation only, not keyboard focus.
 
+In step 3, a `409 SYNC_TIMEOUT` after 5 s means the window was not seen becoming active or taking keyboard focus, though the request was sent: do not type until a focus call answers `details.inputFocus: true`.
+
 `GET /api/v1/display/windows` and `GET /api/v1/display/window/active` need a window manager on a running display: `409 NO_WINDOW_MANAGER` means none is running, and retrying does not help. (A parked display answers `GET /api/v1/display/windows` with an empty list and is not started.) Without one, `POST /api/v1/display/window/focus` can still give a viewable window keyboard focus: check `details.inputFocus`, and `details.warning` then says the window was not activated or raised (and `GET /api/v1/display/window/active` cannot report it); it answers `409 NO_WINDOW_MANAGER` only when the window cannot take focus either. Start a window manager (for example a desktop session), or use `POST /api/v1/display/window/search`, window geometry and name queries, and mouse and keyboard actions, which work without one.
 
 ### 3. Drag / select
@@ -86,10 +88,11 @@ On a phone or a slow link, send `maxWidth` (and `format: jpeg`) with the capture
 - Requests for a screenshot image return binary PNG, or the format asked for with `format`; turn `base64` on for JSON. Metadata-only requests and the screenshot list return JSON and take no `base64`.
 - `GET /api/v1/display/screenshot/{timestamp}` takes a string containing the capture's `timestamp` (Unix seconds, or milliseconds, microseconds or nanoseconds), a date such as its `timestamp_human`, its file name or stem, or `latest`/`newest`. A file name or stem identifies one capture even when captures share a second. An unparseable value returns `400 VALIDATION_ERROR`.
 - **A screenshot pixel is a click coordinate.** A screenshot spans the whole screen at its current size, read from the windows as they are when it is taken, so pixel (x, y) is the point `POST /api/v1/display/input/click-at` and the other pointer calls act on at (x, y). Where no window is, the image is transparent. A `region` crop starts at its `x1,y1`: add them to a point picked on the crop. Take a new screenshot after a viewer attaches: the screen then takes the viewer's size and the windows move. This holds for a full-size PNG only: with `maxWidth`, `maxHeight`, `format` or `quality` the image can be scaled, and image pixel (i, j) is screen point (`source.x + floor((i + 0.5) * source.width / image.width)`, `source.y + floor((j + 0.5) * source.height / image.height)`), where `source` is the screen rectangle the image shows.
-- `maxWidth` and `maxHeight` (1-16383) fit the image inside that box, keep the aspect ratio and never enlarge it; `format` is `png`, `jpeg` or `webp`, and `quality` (1-100, default 80) is taken only with `format` `jpeg` or `webp` (with `png` or no `format` it is a `400`). Any one of the four switches the answer to the scaled form: the base64 `image` carries `width`, `height` and `source` and no `dataUrl`; a binary answer carries the headers `X-Hoody-Image-Width`, `X-Hoody-Image-Height` and `X-Hoody-Source-Rect` (`x,y,width,height`). Areas with no window are white in a JPEG. The stored capture stays a full-size PNG, so `GET /api/v1/display/screenshot/{timestamp}` and `GET /api/v1/display/screenshot/last` return the original. Each option given twice, empty or out of range is a `400 VALIDATION_ERROR` naming it.
+- `maxWidth` and `maxHeight` (1-16383) scale to fit without stretching or enlarging the image; `format` is `png`, `jpeg` or `webp`, and `quality` (1-100, default 80) is taken only with `format` `jpeg` or `webp` (with `png` or no `format` it is a `400`). Any one of the four switches the answer to the scaled form: the base64 `image` carries `width`, `height` and `source` and no `dataUrl`; a binary answer carries the headers `X-Hoody-Image-Width`, `X-Hoody-Image-Height` and `X-Hoody-Source-Rect` (`x,y,width,height`). Areas with no window are white in a JPEG. The stored capture stays a full-size PNG, so `GET /api/v1/display/screenshot/{timestamp}` and `GET /api/v1/display/screenshot/last` return the original. Each option given twice, empty or out of range is a `400 VALIDATION_ERROR` naming it.
 - `captureContext=true` on `GET /api/v1/display/screenshot` (`screenshotContext: true` in the body of `POST /api/v1/display/input/act`) adds `capture`: `startedAtMs` and `endedAtMs` (Unix milliseconds) around the capture, and `cursorBefore` / `cursorAfter`, the pointer in screen coordinates just before and just after it, or `null` when it could not be read. The interval can include waiting for the display, and the pointer can move inside it. A binary answer carries the same object as the `X-Hoody-Capture` header. It changes nothing else in the answer.
 - `POST /api/v1/display/input/click-at` and `POST /api/v1/display/input/type-at` refuse a point with no viewable window with `409 WINDOW_NOT_VIEWABLE` and click nothing. That is a point on the bare desktop between windows, or on a hidden window (for example one minimized in a viewer) (unless an open menu takes the click). Pick a point on a window in a fresh screenshot (restore a hidden window with `POST /api/v1/display/window/restore` first).
 - A line break in `text` (`\n`, `\r\n` or `\r`) presses Return in `POST /api/v1/display/keyboard/type` and `POST /api/v1/display/input/type-at`, so `"https://example.com\n"` types the address and submits it; `\t` presses Tab. Every other key or combination (Escape, ctrl+l, arrows) goes through `POST /api/v1/display/keyboard/key`.
+- `409 WINDOW_NOT_VIEWABLE` from `POST /api/v1/display/keyboard/type` or `POST /api/v1/display/keyboard/key` without a `window` means nothing was sent: no viewable window has keyboard focus (nothing focused, or the focused window is hidden); focus one first (Workflow 2). The check is no guarantee: keys pressed over the bare desktop can still reach desktop shortcuts, and keys go unchecked when the check cannot run. A named `window` that no longer exists is `404 WINDOW_NOT_FOUND`.
 - `POST /api/v1/display/input/click-at` refuses a point outside the display's current size with `400 VALIDATION_ERROR` instead of clicking the screen edge, and its `details.pointer` reports where the pointer was after the click and the window under it (`x`, `y`, `window`). A `200` means the click was delivered there, not that the program acted on it: take a new screenshot to see the effect.
 - Clipboard `selection`: `clipboard` (default), `primary`, `secondary`. PRIMARY ≠ Ctrl+V.
 - Clipboard reads and writes can fail with `CLIPBOARD_FAILED` (`details.message`: "The clipboard could not be read or written"); read the clipboard back after a write to confirm it landed.
@@ -107,8 +110,17 @@ On a phone or a slow link, send `maxWidth` (and `format: jpeg`) with the capture
 ## Common errors
 
 - `400 NO_DISPLAY_CONTEXT` — supply `?displayId=N` or `*-display-N.*`.
-- `DISPLAY_NOT_AVAILABLE` — the X server for that `displayId` is unreachable. Returned by the input, clipboard and window routes alike.
+- `503 DISPLAY_NOT_AVAILABLE` — the X server for that `displayId` is unreachable. Returned by the input, clipboard and window routes alike.
 - `404 SCREENSHOT_NOT_FOUND` on `GET /api/v1/display/screenshot/{timestamp}` — no stored capture has that timestamp. Refresh by calling `GET /api/v1/display/screenshot`, which **takes a fresh screenshot** (with `base64` on, the response carries its `info.timestamp`), then retry `GET /api/v1/display/screenshot/{timestamp}` with the new timestamp. `GET /api/v1/display/screenshot/last` returns the latest stored image by default; its metadata-only form (`GET /api/v1/display/screenshot/last/info`) returns only that image's metadata. Neither takes a fresh screenshot, so neither replaces a missed timestamp.
+- `404 SCREENSHOT_NOT_FOUND` on `GET /api/v1/display/screenshot/last` — nothing is stored yet on that display; take a screenshot first.
+- `409 WINDOW_NOT_VIEWABLE` — nothing was clicked or typed: no viewable window at the point, or none with keyboard focus (Quirks).
+- `404 WINDOW_NOT_FOUND` — the window is gone (on restore: or not managed by the window manager); search for it again.
+- `409 NO_WINDOW_MANAGER` — none runs on the display; retrying does not help (Workflow 2).
+- `409 SYNC_TIMEOUT` — the `sync` wait ran out, but the request was sent: list the windows again.
+- `429 QUEUE_FULL` — too many commands, waits or event streams at once (on that display or in all); wait for one to finish or close a stream, then retry.
+- `500 CLIPBOARD_FAILED` — the clipboard read or write failed (Quirks).
+- `400 VALIDATION_ERROR` — a malformed parameter, or a click outside the display's current size (not clicked).
+- An `POST /api/v1/display/input/act` error whose answer carries `action` — the action already ran: take a fresh screenshot, do not resend it (Quirks).
 
 ## Related namespaces
 
@@ -184,7 +196,7 @@ curl -sX POST "$KIT/api/v1/display/keyboard/type?displayId=1" \
   -d '{"text":"hello world","delay":20}'
 ```
 
-`POST /api/v1/display/input/type-at` collapses click-then-type into one call when you only need plain ASCII at one point: `{ x, y, text, delay }`. End `text` with `\n` to press Return after it (to submit a form or an address bar).
+`POST /api/v1/display/input/type-at` collapses click-then-type into one call for text at one point: `{ x, y, text, delay }`. End `text` with `\n` to press Return after it (to submit a form or an address bar).
 
 ### 4. Drag from one position to another
 

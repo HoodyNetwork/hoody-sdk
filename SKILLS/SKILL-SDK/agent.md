@@ -1,4 +1,4 @@
-> _**SDK skill · `agent` namespace** · ~95,454 tokens · hoody-sdk v1.0.6_
+> _**SDK skill · `agent` namespace** · ~95,688 tokens · hoody-sdk v1.0.7_
 
 # `agent` — In-computer AI coding agent over HTTP
 
@@ -874,7 +874,7 @@ client.agent.sessions.setVerbosity(id: string, data?: AgentSessionsSetVerbosityR
 
 **Body:** `{ level: "normal" | "concise" | "terse" | "minimal" }`
 
-- `level` — normal|concise|terse|minimal; surrounding whitespace is trimmed, and omitted, empty or off selects normal. Any other value is 400 bad_request (details.field level); the applied level is echoed on the stream as event.verbosity.
+- `level` — normal|concise|terse|minimal; an omitted level selects normal (over plain HTTP, surrounding whitespace is also trimmed). An unknown value is 400 bad_request (details.field level); the applied level is echoed on the stream as event.verbosity.
 
 **HTTP:** `PATCH /api/v1/agent/sessions/{id}/verbosity`
 **CLI:** `hoody agent sessions verbosity set --id <id>`
@@ -1670,7 +1670,7 @@ client.agent.mcp.reconnect(data: AgentMcpReconnectRequest, options?: { cwd?: str
 
 ---
 
-#### `test` — Probe an MCP server without saving it.
+#### Deprecated: `test` — Probe an MCP server without saving it.
 
 ```typescript
 client.agent.mcp.test(data: AgentMcpTestRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
@@ -6094,8 +6094,12 @@ client.agent.sessions.autoReview.listReports(id: string, options?: { limit?: num
 #### `update` — Set the session's automatic-review settings.
 
 ```typescript
-client.agent.sessions.autoReview.update(id: string, data?: AgentSessionsAutoReviewUpdateRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+client.agent.sessions.autoReview.update(id: string, data?: AgentSessionsAutoReviewUpdateRequest, options?: { ifMatch?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
 ```
+
+| Parameter | In | Description |
+|---|---|---|
+| `ifMatch` | header `If-Match` | Optional: the auto_review.session_revision a state read reported (quoted, for example "3f2a9c01d4e5b6a7"), or *. The session's own settings are replaced only while they still have that revision; otherwise 412 precondition_failed and nothing changes. Absent or a single *: unconditional. An empty, repeated or malformed If-Match is 400 bad_request. |
 
 **Body:** `{ enabled: bool, reviewer_model: string, verifier_model: string, max_rounds: int, min_severity: "low" | "medium" | "high" | "critical", verify: bool, max_cost_usd: number, max_wall_ms: int }`
 
@@ -6186,8 +6190,12 @@ client.agent.sessions.commands.withdraw(id: string, command_id: string, options?
 #### `update` — Set how many of the session's helpers run at once.
 
 ```typescript
-client.agent.sessions.parallelHelpers.update(id: string, data?: AgentSessionsParallelHelpersUpdateRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
+client.agent.sessions.parallelHelpers.update(id: string, data?: AgentSessionsParallelHelpersUpdateRequest, options?: { ifMatch?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) })
 ```
+
+| Parameter | In | Description |
+|---|---|---|
+| `ifMatch` | header `If-Match` | Optional: the helper_concurrency.session_revision a state read reported (quoted, for example "3f2a9c01d4e5b6a7"), or *. The session's own settings are replaced only while they still have that revision; otherwise 412 precondition_failed and nothing changes. Absent or a single *: unconditional. An empty, repeated or malformed If-Match is 400 bad_request. |
 
 **Body:** `{ parallel_helpers: "auto" | "off", max_parallel_helpers: int }`
 

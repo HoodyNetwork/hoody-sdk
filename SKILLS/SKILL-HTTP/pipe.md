@@ -1,4 +1,4 @@
-> _**HTTP skill · `pipe` namespace** · ~16,747 tokens · hoody-sdk v1.0.6_
+> _**HTTP skill · `pipe` namespace** · ~16,747 tokens · hoody-sdk v1.0.7_
 
 # `pipe` — Zero-storage streaming HTTP transfers
 

@@ -1,4 +1,4 @@
-> _**CLI skill · `vm` namespace** · ~5,335 tokens · hoody-sdk v1.0.6_
+> _**CLI skill · `vm` namespace** · ~5,335 tokens · hoody-sdk v1.0.7_
 
 # `vm` — virtual machines inside a computer: lifecycle, media, snapshots
 

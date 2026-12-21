@@ -1,4 +1,4 @@
-> _**CLI skill · `notes` namespace** · ~15,036 tokens · hoody-sdk v1.0.6_
+> _**CLI skill · `notes` namespace** · ~15,851 tokens · hoody-sdk v1.0.7_
 
 # `notes` — Collaborative notebooks, hierarchical nodes, documents, databases
 
@@ -17,8 +17,10 @@ SQL/KV → `sqlite`, computer fs → `files`, desktop notifs → `notifications`
 ## Prerequisites
 
 - **To add a note, create a page in a notebook you already have; do not create a notebook for it.** Your default notebook (the `notebookId` from `hoody notes whoami`) and every new notebook start with a `Home` section; in an older notebook it may have been renamed or deleted, so then use any section you can edit. A page is `hoody notes nodes create` with `type:"page"`, `parentId:<Home section id>` (from `hoody notes nodes list` with `type:"section"`) and `attributes:{name}`; then write its text with `hoody notes document append`.
-- `notebookId` on every notebook-scoped call (identity and notebook list/create take none). Notebook-scoped commands fall back to your default notebook when `--notebook-id` is omitted. Without a Bearer token or export ticket, identity comes from the `?username=` / `?role=` query parameters on each request (default username `user`, default role `owner`). The first request for a username adds that user to the computer's single shared default notebook (`Hoody Notes`); every query-identity user joins that same notebook, so it is not private. A readonly default notebook takes no new usernames: they get role `none` (see Quirks). Use `hoody notes notebooks create` for a separate notebook.
+- **Answer with the command or call the request asks for.** `hoody notes whoami`, `hoody notes notebooks list` and `hoody notes nodes list` are lookups, not required first steps: run one only when a value the asked call needs is missing (an id you were not given and cannot take from earlier output). Exceptions: a lookup the request or this page asks for, and one that confirms an outcome you do not know (a create, update, move or delete that may have gone through: for example, a list before retrying a create whose outcome is unknown).
 - `hoody notes document append`, `nodes create`, `records create`, `collaborators add`, `reactions add`, `nodes markopened` and `nodes markseen` take `--idempotency-key <key>`, so the recommended document-writing path, node creation and record creation are retry-safe from the CLI. Notebook create, comment create and version create ignore that header, so retrying those can create duplicates. Export `ticket` is HTML-export-only.
+- `notebookId` on every notebook-scoped call (identity and notebook list/create take none). `--notebook-id` is optional: a notebook-scoped command without it uses your default notebook, so leave it out unless the request names another notebook; no `hoody notes whoami` is needed first. Without a Bearer token or export ticket, identity comes from the `?username=` / `?role=` query parameters on each request (default username `user`, default role `owner`). The first request for a username adds that user to the computer's single shared default notebook (`Hoody Notes`); every query-identity user joins that same notebook, so it is not private. A readonly default notebook takes no new usernames: they get role `none` (see Quirks). Use `hoody notes notebooks create` for a separate notebook.
+- `hoody notes notebooks delete` removes a whole notebook: run it only on the notebook the person named, with its `--notebook-id`; without one it deletes your default notebook. This rule covers notebook deletion only.
 - **Writing a document needs editor-or-admin role on the node** — `hoody notes document set`/`hoody notes document update`/`hoody notes document append` reject viewers and read-only collaborators with `403`. Documents attach only to `page` and `record` nodes; `message`/`channel`/`database` nodes do not support documents.
 
 ## Capability URL
@@ -30,7 +32,7 @@ A service you host on a computer port (any port, any namespace) is reached at `h
 ## Common workflows
 
 1. **Write a page (RECOMMENDED: append)** — the simplest, most reliable way to put content into a note. First get a page node id (use the auto-provisioned `Home` section: `hoody notes nodes list` `type:"section"` → pick `Home` → `hoody notes nodes create` `type:"page"`, `parentId:<sectionId>`, `attributes:{name}`). Then `hoody notes document append` with `{text:"…", type:"paragraph"|"heading1"|…}` (one block from plain text) OR `{blocks:[{type,content,attrs}]}` (batch). **The server assigns each block's `id`, `parentId`, and `index`** — you never compute fractional indices or block ids, which is the part agents get wrong with `hoody notes document set`. Creates the document if absent; pass an idempotency key (`--idempotency-key`) for safe retries. See §Examples 1–2.
-2. **Bootstrap identity + notebook** — `hoody notes whoami` → `{userId,username,role,notebookId}`. The `notebookId` is the computer's shared default notebook (`Hoody Notes`, with a `Home` section and starter pages), which every query-identity username joins; create a separate notebook with `hoody notes notebooks create` to manage a separate membership list. Query identity does not authenticate usernames, so a separate notebook alone does not keep content private from callers who can reach the kit. `hoody notes notebooks create` does not check the caller's role and makes the caller the new notebook's owner. `hoody notes notebooks list` needs a membership row matching the identity (else `403`) and returns the active or readonly notebooks where that username's role is not `none`. `hoody notes notebooks get` needs a non-`none` membership; `update`/`delete` are owner-gated.
+2. **Identity + notebook lookup (only when needed)** — `hoody notes whoami` → `{userId,username,role,notebookId}`. A notebook-scoped command without `--notebook-id` acts on your default notebook, so a node id the person gives is enough: no `hoody notes whoami` first. When the person explicitly asks to delete a specific node by its id, give `hoody notes nodes delete` without asking again. Ask which nodes to delete when the person gives only a description, search results or a parent's children, and always ask before deleting the default notebook or its `Home` section. If the target could be your default notebook's `Home` section, including when its type is unknown, check it with `hoody notes nodes get` first: if it is not `Home`, delete it without a question; ask if it is `Home` or you cannot tell. Known pages, databases and records need no such lookup. Call `hoody notes whoami` only when you need the caller's identity or its notebook id; with a Notes Bearer token that is the token's notebook. To find another notebook by name, use `hoody notes notebooks list`. With query identity, the `notebookId` is the computer's shared default notebook (`Hoody Notes`, with a `Home` section and starter pages), which every query-identity username joins; create a separate notebook with `hoody notes notebooks create` to manage a separate membership list. Query identity does not authenticate usernames, so a separate notebook alone does not keep content private from callers who can reach the kit. `hoody notes notebooks create` does not check the caller's role and makes the caller the new notebook's owner. `hoody notes notebooks list` needs a membership row matching the identity (else `403`) and returns the active or readonly notebooks where that username's role is not `none`. `hoody notes notebooks get` needs a non-`none` membership; `update`/`delete` are owner-gated.
 3. **Build a structured document with `hoody notes document set`** — use this only when you need full control over layout/ordering (append cannot create lists, tables, or nested blocks). `hoody notes document set` OVERWRITES the whole document; `hoody notes document update` merges: top-level keys replace the stored ones, and `content.blocks` merges by block id (each sent block replaces the stored block with that id wholesale, omitted blocks are kept; removing a block takes `hoody notes document set`). The body is `{content:{type:"rich_text",blocks:{<id>:<block>}}}`. **Use the real block `type` strings and the `attrs` key, and remember container blocks (lists/tasks/blockquote/table cells) hold their text in a CHILD `paragraph` block** — see §Examples 0 (block-model cheat-sheet) and 2.
 4. **Database CRUD** — `hoody notes nodes create` `type:"database"`; then `hoody notes records create`/`hoody notes records list`/`hoody notes records search`/`hoody notes records update` (merges `fields`)/`hoody notes records delete`. `hoody notes records list` walks pages automatically, up to 10000 records; `--limit N` caps the total returned rather than setting the request page size.
 5. **Collaborators, comments + versions** — before sharing a node with someone new to the notebook, call `hoody notes members invite --notebook-id <notebookId> --users <users>`, check the returned `errors`, and use the created user's `id` as the `collaboratorId` for `hoody notes collaborators add` (`admin`/`editor`/`collaborator`/`viewer`; managing node collaborators needs admin permission): a collaborator who is not yet a member of that notebook is refused with `404 user_not_found`. Inviting users needs the notebook owner or an admin (anyone else gets `403 user_invite_no_access`), so a node admin without that notebook role asks one of them to invite the person first. Collaborators attach to a section, or to a channel that has a collaborator list, not to a page: `hoody notes collaborators add` on a page, database or other node answers `400 bad_request` (`This node type does not support collaborators.`), so share the section that holds it. `hoody notes comments create` (top-level, anchored, or reply); `hoody notes comments update` / `hoody notes comments delete` / `hoody notes comments resolve` accept optional `expectedVersion` for optimistic concurrency. Re-anchoring a thread (`hoody notes comments anchors set`) is disabled by default and answers `409` (`Comment re-anchor is disabled.`); leave the comment where it is, or delete it and create it again on the block you want. `hoody notes versions create`/`list`/`get`/`hoody notes versions restore`.
@@ -146,16 +148,17 @@ Table — `table → tableRow → tableHeader/tableCell → paragraph`:
   "c1p": {"id":"c1p","type":"paragraph","parentId":"c1","index":"a0","content":[{"type":"text","text":"Val 1"}]} }
 ```
 
-### 1. Bootstrap identity, create a page, and append the first content (recommended)
+### 1. Start a new notebook with a page and its first content (recommended)
 
 **Goal:** stand up a fresh notebook from scratch, attach a page under the auto-created Home section, give it a one-block document.
 
-**Step 1 — check identity & create notebook.** `hoody notes whoami` returns the caller (`user` here) and the shared default notebook that the first request joined it to. Then `hoody notes notebooks create` for a separate, named notebook owned by that user. To write into the default notebook instead, skip `hoody notes notebooks create` and use the `notebookId` that `hoody notes whoami` returns.
+**Step 1 — check identity & create notebook.** `hoody notes whoami` returns the caller (`user` here) and the shared default notebook that the first request joined it to. Then `hoody notes notebooks create` for a separate, named notebook owned by that user. To write into the default notebook instead, skip `hoody notes notebooks create` and use the `notebookId` that `hoody notes whoami` returns. These lookups belong to this from-scratch setup: for a request about a notebook, page or record you already have, go straight to the call it asks for.
 
 ```bash
 hoody --computer "$C" notes whoami
 NBID=$(hoody --computer "$C" notes notebooks create \
-  --name team-wiki --description 'engineering docs' -o json | jq -r .id)
+  --name team-wiki --description 'engineering docs' -o json | jq -er .id)
+: "${NBID:?notebook create failed}" && echo "NBID=$NBID"   # an empty --notebook-id means your default notebook
 ```
 
 **Step 2 — find the auto-created Home section and add a page under it.** Every fresh notebook ships with a `section` named `Home`; `hoody notes nodes create` with `type:"page"` needs that section as `parentId`. Filter on the type too: the Home splash page is also named `Home`. If no Home section is found (renamed, deleted or not visible to you), pick any section you can edit, or create one, as the parent. POST returns `201` (NOT 200 — generic retry helpers that only accept 200 will treat success as failure).
@@ -341,16 +344,18 @@ done
 **Step 1 — create a ticket.**
 
 ```bash
+unset TICKET   # a ticket is a credential: never an exported variable
 TICKET=$(hoody --computer "$C" notes document exporttickets create --notebook-id "$NBID" --node-id "$PAGE" \
   --theme-mode light --include-comments appendix -o json | jq -r .ticket)   # output defaults to html
 ```
 
-**Step 2 — fetch the HTML.** Same kit URL; pass `ticket=` in the query.
+**Step 2 — fetch the HTML.** Same kit URL; pass `ticket=` in the query. The server reads the ticket only from the query (no header carries it); the CLI reads it from standard input with `--ticket-stdin`, which keeps it out of the process list and shell history (`--ticket <ticket>` also works, but shows it there), and still sends it in the query, so it is a download credential in plain sight until it is spent or expires: fetch at once, and keep that URL out of logs and anything you share (in a shell that exports every assignment, `set -a`, run `set +a` before Step 1).
 
 ```bash
 # global -o raw writes the body as-is; the command's --format picks the export format
-hoody --computer "$C" -o raw notes document get --notebook-id "$NBID" --node-id "$PAGE" \
-  --format html --ticket "$TICKET" > /tmp/page.html
+# printf is a shell builtin: the ticket reaches the CLI on stdin (--ticket-stdin), not in its argv
+printf '%s' "$TICKET" | hoody --computer "$C" -o raw notes document get --notebook-id "$NBID" --node-id "$PAGE" \
+  --format html --ticket-stdin > /tmp/page.html
 ```
 
 ### 10. Tear down — delete the database, then the section (cascade), then the notebook
@@ -360,26 +365,34 @@ hoody --computer "$C" -o raw notes document get --notebook-id "$NBID" --node-id 
 `hoody notes notebooks delete` returns `200` once the notebook's `status` is `Inactive`; the caller must be `owner`. After the 200 the notebook no longer appears in `hoody notes notebooks list` (the list leaves out `Inactive` notebooks), and its contents (pages, documents, comments, uploaded files, members) are removed in the background; re-list via `hoody notes notebooks list` to confirm.
 
 ```bash
+: "${NBID:?no notebook id}" "${DBID:?no database id}" && {
 hoody --computer "$C" notes records list --notebook-id "$NBID" --database-id "$DBID" -o json \
   | jq -r '.records[].id' | while read RID; do
       hoody --computer "$C" notes records delete --notebook-id "$NBID" --database-id "$DBID" --record-id "$RID"
     done
 hoody --computer "$C" notes nodes delete --notebook-id "$NBID" --node-id "$DBID"
+}
 ```
 
 Then, in the default notebook or any notebook you did not create here, delete the page and stop:
 
 ```bash
+: "${NBID:?no notebook id}" "${PAGE:?no page id}" &&
 hoody --computer "$C" notes nodes delete --notebook-id "$NBID" --node-id "$PAGE"
 ```
 
 Or, only in the separate notebook Example 1 created, delete the section and the notebook:
 
 ```bash
-hoody --computer "$C" notes nodes delete --notebook-id "$NBID" --node-id "$SEC"
-# rename only if the delete failed (a deleted notebook is Inactive and rejects updates)
-hoody --computer "$C" notes notebooks delete -y --notebook-id "$NBID" \
-  || hoody --computer "$C" notes notebooks update --notebook-id "$NBID" --name team-wiki-DELETED
+# stop if either id is empty: an empty --notebook-id would delete in your default notebook
+: "${NBID:?no notebook id}" "${SEC:?no section id}" && {
+# never your default notebook: stop if NBID is the one notes whoami names
+DEF=$(hoody --computer "$C" notes whoami -o json | jq -er .notebookId) && [ -n "$DEF" ] && [ "$NBID" != "$DEF" ] &&
+hoody --computer "$C" notes nodes delete --notebook-id "$NBID" --node-id "$SEC" &&
+# no -y and no fallback: a failed delete stops here; on a terminal (not in CI or agent mode)
+# each delete asks first, and a "no" exits 0, so the notebook delete still asks: answer no there too
+hoody --computer "$C" notes notebooks delete --notebook-id "$NBID"
+}
 ```
 
 ## Reference

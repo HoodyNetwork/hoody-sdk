@@ -1,4 +1,4 @@
-> _**CLI skill · `sqlite` namespace** · ~9,392 tokens · hoody-sdk v1.0.6_
+> _**CLI skill · `sqlite` namespace** · ~9,391 tokens · hoody-sdk v1.0.7_
 
 # `sqlite` — SQLite HTTP API
 
@@ -387,7 +387,7 @@ hoody --computer "$C" db delete --db "$DB" -y
 | `hoody db list` | read | List the databases in a directory | `sqlite.databases.list` | `hoody db list --dir /hoody/databases --timeout 30` |
 | `hoody db maintenance run` | write | Run a maintenance operation on a database | `sqlite.databases.runMaintenance` | `hoody db maintenance run --db /hoody/databases/app.db --timeout 30 --dest-path /hoody/databases/backup.db --op wal_checkpoint_truncate` |
 | `hoody db open` | action | Open the SQLite kit studio in your browser |  | `hoody db open` |
-| `hoody db readonly query` | action | Execute shareable SQL query | `sqlite.sql.queryReadOnly` | `hoody db readonly query --db <db> --sql 'SELECT 1' --timeout 30` |
+| `hoody db readonly query` | read | Execute shareable SQL query | `sqlite.sql.queryReadOnly` | `hoody db readonly query --db <db> --sql 'SELECT 1' --timeout 30` |
 | `hoody db transactions run` | action | Execute SQL transaction | `sqlite.sql.runTransaction` | `hoody db transactions run --db /hoody/databases/app.db --create-db-if-missing --timeout 30 --transaction @transaction.json` |
 
 ### `hoody kv` (26) — Key-value store

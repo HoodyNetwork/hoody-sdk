@@ -1,4 +1,4 @@
-> _**SDK skill · `files` namespace** · ~42,087 tokens · hoody-sdk v1.0.6_
+> _**SDK skill · `files` namespace** · ~42,378 tokens · hoody-sdk v1.0.7_
 
 # `files` — computer filesystem over HTTP, with automatic Git-like change history
 
@@ -18,7 +18,7 @@
 When the deployment turned journaling on, no per-write setup is needed — every covered write is normally recorded. Exposing the journal query endpoints — history, revision, diff, stats, flush — over the API is a second deployment-side switch; where it is off those endpoints return `403`. Where API access is on but recording itself is off, they return `404 Journal is not enabled`. It is not a complete undo: retention pruning, the 2 MiB body cap, binary files (their contents are not kept), the exclude lists and write paths with no journal hook (URL downloads, archive extraction) all leave gaps, so check the file's history before relying on a restore. Journaling is ON in the standard `hoody_kit: true` computer image; a raw kit deployment that did not turn it on skips recording (writes there follow their own switches, see Prerequisites).
 
 **Optional add-ons (per-request, opt-in):**
-- **Remote backends** — pass the `backend: <id>` option to operate against a backend you've connected, of any of the 49 allowed rclone backend types (Mega, SFTP, S3, GDrive, Dropbox, Backblaze B2, WebDAV, …), instead of the local FS. A `?type=` parameter does not select a connected backend: on `/api/v1/files/{path}` it is ignored and the request runs on the local FS. Only where the deployment enabled remote backends; otherwise `403`. Note: the journal records local-FS mutations; remote-backend ops go to the remote and aren't replayable from the journal.
+- **Remote backends** — pass the `backend: <id>` option to operate against a backend you've connected, of any of the 49 allowed backend types (Mega, SFTP, S3, GDrive, Dropbox, Backblaze B2, WebDAV, …), instead of the local FS. A `?type=` parameter does not select a connected backend: on `/api/v1/files/{path}` it is ignored and the request runs on the local FS. Only where the deployment enabled remote backends; otherwise `403`. Note: the journal records local-FS mutations; remote-backend ops go to the remote and aren't replayable from the journal.
 - **FUSE mounts** — `mounts.create` to surface a remote backend AS a path in the local FS. Same deployment-side requirement.
 - **chmod / chown** — Unix-only, and only where the deployment enabled them; otherwise `403`.
 
@@ -72,6 +72,7 @@ A service you host on a computer port (any port, any namespace) is reached at `h
 
 - Reserved sub-prefixes (stat, chmod, chown, realpath, glob, grep, copy, move, append) dispatch by URL prefix, each scoped to a specific HTTP method (stat/grep/glob/realpath→GET, chmod/chown→PATCH, copy/move→POST, append→PUT) to prevent method bleeding -- so `DELETE /api/v1/files/stat/foo` does NOT trigger the stat dispatcher; it removes the literal path `/stat/foo`. `/api/v1/files/health` is a route of its own and never reaches the dispatcher.
 - `files.glob`/`files.grep`/`files.realpath`/`lines` local-only; `backend` -> 400.
+- `files.glob` matches its pattern against paths relative to the searched folder: `*` stays within one folder and `**` crosses folders, so `*.ts` finds only the top folder's `.ts` files and `**/*.ts` matches them at any depth the search reaches.
 - `?backend=` (on `/api/v1/files`) and the legacy `?type=` (on the `/{path}` front only) need remote backends enabled deployment-side.
 - `backend` on `/api/v1/files/{path}` is served only for GET, DELETE, PUT without `append`, and POST that creates a directory; on any other method or operation it returns `400` ("only supported for reading, uploading and deleting files and for creating directories").
 - `files.chmod`/`files.chown` Unix-only, and only where the deployment enabled them.
@@ -97,7 +98,8 @@ A service you host on a computer port (any port, any namespace) is reached at `h
 - 400 Cannot preview a directory as archive.
 - 400 Unknown operation -- POST needs one query op.
 - 400 Missing query parameter or request body -- PATCH needs op or body.
-- Refusals on the WebDAV path route (`/{path}`) answer JSON `{success: false, error, code}`: `ACCESS_FORBIDDEN` 403, `RESOURCE_NOT_FOUND` 404, `INVALID_PATH` 400, `PATH_CONFLICT` 409, `OVERWRITE_REFUSED` 412 (a WebDAV `COPY`/`MOVE` with `Overwrite: F` onto an existing target), `DIRECTORY_EXISTS` 405 (creating a directory that exists), `PAYLOAD_TOO_LARGE` 413, `UPLOAD_INCOMPLETE` 400 and `REMOTE_UPLOAD_FAILED` 502 (an upload to a remote backend), and `MOUNT_PATH_RESERVED` 409 for a change to a path a mount holds. `INVALID_PARAMETER` means the request itself is wrong. The shared concurrent download/extraction limit answers 429 with `code: "JOB_COUNT_LIMIT"`: retry after a running job ends. Some OS errors and backend failures carry no `code` (others do: a refused write is `ACCESS_FORBIDDEN` 403, a failed remote upload `REMOTE_UPLOAD_FAILED` 502), so branch on the status when it is absent. On `/api/v1/files/{path}` many refusals carry no `code` — a REST copy or move onto an existing target without overwrite is 409 `{success: false, error, code: "DESTINATION_EXISTS"}` and changes nothing. REST codes include `INVALID_PATH` 400 (`{success: false, error: "Invalid path", code: "INVALID_PATH"}`), `ACCESS_FORBIDDEN` 403 (a path rule), `CONTAINS_SERVICE_STORAGE` 409, `FILE_MOVE_CROSSES_DEVICES` 409, `INVALID_PARAMETER` 400 on some parameter checks, and `FILE_PATH_BUSY`, `FILE_PATH_CHANGED` and `MOUNT_PATH_RESERVED` 409 for a change to a path that is in use or held for a mount. `PERMISSIONS_NOT_APPLIED` and `OWNER_NOT_APPLIED` 409 mean the filesystem does not retain the requested permission bits or owner, as on a mount of remote storage: use storage that retains them when you need them. A chmod, or an upload whose requested permissions are narrower than the file's fixed ones, changes nothing; an upload requesting broader permissions writes its whole body under the fixed ones and still answers `PERMISSIONS_NOT_APPLIED`, so read the message before deciding whether to resend the body. When `code` is absent, branch on the HTTP status.
+- 409 `DESTINATION_EXISTS` (`{success: false, error, code: "DESTINATION_EXISTS"}`): the destination already exists, and nothing was moved or copied. `files.move` has no overwrite option, so never retry it with one. If the destination is the source, a folder holding it or a path inside it, stop and ask. Else, if the person named that destination as unwanted, delete it with `files.delete` (a directory is deleted with everything under it) and move again; otherwise ask. `files.copy` overwrites only with overwrite on (only when asked); a folder it copies onto keeps its other files.
+- Refusals on the WebDAV path route (`/{path}`) answer JSON `{success: false, error, code}`: `ACCESS_FORBIDDEN` 403, `RESOURCE_NOT_FOUND` 404, `INVALID_PATH` 400, `PATH_CONFLICT` 409, `OVERWRITE_REFUSED` 412 (a WebDAV `COPY`/`MOVE` with `Overwrite: F` onto an existing target), `DIRECTORY_EXISTS` 405 (creating a directory that exists), `PAYLOAD_TOO_LARGE` 413, `UPLOAD_INCOMPLETE` 400 and `REMOTE_UPLOAD_FAILED` 502 (an upload to a remote backend), and `MOUNT_PATH_RESERVED` 409 for a change to a path a mount holds. `INVALID_PARAMETER` means the request itself is wrong. The shared concurrent download/extraction limit answers 429 with `code: "JOB_COUNT_LIMIT"`: retry after a running job ends. Some OS errors and backend failures carry no `code` (others do: a refused write is `ACCESS_FORBIDDEN` 403, a failed remote upload `REMOTE_UPLOAD_FAILED` 502), so branch on the status when it is absent. On `/api/v1/files/{path}` many refusals carry no `code` (`DESTINATION_EXISTS` 409 has its own entry above). REST codes include `INVALID_PATH` 400 (`{success: false, error: "Invalid path", code: "INVALID_PATH"}`), `ACCESS_FORBIDDEN` 403 (a path rule), `CONTAINS_SERVICE_STORAGE` 409, `FILE_MOVE_CROSSES_DEVICES` 409, `INVALID_PARAMETER` 400 on some parameter checks, and `FILE_PATH_BUSY`, `FILE_PATH_CHANGED` and `MOUNT_PATH_RESERVED` 409 for a change to a path that is in use or held for a mount. `PERMISSIONS_NOT_APPLIED` and `OWNER_NOT_APPLIED` 409 mean the filesystem does not retain the requested permission bits or owner, as on a mount of remote storage: use storage that retains them when you need them. A chmod, or an upload whose requested permissions are narrower than the file's fixed ones, changes nothing; an upload requesting broader permissions writes its whole body under the fixed ones and still answers `PERMISSIONS_NOT_APPLIED`, so read the message before deciding whether to resend the body. When `code` is absent, branch on the HTTP status.
 - A URL download streams into a hidden part file, `.hoody-download-<id>.part`, in the destination folder, and the file gets its final name only once it is complete. Cancelling the download (or a failure or timeout) removes that part file on a local filesystem (ext4, xfs, btrfs, tmpfs) only if its inode is still the one the download created. On FUSE mounts and network filesystems cleanup removes the part file by its unique name while it is still a regular file; cleanup can still fail, so check the destination for leftovers.
 
 ## Related namespaces
@@ -288,19 +290,20 @@ const extracted = await client.files.archives.extractMember('/home/user/inbox/he
 
 **Goal:** stage a config in a working dir, copy to the target, set permissions, move the staging file to a backup folder. Uses POST against the copy/move reserved-prefix routes (`/api/v1/files/copy/...`, `/move/...`) and PATCH for chmod/chown (`/api/v1/files/chmod/...`, `/chown/...`).
 
-**Step 1 — copy.** The destination is the `copy_to` option (for move, `move_to`). Add `overwrite: true` to allow replacing an existing destination.
+**Step 1 — copy.** The destination is the `copy_to` option. Add `overwrite: true` only when the person asked to replace an existing destination; move has no such option (step 3).
 
 ```typescript
-await client.files.copy('/home/user/staging/app.toml', { copy_to: '/etc/myapp/app.toml', overwrite: true });
+await client.files.copy('/home/user/staging/app.toml', { copy_to: '/etc/myapp/app.toml' });
+// Only if the person asked to replace an existing /etc/myapp/app.toml: also pass overwrite: true
 ```
 
-**Step 2 — chmod.** Octal as a query param (`?chmod=600`). Requires chmod enabled by the deployment; Unix-only.
+**Step 2 — chmod.** Steps 2 and 3 run only after the copy succeeded: a 409 `DESTINATION_EXISTS` copied nothing, so stop there. Octal as a query param (`?chmod=600`). Requires chmod enabled by the deployment; Unix-only.
 
 ```typescript
 await client.files.chmod('/etc/myapp/app.toml', { chmod: '600' });
 ```
 
-**Step 3 — move staging → archive.** Same pattern as copy, but move never replaces an existing destination (409 `DESTINATION_EXISTS`) and takes no `overwrite`: delete the destination first. `move_to` is required.
+**Step 3 — move staging → archive.** Same pattern as copy, but move never replaces an existing destination (409 `DESTINATION_EXISTS`) and takes no `overwrite`. If the destination is the source, a folder holding it or a path inside it, stop and ask. A directory is deleted with everything under it, so if the person has not asked for that destination to go, ask; if they have, delete the destination first. `move_to` is required.
 
 ```typescript
 await client.files.move('/home/user/staging/app.toml', { move_to: '/home/user/archive/app.toml' });

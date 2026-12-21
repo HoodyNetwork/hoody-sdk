@@ -1,4 +1,4 @@
-> _**HTTP skill · `exec` namespace** · ~28,394 tokens · hoody-sdk v1.0.6_
+> _**HTTP skill · `exec` namespace** · ~28,394 tokens · hoody-sdk v1.0.7_
 
 # `exec` — micro-services: any script or API as an instant HTTP endpoint
 

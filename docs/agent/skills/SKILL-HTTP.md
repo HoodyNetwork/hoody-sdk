@@ -1,4 +1,4 @@
-> _**HTTP skill (basic)** · ~27,692 tokens · hoody-sdk v1.0.6_
+> _**HTTP skill (basic)** · ~27,692 tokens · hoody-sdk v1.0.7_
 
 # HTTP mode — drive Hoody with curl
 

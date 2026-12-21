@@ -1,4 +1,4 @@
-> _**CLI skill (FULL: basic + all 21 namespaces)** · ~275,570 tokens · hoody-sdk v1.0.6_
+> _**CLI skill (FULL: basic + all 21 namespaces)** · ~279,308 tokens · hoody-sdk v1.0.7_
 
 # CLI mode — `hoody` command
 
@@ -102,8 +102,10 @@ Priority: `--token`/`-t` > `HOODY_TOKEN` > stored session. Kit-service routing u
 Every command that targets a computer kit (`hoody browser|code|cron|curl|daemon|display|exec|files|notes|notifications|pipe|db|kv|terminal|tunnel|watch …`; `db` is the sqlite kit's SQL group, and `kv` is its key-value group; `logs` is a kit URL slug only and has no CLI command group; tail logs via `proxy logs` / `exec logs` / `daemon programs logs`) needs a computer id. Pipe commands also take `--pipe-url <url>` or `HOODY_PIPE_URL`, which skip computer resolution. (`hoody agent` IS a kit command group whose *bare* form opens the Hub, like `hoody hub`; `hoody agent prompt …` and the generated `agent sessions|models|…` subcommands live under it.) Resolution order:
 
 1. `--computer <id>` / `-c <id>` (global flag, before or after the subcommand)
-2. `HOODY_COMPUTER` env var
-3. Per-profile sticky default via `hoody local defaults set computer <id>` (recommended; `local defaults` covers the curated user-facing keys `computer`/`realm`/`output`/`noColor`/`quiet`). `local defaults` acts on the profile named by `--for-profile`, `--profile`, `HOODY_PROFILE` or `defaultProfile`, else `default`; `hoody config set computer <id>` writes the same setting, but to the profile named by `--for-profile` or `--profile` only, else the root, so with `HOODY_PROFILE` or `defaultProfile` set the two can write different places.
+2. `HOODY_COMPUTER` env var (else `HOODY_COMPUTER_ID`, `HOODY_CONTAINER`, `HOODY_CONTAINER_ID`: the first nonempty one, in that order)
+3. Per-profile sticky default via `hoody local defaults set computer <id>` (recommended for kit commands; `local defaults` covers the curated user-facing keys `computer`/`realm`/`output`/`noColor`/`quiet`). `local defaults` acts on the profile named by `--for-profile`, `--profile`, `HOODY_PROFILE` or `defaultProfile`, else `default`; `hoody config set computer <id>` writes the same setting, but to the profile named by `--for-profile` or `--profile` only, else the root, so with `HOODY_PROFILE` or `defaultProfile` set the two can write different places.
+
+This profile default is not the account's default computer. `hoody computers default set <id>` makes a computer the account's default, the one `hoody login` selects (sign-in session only); `hoody local defaults set computer <id>` only picks this profile's target when neither `--computer` nor a computer environment variable from step 2 names one, and changes nothing on the account. A later `hoody login` with a password or the browser replaces this profile's computer with the account's default (clears it when the account has none), `hoody login --token` clears it (the interactive setup that can follow may then save a computer it finds or you pick), and `--no-save` leaves it.
 
 A computer id is the 24-hex id from `hoody computers list`. `--computer`/`-c` also takes the exact, case-sensitive name of one computer, for kit routing (`files`, `terminal`, …) as well: the CLI looks the name up among your computers and uses its id; an unknown or ambiguous name, or a lookup that could not read every computer, is refused and asks for the id. Prefer the id in scripts: a name can later belong to another computer. `hoody agent` resolves a name given as its positional argument or through `-c`, and `hoody computers get <name>` and `hoody config set computer <name>` take a name the same way and use its id.
 
@@ -1289,8 +1291,8 @@ hoody boturls panic "$BU" -y
 
 | Command | Category | Summary | SDK Link | Example |
 |---|---|---|---|---|
-| `hoody agent acp credentialimports apply` | destructive | Apply a Claude Code credential import preview by its token | `agent.acp.applyCredentialImport` | `hoody agent acp credentialimports apply --agent claude --preview-token <preview_token> --overwrite` |
-| `hoody agent acp credentialimports preview` | write | Preview importing Claude Code credentials into a computer; returns a preview token | `agent.acp.previewCredentialImport` | `hoody agent acp credentialimports preview --agent claude --source-kind host --target-computer <target_computer>` |
+| `hoody agent acp credentialimports apply` | destructive | Apply a Claude Code credential import preview by its token (an Antigravity one too) | `agent.acp.applyCredentialImport` | `hoody agent acp credentialimports apply --agent claude --preview-token <preview_token>` |
+| `hoody agent acp credentialimports preview` | write | Preview importing Claude Code credentials into a computer; returns a preview token. Antigravity credentials too | `agent.acp.previewCredentialImport` | `hoody agent acp credentialimports preview --agent claude --source-kind host --target-computer <target_computer>` |
 | `hoody agent acp disable` | write | Disable a delegated ACP agent | `agent.acp.disable` | `hoody agent acp disable --agent claude` |
 | `hoody agent acp enable` | write | Enable a delegated ACP agent | `agent.acp.enable` | `hoody agent acp enable --agent claude` |
 | `hoody agent acp filesyncs apply` | destructive | Apply a Claude Code file sync preview by its token | `agent.acp.applyFileSync` | `hoody agent acp filesyncs apply --agent claude --preview-token <preview_token>` |
@@ -1364,14 +1366,14 @@ hoody boturls panic "$BU" -y
 | `hoody agent fusions set` | write | Create or update a fusion composite | `agent.fusions.set` | `hoody agent fusions set --slug <slug> --spec-name my-resource --spec-method synthesize --spec-members 'spec=<spec>' --spec-params-member-deadline-ms 100 --spec-params-max-parallel 10` |
 | `hoody agent gates answer` | write | Answer a parked question gate | `agent.gates.answer` | `hoody agent gates answer --session-id abc-123 --generation 10 --answers key=hello` |
 | `hoody agent gates approve` | write | Approve a pending gate | `agent.gates.approve` | `hoody agent gates approve --session-id abc-123 --generation 10 --persist-dirs` |
-| `hoody agent gates deny` | write | Deny a pending gate | `agent.gates.deny` | `hoody agent gates deny --session-id abc-123 --generation 10 --persist-dirs` |
+| `hoody agent gates deny` | write | Deny a pending gate | `agent.gates.deny` | `hoody agent gates deny --session-id abc-123 --generation 10` |
 | `hoody agent gates list` | read | List the gates waiting for a human | `agent.gates.list` | `hoody agent gates list --include-system --page 1` |
 | `hoody agent gates suggest` | write | Propose answers for a parked question (helper model) | `agent.gates.suggest` | `hoody agent gates suggest --session-id abc-123 --mode suggest --model openai/gpt-5.4-nano` |
 | `hoody agent github accounts use` | write | Select the active GitHub account | `agent.github.useAccount` | `hoody agent github accounts use --account github.com/octocat` |
 | `hoody agent github auth login` | write | Sign in to GitHub with a personal access token | `agent.github.auth.login` | `hoody agent github auth login --github-token <token> --host github.com` |
 | `hoody agent github auth logout` | write | Log out of GitHub | `agent.github.auth.logout` | `hoody agent github auth logout --account github.com/octocat` |
 | `hoody agent github auth poll` | write | Poll a GitHub device-flow login to completion | `agent.github.auth.poll` | `hoody agent github auth poll --host github.com --device-code <device_code> --interval 10` |
-| `hoody agent github auth start` | write | Start a GitHub device-flow login (finish with `agent github auth poll`) | `agent.github.auth.start` | `hoody agent github auth start --host github.com --activate` |
+| `hoody agent github auth start` | write | Start a GitHub device-flow login (finish with `agent github auth poll`) | `agent.github.auth.start` | `hoody agent github auth start --host github.com` |
 | `hoody agent github auth status` | read | GitHub auth status | `agent.github.auth.getStatus` | `hoody agent github auth status` |
 | `hoody agent github branches create` | write | Create a branch at HEAD and switch to it | `agent.github.branches.create` | `hoody agent github branches create --branch <branch>` |
 | `hoody agent github branches delete` | destructive | Force-delete a local branch | `agent.github.branches.delete` | `hoody agent github branches delete --branch <branch> -y` |
@@ -1396,18 +1398,18 @@ hoody boturls panic "$BU" -y
 | `hoody agent github stash pop` | write | Apply and drop the most recent stash entry | `agent.github.popStash` | `hoody agent github stash pop` |
 | `hoody agent github stash push` | write | Stash the working tree, untracked files included | `agent.github.pushStash` | `hoody agent github stash push` |
 | `hoody agent github status` | read | GitHub working-tree status | `agent.github.getStatus` | `hoody agent github status` |
-| `hoody agent github sync` | write | Sync (fetch → pull → push) | `agent.github.sync` | `hoody agent github sync --set-upstream --force` |
+| `hoody agent github sync` | write | Sync (fetch → pull → push) | `agent.github.sync` | `hoody agent github sync --set-upstream` |
 | `hoody agent github worktrees create` | write | Add a linked worktree | `agent.github.worktrees.create` | `hoody agent github worktrees create --path /home/user/file.txt` |
 | `hoody agent github worktrees delete` | destructive | Remove a linked worktree | `agent.github.worktrees.delete` | `hoody agent github worktrees delete --path /home/user/file.txt --force -y` |
 | `hoody agent github worktrees list` | read | List linked worktrees | `agent.github.worktrees.list` | `hoody agent github worktrees list` |
 | `hoody agent headless start` | write | Start a headless run and follow its result as a stream _(not listed in `--help`)_ | `agent.headless.start` | `hoody agent headless start --stream --prompt "summarize the repo" -o json` |
 | `hoody agent headless start` | write | Start a headless run and return its job id _(not listed in `--help`)_ | `agent.headless.start` | `hoody agent headless start --prompt "summarize the repo" -o json` |
 | `hoody agent health` | read | Standardized health check | `agent.kit.getHealth` | `hoody agent health` |
-| `hoody agent hooks delete` | destructive | Delete a hook | `agent.hooks.delete` | `hoody agent hooks delete --session-id abc-123 --nonce <nonce> --scope user --event Notification --command 'ls -la' --matcher-index 10` |
+| `hoody agent hooks delete` | destructive | Delete a hook | `agent.hooks.delete` | `hoody agent hooks delete --session-id abc-123 --nonce <nonce> --scope user --event Notification --command 'ls -la'` |
 | `hoody agent hooks disable` | write | Suspend every hook of the session | `agent.hooks.disableAll` | `hoody agent hooks disable --all --session-id abc-123 --nonce <nonce> --scope user` |
-| `hoody agent hooks disable` | write | Disable a hook (a shipped hook by --shipped-id, an ordinary hook by event, matcher and command) | `agent.hooks.disable` | `hoody agent hooks disable --nonce <nonce> --scope project --session-id <session_id> --shipped-id hoody-cli-autofix -o json` |
+| `hoody agent hooks disable` | write | Disable a hook (a shipped hook by --shipped-id, an ordinary hook by event, matcher and command) | `agent.hooks.disable` | `hoody agent hooks disable --nonce <nonce> --scope user --session-id <session_id> --shipped-id hoody-cli-autofix -o json` |
 | `hoody agent hooks enable` | write | Resume hooks (clears the hook suspension in the selected scope; another settings layer can still suspend them) | `agent.hooks.enableAll` | `hoody agent hooks enable --all --session-id abc-123 --nonce <nonce> --scope user` |
-| `hoody agent hooks enable` | write | Enable a hook (a shipped hook by --shipped-id, an ordinary hook by event, matcher and command) | `agent.hooks.enable` | `hoody agent hooks enable --nonce <nonce> --scope project --session-id <session_id> --shipped-id hoody-cli-autofix -o json` |
+| `hoody agent hooks enable` | write | Enable a hook (a shipped hook by --shipped-id, an ordinary hook by event, matcher and command) | `agent.hooks.enable` | `hoody agent hooks enable --nonce <nonce> --scope user --session-id <session_id> --shipped-id hoody-cli-autofix -o json` |
 | `hoody agent hooks list` | read | List hooks | `agent.hooks.list` | `hoody agent hooks list --session-id abc-123` |
 | `hoody agent hooks reload` | write | Reload hooks from disk | `agent.hooks.reload` | `hoody agent hooks reload` |
 | `hoody agent hooks rules get` | read | Get the tool-call rules of the settings scopes | `agent.hooks.getRules` | `hoody agent hooks rules get` |
@@ -1443,7 +1445,7 @@ hoody boturls panic "$BU" -y
 | `hoody agent mcp import` | write | Import MCP servers from a Claude/Cursor/VS Code config (needs a begin-write nonce + expect-hash) | `agent.mcp.import` | `hoody agent mcp import --session-id abc-123 --document <document> --nonce <nonce> --expect-hash <expect-hash>` |
 | `hoody agent mcp list` | read | List configured MCP servers with live connection state | `agent.mcp.list` | `hoody agent mcp list --session-id abc-123` |
 | `hoody agent mcp reconnect` | write | Reload MCP config from disk and reconnect live sessions | `agent.mcp.reconnect` | `hoody agent mcp reconnect --session-id abc-123` |
-| `hoody agent mcp test` | write | Try a candidate MCP server config without saving it (human-only) | `agent.mcp.test` | `hoody agent mcp test --session-id abc-123 --name my-resource --server-command my-mcp-server --server-env key=hello` |
+| Deprecated: `hoody agent mcp test` | write | Try a candidate MCP server config without saving it (human-only) | `agent.mcp.test` | `hoody agent mcp test --session-id abc-123 --name my-resource --server-command my-mcp-server --server-env key=hello` |
 | `hoody agent mcp upsert` | write | Create or update an MCP server (needs a begin-write nonce + expect-hash) | `agent.mcp.upsert` | `hoody agent mcp upsert --session-id abc-123 --nonce <nonce> --scope user --expect-hash <expect_hash> --name my-resource --server-command my-mcp-server --server-env key=hello` |
 | `hoody agent mcp writeintents create` | write | Mint the single-use nonce every MCP write requires | `agent.mcp.createWriteIntent` | `hoody agent mcp writeintents create --session-id abc-123 --op upsert --scope user` |
 | `hoody agent memory consolidate` | write | Trigger a memory consolidation pass (needs a consolidate write intent) | `agent.memory.consolidate` | `hoody agent memory consolidate --project proj-abc --nonce <nonce> --min-observations 10` |
@@ -1548,7 +1550,7 @@ hoody boturls panic "$BU" -y
 | `hoody agent sessions turns list` | read | List a session's durable turn receipts | `agent.sessions.turns.list` | `hoody agent sessions turns list --id abc-123 --limit 10` |
 | `hoody agent sessions turns run` | write | Dispatch a turn and block to completion | `agent.sessions.turns.run` | `hoody agent sessions turns run --id abc-123 --text Hello --tool-mode standard --dir-scope home` |
 | `hoody agent sessions turns start` | write | Dispatch a turn (fire-and-observe) _(not listed in `--help`)_ | `agent.sessions.turns.start` | `hoody agent sessions turns start --id <sessionId> --text 'Summarize the open todos' -o json` |
-| `hoody agent sessions turns start` | write | Dispatch the turn and follow the session stream from the dispatch cursor (it does not end with the turn) _(not listed in `--help`)_ | `agent.sessions.turns.start` | `hoody agent sessions turns start --stream --id <sessionId> --text 'Summarize the open todos' -o json` |
+| `hoody agent sessions turns start` | write | Dispatch the turn and follow the session stream from the dispatch cursor until this turn ends _(not listed in `--help`)_ | `agent.sessions.turns.start` | `hoody agent sessions turns start --stream --id <sessionId> --text 'Summarize the open todos' -o json` |
 | `hoody agent sessions usage get` | read | Read a session's per-call LLM usage and totals | `agent.sessions.getUsage` | `hoody agent sessions usage get --id abc-123 --after-id 10 --limit 10` |
 | `hoody agent sessions verbosity set` | write | Set response verbosity | `agent.sessions.setVerbosity` | `hoody agent sessions verbosity set --id abc-123 --level normal` |
 | `hoody agent sessions waiters cancel` | write | Cancel a waiter | `agent.sessions.waiters.cancel` | `hoody agent sessions waiters cancel --id abc-123 --waiter-id abc-123` |
@@ -1573,10 +1575,10 @@ hoody boturls panic "$BU" -y
 | `hoody agent skills enable` | write | Enable a skill | `agent.skills.enable` | `hoody agent skills enable --name my-resource` |
 | `hoody agent skills hub cache clear` | write | Clear the skill hub cache | `agent.skills.hub.clearCache` | `hoody agent skills hub cache clear` |
 | `hoody agent skills hub cache stats` | read | Skill hub cache stats | `agent.skills.hub.getCacheStats` | `hoody agent skills hub cache stats` |
-| `hoody agent skills hub install` | write | Install a hub skill | `agent.skills.hub.install` | `hoody agent skills hub install --package-digest <package_digest> --overwrite` |
+| `hoody agent skills hub install` | write | Install a hub skill | `agent.skills.hub.install` | `hoody agent skills hub install --package-digest <package_digest>` |
 | `hoody agent skills hub preview` | read | Preview a hub skill | `agent.skills.hub.preview` | `hoody agent skills hub preview --provider <provider> --source <source> --skill-id abc-123` |
 | `hoody agent skills hub search` | read | Search the skill hub | `agent.skills.hub.search` | `hoody agent skills hub search --query 'my search'` |
-| `hoody agent skills import` | write | Apply a skill import | `agent.skills.import` | `hoody agent skills import --source claude --items 'rel_dir=<rel_dir>' --overwrite` |
+| `hoody agent skills import` | write | Apply a skill import | `agent.skills.import` | `hoody agent skills import --source claude --items 'rel_dir=<rel_dir>'` |
 | `hoody agent skills list` | read | List skills | `agent.skills.list` | `hoody agent skills list --page 1 --limit 10` |
 | `hoody agent skills rename` | write | Rename a skill | `agent.skills.rename` | `hoody agent skills rename --root-dir <root_dir> --rel-dir <rel_dir> --new-name <new_name>` |
 | `hoody agent skills scan` | read | Scan for importable skills | `agent.skills.scan` | `hoody agent skills scan --source claude` |
@@ -1612,7 +1614,7 @@ hoody boturls panic "$BU" -y
 | `hoody agent usage stats` | read | Cross-session statistics | `agent.usage.getStats` | `hoody agent usage stats --scope cwd` |
 | `hoody agent version` | read | Agent API version and capabilities | `agent.kit.getVersion` | `hoody agent version` |
 | `hoody agent whoami` | read | Hoody platform identity and realm scope | `agent.whoami` | `hoody agent whoami` |
-| `hoody agent work stop` | write | Stop the work running in the realm that the caller may see, up to 256 items per call (loops are paused); continue with --after <next_cursor> until the answer says complete | `agent.stopAllWork` | `hoody agent work stop --all` |
+| `hoody agent work stop` | write | Stop the work running in the realm that the caller may see, up to 256 items per call (loops are paused); repeat with --after <next_cursor> while the answer has one | `agent.stopAllWork` | `hoody agent work stop --all` |
 | `hoody agent workflows delete` | destructive | Delete a workflow definition | `agent.workflows.delete` | `hoody agent workflows delete --name my-resource` |
 | `hoody agent workflows get` | read | Read one workflow definition | `agent.workflows.get` | `hoody agent workflows get --name my-resource --include-revision` |
 | `hoody agent workflows hide` | write | Hide a workflow | `agent.workflows.hide` | `hoody agent workflows hide --name my-resource` |
@@ -1621,7 +1623,7 @@ hoody boturls panic "$BU" -y
 | `hoody agent workflows runs cancel` | write | Cancel a workflow run | `agent.workflows.runs.cancel` | `hoody agent workflows runs cancel --run-id abc-123` |
 | `hoody agent workflows runs get` | read | Get one workflow run by id | `agent.workflows.runs.get` | `hoody agent workflows runs get --run-id abc-123` |
 | `hoody agent workflows runs list` | read | Snapshot in-flight and recent workflow runs | `agent.workflows.runs.list` | `hoody agent workflows runs list --page 1 --limit 10` |
-| `hoody agent workflows runs resume` | write | Resume a failed or cancelled workflow run | `agent.workflows.runs.resume` | `hoody agent workflows runs resume --run-id abc-123 --session-id abc-123 --acknowledge-unknown-outcome` |
+| `hoody agent workflows runs resume` | write | Resume a failed or cancelled workflow run | `agent.workflows.runs.resume` | `hoody agent workflows runs resume --run-id abc-123 --session-id abc-123` |
 | `hoody agent workflows set` | write | Create or replace a workflow definition | `agent.workflows.set` | `hoody agent workflows set --name my-resource --definition @workflow.json` |
 | `hoody agent workflows start` | write | Run a workflow in a new session | `agent.workflows.start` | `hoody agent workflows start --name my-resource --model openai/gpt-5.4-nano --agent my-agent` |
 | `hoody agent workflows summary set` | write | Set or clear a workflow's summary | `agent.workflows.setSummary` | `hoody agent workflows summary set --name my-resource --summary <summary>` |
@@ -1737,14 +1739,15 @@ Project-scope analogues live under `hoody projects proxy permissions *` and `hoo
 
 ### 7. Computer lifecycle ops (snapshot/restore/copy + env + kvm)
 
+The `computers env` commands take the computer from `--computer`/`-c`, never as a positional id; `computers copy` takes it as its positional id.
 1. `hoody snapshots create`
 2. `hoody snapshots list`
 3. `hoody snapshots restore`
-4. `hoody computers copy`
+4. `hoody computers copy <computerId> --target-project <projectId> [--name <name>]`
 5. `hoody snapshots delete`
-6. `hoody computers env list`
-7. `hoody computers env set`
-8. `hoody computers env update`
+6. `hoody --computer <computerId> computers env list`
+7. `hoody --computer <computerId> computers env set <KEY> --value <value>`
+8. `hoody computers env update`: several variables at once, the others keep their values (`--env KEY=VALUE`, repeatable; `computers update` has no env flag)
 9. `hoody computers env delete`
 10. `hoody computers kvm enable` / `hoody computers kvm disable` — enable/disable `/dev/kvm` passthrough (run full VMs inside the computer) on a **stopped** computer. Also settable at creation via the `kvm` field/flag on `hoody computers create`.
 
@@ -1801,6 +1804,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - `hoody computers start`, `hoody computers stop`, `hoody computers restart`, `hoody computers pause` and `hoody computers resume` all call `POST /api/v1/computers/{id}/{operation}`: the operation is the last PATH segment, never a body field, and each command fixes it for you. The optional body field `timeout` (seconds, at most 600): for `stop` and `restart` it is the time the computer gets to shut down cleanly before it is stopped forcibly, so the operation may run up to 420 s longer; for the other operations it caps how long the operation may run on the host. CLI: `hoody computers stop <computerId> --timeout 60` (the id is positional; a plain stop sends `stop`, and `--force` sends `force-stop`).
 - A command that acts on one computer or project takes its id as a positional: `hoody computers get <computerId>`, `hoody computers stop <computerId>`, `hoody projects get <projectId>`. On `hoody computers get`, `update`, `copy`, `sync`, `stats`, `start`, `stop`, `restart`, `pause` and `resume` the id is optional: left out, it comes from the global `-c` / `--computer`, else from `$HOODY_COMPUTER_ID`. `hoody computers delete <computerId> -y` always needs the id typed, and `-c` does not fill it. Commands whose help says `Requires: --computer (-c)`, such as `hoody snapshots list`, take no positional computer id: they use the global `-c` / `--computer`, or `$HOODY_COMPUTER_ID`. Take ids from `hoody computers list` or `hoody projects list`.
 - `hoody computers create` needs a `server_id` in its body, and nothing else in workflow 4 produces one: take it from `hoody servers list` (a server you rent). A `name` that another computer in the project already uses is refused with 409 `COMPUTER_NAME_IN_USE`, whose `data.computer_id` names that computer when you can read it. `computer_image` is optional (omitted, the default image is used); name a public image from `hoody images list`, since `hoody images list --mine` lists only images your account owns and is empty on a new account. A bare `debian` resolves to the canonical base image. CLI flags: `--project <projectId> --server-id <serverId> --computer-image debian`.
+- `hoody computers default set` makes a computer the account's default computer, the one `hoody login` selects; `hoody computers default candidates list` says which of your computers can become it, and why not (both only from a sign-in session on the base host). It is not the CLI profile's own default computer (the CLI intro's `local defaults set computer <id>`): that only picks this CLI profile's target for commands given no `-c` or computer environment variable, and changes nothing on the account.
 - Snapshots are addressed by `name`, never by alias: `hoody snapshots restore`, `hoody snapshots delete` and `hoody snapshots alias set` take the `name` that `hoody snapshots list` returns. `hoody snapshots create` derives it from `alias`: it keeps only letters, digits, `_` and `-`, drops any leading `-` and `_`, cuts the result to 64 characters, then drops any trailing `-` and `_`. A derived name shorter than 2 characters is refused with 400. An alias containing control or invisible characters is refused with 400 rather than sanitized. With no alias, or one with no usable characters, the name is `snap-YYYYMMDD-HHMMSS` (UTC). In the CLI the name is the first argument: `hoody snapshots restore <name>`.
 - `hoody snapshots create` needs the computer `running` or `stopped` (another status is refused with 400). The snapshot cap depends on the server the computer runs on, and `hoody snapshots list` returns it as `max_snapshots` (by default 2 on a shared server and 1000 on other servers; a server can set its own); one more is refused with 400 `COMPUTER_SNAPSHOT_LIMIT` until you delete one.
 - `hoody projects create` names the project with `alias` (required, at most 100 characters); there is no `name` field. An alias that one of your projects already uses is refused with 409.
@@ -1826,6 +1830,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - Hoody Email, addresses: on `hoody mail addresses create` an `alias` needs `local_part`; only a `throwaway` gets a generated name. `expires_at` must be in the future (also on `hoody mail addresses update`), and a primary address takes none. Each refusal is 400 `MAIL_INVALID`.
 - Hoody Email, attachments: stage a file with `hoody mail uploads create`, then put its `upload_id` in `upload_ids` of `hoody mail send` or `hoody mail messages reply`; a staged upload lasts 24 hours.
 - Hoody Email, CLI output: `hoody mail messages get`, `hoody mail messages list` and `hoody mail threads get` print no message text (the `snippet`; on `hoody mail messages get` also `text`, `codes` and `links`) without `--with-body`, and `hoody mail messages viewlink create` no link without `--with-link`. `hoody mail hooks create` and `hoody mail hooks secret rotate` exit 1, nothing sent, without `--with-secret` (unless a person is at a terminal). `hoody mail messages download`, `hoody mail messages attachments download` and `hoody mail exports download` exit 1 without `--out-file <file>` (`--out-file -` for standard output).
+- `hoody computers create` takes a `hoody servers list` row's `server_id`. On a rented server, `id` is the rental id (for `hoody servers get` and `hoody servers extend`); the free server's row (`is_free_tier: true`) repeats the server id and has no rental to extend. A paid plan's server is not in these rows (`hoody servers list -o json`; only the table drawn on a terminal adds it): take its `server_id` from its active subscription (workflow 10). When both lists load and exactly one server is usable, `hoody computers create` fills `--server-id` itself.
 
 ## Common errors
 
@@ -1835,9 +1840,11 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - 403 — missing permission row or `resources.*` flag.
 - 404 — missing resource OR 403 masked.
 - 409 — uniqueness: a project alias you already use (`DUPLICATE_ALIAS`), a computer name already used in the project (`COMPUTER_NAME_IN_USE`), a proxy alias already taken (`ALIAS_IN_USE`).
-- 428 / 412 — conditional writes. On proxy-permission, proxy-settings and proxy-hook writes, 428 means the `If-Match` header is missing and 412 means it is malformed or stale (the document changed since you read it): re-read the document (`hoody computers proxy permissions get` / `hoody projects proxy permissions get`), send its current `file:v<N>`, and retry. `hoody computers update` and a vault PUT also answer 412 `PRECONDITION_FAILED` when a condition you supplied no longer holds: re-read the computer or key, review the intended change, and retry with its current condition. A failed vault `If-None-Match: *` means the key already exists; a failed vault `If-Match` can mean the key was deleted. None of these signal a missing payment method, email verification or 2FA.
+- 428 / 412 — conditional writes. On proxy-permission, proxy-settings and proxy-hook writes, 428 means the `If-Match` header is missing and 412 means it is malformed or stale (the document changed since you read it): re-read the document (`hoody computers proxy permissions get` / `hoody projects proxy permissions get`), send its current `file:v<N>`, and retry. `hoody computers update` and a vault PUT also answer 412 `PRECONDITION_FAILED` when a condition you supplied no longer holds: re-read the computer or key, review the intended change, and retry with its current condition. `hoody computers update` answers 412 `REALM_IDS_CHANGED` when you sent `--expected-realm-ids` and the computer's realms have changed since you read them (a stale `If-Match` sent with it is answered first, with `PRECONDITION_FAILED`). A failed vault `If-None-Match: *` means the key already exists; a failed vault `If-Match` can mean the key was deleted. None of these signal a missing payment method, email verification or 2FA.
 - 422 — request-schema validation (e.g. a backup code sent where `hoody auth 2fa backupcodes rotate` wants a 6-digit TOTP: the body is `{statusCode: 422, error: "Validation Error", message: "Validation failed: …"}`, with no `REQUEST_SCHEMA_INVALID` code on the wire).
 - 429 — login 1000/30min (failures only), signup 5/hour, refresh 30/30min.
+- Computer lifecycle (`hoody computers start`, `hoody computers stop`, `hoody computers restart`, `hoody computers pause`, `hoody computers resume`): after several starts, restarts or resumes in a short time, the next restart, or start or resume of a computer that is not running, can be refused with 429 `COMPUTER_START_COOLDOWN` and `Retry-After`: wait that many seconds before one more try, never retry in a loop; stopping (forced or not) and pausing are never held. 409 `COMPUTER_OPERATION_IN_PROGRESS`: another operation is still running on the computer and nothing was done; read it with `hoody computers get` and retry once that operation is over. 400: the computer's status does not allow the operation (it must be running, stopped or paused, and a stopped computer cannot be paused).
+- A computer name that disguises a brand or authority word (`adm1n-box`) is refused with 400 `NAME_NOT_ALLOWED` on `hoody computers create`, `hoody computers copy` and a rename with `hoody computers update`: choose a plainly written name. `hoody computers update` also answers 429 `SSH_KEY_CHANGE_COOLDOWN` or `RAMDISK_CHANGE_COOLDOWN` with `Retry-After`: after several SSH key changes on that computer (removals count) or many key installs across the account, the next install or replacement waits, and after several ramdisk switches the next turn-on waits. Wait that many seconds. Removing the key, turning the ramdisk off and changing other settings are never held.
 - 400 — the `events` socket accepts the WebSocket transport only (unless the deployment turns polling on); while polling is off, every long-polling request (with or without a `sid`) is refused with 400 `Polling transport is not supported; use the websocket transport`. Only on a deployment that turns polling on does a polling write with a missing or unknown `sid` get 400 `Unknown session`. Connect with `transports: ['websocket']`.
 - Generic 200 — `hoody auth password recover`, `hoody auth email verification send` and a duplicate `POST /api/v1/auth/signup` (HTTP form; the CLI reaches it with `hoody signup` instead of a generated command) answer 200 whether or not the account exists, so the answer proves nothing about it; do NOT probe with these. A malformed body is still `422` and the rate limits above still answer `429`.
 - Bot URL writes: 400 `BOT_FIELD_INVALID` (data.field names it; `409 BOT_FIELD_INVALID` too when the computer is in a state that cannot hold a Bot URL or is not placed on a server yet), `BOT_LABEL_INVALID`, `BOT_REALM_INVALID`, `BOT_IPV4_INVALID`, `BOT_KEY_LIMIT`, `SERVER_BOT_URL_LIMIT`; 403 `BOT_URL_OWNER_ONLY`; 404 `BOT_URL_NOT_FOUND`, `BOT_KEY_NOT_FOUND` or `COMPUTER_NOT_FOUND` (a computer that is missing and one that is not yours look the same); 409 `BOT_LABEL_TAKEN`, `BOT_LABEL_RESERVED`, `BOT_URL_EXISTS`, `BOT_URL_FROZEN`, `BOT_KEY_NAME_TAKEN`, `SUBSERVER_DORMANT`; 429 `BOT_LABEL_THROTTLED` or the write budget; 503 `BOTS_DISABLED` or `BOT_LABEL_GENERATION_FAILED` (retry).
@@ -1920,7 +1927,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `hoody auth tokens realms remove` | destructive | Remove realm from auth token | `api.auth.tokens.removeRealm` | `hoody auth tokens realms remove 64f1a2b3c4d5e6f7a8b9c0d1 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
 | `hoody auth tokens revoke` | destructive | Revoke the auth token this CLI is calling with (it stops working at once) | `api.auth.tokens.revokeCurrent` | `hoody auth tokens revoke -y` |
 | `hoody auth tokens templates list` | read | List auth token permission templates | `api.auth.tokens.listTemplates` | `hoody auth tokens templates list` |
-| `hoody auth tokens update` | write | Update auth token | `api.auth.tokens.update` | `hoody auth tokens update 64f1a2b3c4d5e6f7a8b9c0d1 --alias my-resource --public-key 4a1f8c2d3e5b6079a1c2d3e4f50617283940a1b2c3d4e5f60718293a4b5c6d7e --current-password <current-password>` |
+| `hoody auth tokens update` | write | Update auth token; the permission flags you give replace all its scopes | `api.auth.tokens.update` | `hoody auth tokens update 64f1a2b3c4d5e6f7a8b9c0d1 --alias my-resource --public-key 4a1f8c2d3e5b6079a1c2d3e4f50617283940a1b2c3d4e5f60718293a4b5c6d7e --current-password <current-password>` |
 | `hoody auth waitlist join` | write | Join the Hoody waitlist |  | `hoody auth waitlist join --email user@example.com` |
 | `hoody auth waitlist update` | write | Add interest and role answers to an existing waitlist signup |  | `hoody auth waitlist update --email user@example.com --interest dev --context individual` |
 | `hoody auth whoami` | read | Get current user profile | `api.auth.whoami` | `hoody auth whoami` |
@@ -1966,7 +1973,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `hoody boturls update` | write | Change a Bot URL's browser access, limits or on/off switch | `api.botUrls.update` | `hoody boturls update <id> --enabled --visitors-enabled` |
 | `hoody boturls updates list` | read | What the Bot logged after a cursor (its replies, delegate reports, gates), oldest first | `BotUrlClient.listUpdates` | `hoody boturls updates list https://alice-bot.hoody.bot` |
 
-### `hoody computers` (53) — Computer lifecycle, stats, and proxy permissions
+### `hoody computers` (54) — Computer lifecycle, stats, and proxy permissions
 
 | Command | Category | Summary | SDK Link | Example |
 |---|---|---|---|---|
@@ -2019,9 +2026,10 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `hoody computers stats` | read | Get computer resource statistics | `api.computers.getStats` | `hoody computers stats 507f1f77bcf86cd799439011` |
 | `hoody computers statushistory list` | read | Get status logs for a computer | `api.computers.listStatusHistory` | `hoody computers statushistory list --page 1 --limit 10` |
 | `hoody computers stop` | action | Stop a computer | `api.computers.stop` | `hoody computers stop 64f1a2b3c4d5e6f7a8b9c0d1 --timeout 120` |
-| `hoody computers stop` | action | Force-stop a computer immediately, without waiting for a clean shutdown | `api.computers.stop` | `hoody computers stop 64f1a2b3c4d5e6f7a8b9c0d1 --force --timeout 120` |
+| `hoody computers stop` | action | Force-stop a computer immediately, without waiting for a clean shutdown | `api.computers.stop` | `hoody computers stop 64f1a2b3c4d5e6f7a8b9c0d1 --force` |
 | `hoody computers sync` | action | Sync a copied computer with its source | `api.computers.sync` | `hoody computers sync 64f1a2b3c4d5e6f7a8b9c0d1 --until-done --timeout 10m` |
 | `hoody computers update` | write | Update a computer | `api.computers.update` | `hoody computers update 64f1a2b3c4d5e6f7a8b9c0d1 --name my-resource --color '#ff0000'` |
+| `hoody computers urls list` | read | List the default URLs of a computer's named Hoody Kits | `listKitUrls` | `hoody computers urls list COMPUTER_ID -o json` |
 | `hoody computers wait` | read | Wait until a computer reaches a runtime state (running, stopped, paused, failed); prints the result as JSON |  | `hoody computers wait COMPUTER_ID --state running --timeout 120s` |
 
 ### `hoody domains` (45) — Domains: check, price and register names, renew them, read your domains and orders, edit DNS records and nameservers, point a domain at a computer, manage contacts, the owner, the owner email confirmation, WHOIS privacy, the transfer lock and the transfer code
@@ -2074,7 +2082,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `hoody domains whoisprivacy disable` | destructive | Turn off WHOIS privacy for a domain (the owner's contact details may then be shown in public WHOIS; sends you a security email) | `api.domains.disableWhoisPrivacy` | `hoody domains whoisprivacy disable example.com -y` |
 | `hoody domains whoisprivacy enable` | write | Turn on WHOIS privacy for a domain (the owner's contact details are kept private) | `api.domains.enableWhoisPrivacy` | `hoody domains whoisprivacy enable example.com` |
 
-### `hoody events` (7) — Account and computer events: list, stream, acknowledge
+### `hoody events` (7) — Account and computer events
 
 | Command | Category | Summary | SDK Link | Example |
 |---|---|---|---|---|
@@ -2324,10 +2332,12 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `hoody referrals get` | read | Show your referral program status: codes, links, level, banded counts and Referral credit | `api.referrals.get` | `hoody referrals get` |
 | `hoody referrals join` | write | Join the referral program and get your first code (accounts that paid for a server plan) | `api.referrals.join` | `hoody referrals join -y` |
 
-### `hoody servers` (29) — Server rental marketplace, rentals, and remote commands
+### `hoody servers` (32) — Server rental marketplace, rentals, and remote commands
 
 | Command | Category | Summary | SDK Link | Example |
 |---|---|---|---|---|
+| `hoody servers autorenew disable` | destructive | Turn off auto-renew for a dedicated server rental | `api.servers.disableAutoRenew` | `hoody servers autorenew disable 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
+| `hoody servers autorenew enable` | write | Turn on auto-renew for a dedicated server rental | `api.servers.enableAutoRenew` | `hoody servers autorenew enable 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
 | `hoody servers commands list` | read | Get available commands | `api.servers.listCommands` | `hoody servers commands list 64f1a2b3c4d5e6f7a8b9c0d1 --category general --risk-level low` |
 | `hoody servers commands run` | action | Execute server command | `api.servers.runCommand` | `hoody servers commands run 64f1a2b3c4d5e6f7a8b9c0d1 --command-id 64f1a2b3c4d5e6f7a8b9c0d1 --parameters @parameters.json --wait` |
 | `hoody servers extend` | write | Extend rental | `api.servers.extend` | `hoody servers extend 64f1a2b3c4d5e6f7a8b9c0d1 --expected-rental-end <expected_rental_end> --additional-days 10 --max-charge-cents 9500 -y` |
@@ -2336,13 +2346,14 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `hoody servers list` | read | List user servers | `api.servers.list` | `hoody servers list` |
 | `hoody servers marketplace list` | read | Browse rental marketplace | `api.servers.listMarketplace` | `hoody servers marketplace list --country US --region us-east` |
 | `hoody servers offers list` | read | List machines available to order | `api.servers.listOffers` | `hoody servers offers list --discounted-only --locale de` |
-| `hoody servers offers reserve` | write | Reserve an offer and charge your wallet immediately | `api.servers.reserveOffer` | `hoody servers offers reserve <id> --days 10 --max-charge-cents 9500 --idempotency-key <idempotency_key> -y` |
+| `hoody servers offers reserve` | write | Reserve an offer and charge your wallet immediately | `api.servers.reserveOffer` | `hoody servers offers reserve <id> --auto-renew --auto-renew-max-cents 10 --days 10 --max-charge-cents 9500 --idempotency-key <idempotency_key> -y` |
 | `hoody servers plans list` | read | List the paid subserver plans you can buy | `api.servers.plans.list` | `hoody servers plans list` |
 | `hoody servers plans quote` | read | Quote the price of a paid subserver plan | `api.servers.plans.quote` | `hoody servers plans quote <plan-id> --region eu-west-1 --term-months 1` |
 | `hoody servers plans regions list` | read | List the regions a paid subserver plan is sold in | `api.servers.plans.listRegions` | `hoody servers plans regions list <plan-id>` |
 | `hoody servers reboot` | action | Stop your running computers cleanly, then restart the server | `api.servers.rebootGraceful` | `hoody servers reboot 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
 | `hoody servers reboot` | destructive | Restart the server now, without stopping its computers first | `api.servers.rebootForced` | `hoody servers reboot 64f1a2b3c4d5e6f7a8b9c0d1 --force -y` |
 | `hoody servers regions list` | read | Get available server regions | `api.servers.listRegions` | `hoody servers regions list` |
+| `hoody servers rename` | write | Rename your server | `api.servers.rename` | `hoody servers rename 64f1a2b3c4d5e6f7a8b9c0d1 --display-name 'Denver Lab' --expected-version 102030405060708090a0b0c0` |
 | `hoody servers rent` | write | Rent server | `api.servers.rent` | `hoody servers rent 64f1a2b3c4d5e6f7a8b9c0d1 --pool-id 64f1a2b3c4d5e6f7a8b9c0d1 --rental-days 10 --max-charge-cents 9500 -y` |
 | `hoody servers reservations get` | read | Show one of your reservations | `api.servers.getReservation` | `hoody servers reservations get <id>` |
 | `hoody servers reservations list` | read | List your reservations | `api.servers.listReservations` | `hoody servers reservations list --limit 50 --offset 0` |
@@ -2390,7 +2401,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `hoody support changes list` | read | Tickets changed since --since (start without it, then poll every 60 seconds with the returned next_since) | `api.support.tickets.listChanges` | `hoody support changes list --since 2026-01-01T00:00:00Z --limit 50` |
 | `hoody support close` | write | Close one of your tickets (a reply within 30 days reopens it) | `api.support.tickets.close` | `hoody support close 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
 | `hoody support create` | write | Open a support ticket; the message comes from --body or a UTF-8 text file (--body-file) | `api.support.tickets.create` | `hoody support create --subject "Computer will not start after resize" --category computers --body-file report.txt` |
-| `hoody support get` | read | Show one of your tickets with its messages, newest first (marks it read) | `api.support.tickets.get` | `hoody support get 64f1a2b3c4d5e6f7a8b9c0d1 --before-seq 10 --limit 50` |
+| `hoody support get` | read | Show one of your tickets with its messages: oldest first in a terminal; piped, in agent mode or with -o, newest first as the API returns them (reading the latest page marks it read) | `api.support.tickets.get` | `hoody support get 64f1a2b3c4d5e6f7a8b9c0d1 --before-seq 10 --limit 50` |
 | `hoody support keys get` | read | Check whether a create that sent this client_key was saved: shows the ticket and its first message (marks nothing read; not found means unknown, not refused) | `api.support.tickets.getByKey` | `hoody support keys get <client_key>` |
 | `hoody support limits get` | read | Show your support limits and what is used now | `api.support.getLimits` | `hoody support limits get` |
 | `hoody support list` | read | List your support tickets, every status by default (--status open for the open ones) | `api.support.tickets.list` | `hoody support list --status open --limit 20` |
@@ -2401,9 +2412,9 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 
 | Command | Category | Summary | SDK Link | Example |
 |---|---|---|---|---|
-| `hoody users freetier status` | read | Show whether this account can claim a free server | `api.users.getFreeTierStatus` | `hoody users freetier status` |
+| `hoody users freetier status` | read | Show whether this account can claim a free server | `api.users.getFreeTierStatus` | `hoody users freetier status --eligibility full` |
 | `hoody users get` | read | Get user by ID | `api.users.get` | `hoody users get 64f1a2b3c4d5e6f7a8b9c0d1` |
-| `hoody users invites redeem` | write | Redeem a free-tier invite code to claim your free server | `api.users.redeemInvite` | `hoody users invites redeem --code HOODY-7Q4K-9F2M-3B8T-XR5W-2HKD-1` |
+| `hoody users invites redeem` | write | Redeem a free-tier invite code to claim your free server | `api.users.redeemInvite` | `hoody users invites redeem --eligibility full --code HOODY-7Q4K-9F2M-3B8T-XR5W-2HKD-1` |
 | `hoody users onboardingmilestones complete` | write | Mark an onboarding milestone as completed | `api.users.completeOnboardingMilestone` | `hoody users onboardingmilestones complete --milestone hub_tour_v1` |
 | `hoody users securityhistory list` | read | List your account sign-ins and security events | `api.users.listSecurityHistory` | `hoody users securityhistory list --page 1 --limit 50` |
 | `hoody users setup retry` | write | Retry free-tier account setup | `api.users.retrySetup` | `hoody users setup retry --region eu-west-1` |
@@ -2420,12 +2431,14 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `hoody vault set` | write | Set vault key | `api.vault.set` | `hoody vault set <key> --value '{"api_key": "sk_test_123456", "encrypted": true}' --metadata @metadata.json` |
 | `hoody vault stats` | read | Get vault statistics | `api.vault.getStats` | `hoody vault stats` |
 
-### `hoody wallet` (20) — Balances, transactions, payments, and invoices
+### `hoody wallet` (23) — Balances, transactions, payments, and invoices
 
 | Command | Category | Summary | SDK Link | Example |
 |---|---|---|---|---|
 | `hoody wallet balances general get` | read | Get general balance only | `api.wallet.getGeneralBalance` | `hoody wallet balances general get` |
 | `hoody wallet balances get` | read | Get aggregate balances (general + AI) | `api.wallet.getBalances` | `hoody wallet balances get` |
+| `hoody wallet billingprofile get` | read | Get your billing details | `api.wallet.billingProfile.get` | `hoody wallet billingprofile get` |
+| `hoody wallet billingprofile update` | write | Save or clear your billing details | `api.wallet.billingProfile.update` | `hoody wallet billingprofile update --expected-version 10 --clear --buyer-type individual` |
 | `hoody wallet credits fees list` | read | List AI credit fee history (platform fees charged on AI transfers) | `api.wallet.credits.listFees` | `hoody wallet credits fees list --page 1 --limit 20` |
 | `hoody wallet credits get` | read | Get AI balance (limit, usage, remaining) | `api.wallet.credits.get` | `hoody wallet credits get` |
 | `hoody wallet credits transfer` | write | Transfer from general balance to AI credits | `api.wallet.credits.transfer` | `hoody wallet credits transfer --amount 10.00 --expected-fee-bps <ai_credit_fee_bps> -y` |
@@ -2435,6 +2448,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `hoody wallet invoices download` | read | Download invoice PDF | `api.wallet.invoices.download` | `hoody wallet invoices download 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody wallet invoices get` | read | Get invoice by ID | `api.wallet.invoices.get` | `hoody wallet invoices get 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody wallet invoices list` | read | Get all invoices | `api.wallet.invoices.list` | `hoody wallet invoices list --page 1 --limit 20` |
+| `hoody wallet invoices reissue` | write | Replace an invoice with one showing your billing details | `api.wallet.invoices.reissue` | `hoody wallet invoices reissue 64f1a2b3c4d5e6f7a8b9c0d1 --expected-profile-version 10` |
 | `hoody wallet payments availability get` | read | Which payment rails are available to this account right now | `api.wallet.payments.getAvailability` | `hoody wallet payments availability get` |
 | `hoody wallet payments card checkout create` | write | Start a card checkout to add funds (returns the checkout URL) | `api.wallet.payments.createCardCheckout` | `hoody wallet payments card checkout create --amount 25.00 -y` |
 | `hoody wallet payments card intents get` | read | Get one card payment intent | `api.wallet.payments.getCardIntent` | `hoody wallet payments card intents get 665f1f77bcf86cd799439011` |
@@ -2474,7 +2488,8 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 
 ## Prerequisites
 
-- Headful (default `showBrowser=true`) needs X display: `?display=` or `DISPLAY`. Extensions also require `showBrowser=true`.
+- Headful (default `showBrowser=true`) needs X display: `?display=` (`--display-id` on `start` and `restart`, `--display` on `launch` and `relaunch`) or `DISPLAY`; through a `browser-X` URL the proxy sets it. Extensions also require `showBrowser=true`.
+- Flags: most fields are kebab-case flags (`instanceGeneration` → `--instance-generation`, `operationId` → `--operation-id` on `act` and `actions run`), an object field takes one flag per key (`target.ref` → `--target-ref`) or JSON (`--target-within <json>`, `--user-profile <json>`), and booleans are switches where the command has them (`stealth=false` → `--no-stealth`, `showBrowser=false` → `--no-show-browser`, `start=false` → `--no-start`, `clear=true` → `--clear`, `includeValues=true` → `--include-values`).
 - `hoody browser pdf export` works only on a headless Chromium instance: start it with `showBrowser=false`. Firefox and headful instances return `501 NOT_SUPPORTED`. The CLI flag is `--no-show-browser`.
 
 ## Capability URL
@@ -2492,11 +2507,11 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 After browse: `hoody browser html get`/`hoody browser text get`/`hoody browser screenshots capture`/`hoody browser pdf export` — params in Reference. `hoody browser pdf export` needs a headless Chromium instance (see Prerequisites).
 
 ### 3. Authenticated scraping
-1. `hoody browser start` matching `userAgent`/`viewport`/`locale`.
-2. `hoody browser cookies batch set` with a `cookies` list of `{name, value, url}` entries; each cookie needs `name`, `value` and either an absolute http(s) `url` or both `domain` and `path` (never `url` together with `domain` or `path`). Pass one `--cookies name=…,value=…,url=…` flag per cookie.
+1. `hoody browser start` matching `userAgent`/`viewport`/`locale`, on a slot with no instance (`hoody browser get` with `--no-start` answers 404): on a running one it makes no new instance (it hands that one back, or refuses). Keep its `instanceGeneration` and send it on every call below, so they act only on that instance.
+2. `hoody browser cookies batch set` with a `cookies` list of `{name, value, url}` entries; each cookie needs `name`, `value` and either an absolute http(s) `url` or both `domain` and `path` (never `url` together with `domain` or `path`). Pass one `--cookies name=…,value=…,url=…` flag per cookie, or for a secret value the whole list as JSON on stdin (`--cookies @-`) so it stays out of the command line.
 3. `hoody browser navigate` to protected URL.
 4. `hoody browser html get`/`hoody browser text get`.
-5. `hoody browser cookies clear`.
+5. `hoody browser cookies clear` with that `instanceGeneration`.
 
 ### 4. JS eval + logs
 1. `hoody browser start` with `stealth=false` for full console capture (stop a slot that already runs with `stealth=true` first) → `hoody browser navigate`.
@@ -2505,7 +2520,7 @@ After browse: `hoody browser html get`/`hoody browser text get`/`hoody browser s
 4. `hoody browser logs network list`.
 
 ### 5. History
-`hoody browser history list` (filters: `since`/`domain`; scoped to the slot's host) and `hoody browser history clear` (`before` + `browser_id` AND). In history, `browser_id` is the slot number X the navigation ran on.
+`hoody browser history list` (filters: `since`/`domain`; scoped to the slot's host) and `hoody browser history clear` (`before` + `browser_id` AND; it has no `domain` or `since` filter, and without `before` it deletes all of the slot's history, so one site's history cannot be cleared). In history, `browser_id` is the slot number X the navigation ran on.
 
 ### 6. Dedicated project browser — suggest it to the user
 When the work is a website project or business research, **offer** the user a dedicated recorded browser. This is a suggestion to the user only — set it up when they ask, don't spin it up unprompted.
@@ -2517,18 +2532,18 @@ When the work is a website project or business research, **offer** the user a de
 ### 7. Drive a page: snapshot, act, wait
 These three operations never start an instance (without `instanceGeneration`, they return 404 `NOT_FOUND` on an empty slot; with it, they return 409 `INSTANCE_CHANGED`), so run `hoody browser start` and `hoody browser navigate` first.
 1. `hoody browser get` and keep `instanceGeneration`. Passing it back on the calls below turns "the instance was replaced" into a 409 `INSTANCE_CHANGED` instead of acting on a fresh browser.
-2. `hoody browser snapshot get` returns the tab's accessibility tree as YAML with `[ref=eN]` markers, plus a `snapshotId`. Entered form values read as `<value hidden>` unless `includeValues=true`.
-3. `hoody browser act` with `action` (one of `click | fill | type | press | select | check | hover | scroll | drag`) and a `target`: either `{ref, snapshotId}` from the latest snapshot, or exactly one of `selector`, `role` (+ `name`), `label`, `text`, `placeholder`, `testId`. A 200 means the browser operation completed, not that the site accepted it.
-4. `hoody browser wait` with a condition (`kind`: `target`, `text`, `url`, `loadState`, `count`, `attribute`, `checked`, `response` or `networkQuiet`, or `all`/`any` over several) to observe the result. A miss is 504 `TIMEOUT`, never `matched: false`.
+2. `hoody browser snapshot get` returns the tab's accessibility tree as YAML with `[ref=eN]` markers, plus a `snapshotId`. Entered form values read as `<value hidden>` unless `includeValues=true` (`--include-values`).
+3. `hoody browser act` with `action` (one of `click | fill | type | press | select | check | hover | scroll | drag`) and a `target`: either `{ref, snapshotId}` from the latest snapshot, or exactly one of `selector`, `role` (+ `name`), `label`, `text`, `placeholder`, `testId`. These are flags (there is no `--target`): `--target-ref e12 --target-snapshot-id <snapshotId>`, or one of `--target-selector`, `--target-role` (+ `--target-name`), `--target-label`, `--target-text`, `--target-placeholder`, `--target-test-id`; a drag's end takes the `to` flags (`--to-ref` with `--to-snapshot-id`, `--to-selector`, ...). A 200 means the browser operation completed, not that the site accepted it.
+4. `hoody browser wait` with a condition (`kind`: `target`, `text`, `url`, `loadState`, `count`, `attribute`, `checked`, `response` or `networkQuiet`, or `all`/`any` over several) to observe the result. Flags: `--condition-kind text --condition-text <text> --condition-target-selector body`; `text` and `target` need a target (`--condition-target-ref` with `--condition-target-snapshot-id`, `--condition-target-selector`, ...), `target` also `--condition-state` (`visible`, ...), and `all`/`any` take `--condition-conditions <json>`. A miss is 504 `TIMEOUT`, never `matched: false`.
 5. Take a new snapshot before using refs again: a newer snapshot or a main-frame navigation invalidates the old refs (409 `STALE_SNAPSHOT`); a ref inside an iframe also goes stale when that frame loads a new document or is removed.
 `hoody browser viewport get`/`hoody browser viewport set` read and change the viewport of a running instance without a restart.
 
 ### 8. Agent loop: batch steps, frames, events
 1. Read the event position before you act: `hoody browser events list --limit 0` returns no events and the current `nextCursor`. Pass each answer's `nextCursor` as `after` to read only newer events (tab, dialog, network and action events; `type` and `tabId` choose which); keep one cursor per filter. `waitMs` waits for a match.
-2. List a tab's frames: `hoody browser frames list` returns up to 200 live frames, each with a `frameId` that survives that frame's navigations. Put `frameId` in a semantic or CSS target to act inside that frame; `frameId` is not allowed with `ref`, because a ref already belongs to its frame. `within` (a second target, one level, matching one element) scopes the search to a container.
+2. List a tab's frames: `hoody browser frames list` returns up to 200 live frames, each with a `frameId` that survives that frame's navigations. Put `frameId` in a semantic or CSS target (`--target-frame-id`) to act inside that frame; `frameId` is not allowed with `ref`, because a ref already belongs to its frame. `within` (a second target, one level, matching one element) scopes the search to a container.
 3. Run several steps on one tab: `hoody browser actions run --steps` takes 1 to 20 steps in order under one `timeoutMs` budget. A step is an `/action` body or `{"wait": <condition>}`. The batch stops at the first failing step; there is no rollback and no branching. The error carries `details.failedStep`, `details.completedSteps` and `details.outcome`.
 4. Retry rule: send a failed batch again only when `details.outcome` is `not-started` and `details.completedSteps` is 0. Otherwise check the page, or read what ran by the `operationId` you sent: `hoody browser operations get <operationId>`. While its record is kept (15 minutes after it settles), a repeat with the same `operationId` and request answers the stored result instead of running again.
-5. To catch a popup, add `expect: [{ "kind": "popup" }]` to an action: the tab it opened is in `expected[].openedTabs`. An unmet expectation is reported there with `met: false`; the action itself still answers 200.
+5. To catch a popup, add `expect: [{ "kind": "popup" }]` (`--expect kind=popup`) to an action: the tab it opened is in `expected[].openedTabs`. An unmet expectation is reported there with `met: false`; the action itself still answers 200.
 
 ## Quirks & gotchas
 
@@ -2552,6 +2567,7 @@ These three operations never start an instance (without `instanceGeneration`, th
 - Launch options: the `viewport` and `geolocation` query parameters are **JSON strings**, not free-form `"WxH"` / `"lat,lng"`; the kit `JSON.parse`s a string value and rejects one that does not parse. In a JSON request body the same fields may also be plain objects. Examples: `viewport='{"width":1280,"height":800}'`, `geolocation='{"latitude":48.8,"longitude":2.3,"accuracy":50}'`. A launch `viewport` of `null` or `none` turns off fixed-viewport emulation. The runtime `hoody browser viewport set` is different: its body is an object, `{"viewport":{"width":1280,"height":800}}` or `{"viewport":null}` (integers 1–8192); a string there is a 400 `VALIDATION_ERROR`.
 - `hoody browser viewport set` takes `{viewport:{width, height}}` (1-8192 px) or `{viewport:null}` for responsive. `hoody browser viewport set` sends a fixed size with `--viewport-width` and `--viewport-height`, or responsive mode with `--viewport null`. Responsive works only on Chromium (`501 NOT_SUPPORTED`) and only on an instance started responsive (`409 REQUIRES_RESTART`: stop it and start it again with `--viewport null` (`hoody browser restart --viewport null` does both steps)). `502 VIEWPORT_APPLY_INCOMPLETE` means the policy was kept but some tabs did not apply it (`details.failedTabs`). `hoody browser viewport get` never starts an instance.
 - Screenshot `format` enum is `png | jpeg | base64` (NO `json`). Base64 mode returns `{ data: "<b64>" }` only — there is NO `mimeType` or `dataUrl` in the response (the kit's JSON body has `data` only).
+- `hoody browser screenshots save --out-file <path>` writes the image on the computer, not on your machine (default folder `/hoody/storage/hoody-sdk/screenshots`); the capture command's own `--out-file` writes it on your machine.
 
 ## Common errors
 
@@ -2559,17 +2575,19 @@ These three operations never start an instance (without `instanceGeneration`, th
 - `NOT_FOUND` 404 — no instance on the slot: `hoody browser stop` and `hoody browser shutdown` return `Instance not found`; `hoody browser devtoolsurls get` returns a longer message. Instance-dependent calls that do not start an absent instance, including `hoody browser snapshot get`/`hoody browser act`/`hoody browser wait` (they never auto-start) and applicable calls with `start=false`, can return different messages (`Not found: No active browser instance …`). Branch on the code, not the message.
 - `HISTORY_DISABLED` 404 `History is disabled` — history endpoints where the deployment turned history off.
 - `INSTANCE_BACKEND_MISMATCH` 409 (message starts `Instance backend mismatch`) — `stealth` differs from the running instance's backend; `hoody browser stop` then `hoody browser start`.
-- `VALIDATION_ERROR` 400 `display is required when showBrowser=true (no DISPLAY detected)` — `showBrowser=true` with no `display` field on `hoody browser start` and no `$DISPLAY` env.
+- `VALIDATION_ERROR` 400 `display is required when showBrowser=true (no DISPLAY detected)` — `showBrowser=true` with no `display` field on `hoody browser start` and no `$DISPLAY` env. Through a `browser-X` URL the proxy sets `display`, so this happens only off that route.
 - `TIMEOUT` 408 / 504 — the request passed the kit's request deadline (600 s by default). While the request is launching or restarting the instance this is a 504 with `details.phase: "launch"` and `details.outcome: "unknown"`: the instance may still come up, so check `hoody browser get` with `start=false` before retrying. After the request was forwarded to a running instance it is a 504 with `details.phase: "proxy"` and `details.outcome: "unknown"`: the call may already have taken effect (a `hoody browser viewport set` included), so inspect the state before repeating a mutation. A request that times out while its body is still arriving is a 408. Any other work the kit does itself (a long `hoody browser history list` query, an `hoody browser stop` waiting for the start of the same instance) is a 504 with `details.phase: "server"` and `details.outcome: "unknown"`: the work is not cancelled and may still complete, so inspect the state before repeating a mutation. A call with a budget of its own answers 504 with the phase it stopped in (`evaluate` for `hoody browser evaluate`, `navigation` for `hoody browser navigate`, `engine` for `hoody browser text get` and `hoody browser pdf export`).
 - `TIMEOUT` 504 — an automation call (`hoody browser snapshot get`, `hoody browser act`, `hoody browser wait`) spent its `timeoutMs` budget (default 10000, max 30000). `details.phase` says where; `details.outcome` `not-started` means the action was never dispatched. For `hoody browser wait` this is how a condition that never held is reported, and its 504 carries no `details.outcome`.
 - `STALE_SNAPSHOT` 409 — the ref's snapshot is no longer the tab's latest, or the main frame navigated, or the iframe the ref sits in loaded a new document or was removed (`details.reason` `frame-navigated` or `frame-gone`); take a new snapshot. When `details.outcome` is present, read it before repeating an action (see Quirks).
 - `INSTANCE_CHANGED` 409 — the `instanceGeneration` sent no longer matches the running instance (`details.expected` is null when no instance exists); re-read `hoody browser get`.
+- `INSTANCE_SELECTOR_CONFLICT` 400 — an instance selector (`details.field`, such as `browser_id`) is malformed or names another instance than the `browser-X` host; nothing ran. Check which slot you meant, then fix the selector, leave it out or call that instance's host (see Quirks).
 - `TAB_BUSY` 409 — another gated operation is in flight on that tab (`hoody browser act`, `hoody browser snapshot get`, `hoody browser navigate`, `hoody browser tabs close`, or a screenshot, PDF or markdown call that carries a `url`); `details.op` names it; wait for it. `hoody browser wait` never takes the gate.
 - `AMBIGUOUS_TARGET` 409 — the target matched more than one element; narrow it or use a ref.
 - `TAB_NOT_FOUND` 404 — no tab with that `tabId`; `details.openTabs` lists the open ones.
 - `INSTANCE_QUARANTINED` 502 — the slot's previous browser process has not been confirmed exited, so no new instance can start there yet; retry later.
 - `SHUTTING_DOWN` 503 — the kit is shutting down.
 - `METHOD_NOT_ALLOWED` 405 — only GET/POST/DELETE/PUT/PATCH.
+- A failed `hoody browser act` or `hoody browser actions run` whose error carries `details.outcome` — resend only when it is `not-started` (for a batch, with `details.completedSteps` 0); otherwise check the page or read the operation by its `operationId` (Workflow 8, Quirks).
 
 ## Related namespaces
 
@@ -2624,7 +2642,7 @@ hoody --computer "$C" browser text get --browser-id 1 | head -c 200
 
 ### 4. Execute JavaScript in the page and capture the return value
 
-**Goal:** run a script in the page context. Over HTTP, `GET /api/v1/browser/eval?script=` puts the script in the query (size-bound by URL). `hoody browser evaluate` accepts `{ script }` JSON via the SDK / CLI / `Content-Type: application/json`; raw `Content-Type: text/plain` HTTP also works (body = script source). Either shape returns `{ result }` (`{}` when the script returns nothing). The script reads the DOM on every engine; page JS globals (`window.__NEXT_DATA__`, app stores) are visible when the reported engine is `playwright` (including after a fallback), and read as `undefined` when it is `patchright` (see Quirks).
+**Goal:** run a script in the page context. Over HTTP, `GET /api/v1/browser/eval?script=` puts the script in the query (size-bound by URL). `hoody browser evaluate` accepts `{ script }` JSON via the SDK / CLI / `Content-Type: application/json`; raw `Content-Type: text/plain` HTTP also works (body = script source). Either shape returns `{ result }` (`{}` when the script returns nothing). `script` is required: a call without one, or with an empty one, evaluates no JavaScript. If the request reaches script validation (the instance, generation, timeout and tab checks come first, each with its own answer), it answers `400 VALIDATION_ERROR` (`Missing required parameter: script`). The script reads the DOM on every engine; page JS globals (`window.__NEXT_DATA__`, app stores) are visible when the reported engine is `playwright` (including after a fallback), and read as `undefined` when it is `patchright` (see Quirks).
 
 ```bash
 hoody --computer "$C" browser evaluate --browser-id 1 \
@@ -2648,24 +2666,33 @@ hoody --computer "$C" browser cookies list --browser-id 1 \
 
 ### 6. Authenticated scrape — set session cookie, browse, extract, clear
 
-**Goal:** scrape a logged-in page without re-doing OAuth. Pre-load the session cookie a real login would have set, hit the protected URL, read text, then DELETE the jar.
+**Goal:** scrape a logged-in page without re-doing OAuth. Pre-load the session cookie a real login would have set, hit the protected URL, read text, then DELETE the jar. Use a slot nothing else uses: the check below refuses a slot that already has an instance, but not one started there at the same moment (start would not make a new one). Pass the `instanceGeneration` your start returned on every call, so the cookie, the page and the clear touch only that instance. The cookie value is a login: read it without echo and keep it out of command lines and source (in a shell that exports every assignment, `set -a`, run `set +a` first).
 
 ```bash
-hoody --computer "$C" browser start --browser-id 2 \
-  --no-show-browser --no-stealth
-hoody --computer "$C" browser cookies batch set --browser-id 2 \
-  --cookies name=sessionid,value=REAL_TOKEN,url=https://app.example.com
-hoody --computer "$C" browser navigate --browser-id 2 \
-  --url https://app.example.com/dashboard
-hoody --computer "$C" browser text get --browser-id 2 | head -c 400
-hoody --computer "$C" browser cookies clear --browser-id 2
+# Only on an empty slot (404): start on a running slot makes no new instance (it hands that one back, or refuses).
+case "$(hoody --computer "$C" browser get --browser-id 2 --no-start 2>&1 >/dev/null)" in
+*'Error [404'*)
+  GEN=$(hoody --computer "$C" browser start --browser-id 2 \
+    --no-show-browser --no-stealth -o json | jq -er .instanceGeneration) && [ -n "$GEN" ] &&
+  unset SESSION_TOKEN && read -rs SESSION_TOKEN &&   # the cookie value: not echoed, not in argv, not exported
+  SESSION_TOKEN="$SESSION_TOKEN" jq -n '[{name:"sessionid",value:env.SESSION_TOKEN,url:"https://app.example.com"}]' \
+    | hoody --computer "$C" browser cookies batch set --browser-id 2 \
+        --instance-generation "$GEN" --cookies @- &&
+  hoody --computer "$C" browser navigate --browser-id 2 --instance-generation "$GEN" \
+    --url https://app.example.com/dashboard &&
+  hoody --computer "$C" browser text get --browser-id 2 --instance-generation "$GEN" | head -c 400 ||
+  true   # a failed step (or head closing the pipe) still reaches the lines below, also under set -e
+  unset SESSION_TOKEN
+  [ -n "$GEN" ] && hoody --computer "$C" browser cookies clear -y --browser-id 2 --instance-generation "$GEN" ;;
+*) echo 'slot 2 is in use or did not answer 404: use a free slot' ;;
+esac
 ```
 
 ### 7. `hoody browser navigate` with explicit viewport, locale, and User-Agent
 
 **Goal:** mimic a French mobile Safari to test geo/UA-gated content. Browser-context settings (`viewport`, `locale`, `timezoneId`, `userAgent`) apply when `hoody browser start` creates a new instance: on a slot that already has one, `start` returns that instance with its existing settings (or answers 409 `INSTANCE_BACKEND_MISMATCH` when the stealth backend differs: an omitted `stealth` counts as on and Firefox always as off; a different `browser` on the same backend is not refused, the running instance is returned), so stop it first to relaunch with these. `hoody browser navigate` carries the navigation body.
 
-Set the size with the typed flags of `hoody browser viewport set` (`--viewport-width`, `--viewport-height`) once the instance runs. `browser start` takes `--geolocation` only as a JSON string such as `'{"latitude":48.8566,"longitude":2.3522,"accuracy":20}'`.
+`hoody browser start` takes `--viewport` and `--geolocation` as JSON strings (`--geolocation` below); `hoody browser launch` takes typed flags instead (`--viewport-width`, `--viewport-height`, `--no-viewport`, `--geolocation-latitude`, `--geolocation-longitude`, `--geolocation-accuracy`); `hoody browser viewport set` resizes a running instance.
 
 ```bash
 hoody --computer "$C" browser start --browser-id 3 \
@@ -2685,10 +2712,10 @@ hoody --computer "$C" browser text get --browser-id 3 | head -c 500
 **Goal:** When history is enabled, the kit records browser navigations under `/hoody/storage/hoody-browser/history` by default, but recording is not guaranteed. The page-navigation listener skips `about:blank`; API-triggered navigations are recorded through a separate path. Retention defaults to 30 days and is configurable, as is the directory. A query returns at most 500 entries per page. The delete step has no domain filter: it removes every entry older than the cutoff on the selected slot, for all domains. Query (through a `browser-N` host, slot N's entries only), then selectively delete.
 
 ```bash
-hoody --computer "$C" browser history list \
+hoody --computer "$C" browser history list --browser-id 1 \
   --since "$(date -u -d '1 hour ago' +%FT%TZ)" --limit 50 -o json \
   | jq '{total, has_more}'
-hoody --computer "$C" browser history list --domain httpbin.org --limit 20 -o json \
+hoody --computer "$C" browser history list --browser-id 1 --domain httpbin.org --limit 20 -o json \
   | jq '.entries | length'
 # `history clear` asks for confirmation; pass -y/--yes to run it non-interactively.
 hoody --computer "$C" browser history clear --yes \
@@ -2701,7 +2728,7 @@ hoody --computer "$C" browser history clear --yes \
 **Goal:** introspect what the kit actually launched — engine (`playwright`/`patchright`), Chromium build, executable path, current display, debug socket. Use `start=false` to query *without* auto-starting (404 if no instance exists).
 
 ```bash
-hoody --computer "$C" browser get --browser-id 1 --no-start \
+hoody --computer "$C" browser get --browser-id 1 --no-start -o json \
   | jq '{engine, headless, chromiumBuildId, browser_port}'
 hoody --computer "$C" browser tabs list --browser-id 1 --no-start
 ```
@@ -2715,56 +2742,80 @@ For an external CDP attachment, `hoody browser devtoolsurls get` returns the liv
 `hoody browser stop` and `hoody browser shutdown` both end the child, and its SIGTERM handler deletes its profile dir (the same cleanup as `/shutdown`). Every Chromium instance runs on a persistent profile of its own, with or without extensions (an extension profile under the kit's browser data dir, otherwise under the temp dir), and a new instance never reuses one, so cookies and logins do not carry over to the next instance. Profile cleanup is best-effort: a child killed before it cleans up (SIGKILL, OOM) can leave its profile behind; it is normally removed when a later instance starts, though a profile the kit cannot prove stale is kept. One `hoody browser stop` per instance is a complete teardown — calling both is redundant.
 
 ```bash
-for X in 1 2 3; do
-  hoody --computer "$C" browser stop --browser-id "$X" || true
-done
+# X and GEN: the slot you started and the instanceGeneration its start returned. Only that
+# instance stops; a 409 means it is gone or was replaced: leave the slot alone.
+: "${X:?no slot}" "${GEN:?no generation}" &&
+hoody --computer "$C" browser stop --browser-id "$X" --expected-generation "$GEN"
 hoody --computer "$C" browser stats -o json | jq '.instances.total'
 ```
 
-A `404 Instance not found` from `hoody browser stop` means no instance is registered on that slot and none is quarantined; a slot whose last exit was not confirmed answers `502 INSTANCE_QUARANTINED` instead. Neither `hoody browser stop` nor `hoody browser shutdown` creates an instance: on an empty slot both answer `404 Instance not found`. `hoody browser stop` waits a bounded time for the child to exit before it answers, and answers 200 even when that exit is not confirmed: the slot is then quarantined and answers `502 INSTANCE_QUARANTINED` until the process exits; `hoody browser shutdown` answers 200 as soon as shutdown starts and finishes in the background. The instance leaves routing before the reply, so `hoody browser get` with `start=false` answers 404 at once and does not show that the process exited. To wait for the teardown, call `hoody browser stop` on the same slot: it waits for the shutdown in flight to settle, then answers `404 Instance not found` (or `502 INSTANCE_QUARANTINED` when the exit was not confirmed). A later `hoody browser start` answers `502 INSTANCE_QUARANTINED` if the exit was not confirmed. Use `hoody browser stop` alone when you need the bounded wait.
+A `404 Instance not found` from `hoody browser stop` means no instance is registered on that slot and none is quarantined; a slot whose last exit was not confirmed answers `502 INSTANCE_QUARANTINED` instead. Neither `hoody browser stop` nor `hoody browser shutdown` creates an instance: on an empty slot both answer `404 Instance not found` (a stop guarded by a generation answers 409 instead, also on a quarantined slot). `hoody browser stop` waits a bounded time for the child to exit before it answers, and answers 200 even when that exit is not confirmed: the slot is then quarantined and answers `502 INSTANCE_QUARANTINED` until the process exits; `hoody browser shutdown` answers 200 as soon as shutdown starts and finishes in the background. The instance leaves routing before the reply, so `hoody browser get` with `start=false` answers 404 at once and does not show that the process exited. To wait for the teardown, call `hoody browser stop` on the same slot: it waits for the shutdown in flight to settle, then answers `404 Instance not found` (or `502 INSTANCE_QUARANTINED` when the exit was not confirmed). A later `hoody browser start` answers `502 INSTANCE_QUARANTINED` if the exit was not confirmed. Use `hoody browser stop` alone when you need the bounded wait.
 
 ## Reference
 
-### `hoody browser` (39) — Browser automation and control
+### `hoody browser` (62) — Browser automation and control
 
 | Command | Category | Summary | SDK Link | Example |
 |---|---|---|---|---|
-| `hoody browser act` | action | Perform one element action (click, fill, type, press, select, check, hover, scroll, drag) | `browser.page.act` | `hoody browser act --browser-id 1 --tab-id 1 --action click` |
-| `hoody browser actions run` | action | Run a batch of actions and waits in one tab | `browser.page.actMany` | `hoody browser actions run --browser-id 1 --tab-id 10 --steps @steps.json` |
-| `hoody browser cookies batch set` | write | Set cookies | `browser.cookies.setMany` | `hoody browser cookies batch set --browser-id 1 --start --cookies name=session,value=example,url=https://example.com` |
-| `hoody browser cookies clear` | destructive | Clear all cookies | `browser.cookies.clear` | `hoody browser cookies clear --browser-id 1 --start` |
-| `hoody browser cookies list` | read | Get cookies | `browser.cookies.list` | `hoody browser cookies list --browser-id 1 --start` |
-| `hoody browser devtoolsurls get` | read | Get DevTools URLs | `browser.instances.getDevtoolsUrls` | `hoody browser devtoolsurls get --browser-id 1 --start` |
-| `hoody browser evaluate` | action | Execute JavaScript (POST) | `browser.page.evaluate` | `hoody browser evaluate --browser-id 1 --start --script document.title` |
-| `hoody browser events list` | read | Read or wait for browser events | `browser.events.list` | `hoody browser events list --browser-id 1 --tab-id 10` |
+| `hoody browser act` | action | Perform one element action (click, fill, type, press, select, check, hover, scroll, drag) | `browser.page.act` | `hoody browser act --browser-id 1 --tab-id 1 --action hover --target-selector '#menu'` |
+| `hoody browser actions run` | action | Run a batch of actions and waits in one tab | `browser.page.actMany` | `hoody browser actions run --browser-id 1 --tab-id 1 --steps @steps.json` |
+| `hoody browser artifacts create` | write | Store a file as an artifact | `browser.artifacts.create` | `hoody browser artifacts create --instance-generation gen_4a1c9f2b7d3e5081 --timeout-ms 10000 --name my-resource --content-base64 JVBERi0xLjQK` |
+| `hoody browser artifacts delete` | destructive | Delete an artifact | `browser.artifacts.delete` | `hoody browser artifacts delete art_0123456789abcdef0123456789abcdef --browser-id 1 --instance-generation gen_4a1c9f2b7d3e5081 -y` |
+| `hoody browser artifacts download` | read | Download an artifact's bytes | `browser.artifacts.download` | `hoody browser artifacts download art_0123456789abcdef0123456789abcdef --browser-id 1 --instance-generation gen_4a1c9f2b7d3e5081` |
+| `hoody browser artifacts get` | read | Read an artifact's record | `browser.artifacts.get` | `hoody browser artifacts get art_0123456789abcdef0123456789abcdef --browser-id 1 --instance-generation gen_4a1c9f2b7d3e5081` |
+| `hoody browser artifacts list` | read | List the stored artifacts | `browser.artifacts.list` | `hoody browser artifacts list --browser-id 1 --instance-generation gen_4a1c9f2b7d3e5081` |
+| `hoody browser artifacts pdftext read` | read | Read the text of a PDF artifact | `browser.artifacts.readPdfText` | `hoody browser artifacts pdftext read art_0f3c9a1e7b2d4c6f8a0b1c2d3e4f5a6b --browser-id 1 --max-chars 100000` |
+| `hoody browser challenges list` | read | List the CAPTCHAs and bot challenges on a tab | `browser.challenges.list` | `hoody browser challenges list --browser-id 1 --tab-id 1` |
+| `hoody browser challenges policy set` | write | Watch a tab for CAPTCHAs, or hand them to a person | `browser.challenges.setPolicy` | `hoody browser challenges policy set --browser-id 1 --on-challenge off --tab-id 10` |
+| `hoody browser checkpoints delete` | destructive | Delete a stopped checkpoint | `browser.checkpoints.delete` | `hoody browser checkpoints delete cp_0123456789abcdef0123456789abcdef --browser-id 1 --timeout-ms 10000 -y` |
+| `hoody browser checkpoints list` | read | List browser checkpoints | `browser.checkpoints.list` | `hoody browser checkpoints list --browser-id 1 --after-checkpoint-id cp_0123456789abcdef0123456789abcdef` |
+| `hoody browser contexts create` | write | Create a browser context | `browser.contexts.create` | `hoody browser contexts create --browser-id 1 --timeout-ms 10000` |
+| `hoody browser contexts delete` | destructive | Delete a browser context | `browser.contexts.delete` | `hoody browser contexts delete ctx_4a1c9f2b7d3e50819f1c2a7b3e5d4c6a8b0e1f2a3b4c5d6e --browser-id 1 --instance-generation gen_4a1c9f2b7d3e5081 -y` |
+| `hoody browser contexts list` | read | List browser contexts | `browser.contexts.list` | `hoody browser contexts list --browser-id 1 --instance-generation gen_4a1c9f2b7d3e5081` |
+| `hoody browser cookies batch set` | write | Set cookies | `browser.cookies.setMany` | `hoody browser cookies batch set --browser-id 1 --cookies name=session,value=example,url=https://example.com` |
+| `hoody browser cookies clear` | destructive | Clear all cookies | `browser.cookies.clear` | `hoody browser cookies clear --browser-id 1 --no-start --instance-generation <instance-generation>` |
+| `hoody browser cookies list` | read | Get cookies | `browser.cookies.list` | `hoody browser cookies list --browser-id 1 --no-start` |
+| `hoody browser devtoolsurls get` | read | Get DevTools URLs | `browser.instances.getDevtoolsUrls` | `hoody browser devtoolsurls get --browser-id 1` |
+| `hoody browser evaluate` | action | Execute JavaScript (POST) | `browser.page.evaluate` | `hoody browser evaluate --browser-id 1 --script document.title` |
+| `hoody browser events list` | read | Read or wait for browser events | `browser.events.list` | `hoody browser events list --browser-id 1 --tab-id 1` |
+| `hoody browser extract` | read | Extract structured rows from a tab | `browser.page.extract` | `hoody browser extract --browser-id 1 --tab-id 10 --fields 'key={"read":"text"}'` |
 | `hoody browser frames list` | read | List the live frames of a tab | `browser.frames.list` | `hoody browser frames list --browser-id 1 --tab-id 1` |
-| `hoody browser get` | read | Get instance metadata | `browser.instances.get` | `hoody browser get --browser-id 1 --start` |
+| `hoody browser get` | read | Get instance metadata | `browser.instances.get` | `hoody browser get --browser-id 1 --no-start` |
+| `hoody browser handoff complete` | action | Return control to the agent | `browser.handoff.complete` | `hoody browser handoff complete hof_4a1c9f2b7d3e50810123456789abcdef0123456789abcdef --browser-id 1 --timeout-ms 10000` |
+| `hoody browser handoff get` | read | Read the active or latest handoff | `browser.handoff.get` | `hoody browser handoff get --browser-id 1 --timeout-ms 10000` |
+| `hoody browser handoff start` | action | Hand a visible browser to a person | `browser.handoff.start` | `hoody browser handoff start --browser-id 1 --timeout-ms 10000` |
 | `hoody browser health` | read | Health check | `browser.kit.getHealth` | `hoody browser health` |
 | `hoody browser history clear` | destructive | Delete browsing history | `browser.history.clear` | `hoody browser history clear --before 2026-01-01T00:00:00Z --browser-id 1 -y` |
 | `hoody browser history list` | read | Query browsing history | `browser.history.list` | `hoody browser history list --since 2026-01-01T00:00:00Z --domain example.com` |
-| `hoody browser html get` | read | Get page HTML | `browser.page.getHtml` | `hoody browser html get --browser-id 1 --tab-id 1` |
+| `hoody browser html get` | read | Get page HTML | `browser.page.getHtml` | `hoody browser html get --browser-id 1 --tab-id 1 --no-start` |
 | `hoody browser launch` | action | Create or retrieve a browser instance, with the launch options in the request body | `browser.instances.launch` | `hoody browser launch --browser-id 1 --use-remote-debugging-port` |
-| `hoody browser logs console list` | read | Get console logs (use `--clear` to also clear) | `browser.logs.listConsole` | `hoody browser logs console list --browser-id 1 --tab-id 1` |
-| `hoody browser logs network list` | read | Get network logs (use `--clear` to also clear) | `browser.logs.listNetwork` | `hoody browser logs network list --browser-id 1 --tab-id 1` |
-| `hoody browser markdown get` | read | Get page as Markdown | `browser.page.getMarkdown` | `hoody browser markdown get --browser-id 1 --tab-id 1` |
-| `hoody browser navigate` | action | Navigate to URL (POST) | `browser.page.navigate` | `hoody browser navigate --browser-id 1 --start --url https://example.com` |
+| `hoody browser logs console list` | read | Get console logs (use `--clear` to also clear) | `browser.logs.listConsole` | `hoody browser logs console list --browser-id 1 --tab-id 1 --no-start` |
+| `hoody browser logs network list` | read | Get network logs (use `--clear` to also clear) | `browser.logs.listNetwork` | `hoody browser logs network list --browser-id 1 --tab-id 1 --no-start` |
+| `hoody browser markdown get` | read | Get page as Markdown | `browser.page.getMarkdown` | `hoody browser markdown get --browser-id 1 --tab-id 1 --no-start` |
+| `hoody browser navigate` | action | Navigate to URL (POST) | `browser.page.navigate` | `hoody browser navigate --browser-id 1 --url https://example.com` |
 | `hoody browser open` | action | Open the Browser kit service (browser automation UI) in your browser |  | `hoody browser open` |
 | `hoody browser operations get` | read | Read the result of an operation sent with an operation ID | `browser.operations.get` | `hoody browser operations get abc-123 --browser-id 1 --timeout-ms 10000` |
-| `hoody browser pdf export` | read | Export page as PDF | `browser.page.exportPdf` | `hoody browser pdf export --browser-id 1 --tab-id 1` |
-| `hoody browser relaunch` | action | Restart the browser instance, with the launch options in the request body | `browser.instances.relaunch` | `hoody browser relaunch --browser-id 1 --start` |
-| `hoody browser restart` | action | Restart browser instance | `browser.instances.restart` | `hoody browser restart --browser-id 1 --start` |
-| `hoody browser screenshots capture` | read | Capture browser screenshot | `browser.page.captureScreenshot` | `hoody browser screenshots capture --browser-id 1 --start` |
+| `hoody browser pdf export` | read | Export page as PDF | `browser.page.exportPdf` | `hoody browser pdf export --browser-id 1 --tab-id 1 --no-start --out-file <out-file>` |
+| `hoody browser recordings delete` | destructive | Delete a recording | `browser.recordings.delete` | `hoody browser recordings delete rec_4a1c9f2b7d3e50810123456789abcdef0123456789abcdef --browser-id 1 --instance-generation gen_4a1c9f2b7d3e5081 -y` |
+| `hoody browser recordings get` | read | Read a recording | `browser.recordings.get` | `hoody browser recordings get rec_4a1c9f2b7d3e50810123456789abcdef0123456789abcdef --browser-id 1 --instance-generation gen_4a1c9f2b7d3e5081` |
+| `hoody browser recordings start` | action | Start a recording (events-only timeline) | `browser.recordings.start` | `hoody browser recordings start --browser-id 1 --instance-generation gen_4a1c9f2b7d3e5081 --mode events` |
+| `hoody browser recordings stop` | action | Stop a recording and store its timeline | `browser.recordings.stop` | `hoody browser recordings stop rec_4a1c9f2b7d3e50810123456789abcdef0123456789abcdef --browser-id 1 --instance-generation gen_4a1c9f2b7d3e5081` |
+| `hoody browser relaunch` | action | Restart the browser instance, with the launch options in the request body | `browser.instances.relaunch` | `hoody browser relaunch --browser-id 1` |
+| `hoody browser restart` | action | Restart browser instance | `browser.instances.restart` | `hoody browser restart --browser-id 1` |
+| `hoody browser screenshots capture` | read | Capture browser screenshot | `browser.page.captureScreenshot` | `hoody browser screenshots capture --browser-id 1 --no-start --out-file <out-file>` |
+| `hoody browser screenshots save` | action | Capture a browser screenshot and save it to a file in the computer | `browser.page.saveScreenshot` | `hoody browser screenshots save --browser-id 1 -o json` |
 | `hoody browser shutdown` | destructive | Shutdown browser instance | `browser.instances.shutdown` | `hoody browser shutdown --browser-id 1` |
 | `hoody browser snapshot get` | read | Accessibility snapshot of a tab with element refs | `browser.page.getSnapshot` | `hoody browser snapshot get --browser-id 1 --tab-id 1` |
 | `hoody browser snapshot scoped` | read | Accessibility snapshot of the subtree under one root element | `browser.page.getScopedSnapshot` | `hoody browser snapshot scoped --browser-id 1 --tab-id 1` |
 | `hoody browser start` | action | Create or retrieve browser instance | `browser.instances.start` | `hoody browser start --browser-id 1 --fingerprint-id default` |
 | `hoody browser stats` | read | Server metrics | `browser.kit.getStats` | `hoody browser stats` |
 | `hoody browser stop` | action | Stop browser instance | `browser.instances.stop` | `hoody browser stop --browser-id 1` |
-| `hoody browser tabs activate` | action | Bring a tab to the front | `browser.tabs.activate` | `hoody browser tabs activate --browser-id 1 --start --tab-id 10` |
-| `hoody browser tabs close` | write | Close a browser tab | `browser.tabs.close` | `hoody browser tabs close --browser-id 1 --start` |
-| `hoody browser tabs list` | read | List browser tabs | `browser.tabs.list` | `hoody browser tabs list --browser-id 1 --start` |
-| `hoody browser tabs open` | action | Open a new tab | `browser.tabs.open` | `hoody browser tabs open --browser-id 1 --start` |
-| `hoody browser text get` | read | Get page text | `browser.page.getText` | `hoody browser text get --browser-id 1 --tab-id 1` |
+| `hoody browser tabs activate` | action | Bring a tab to the front | `browser.tabs.activate` | `hoody browser tabs activate --browser-id 1 --no-start --tab-id 1` |
+| `hoody browser tabs close` | write | Close a browser tab | `browser.tabs.close` | `hoody browser tabs close --browser-id 1 --no-start --tab-id <tab-id> --instance-generation <instance-generation>` |
+| `hoody browser tabs list` | read | List browser tabs | `browser.tabs.list` | `hoody browser tabs list --browser-id 1 --no-start` |
+| `hoody browser tabs open` | action | Open a new tab | `browser.tabs.open` | `hoody browser tabs open --browser-id 1` |
+| `hoody browser text get` | read | Get page text | `browser.page.getText` | `hoody browser text get --browser-id 1 --tab-id 1 --no-start` |
+| `hoody browser traverse` | action | Go back or forward one step in a tab's history, or reload it | `browser.page.traverse` | `hoody browser traverse --browser-id 1 --tab-id 10 --direction back` |
 | `hoody browser viewport get` | read | Show the instance's current viewport policy | `browser.viewport.get` | `hoody browser viewport get --browser-id 1` |
 | `hoody browser viewport set` | write | Change the viewport of a running instance | `browser.viewport.set` | `hoody browser viewport set --viewport-width 10 --viewport-height 10 --browser-id 1` |
 | `hoody browser wait` | action | Wait for a condition in a tab | `browser.page.wait` | `hoody browser wait --browser-id 1 --tab-id 1 --condition-kind target --condition-target-selector '#submit' --condition-state attached` |
@@ -3052,7 +3103,7 @@ Not for: ad-hoc → `terminal`/`exec`, long-runners → `daemon`, FS triggers �
 
 ### 1. Schedule
 
-`hoody cron entries create` takes a schedule + command (plus name/comment/expires_at/enabled) and returns the created entry with its `id`.
+`hoody cron entries create` takes a schedule + command (plus name/comment/expires_at/enabled) and returns the created entry with its `id`. The form: `hoody cron entries create <user> --schedule '<5 fields or @macro>' --command '<command>'`, plus `--name`, `--comment` and `--expires-at <RFC 3339, UTC>`. An entry with `expires_at` deletes itself shortly after that time, so use it for a job that must stop on a given date.
 
 ### 2. List
 
@@ -3060,7 +3111,7 @@ Not for: ad-hoc → `terminal`/`exec`, long-runners → `daemon`, FS triggers �
 
 ### 3. Edit / disable / extend
 
-`hoody cron entries update` PATCH. `clear_expiration: true` overrides `expires_at`. `enabled: false` keeps rule prefixed `# hoody-cron-disabled:`.
+`hoody cron entries update` PATCH. It is partial: a field you do not send keeps its value, and `updated_at` advances. `clear_expiration: true` overrides `expires_at` (sent together, the entry ends with no expiry). `enabled: false` keeps rule prefixed `# hoody-cron-disabled:`. The forms: `hoody cron entries update <user> <id>` with `--schedule '*/5 * * * *'`, `--no-enabled` (pause) or `--enabled` (resume), `--expires-at <RFC 3339>`, `--clear-expiration` (keep forever), `--comment <text>`.
 
 ### 4. Bulk replace
 
@@ -3068,7 +3119,11 @@ For a normal bulk replace, read with `hoody cron crontabs get` (sweep), edit the
 
 ### 5. Audit all users
 
-`hoody cron crontabs list` → paginated `{ items: [{ user, crontab, etag }], total, page, limit }`; the CLI fetches every page itself, and `--limit N` caps the total (up to 10,000 items or 1,000 requests).
+`hoody cron crontabs list` → paginated `{ items: [{ user, crontab, etag }], total, page, limit }`, one record per account in `/etc/passwd` whose name the kit accepts; filter for a non-empty `crontab` to find who has jobs. An invalid stored crontab fails the whole page with `409 STORED_CRONTAB_INVALID` naming the user: repair it (workflow 4) and list again; the CLI fetches every page itself, and `--limit N` caps the total (up to 10,000 items or 1,000 requests).
+
+### 6. Check whether a job ran (run history)
+
+`hoody cron runs list --user <user> --entry-id <id> -o json` lists that entry's reported runs, newest first. The entry's own `last_run` holds only its latest reported run, or null. A scheduled run is reported only if `run_reports` was `true` when it ran, and runs reported earlier can stay listed after reporting stops (an entry disabled since, for one), within the history limits (50 ended runs per entry, 30 days); a Run now is recorded either way, so a run cron started is one whose `trigger` is `timer` (Example 1).
 
 ## Quirks & gotchas
 
@@ -3096,9 +3151,9 @@ Error bodies are `{ code, message, details }`, except where noted.
 - `400 INVALID_ID`: the `{id}` path segment is not a UUID (`Entry id must be a UUID`), or a `hoody cron crontabs set` body holds two managed entries with the same id, or a `# hoody-cron:` line with two `id=` fields (`Invalid id`).
 - `400 INVALID_PAGINATION`: `page` must be 1 or more and `limit` 1 to 200 (default 50). The CLI list commands walk the pages and send at most 200 per request, so a positive integer `--limit` above 200 is a total cap, not a refusal; a `--limit` that is not a positive integer is sent as typed and can be refused.
 - `404 USER_NOT_FOUND`: the system user lookup did not find the user. `404 ENTRY_NOT_FOUND`: no managed entry has that id (it may have expired and been swept).
-- `413 PAYLOAD_TOO_LARGE`: a request body over the size cap (256 KiB by default), or a crontab over 10,000 lines or over its separate byte ceiling of about 40 MB, which only a deployment that raised the size cap can reach.
+- `413 PAYLOAD_TOO_LARGE`: a request body over the size cap (256 KiB by default), or a crontab over 10,000 lines (a deployment that raised the cap meets a further ceiling of about 40 MB).
 - `415 UNSUPPORTED_MEDIA_TYPE`: the Content-Type is neither `application/json` nor an `application/*+json` type. `400 INVALID_JSON`: the body is not valid JSON. `400 INVALID_BODY`: the JSON does not match the request fields (a missing or mistyped field).
-- `500 BACKEND_ERROR` (`Internal server error`): a `crontab(1)` subprocess or I/O operation fails for a backend reason or times out (a read, and each step of a write — feeding stdin, then waiting for exit — gets 30 s). A recognized syntax refusal by `crontab(1)` is `400 INVALID_CRONTAB`; a delete or expiry cleanup maps a refusal of the remaining stored content to `409 STORED_CRONTAB_INVALID`, as does a create or update when the stored crontab holds a raw line identified as refused.
+- `500 BACKEND_ERROR` (`Internal server error`): a `crontab(1)` subprocess or I/O operation failed or timed out (30 s for a read and for each step of a write). A recognized syntax refusal by `crontab(1)` is `400 INVALID_CRONTAB` instead, and a refused stored line is `409 STORED_CRONTAB_INVALID` (above).
 - `403 Forbidden` — Refused by the Source IP Guard: Hoody Kit programs are reached through their URLs only. The body is the plain text `Forbidden`, not JSON.
 
 ## Related namespaces
@@ -3107,13 +3162,13 @@ Error bodies are `{ code, message, details }`, except where noted.
 
 ## Examples
 
-Set `P`, `C`, `N` (project id, computer id, server name) from `hoody computers get` first.
+Set `C` (the computer id, from `hoody computers list`) first.
 
-### 1. Set up a nightly DB backup with trial-run dry-fire
+### 1. Set up a nightly DB backup
 
-**Goal:** schedule `pg_dump` daily at 02:00 in the computer's LOCAL timezone unless a `CRON_TZ=` or `TZ=` line earlier in that user's crontab applies (the entry then reads `tz_override: true` with a warning); the kit does no TZ conversion, and only `expires_at` is UTC-anchored, set the entry to expire one year from now; first verify it actually fires by running it every minute for one cycle.
+**Goal:** schedule `pg_dump` daily at 02:00 in the computer's LOCAL timezone unless a `CRON_TZ=` or `TZ=` line earlier in that user's crontab applies (the entry then reads `tz_override: true` with a warning); the kit does no TZ conversion, and only `expires_at` is UTC-anchored, set the entry to expire one year from now.
 
-**Step 1 — create the entry.** Capture the returned `id`; `schedule_human` should read `"At 02:00 every day"`.
+**Create the entry.** Capture the returned `id`; `schedule_human` should read `"At 02:00 every day"`.
 
 ```bash
 ID=$(hoody --computer "$C" cron entries create root \
@@ -3124,27 +3179,13 @@ ID=$(hoody --computer "$C" cron entries create root \
   -o json | jq -r '.id')
 ```
 
-**Step 2 — trial-run** by tightening to every minute.
-
-```bash
-hoody --computer "$C" cron entries update root "$ID" \
-  --schedule '* * * * *' --comment 'TEST MODE — revert before merge'
-```
-
-Wait ~70 s, then list the entry's runs (`hoody --computer "$C" cron runs list --entry-id "$ID"`) or read the entry's `last_run` to confirm cron actually fired the job. Runs are reported only for an entry whose `run_reports` is `true`: the entry is enabled, its shell is POSIX, and its stored rule carries the current reporter's prefix. Check the field before relying on run reports. A run started on demand with `POST /api/v1/cron/users/{user}/entries/{id}/run` (HTTP only; no CLI command) (Run now) is recorded whatever `run_reports` says, so confirm that cron fired from a run whose `trigger` is `timer` and that started after the trial began.
-
-**Step 3 — promote back to nightly** with a clean comment.
-
-```bash
-hoody --computer "$C" cron entries update root "$ID" \
-  --schedule '0 2 * * *' --comment 'production schedule'
-```
+After the next scheduled time, list the entry's runs (`hoody --computer "$C" cron runs list --entry-id "$ID" -o json`) to confirm cron fired the job; the entry's `last_run` holds only its latest reported run, the list holds the run history. Scheduled runs are reported only while the entry's `run_reports` is `true`: the entry is enabled, its shell is POSIX, and its stored rule carries the current reporter's prefix. A run started on demand with `POST /api/v1/cron/users/{user}/entries/{id}/run` (HTTP only; no CLI command) (Run now) is recorded whatever `run_reports` says, so confirm that cron fired from a run whose `trigger` is `timer`.
 
 ### 2. Maintenance window — pause every managed job, do work, resume
 
-**Goal:** disable every managed entry of one user's crontab during a 30-min DB migration; re-enable once clean. Raw crontab lines (entries with `type` `raw`) and other users' crontabs are not touched and keep running: pause those separately, or first convert them to managed entries (example 3 below).
+**Goal:** disable every managed entry of one user's crontab during a 30-min DB migration; re-enable once clean. Raw crontab lines (entries with `type` `raw`) and other users' crontabs are not touched and keep running: pause those separately, or first convert them to managed entries.
 
-**Step 1 — capture every enabled managed id.** The listing is paginated (50 per page by default, at most 200), so over HTTP read every page before filtering: a job left on a later page stays enabled through the migration. The CLI fetches every page itself, up to 10,000 items or 1,000 requests, so check that it returned `total` rows. Run steps 1 and 2 as one script that exits on any listing or update failure; a partial list or a failed disable leaves jobs enabled. A successful run alone does not prove every job is off: each page is read from the live crontab after expired entries are removed, so an entry that expires, or one added or removed by someone else, between two pages shifts the rows and a job can be skipped. Keep the crontab still while you collect and disable (no other edits to this user's crontab, no entry due to expire in the window), then read every page again and start the migration only when no managed entry is still enabled.
+**Step 1 — capture every enabled managed id.** The listing is paginated (50 per page by default, at most 200), so read every page before filtering: a job left on a later page stays enabled through the migration. The CLI fetches every page itself, up to 10,000 items or 1,000 requests, so check that it returned `total` rows. Run steps 1 and 2 as one script that exits on any listing or update failure; a partial list or a failed disable leaves jobs enabled. Even a clean run can skip a job: each page is read from the live crontab after expired entries are removed, so an entry that expires, or one another client adds or removes, between two pages shifts the rows. Keep the crontab still while you collect and disable (no other edits to it, no entry due to expire in the window), then read every page again and start the migration only when no managed entry is still enabled.
 
 ```bash
 # One call fetches every page.
@@ -3167,116 +3208,11 @@ done
 
 **Step 3 — run your migration. Step 4 — bulk re-enable** the captured ids (same loop with `enabled: true`, that is `--enabled`). After a failed step 2, re-enable the same list: the entries disabled before the failure are still disabled. Entries pick up at their next regular tick; no missed-window catch-up.
 
-### 3. Migrate a hand-written crontab into managed entries
+### 3. Quick-disable a misbehaving entry by name
 
-**Goal:** convert legacy raw lines (no `id`, no metadata) into managed entries with names + lifecycle fields, then remove the raw originals so nothing runs twice.
+**Goal:** stop a runaway job you know only by name (`noisy-job`).
 
-**Step 1 — collect the raw lines to migrate.** `hoody cron entries list` returns hand-written lines as `{ type: 'raw', line }` items; managed entries are `type: 'managed'` and are left alone. Before you change anything, read every page and stop if a raw item's `line`, after trimming leading whitespace, starts with `# hoody-cron:`: the parser treats a metadata line that lacks an id, `created_at` or `updated_at` as an ordinary comment, so the rule under it is a raw job, and the metadata-aware filters in step 3 (and in example 10) would keep it. Repair that line first.
-
-```bash
-# Raw job lines only: the kit leaves `schedule`/`command` null on blanks, comments, environment assignments and lines with no command.
-body=$(hoody --computer "$C" cron entries list root -o json) || exit 1   # every page
-jq -e '[.entries[] | select(.type == "raw" and (.line | test("^\\s*# hoody-cron:")))] | length == 0' <<<"$body" >/dev/null \
-  || { echo "malformed # hoody-cron: metadata: repair it first" >&2; exit 1; }
-jq -r '.entries[] | select(.type=="raw" and .command != null) | .line' <<<"$body" \
-  | awk '!seen[$0]++' > /tmp/cron-migrate.txt   # an identical raw line twice would make the second create fail (409): keep each once
-cat /tmp/cron-migrate.txt
-```
-
-**Before step 2 — check every line for `%` and `\`.** A raw line is in crontab syntax and a managed command is not: in a raw line a bare `%` ends the command and sends the rest to its stdin, and `\%` and `\\` stand for `%` and `\`, while the kit escapes a managed command itself (see Quirks). The scripts below copy the command text as it is, so they keep a line's meaning only when it contains neither `%` nor `\`. Take any other line out of the step 1 list and migrate it by hand: write the command cron actually runs (`\%` becomes `%`, `\\` becomes `\`, and a `%`-delimited stdin becomes a pipe or a here-string) and create its entry from that. Step 3 drops only the lines still in the list, so remove the raw lines you migrated by hand the same way, or each of those jobs runs twice.
-
-**Before step 2 — check the environment lines too.** The new entries go at the end of the crontab, so each job then runs with the environment the last `SHELL=`, `PATH=` or other assignment lines in the file set, not the lines above its old position. When an assignment changes between the jobs, migrate the jobs above it by hand as well, setting what they need in the command.
-
-**Before step 2 — drop the lines a managed entry cannot hold.** Raw crontab syntax is wider than a managed entry's: a raw line may have no command at all (`@reboot` alone), which step 1 already leaves out (its `command` is null), and its schedule may use a form the managed API rejects, such as the reversed range `5-0`. A refused schedule stops the run after the creates before it. Take such lines out of the step 1 list and leave them raw.
-
-**Duplicates.** A create with the same schedule and command returns the existing entry when its name, comment, expiry and enabled state also match, and is refused `409 ENTRY_EXISTS` otherwise. These snippets give every create its own name, so a crontab that holds an identical raw line twice would stop the migration at the second copy and leave that job scheduled three times (both raw lines and the first managed entry). The snippets above keep each identical line once and step 3 removes every copy of it, so a job that was listed twice runs once afterwards (a managed entry holds one copy). If it must keep running twice, take the line out of the step 1 list and leave both copies raw. Two lines that differ only in spacing but have the same schedule and command are refused the same way: migrate one and delete the other by hand.
-
-**Step 2 — create a managed entry per line.** An `@macro` line (`@daily`, `@reboot`, ...) has a one-field schedule; any other line has five fields. The rest of the line is the command.
-
-```bash
-i=0; FAILED=0
-while IFS= read -r LINE; do
-  i=$((i + 1))
-  case "$(echo "$LINE" | sed -E 's/^[[:space:]]+//')" in @*) F=1 ;; *) F=5 ;; esac
-  SCHED=$(echo "$LINE" | awk -v f="$F" '{s=$1; for (k = 2; k <= f; k++) s = s " " $k; print s}')
-  CMD=$(echo "$LINE" | sed -E "s/^[[:space:]]*([^[:space:]]+[[:space:]]+){$F}//")
-  hoody --computer "$C" cron entries create root \
-    --schedule "$SCHED" --command "$CMD" --name "migrated-$i" >/dev/null \
-    || { echo "create failed for: $LINE" >&2; FAILED=1; break; }
-done < /tmp/cron-migrate.txt
-[ "$FAILED" = 0 ] || exit 1   # stop here: step 3 must not run after a failed create
-```
-
-**Step 3 — remove only the migrated raw lines.** Only after every create in step 2 succeeded: run steps 2 and 3 as one script, so the stop after a failed create also skips this step. After a partial failure, the managed entries created so far run alongside their raw lines (each of those jobs runs twice) until you delete them or finish the migration. Read the crontab text again (it now contains the new managed entries as `# hoody-cron:` metadata and rule line pairs), drop the raw lines from step 1 and write the rest back. A new managed entry's rule line can be the same text as the raw line it replaces (an enabled entry with no `expires_at` and no run-report prefix, for example under a non-POSIX `SHELL`, whose command has no `%` to escape), so match a line only when its nearest line above, past blank and comment lines, is not a valid `# hoody-cron:` metadata line (the parser pairs the two across blanks and comments; the step 1 check rules out the malformed ones): dropping a rule line leaves its metadata unpaired, and the managed entry is lost. The PUT keeps every managed entry that is still in the text, with the same id (one whose `expires_at` has passed by the time of the write is dropped). Do not PUT an empty crontab here: that would delete the entries step 2 just created. Send the `etag` from that read as a precondition on the write (`--if-match`): a crontab changed since the read answers `412 PRECONDITION_FAILED` and nothing is written, so read again, recompute and retry. Without it the write is unconditional and removes any entry another client added since your read.
-
-```bash
-[ -s /tmp/cron-migrate.txt ] || exit 0   # nothing to drop
-BODY=$(hoody --computer "$C" cron crontabs get root -o json) || exit 1
-CUR=$(jq -er '.crontab | select(type == "string")' <<<"$BODY") || exit 1
-ETAG=$(jq -er '.etag' <<<"$BODY") || exit 1
-# Drop a listed line only when its nearest rule or metadata line above is not "# hoody-cron:".
-NEW=$(printf '%s\n' "$CUR" | awk 'NR == FNR { drop[$0] = 1; next }
-  { keep = !($0 in drop) || prev ~ /^[[:space:]]*# hoody-cron:/
-    if ($0 !~ /^[[:space:]]*($|#)/ || $0 ~ /^[[:space:]]*# hoody-cron(-disabled)?:/) prev = $0 } keep' /tmp/cron-migrate.txt -)
-hoody --computer "$C" cron crontabs set root --crontab "$NEW" --if-match "$ETAG"
-```
-
-### 4. Hourly poll → tighten to every 5 minutes after a failure
-
-**Goal:** a health-poller is failing intermittently; you want denser data without redeploying anything. Find by name, change schedule, restore later.
-
-**Step 1 — find the entry id by name.** Names are not unique and the listing is paginated, so read every page and stop unless exactly one managed entry carries the name.
-
-```bash
-body=$(hoody --computer "$C" cron entries list root -o json) || exit 1   # every page
-[ "$(jq '.entries | length' <<<"$body")" -eq "$(jq .total <<<"$body")" ] || { echo "listing incomplete" >&2; exit 1; }
-ID=$(jq -r '.entries[] | select(.type=="managed" and .name=="health-poll") | .id' <<<"$body")
-set -- $ID
-[ $# -eq 1 ] || { echo "expected one entry named health-poll, found $#: $ID" >&2; exit 1; }
-ID=$1
-```
-
-**Step 2 — tighten to `*/5 * * * *`.** `schedule_human` becomes `"Every 5 minutes"` immediately on the response.
-
-```bash
-hoody --computer "$C" cron entries update root "$ID" --schedule '*/5 * * * *'
-```
-
-**Step 3 — restore** to hourly once the investigation is over: the same call with `--schedule '0 * * * *'`.
-
-### 5. Time-bounded experiment — auto-expire after 30 days
-
-**Goal:** run a daily metrics sample for one month, then have it self-remove. Then learn how to extend or unbound the deadline.
-
-**Step 1 — create with `expires_at`.** ISO 8601 RFC 3339; must be in the future.
-
-```bash
-ID=$(hoody --computer "$C" cron entries create root \
-  --schedule @daily --command /opt/metrics/sample.sh \
-  --name metrics-experiment --expires-at "$(date -u -d '+30 days' +%FT%TZ)" \
-  -o json | jq -r .id)
-```
-
-Shortly after the timestamp passes, the kit **deletes** expired managed entries. `hoody cron entries list`/`hoody cron entries get` never return an expired entry either, so you can no longer read it — the entry simply disappears from listings. The `removed_expired` count on `hoody cron crontabs set` tells you how many expired entries got dropped during a bulk replace.
-
-**Step 2a — extend the deadline mid-experiment** (to 60 days from now):
-
-```bash
-hoody --computer "$C" cron entries update root "$ID" \
-  --expires-at "$(date -u -d '+60 days' +%FT%TZ)"
-```
-
-**Step 2b — make it permanent** instead. Pass `clear_expiration: true`. If you also send `expires_at` in the same call, `clear_expiration` silently wins (server returns `200` with `expires_at: null` — no error).
-
-```bash
-hoody --computer "$C" cron entries update root "$ID" --clear-expiration
-```
-
-### 6. Quick-disable a misbehaving entry by name
-
-**Goal:** A teammate paged you about a runaway cron at 3am. You don't have the id, only the name they mentioned (`noisy-job`).
-
-**Step 1 — find its id by name.** Read every page and require exactly one match; if several entries share the name, pick the intended id explicitly.
+**Step 1 — find its id by name.** Names are not unique, so read every page and require exactly one match; if several entries share the name, pick the intended id explicitly.
 
 ```bash
 body=$(hoody --computer "$C" cron entries list root -o json) || exit 1   # every page
@@ -3296,55 +3232,23 @@ hoody --computer "$C" cron entries update root "$ENTRY_ID" \
 
 **Step 3 — re-enable later** by calling the same update with `enabled: true`, that is `--enabled`.
 
-### 7. Audit which users on the computer have any cron entries
-
-**Goal:** compliance question — "who has scheduled jobs?". A computer has 60+ system users, more than the default page of 50, so read every page.
-
-`hoody cron crontabs list` returns one record per account in `/etc/passwd` whose name the kit accepts (`{ user, crontab, etag }`; a name longer than 32 bytes, starting with `-` or holding a character outside letters, digits, `_`, `.` and `-` is left out, and the list is sorted with duplicates removed), 50 per page by default and at most 200. Filter client-side for non-empty `crontab`.
-
-An invalid stored crontab fails the whole page with `409 STORED_CRONTAB_INVALID`: the message names the user and `details` gives the reason. Repair it with `hoody cron crontabs set` (workflow 4), then run the audit again. A backend failure can also fail the page.
-
-```bash
-body=$(hoody --computer "$C" cron crontabs list -o json) || exit 1   # every page, up to 10,000 items
-[ "$(jq '.items | length' <<<"$body")" -eq "$(jq .total <<<"$body")" ] || { echo "listing incomplete" >&2; exit 1; }
-jq '.items[] | select(.crontab | test("\\S")) | {user, crontab}' <<<"$body"
-```
-
-For each non-empty user, drill in via `hoody cron entries list` for that user for the managed view, or read the `crontab` text directly from the listing above.
-
-### 8. Atomic full-crontab replace from versioned config
+### 4. Atomic full-crontab replace from versioned config
 
 **Goal:** your IaC layer keeps the canonical crontab as a string in Git; on deploy, push the whole thing. Warning: The canonical text becomes the whole crontab: raw lines not in it are removed, and so is every managed entry whose `# hoody-cron:` metadata and rule lines are not in it.
 
-**Step 1 — snapshot current state** for forensics:
+Snapshot the current state first, then push the canonical text:
 
 ```bash
-hoody --computer "$C" cron crontabs get root -o json > /tmp/cron-snapshot.json
-```
-
-**Step 2 — push the canonical config.** Body MUST use `application/json` or an `application/*+json` Content-Type (raw `text/plain` returns `415`). Response carries `removed_expired` (count of managed entries that were dropped because their `expires_at` had passed).
-
-```bash
+hoody --computer "$C" cron crontabs get root -o json > /tmp/cron-snapshot.json || exit 1
 hoody --computer "$C" cron crontabs set root \
   --crontab "$(cat /etc/iac/canonical-crontab.txt)"
 ```
 
-### 9. Update only the comment / metadata, leave the schedule untouched
+### 5. Rotate-and-replace pattern — read, edit text, write back
 
-**Goal:** add a runbook URL or owner tag without changing the schedule or the enabled state. PATCH is partial — fields you don't pass are not assigned.
+**Goal:** remove ONE hand-written line (it has no id) without disturbing the rest. Match the whole line exactly, but keep a matching line whose nearest line above, past blank and comment lines, is a `# hoody-cron:` metadata line: it is a managed entry's rule (the parser pairs the two across blanks and comments), and dropping it orphans the entry. First read every page of `hoody cron entries list` and stop if a raw item's `line`, after leading whitespace, starts with `# hoody-cron:`: that is malformed metadata, which the parser treats as a plain comment, so the rule under it is a raw job that this filter would still keep. Every unprotected copy of the line goes: a raw line held twice loses both copies and the job no longer runs.
 
-```bash
-hoody --computer "$C" cron entries update root "$ID" \
-  --comment 'owner: @team · runbook: https://wiki.example.com/cron-x'
-```
-
-`updated_at` advances; `schedule`, `enabled` and `command` are unchanged.
-
-### 10. Rotate-and-replace pattern — read, edit text, write back
-
-**Goal:** a teammate wants ONE hand-written line gone without disturbing the rest. You don't have an id (it's raw). Match the whole line exactly, and skip a matching line whose nearest line above, past blank and comment lines, is a `# hoody-cron:` metadata line: that one is a managed entry's rule, provided the metadata is valid (read every page of `hoody cron entries list` first and stop if a raw item's `line`, after trimming leading whitespace, starts with `# hoody-cron:`, because the parser treats malformed metadata as a plain comment and the rule under it as a raw job, which this filter would keep; the parser pairs a metadata line with the next rule across blanks and comments), and dropping it orphans the entry. Every unprotected line equal to the text goes: if the crontab holds the same raw line twice, both copies are removed and the job no longer runs.
-
-**Step 1 — fetch** the multi-line string and its `etag`. **Step 2 — edit client-side** (split, drop, rejoin). **Step 3 — write back** with the `etag` as a precondition (`--if-match`): a crontab changed since the read answers `412 PRECONDITION_FAILED` and nothing is written, so read again, recompute and retry; without it the write removes anything another client added since your read. Managed entries that have not expired survive: the fetched text holds each one as a `# hoody-cron:` metadata line plus its rule line, and the PUT parses them back with the same ids. One whose `expires_at` has passed by then is dropped, and the response's `removed_expired` counts those. Leave those lines untouched; there is nothing to re-create afterwards (an identical create answers 200 with the existing entry; one with the same schedule and command but different metadata answers `409 ENTRY_EXISTS`. A different schedule or command can create another entry).
+**Step 1 — fetch** the multi-line string and its `etag`. **Step 2 — edit client-side** (split, drop, rejoin). **Step 3 — write back** with the `etag` as a precondition (`--if-match`): a crontab changed since the read answers `412 PRECONDITION_FAILED` and nothing is written, so read again, recompute and retry; without it the write removes anything another client added since your read. Managed entries that have not expired survive with their ids (see the `hoody cron crontabs set` quirk): leave their lines untouched and re-create nothing afterwards.
 
 ```bash
 # Check the read and the parse separately: a failed read must never become an empty PUT.
@@ -4148,7 +4052,7 @@ Not for: shell → `terminal`/`exec`, files → `files`, headless web → `brows
 2. `hoody display input click` / `hoody display input type` at a point picked on that screenshot: a screenshot spans the whole screen, so its pixel (x, y) is the point (x, y) these act on.
 3. `hoody display screenshots capture` again to see the result. There is no cheap change check: `hoody display screenshots capture` takes a full new capture as well, and `timestamp` is the capture time in whole seconds, not a "screen changed" marker.
 
-On a phone or a slow link, send `maxWidth` (and `format: jpeg`) with the capture so the image is smaller, then convert the point you pick from image pixels to screen points through `image.source` before step 2 (Example 11). `hoody display input act` takes the same options for its screenshot as `screenshotMaxWidth`, `screenshotMaxHeight`, `screenshotFormat` and `screenshotQuality`.
+On a phone or a slow link, send `maxWidth` (and `format: jpeg`) (flags `--max-width`, `--image-format jpeg`; there is no `--format`) with the capture so the image is smaller, then convert the point you pick from image pixels to screen points through `image.source` before step 2 (Example 11). `hoody display input act` takes the same options for its screenshot as `screenshotMaxWidth`, `screenshotMaxHeight`, `screenshotFormat` and `screenshotQuality` (`--screenshot-max-width` and so on).
 
 ### 2. Find and focus a window
 
@@ -4158,6 +4062,8 @@ On a phone or a slow link, send `maxWidth` (and `format: jpeg`) with the capture
 4. To bring the window to the front as well, `hoody display windows raise` with `sync` on: it answers once `frontWindowId` is this window, or `409 SYNC_TIMEOUT` after 3 s.
 5. `hoody display windows geometry get` — coords.
 6. `hoody display windows active get` — confirms activation only, not keyboard focus.
+
+In step 3, a `409 SYNC_TIMEOUT` after 5 s means the window was not seen becoming active or taking keyboard focus, though the request was sent: do not type until a focus call answers `details.inputFocus: true`.
 
 `hoody display windows list` and `hoody display windows active get` need a window manager on a running display: `409 NO_WINDOW_MANAGER` means none is running, and retrying does not help. (A parked display answers `hoody display windows list` with an empty list and is not started.) Without one, `hoody display windows focus` can still give a viewable window keyboard focus: check `details.inputFocus`, and `details.warning` then says the window was not activated or raised (and `hoody display windows active get` cannot report it); it answers `409 NO_WINDOW_MANAGER` only when the window cannot take focus either. Start a window manager (for example a desktop session), or use `hoody display windows search`, window geometry and name queries, and mouse and keyboard actions, which work without one.
 
@@ -4184,7 +4090,7 @@ On a phone or a slow link, send `maxWidth` (and `format: jpeg`) with the capture
 
 1. `hoody display keyboard press` with `keys`, a list of up to 20 combinations pressed in turn: `["Return"]`, `["Escape"]`, `["ctrl+l"]`, `["ctrl+shift+t"]`, `["Tab", "Down", "Return"]`. Names are X keysym names (`Return`, `Escape`, `Tab`, `BackSpace`, `Delete`, `Up`/`Down`/`Left`/`Right`, `Home`, `End`, `Page_Up`, `F1`…) joined to modifiers (`ctrl`, `shift`, `alt`, `super`) with `+`. `hoody display keyboard press --display-id 1 --keys ctrl+l`.
 2. To submit typed text, end it with a line break instead: in `hoody display keyboard type` and `hoody display input type`, `\n` presses Return.
-3. `hoody display keyboard down` / `hoody display keyboard up` hold and release one key. To release a hold made with a `window` through `hoody display keyboard up`, pass the same `window`. `hoody display input reset` releases every hold, those made with a `window` included.
+3. `hoody display keyboard down` / `hoody display keyboard up` hold and release one key. To release a hold made with a `window` through `hoody display keyboard up`, pass the same `window` (`--window-id`). `hoody display input reset` releases every hold, those made with a `window` included.
 
 ### 7. Follow window changes
 
@@ -4197,13 +4103,14 @@ On a phone or a slow link, send `maxWidth` (and `format: jpeg`) with the capture
 - `?displayId=N` overrides `*-display-N.*` host.
 - `displayId` `1..999999`, digits only (must match `^\d+$`); over raw HTTP an out-of-range or non-numeric value is silently ignored and the id is taken from the host instead.
 - All endpoints except `hoody display health` and the HTML client page at the service root need a displayId or return `400 NO_DISPLAY_CONTEXT`.
-- Requests for a screenshot image return binary PNG, or the format asked for with `format`; turn `base64` on for JSON. Metadata-only requests and the screenshot list return JSON and take no `base64`.
+- Requests for a screenshot image return binary PNG, or the format asked for with `format` (`--image-format`, capture only); turn `base64` on for JSON. Metadata-only requests and the screenshot list return JSON and take no `base64`.
 - `hoody display screenshots get` takes a string containing the capture's `timestamp` (Unix seconds, or milliseconds, microseconds or nanoseconds), a date such as its `timestamp_human`, its file name or stem, or `latest`/`newest`. A file name or stem identifies one capture even when captures share a second. An unparseable value returns `400 VALIDATION_ERROR`.
 - **A screenshot pixel is a click coordinate.** A screenshot spans the whole screen at its current size, read from the windows as they are when it is taken, so pixel (x, y) is the point `hoody display input click` and the other pointer calls act on at (x, y). Where no window is, the image is transparent. A `region` crop starts at its `x1,y1`: add them to a point picked on the crop. Take a new screenshot after a viewer attaches: the screen then takes the viewer's size and the windows move. This holds for a full-size PNG only: with `maxWidth`, `maxHeight`, `format` or `quality` the image can be scaled, and image pixel (i, j) is screen point (`source.x + floor((i + 0.5) * source.width / image.width)`, `source.y + floor((j + 0.5) * source.height / image.height)`), where `source` is the screen rectangle the image shows.
-- `maxWidth` and `maxHeight` (1-16383) fit the image inside that box, keep the aspect ratio and never enlarge it; `format` is `png`, `jpeg` or `webp`, and `quality` (1-100, default 80) is taken only with `format` `jpeg` or `webp` (with `png` or no `format` it is a `400`). Any one of the four switches the answer to the scaled form: the base64 `image` carries `width`, `height` and `source` and no `dataUrl`; a binary answer carries the headers `X-Hoody-Image-Width`, `X-Hoody-Image-Height` and `X-Hoody-Source-Rect` (`x,y,width,height`). Areas with no window are white in a JPEG. The stored capture stays a full-size PNG, so `hoody display screenshots get` and `hoody display screenshots latest get` return the original. Each option given twice, empty or out of range is a `400 VALIDATION_ERROR` naming it.
+- `maxWidth` and `maxHeight` (1-16383) scale to fit without stretching or enlarging the image; `format` (`--image-format`, capture only) is `png`, `jpeg` or `webp`, and `quality` (1-100, default 80) is taken only with `format` `jpeg` or `webp` (with `png` or no `format` it is a `400`). Any one of the four switches the answer to the scaled form: the base64 `image` carries `width`, `height` and `source` and no `dataUrl`; a binary answer carries the headers `X-Hoody-Image-Width`, `X-Hoody-Image-Height` and `X-Hoody-Source-Rect` (`x,y,width,height`). Areas with no window are white in a JPEG. The stored capture stays a full-size PNG, so `hoody display screenshots get` and `hoody display screenshots latest get` return the original. Each option given twice, empty or out of range is a `400 VALIDATION_ERROR` naming it.
 - `--capture-context` on `hoody display screenshots capture` (`--screenshot-context` on `hoody display input act`) adds `capture`: `startedAtMs` and `endedAtMs` (Unix milliseconds) around the capture, and `cursorBefore` / `cursorAfter`, the pointer in screen coordinates just before and just after it, or `null` when it could not be read. The interval can include waiting for the display, and the pointer can move inside it. A binary answer carries the same object as the `X-Hoody-Capture` header. It changes nothing else in the answer.
 - `hoody display input click` and `hoody display input type` refuse a point with no viewable window with `409 WINDOW_NOT_VIEWABLE` and click nothing. That is a point on the bare desktop between windows, or on a hidden window (for example one minimized in a viewer) (unless an open menu takes the click). Pick a point on a window in a fresh screenshot (restore a hidden window with `hoody display windows restore` first).
 - A line break in `text` (`\n`, `\r\n` or `\r`) presses Return in `hoody display keyboard type` and `hoody display input type`, so `"https://example.com\n"` types the address and submits it; `\t` presses Tab. Every other key or combination (Escape, ctrl+l, arrows) goes through `hoody display keyboard press`.
+- `409 WINDOW_NOT_VIEWABLE` from `hoody display keyboard type` or `hoody display keyboard press` without a `window` (`--window-id`) means nothing was sent: no viewable window has keyboard focus (nothing focused, or the focused window is hidden); focus one first (Workflow 2). The check is no guarantee: keys pressed over the bare desktop can still reach desktop shortcuts, and keys go unchecked when the check cannot run. A named `window` that no longer exists is `404 WINDOW_NOT_FOUND`.
 - `hoody display input click` refuses a point outside the display's current size with `400 VALIDATION_ERROR` instead of clicking the screen edge, and its `details.pointer` reports where the pointer was after the click and the window under it (`x`, `y`, `window`). A `200` means the click was delivered there, not that the program acted on it: take a new screenshot to see the effect.
 - Clipboard `selection`: `clipboard` (default), `primary`, `secondary`. PRIMARY ≠ Ctrl+V.
 - Clipboard reads and writes can fail with `CLIPBOARD_FAILED` (`details.message`: "The clipboard could not be read or written"); read the clipboard back after a write to confirm it landed.
@@ -4212,6 +4119,7 @@ On a phone or a slow link, send `maxWidth` (and `format: jpeg`) with the capture
 - To know which listed window is in front, read `frontWindowId` from `hoody display windows list`, or each window's `stackPosition` (0 is the bottom of the listed viewable windows, the highest number the front). Ordinary overlapping windows follow this order: a click on an overlap reaches the upper one, and a screenshot normally stacks them this way (it can differ when the capture cannot read the stacking of every window). It covers only the listed windows (at most 200; `onlyVisible` also drops windows marked hidden, which can still be viewable), not a menu or popup that holds the pointer (it takes the click), and it can change right after the read; a browser viewer may stack the windows differently. A window that is not viewable (hidden, for example minimized in a viewer) has `stackPosition: null`; when the order could not be read, every `stackPosition` and `frontWindowId` are `null` (list again). The order of `windows` says nothing about stacking, and `focusedWindowId` is the window manager's active window, which is not always the front one. `hoody display windows raise` asks for a stacking change and does not guarantee activation or keyboard focus, so it does not necessarily change `focusedWindowId` (with a viewer connected it can also make the window active). `hoody display windows focus` does not check the stacking, and neither does `hoody display windows raise` without `sync`: list again and compare `frontWindowId` to confirm. `hoody display windows raise` with `sync` on does the check itself (next bullet). `frontWindowId` can be a window marked hidden that is still viewable (one minimized through `hoody display windows minimize`), so check its `states` too.
 - `hoody display windows raise` with `sync` on waits, for at most 3 s after the raise was sent, until the window is `frontWindowId`, and answers `409 SYNC_TIMEOUT` when it is not; the raise was still sent. With no viewer attached the display raises the window itself. With a viewer attached the viewer decides: it may refuse (read-only, or a dialog is open), and raising there also focuses the window; a window that already has the viewer's focus is not raised again, so it can stay behind and answer 409. A `200` confirms one observation; it does not promise keyboard focus or that the order stays. `409 NO_WINDOW_MANAGER` means the display keeps no window list; `429 QUEUE_FULL` means too many such waits run at once (4 per display, 16 in all, shared with `hoody display windows wait`). The wait runs outside the input queue, so other input can run during it. A read of the window order that fails for another reason than time is answered at once (`503`, `409 NO_WINDOW_MANAGER` or `500 INPUT_ACTION_FAILED`). `sync` is also a `window/raise` param in `hoody display input act` and `hoody display input batch act`; in a batch the entry fails inside the HTTP 200 batch answer, with no code: `failed.error` is "Window N was not brought to the front within 3 s", or "Batch timeout exceeded while waiting for the window to come to the front" when the 60 s batch budget ends the wait first, and the later entries are skipped.
 - `hoody display windows stream` events: `snapshot` {`display`, `parked`, `frontWindowId`, `focusedWindowId`, `windows`: [{`windowId`, `name`}]}, `opened` {`windowId`, `name`}, `closed` {`windowId`}, `title_changed` {`windowId`, `name`}, `raised` {`previousFrontWindowId`, `frontWindowId`}, `activated` {`previousFocusedWindowId`, `focusedWindowId`}, all with `display`; window ids are numbers. The kit observes about once per second, so a change that lasts less can be missed. `raised` reports a change of the listed front window from one window to another (an order that cannot be read is no raise); `activated` any change of the active window, to or from none (`null`). A `: heartbeat` comment line arrives every 10 s. A parked display is not started by the stream: its snapshot is empty with `parked: true`, and a new `snapshot` follows once something else starts it. The stream ends with an `error` event {`code`, `error`, `details`} when the display stops answering, is stopped, or does not come up within 10 s of being started, and with `end` {`reason`} after 30 minutes (`duration_limit`); when the kit stops, a stream gets `end` with `shutdown` or simply closes, so treat a closed connection like an `end`. At most 8 streams per display and 32 in all (`429 QUEUE_FULL`); a reader more than 1 MiB behind is disconnected. Errors before the stream starts (400, 409, 429, 500, 503) are ordinary JSON answers. The stream is only at `/api/v1/display/events`, with no alias at the root.
+- `hoody display screenshots save --out-file <path>` takes a new screenshot and writes the PNG on the computer, not on your machine; a bare file name, or no `--out-file`, saves under `/hoody/storage/hoody-sdk/screenshots`. To write the image on your own machine, use `--out-file <file>` of the capture command instead.
 - `hoody display get` returns display info, a window list (each with per-window `position`/`size`), and the screenshot list — but NOT the virtual screen dimensions (those live on `hoody display geometry get`).
 - `hoody display input reset` clears stuck modifiers/buttons.
 - When `hoody display input act` fails only at its screenshot, the action already ran: the answer carries it in `action`, and `details.help` says not to repeat the request. Take a fresh screenshot with `hoody display screenshots capture` instead of sending the action again. A screenshot failure after `hoody display input wait` also carries the completed wait in `action`.
@@ -4221,8 +4129,17 @@ On a phone or a slow link, send `maxWidth` (and `format: jpeg`) with the capture
 ## Common errors
 
 - `400 NO_DISPLAY_CONTEXT` — supply `?displayId=N` or `*-display-N.*`.
-- `DISPLAY_NOT_AVAILABLE` — the X server for that `displayId` is unreachable. Returned by the input, clipboard and window routes alike.
+- `503 DISPLAY_NOT_AVAILABLE` — the X server for that `displayId` is unreachable. Returned by the input, clipboard and window routes alike.
 - `404 SCREENSHOT_NOT_FOUND` on `hoody display screenshots get` — no stored capture has that timestamp. Refresh by calling `hoody display screenshots capture`, which **takes a fresh screenshot** (with `base64` on, the response carries its `info.timestamp`), then retry `hoody display screenshots get` with the new timestamp. `hoody display screenshots latest get` returns the latest stored image by default; its metadata-only form (`--metadata`) returns only that image's metadata. Neither takes a fresh screenshot, so neither replaces a missed timestamp.
+- `404 SCREENSHOT_NOT_FOUND` on `hoody display screenshots latest get` — nothing is stored yet on that display; take a screenshot first.
+- `409 WINDOW_NOT_VIEWABLE` — nothing was clicked or typed: no viewable window at the point, or none with keyboard focus (Quirks).
+- `404 WINDOW_NOT_FOUND` — the window is gone (on restore: or not managed by the window manager); search for it again.
+- `409 NO_WINDOW_MANAGER` — none runs on the display; retrying does not help (Workflow 2).
+- `409 SYNC_TIMEOUT` — the `sync` wait ran out, but the request was sent: list the windows again.
+- `429 QUEUE_FULL` — too many commands, waits or event streams at once (on that display or in all); wait for one to finish or close a stream, then retry.
+- `500 CLIPBOARD_FAILED` — the clipboard read or write failed (Quirks).
+- `400 VALIDATION_ERROR` — a malformed parameter, or a click outside the display's current size (not clicked).
+- An `hoody display input act` error whose answer carries `action` — the action already ran: take a fresh screenshot, do not resend it (Quirks).
 
 ## Related namespaces
 
@@ -4285,7 +4202,7 @@ hoody --computer "$C" display input click --display-id 1 --x 120 --y 80
 hoody --computer "$C" display keyboard type --display-id 1 --text "hello world" --delay 20
 ```
 
-`hoody display input type` collapses click-then-type into one call when you only need plain ASCII at one point: `{ x, y, text, delay }`. End `text` with `\n` to press Return after it (to submit a form or an address bar).
+`hoody display input type` collapses click-then-type into one call for text at one point: `{ x, y, text, delay }`. End `text` with `\n` to press Return after it (to submit a form or an address bar).
 
 ### 4. Drag from one position to another
 
@@ -4406,7 +4323,7 @@ A stream from a display that has not been used yet starts with `parked: true` an
 
 ## Reference
 
-### `hoody display` (50) — Display control — screenshots, input, windows, clipboard
+### `hoody display` (51) — Display control — screenshots, input, windows, clipboard
 
 | Command | Category | Summary | SDK Link | Example |
 |---|---|---|---|---|
@@ -4442,6 +4359,7 @@ A stream from a display that has not been used yet starts with `parked: true` an
 | `hoody display screenshots latest get` | read | Retrieve the most recent screenshot | `display.screenshots.getLatest` | `hoody display screenshots latest get --base64 --display-id 10` |
 | `hoody display screenshots latest get` | read | Get only the metadata of the most recent screenshot | `display.screenshots.getLatest` | `hoody display screenshots latest get --metadata --display-id 10` |
 | `hoody display screenshots list` | read | List all available screenshots | `display.screenshots.list` | `hoody display screenshots list --display-id 10` |
+| `hoody display screenshots save` | action | Capture a display screenshot and save it to a file in the computer | `display.screenshots.save` | `hoody display screenshots save --display-id 10 -o json` |
 | `hoody display thumbnails capture` | read | Capture a new screenshot thumbnail | `display.thumbnails.capture` | `hoody display thumbnails capture --base64 --display-id 10` |
 | `hoody display thumbnails get` | read | Retrieve a specific thumbnail by timestamp | `display.thumbnails.get` | `hoody display thumbnails get 1749541160 --base64 --display-id 10` |
 | `hoody display thumbnails latest get` | read | Retrieve the most recent thumbnail | `display.thumbnails.getLatest` | `hoody display thumbnails latest get --base64 --display-id 10` |
@@ -4641,7 +4559,7 @@ The check-then-set is not atomic — the guard protects against accidents, not r
 
 **Routes only auto-mount for `.ts` / `.js` files.** Bare `.sh` / `.py` files dropped in the scripts dir are NOT exposed as HTTP — wrap them by writing a thin `.ts` handler that shells out via `Bun.$`. From a `.ts` handler you can run anything on `$PATH` (curl, ffmpeg, Python, native binaries) in one line.
 
-To give a script a **public** address: create an alias with `hoody proxy aliases create` (`--computer-id`, `--program exec`, and `--target-path '/<your-script>'` as the landing page) and you get back `https://<alias>.{server_name}.computers.hoody.com` with no `computerId` in the URL. An exec alias that leaves `--allow-path-override` out is pinned to the script: it is served at the alias root AND at `/<your-script>`, while any other path (sub-paths, assets and the management API under `/api/v1/exec/` included) is refused with `404 ALIAS_PATH_PINNED`, and the visitor's method, body and query keys the target does not set still reach the script. Pass `--allow-path-override` only when callers need other paths: the alias then points at the WHOLE exec kit, not at one script. `target_path` only answers a request with no path, and every other script path is forwarded as sent. The kit's own management API under `/api/v1/exec/` (`hoody exec scripts write`, `hoody exec scripts delete`, …) is refused on such an open alias with `404 ALIAS_PATH_PROGRAM_API`; to expose one management endpoint (for example `/api/v1/exec/health` for an uptime check), make a pinned alias with that endpoint as `target_path`. The default applies when the alias is created; an existing alias keeps the value it was stored with, so check `allow_path_override` in the alias list before sharing an old link. Either way, before sharing the alias, gate it with `hoody computers proxy permissions *` and `hoody computers proxy groups *` (a password, token, JWT or IP group, plus a `default` policy that denies what the group does not allow), exactly as for any kit URL.
+To give a script a **public** address: create an alias with `hoody proxy aliases create` (`--computer-id`, `--program exec`, and `--target-path '/<your-script>'` as the landing page) and you get back `https://<alias>.{server_name}.computers.hoody.com` with no `computerId` in the URL. An exec alias that leaves `--allow-path-override` out is pinned to the script: it is served at the alias root AND at `/<your-script>`, while any other path (sub-paths, assets and the management API under `/api/v1/exec/` included) is refused with `404 ALIAS_PATH_PINNED`, and the visitor's method, body and query keys the target does not set still reach the script. Pass `--allow-path-override` only when callers need other paths: the alias then points at the WHOLE exec kit, not at one script. `--target-path` only answers a request with no path, and every other script path is forwarded as sent. The kit's own management API under `/api/v1/exec/` (`hoody exec scripts write`, `hoody exec scripts delete`, …) is refused on such an open alias with `404 ALIAS_PATH_PROGRAM_API`; to expose one management endpoint (for example `/api/v1/exec/health` for an uptime check), make a pinned alias with that endpoint as `--target-path`. The default applies when the alias is created; an existing alias keeps the value it was stored with, so check its `allow_path_override` in `hoody proxy aliases list -o json` (or `hoody proxy aliases get <id>`) before sharing an old link. Either way, before sharing the alias, gate it with `hoody computers proxy permissions *` and `hoody computers proxy groups *` (a password, token, JWT or IP group, plus a `default` policy that denies what the group does not allow), exactly as for any kit URL.
 
 **Trust model — read carefully.** Scripts run inside the computer with full computer privileges. They are NOT a sandbox for untrusted user code. Anyone who can invoke a script can do everything the script can do (read files, hit other kits, spawn processes). Use them for *your* APIs / cron logic / webhooks / ETL — don't expose them as an arbitrary code-execution surface to anonymous internet users without thinking through the gate stack first.
 
@@ -5123,7 +5041,7 @@ return { title: req.body.title, filename: doc.filename, type: doc.type, size: do
 | `hoody exec scripts delete` | destructive | Delete Script | `exec.scripts.delete` | `hoody exec scripts delete api/users.js --keep-copy --op-id 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
 | `hoody exec scripts dependencies validate` | read | Validate Dependencies | `exec.scripts.validateDependencies` | `hoody exec scripts dependencies validate --code <code>` |
 | `hoody exec scripts list` | read | List scripts in the caller's scripts directory (one level; --recursive true descends) | `exec.scripts.list` | `hoody exec scripts list --dir api --metadata true` |
-| `hoody exec scripts move` | write | Move Script | `exec.scripts.move` | `hoody exec scripts move --exec-id 1 --from <from> --to <to> --overwrite` |
+| `hoody exec scripts move` | write | Move Script | `exec.scripts.move` | `hoody exec scripts move --exec-id 1 --from <from> --to <to>` |
 | `hoody exec scripts read` | read | Read Script | `exec.scripts.read` | `hoody exec scripts read api/users.js --exec-id 1` |
 | `hoody exec scripts returntype validate` | read | Validate Return Type | `exec.scripts.validateReturnType` | `hoody exec scripts returntype validate --type-definition <type_definition> --value @value.json` |
 | `hoody exec scripts stats get` | read | Get Script Performance | `exec.scripts.getStats` | `hoody exec scripts stats get --script-path default/1/api/users.js` |
@@ -5173,7 +5091,7 @@ return { title: req.body.title, filename: doc.filename, type: doc.type, size: do
 When the deployment turned journaling on, no per-write setup is needed — every covered write is normally recorded. Exposing the journal query endpoints — history, revision, diff, stats, flush — over the API is a second deployment-side switch; where it is off those endpoints return `403`. Where API access is on but recording itself is off, they return `404 Journal is not enabled`. It is not a complete undo: retention pruning, the 2 MiB body cap, binary files (their contents are not kept), the exclude lists and write paths with no journal hook (URL downloads, archive extraction) all leave gaps, so check the file's history before relying on a restore. Journaling is ON in the standard `hoody_kit: true` computer image; a raw kit deployment that did not turn it on skips recording (writes there follow their own switches, see Prerequisites).
 
 **Optional add-ons (per-request, opt-in):**
-- **Remote backends** — pass `--backend-id <id>` to operate against a backend you've connected, of any of the 49 allowed rclone backend types (Mega, SFTP, S3, GDrive, Dropbox, Backblaze B2, WebDAV, …), instead of the local FS. A `?type=` parameter does not select a connected backend: on `/api/v1/files/{path}` it is ignored and the request runs on the local FS. Only where the deployment enabled remote backends; otherwise `403`. Note: the journal records local-FS mutations; remote-backend ops go to the remote and aren't replayable from the journal.
+- **Remote backends** — pass `--backend-id <id>` to operate against a backend you've connected, of any of the 49 allowed backend types (Mega, SFTP, S3, GDrive, Dropbox, Backblaze B2, WebDAV, …), instead of the local FS. A `?type=` parameter does not select a connected backend: on `/api/v1/files/{path}` it is ignored and the request runs on the local FS. Only where the deployment enabled remote backends; otherwise `403`. Note: the journal records local-FS mutations; remote-backend ops go to the remote and aren't replayable from the journal.
 - **FUSE mounts** — `hoody files mounts create` to surface a remote backend AS a path in the local FS. Same deployment-side requirement.
 - **chmod / chown** — Unix-only, and only where the deployment enabled them; otherwise `403`.
 
@@ -5226,6 +5144,7 @@ Run binaries -> `terminal`/`exec`, live events -> `watch`, TS/JS gen -> `exec`, 
 
 - Reserved sub-prefixes (stat, chmod, chown, realpath, glob, grep, copy, move, append) dispatch by URL prefix, each scoped to a specific HTTP method (stat/grep/glob/realpath→GET, chmod/chown→PATCH, copy/move→POST, append→PUT) to prevent method bleeding -- so `DELETE /api/v1/files/stat/foo` does NOT trigger the stat dispatcher; it removes the literal path `/stat/foo`. `/api/v1/files/health` is a route of its own and never reaches the dispatcher.
 - `hoody files glob`/`hoody files grep`/`hoody files realpath`/`hoody files get --lines` local-only; `hoody files get --lines` with `--backend-id` -> 400. `glob`, `grep` and `realpath` have no `--backend-id` flag and reject it as an unknown option before any request is sent.
+- `hoody files glob` matches its pattern against paths relative to the searched folder: `*` stays within one folder and `**` crosses folders, so `*.ts` finds only the top folder's `.ts` files and `**/*.ts` matches them at any depth the search reaches.
 - `--backend-id` and `hoody files touch --type` need remote backends enabled deployment-side.
 - `--backend-id` on `/api/v1/files/{path}` is served only for GET, DELETE, PUT without `append`, and POST that creates a directory; on any other method or operation it returns `400` ("only supported for reading, uploading and deleting files and for creating directories"). `hoody files mkdir --backend-id <id>` creates the directory on the remote backend; `update`, `append`, `archives extract`, `downloads create`, `copy` and `move` have no `--backend-id` flag and reject it as an unknown option before any request is sent.
 - `hoody files chmod`/`hoody files chown` Unix-only, and only where the deployment enabled them.
@@ -5245,7 +5164,8 @@ Run binaries -> `terminal`/`exec`, live events -> `watch`, TS/JS gen -> `exec`, 
 - **Mount the whole FS as a local drive on the USER's machine (client-side WebDAV).** Because the kit serves a WebDAV API at its URL root, the OS's built-in WebDAV client can mount the computer's files as a drive/folder: on **Windows** *Map network drive* to `https://{P}-{C}-files-1.{N}.computers.hoody.com/`, on **macOS** Finder → *Connect to Server* to the same URL. For a cross-platform, scriptable mount use `hoody mount <computerId> <localDir>` (`--read-only`/`--background`/`--auth-token`/`--auth-password`/`--auth-ip` flags); it runs rclone over WebDAV, so rclone must be installed on the local machine. A changed file is uploaded whole once it has been closed and idle for about 1 s. When the file on the kit is a version this mount never received (another machine or the computer changed it meanwhile), the files kit keeps that version as a conflict copy beside it (`<name> (conflict <host> <time>).<ext>`) and the mount's upload lands at the name, with no error on either side (safe save); conflict copies stay until someone deletes them, so look for them after concurrent edits. A program on the local machine that saves an older buffer after the mount re-read the newer version is not covered. A change made elsewhere shows at the next lookup once it has landed and the mount's 5 s directory cache has expired, while a program that already has the file open may keep its old view (`hoody mount --help`). This is the inverse of the server-side FUSE mounts (which mount remote backends INTO the computer); a **server-side** WebDAV mount whose remote is a Hoody Files kit gets the same safe save (the remote keeps a version the mount never received as a conflict copy beside the file); the safe save needs the mount-session header that `hoody mount` and the server-side mount send, so the built-in Windows and macOS WebDAV clients above get no safe-save guarantee; on every other backend type the upload that reaches the backend last wins, so keep one writer per file there.
 - **`hoody files exists <path>` is a `HEAD`:** it prints the path's metadata from the response headers (size, type, modification time, ETag; `-o json` gives every header, credential headers masked) and exits 1 when the path does not exist. It takes no read flags: for history and diffs use `files get <path> --history` or `--diff --from-seq <N>`; for permissions, owner and symlink target use `files stat <path>`.
 - **`hoody files chunks write <path> --input <file>` only appends, and only to a file that already exists.** It sends the bytes raw (a piped stdin works too), the append position is fixed, so there is no position flag to set, and it replies `204` with no body. It creates nothing: `hoody files upload <path> --append` creates a missing file and answers JSON.
-- **Replace, refuse, create parents.** `hoody files upload` replaces an existing file (`--append` adds to its end instead) and creates missing parent directories. `hoody files copy` refuses an existing destination unless you pass `--overwrite true`. `hoody files move` never replaces a destination and has no overwrite option: delete the destination first. Both create the destination's missing parent directories.
+- **`hoody files move` has no overwrite option.** 409 `DESTINATION_EXISTS` moves nothing; an overwrite flag is rejected as unknown. If the destination is the source, holds it or is inside it, stop and ask. Else delete the destination only if the person named it as unwanted; otherwise ask.
+- **Replace, refuse, create parents.** `hoody files upload` replaces an existing file (`--append` adds to its end instead) and creates missing parent directories. `hoody files copy` refuses an existing destination unless you pass `--overwrite true`. `hoody files move` never replaces a destination. Both create the destination's missing parent directories.
 - **`hoody files delete` on a directory deletes it with everything under it**, with no non-recursive mode for directories.
 - **`hoody files mkdir` succeeds when the directory is already there**, and creates missing parent directories.
 - **Pending uploads need remote mounts enabled.** `hoody files uploads list` lists them; `hoody files uploads files list`, `hoody files uploads download`, `hoody files uploads deliver`, `hoody files uploads stop` and `hoody files uploads delete` work on a file service started with remote mounts allowed; on one without, every pending-uploads request answers `403 REMOTE_DISABLED`.
@@ -5257,7 +5177,8 @@ Run binaries -> `terminal`/`exec`, live events -> `watch`, TS/JS gen -> `exec`, 
 - 400 Cannot preview a directory as archive.
 - 400 Unknown operation -- POST needs one query op.
 - 400 Missing query parameter or request body -- PATCH needs op or body.
-- Refusals on the WebDAV path route (`/{path}`) answer JSON `{success: false, error, code}`: `ACCESS_FORBIDDEN` 403, `RESOURCE_NOT_FOUND` 404, `INVALID_PATH` 400, `PATH_CONFLICT` 409, `OVERWRITE_REFUSED` 412 (a WebDAV `COPY`/`MOVE` with `Overwrite: F` onto an existing target), `DIRECTORY_EXISTS` 405 (creating a directory that exists), `PAYLOAD_TOO_LARGE` 413, `UPLOAD_INCOMPLETE` 400 and `REMOTE_UPLOAD_FAILED` 502 (an upload to a remote backend), and `MOUNT_PATH_RESERVED` 409 for a change to a path a mount holds. `INVALID_PARAMETER` means the request itself is wrong. The shared concurrent download/extraction limit answers 429 with `code: "JOB_COUNT_LIMIT"`: retry after a running job ends. Some OS errors and backend failures carry no `code` (others do: a refused write is `ACCESS_FORBIDDEN` 403, a failed remote upload `REMOTE_UPLOAD_FAILED` 502), so branch on the status when it is absent. On `/api/v1/files/{path}` many refusals carry no `code` — a REST copy or move onto an existing target without overwrite is 409 `{success: false, error, code: "DESTINATION_EXISTS"}` and changes nothing. REST codes include `INVALID_PATH` 400 (`{success: false, error: "Invalid path", code: "INVALID_PATH"}`), `ACCESS_FORBIDDEN` 403 (a path rule), `CONTAINS_SERVICE_STORAGE` 409, `FILE_MOVE_CROSSES_DEVICES` 409, `INVALID_PARAMETER` 400 on some parameter checks, and `FILE_PATH_BUSY`, `FILE_PATH_CHANGED` and `MOUNT_PATH_RESERVED` 409 for a change to a path that is in use or held for a mount. `PERMISSIONS_NOT_APPLIED` and `OWNER_NOT_APPLIED` 409 mean the filesystem does not retain the requested permission bits or owner, as on a mount of remote storage: use storage that retains them when you need them. A chmod, or an upload whose requested permissions are narrower than the file's fixed ones, changes nothing; an upload requesting broader permissions writes its whole body under the fixed ones and still answers `PERMISSIONS_NOT_APPLIED`, so read the message before deciding whether to resend the body. When `code` is absent, branch on the HTTP status.
+- 409 `DESTINATION_EXISTS` (`{success: false, error, code: "DESTINATION_EXISTS"}`): the destination already exists, and nothing was moved or copied. `hoody files move` has no overwrite option, so never retry it with one. If the destination is the source, a folder holding it or a path inside it, stop and ask. Else, if the person named that destination as unwanted, delete it with `hoody files delete` (a directory is deleted with everything under it) and move again; otherwise ask. `hoody files copy` overwrites only with overwrite on (only when asked); a folder it copies onto keeps its other files.
+- Refusals on the WebDAV path route (`/{path}`) answer JSON `{success: false, error, code}`: `ACCESS_FORBIDDEN` 403, `RESOURCE_NOT_FOUND` 404, `INVALID_PATH` 400, `PATH_CONFLICT` 409, `OVERWRITE_REFUSED` 412 (a WebDAV `COPY`/`MOVE` with `Overwrite: F` onto an existing target), `DIRECTORY_EXISTS` 405 (creating a directory that exists), `PAYLOAD_TOO_LARGE` 413, `UPLOAD_INCOMPLETE` 400 and `REMOTE_UPLOAD_FAILED` 502 (an upload to a remote backend), and `MOUNT_PATH_RESERVED` 409 for a change to a path a mount holds. `INVALID_PARAMETER` means the request itself is wrong. The shared concurrent download/extraction limit answers 429 with `code: "JOB_COUNT_LIMIT"`: retry after a running job ends. Some OS errors and backend failures carry no `code` (others do: a refused write is `ACCESS_FORBIDDEN` 403, a failed remote upload `REMOTE_UPLOAD_FAILED` 502), so branch on the status when it is absent. On `/api/v1/files/{path}` many refusals carry no `code` (`DESTINATION_EXISTS` 409 has its own entry above). REST codes include `INVALID_PATH` 400 (`{success: false, error: "Invalid path", code: "INVALID_PATH"}`), `ACCESS_FORBIDDEN` 403 (a path rule), `CONTAINS_SERVICE_STORAGE` 409, `FILE_MOVE_CROSSES_DEVICES` 409, `INVALID_PARAMETER` 400 on some parameter checks, and `FILE_PATH_BUSY`, `FILE_PATH_CHANGED` and `MOUNT_PATH_RESERVED` 409 for a change to a path that is in use or held for a mount. `PERMISSIONS_NOT_APPLIED` and `OWNER_NOT_APPLIED` 409 mean the filesystem does not retain the requested permission bits or owner, as on a mount of remote storage: use storage that retains them when you need them. A chmod, or an upload whose requested permissions are narrower than the file's fixed ones, changes nothing; an upload requesting broader permissions writes its whole body under the fixed ones and still answers `PERMISSIONS_NOT_APPLIED`, so read the message before deciding whether to resend the body. When `code` is absent, branch on the HTTP status.
 - A URL download streams into a hidden part file, `.hoody-download-<id>.part`, in the destination folder, and the file gets its final name only once it is complete. Cancelling the download (or a failure or timeout) removes that part file on a local filesystem (ext4, xfs, btrfs, tmpfs) only if its inode is still the one the download created. On FUSE mounts and network filesystems cleanup removes the part file by its unique name while it is still a regular file; cleanup can still fail, so check the destination for leftovers.
 
 ## Related namespaces
@@ -5446,20 +5367,21 @@ hoody --computer "$C" files get /home/user/inbox/extracted/Hello-World-master/RE
 
 **Goal:** stage a config in a working dir, copy to the target, set permissions, move the staging file to a backup folder. Uses POST against the copy/move reserved-prefix routes (`/api/v1/files/copy/...`, `/move/...`) and PATCH for chmod/chown (`/api/v1/files/chmod/...`, `/chown/...`).
 
-**Step 1 — copy.** The destination is `--copy-to` (for move, `--move-to`). Add `--overwrite true` to allow replacing an existing destination.
+**Step 1 — copy.** The destination is `--copy-to`. Add `--overwrite true` only when the person asked to replace an existing destination; move has no such option (step 3).
 
 ```bash
 hoody --computer "$C" files copy /home/user/staging/app.toml \
-  --copy-to /etc/myapp/app.toml --overwrite true
+  --copy-to /etc/myapp/app.toml
+# Only if the person asked to replace an existing /etc/myapp/app.toml: add --overwrite true
 ```
 
-**Step 2 — chmod.** Octal as a query param (`?chmod=600`). Requires chmod enabled by the deployment; Unix-only.
+**Step 2 — chmod.** Steps 2 and 3 run only after the copy succeeded: a 409 `DESTINATION_EXISTS` copied nothing, so stop there. Octal as a query param (`?chmod=600`). Requires chmod enabled by the deployment; Unix-only.
 
 ```bash
 hoody --computer "$C" files chmod /etc/myapp/app.toml --chmod 600
 ```
 
-**Step 3 — move staging → archive.** Same pattern as copy, but move never replaces an existing destination (409 `DESTINATION_EXISTS`) and takes no `overwrite`: delete the destination first. `--move-to` is required.
+**Step 3 — move staging → archive.** Same pattern as copy, but move never replaces an existing destination (409 `DESTINATION_EXISTS`) and takes no `overwrite`. If the destination is the source, a folder holding it or a path inside it, stop and ask. A directory is deleted with everything under it, so if the person has not asked for that destination to go, ask; if they have, delete the destination first. `--move-to` is required.
 
 ```bash
 hoody --computer "$C" files move /home/user/staging/app.toml \
@@ -5562,7 +5484,7 @@ unzip -l project.zip | tail -1
 | `hoody files archives extract` | write | With `--owner`: Extract an archive with an owner for the new files (answers success and message only) | `files.archives.extract` | `hoody files archives extract /home/user/archive.zip --owner <owner> --member src/main.rs` |
 | `hoody files archives members extract` | write | Extract file from archive | `files.archives.extractMember` | `hoody files archives members extract /home/user/archive.zip src/` |
 | `hoody files archives members read` | read | View file from archive | `files.archives.readMember` | `hoody files archives members read /home/user/archive.zip src/` |
-| `hoody files archives preview` | read | Preview archive contents or read file | `files.archives.preview` | `hoody files archives preview /home/user/archive.zip` |
+| `hoody files archives preview` | read | Preview archive contents (lists its entries) | `files.archives.preview` | `hoody files archives preview /home/user/archive.zip` |
 | `hoody files backends azureblob create` | write | Connect to azureblob backend | `files.backends.createAzureblob` | `hoody files backends azureblob create --archive-tier-delete --chunk-size 4194304` |
 | `hoody files backends azurefiles create` | write | Connect to azurefiles backend | `files.backends.createAzurefiles` | `hoody files backends azurefiles create --chunk-size 4194304 --client-send-certificate-chain` |
 | `hoody files backends b2 create` | write | Connect to b2 backend | `files.backends.createB2` | `hoody files backends b2 create --account acc-abc --chunk-size 100663296 --copy-cutoff 4294967296 --key <key>` |
@@ -5620,7 +5542,7 @@ unzip -l project.zip | tail -1
 | `hoody files chmod` | write | Change file permissions | `files.chmod` | `hoody files chmod /home/user/file.txt --chmod 755` |
 | `hoody files chown` | write | Change file ownership | `files.chown` | `hoody files chown /home/user/file.txt --chown user:group` |
 | `hoody files chunks write` | write | Append bytes to an existing file (no creation, no offsets); `files upload --append` creates a missing file | `files.writeChunk` | `hoody files chunks write /home/user/file.txt --input ./local-file` |
-| `hoody files copy` | write | Copy file or directory | `files.copy` | `hoody files copy /home/user/file.txt --copy-to <copy_to> --overwrite true` |
+| `hoody files copy` | write | Copy file or directory | `files.copy` | `hoody files copy /home/user/file.txt --copy-to <copy_to>` |
 | `hoody files delete` | destructive | Delete file or directory | `files.delete` | `hoody files delete /home/user/file.txt -y` |
 | `hoody files downloads cancel` | action | Cancel a running download | `files.downloads.cancel` | `hoody files downloads cancel 3fa85f64-5717-4562-b3fc-2c963f66afa6` |
 | `hoody files downloads create` | write | Download a file from a URL into a directory | `files.downloads.create` | `hoody files downloads create /home/user/src --download <download_from> --timeout 10` |
@@ -5634,7 +5556,7 @@ unzip -l project.zip | tail -1
 | `hoody files extractions list` | read | List active extractions | `files.extractions.list` | `hoody files extractions list` |
 | `hoody files ftp get` | read | Access file via FTP | `files.ftp.get` | `hoody files ftp get /home/user/file.txt --server ftp.example.com:21 --user anonymous --ftp-secure` |
 | `hoody files get` | read | List directory or download file | `files.get` | `hoody files get /home/user/file.txt --hash --lines 50-` |
-| `hoody files glob` | read | Find files by glob pattern | `files.glob` | `hoody files glob /home/user/src --pattern '*.ts' --max-results 1000 --max-depth 50` |
+| `hoody files glob` | read | Find files by glob pattern | `files.glob` | `hoody files glob /home/user/src --pattern '**/*.ts' --max-results 1000 --max-depth 50` |
 | `hoody files grep` | read | Search file contents (grep) | `files.grep` | `hoody files grep /home/user/file.txt --pattern TODO --ignore-case --fixed-string` |
 | `hoody files health` | read | Service health check | `files.kit.getHealth` | `hoody files health` |
 | `hoody files images convert` | read | Process and convert images | `files.images.convert` | `hoody files images convert /home/user/photo.png --format jpeg --size 800x600` |
@@ -5693,8 +5615,10 @@ SQL/KV → `sqlite`, computer fs → `files`, desktop notifs → `notifications`
 ## Prerequisites
 
 - **To add a note, create a page in a notebook you already have; do not create a notebook for it.** Your default notebook (the `notebookId` from `hoody notes whoami`) and every new notebook start with a `Home` section; in an older notebook it may have been renamed or deleted, so then use any section you can edit. A page is `hoody notes nodes create` with `type:"page"`, `parentId:<Home section id>` (from `hoody notes nodes list` with `type:"section"`) and `attributes:{name}`; then write its text with `hoody notes document append`.
-- `notebookId` on every notebook-scoped call (identity and notebook list/create take none). Notebook-scoped commands fall back to your default notebook when `--notebook-id` is omitted. Without a Bearer token or export ticket, identity comes from the `?username=` / `?role=` query parameters on each request (default username `user`, default role `owner`). The first request for a username adds that user to the computer's single shared default notebook (`Hoody Notes`); every query-identity user joins that same notebook, so it is not private. A readonly default notebook takes no new usernames: they get role `none` (see Quirks). Use `hoody notes notebooks create` for a separate notebook.
+- **Answer with the command or call the request asks for.** `hoody notes whoami`, `hoody notes notebooks list` and `hoody notes nodes list` are lookups, not required first steps: run one only when a value the asked call needs is missing (an id you were not given and cannot take from earlier output). Exceptions: a lookup the request or this page asks for, and one that confirms an outcome you do not know (a create, update, move or delete that may have gone through: for example, a list before retrying a create whose outcome is unknown).
 - `hoody notes document append`, `nodes create`, `records create`, `collaborators add`, `reactions add`, `nodes markopened` and `nodes markseen` take `--idempotency-key <key>`, so the recommended document-writing path, node creation and record creation are retry-safe from the CLI. Notebook create, comment create and version create ignore that header, so retrying those can create duplicates. Export `ticket` is HTML-export-only.
+- `notebookId` on every notebook-scoped call (identity and notebook list/create take none). `--notebook-id` is optional: a notebook-scoped command without it uses your default notebook, so leave it out unless the request names another notebook; no `hoody notes whoami` is needed first. Without a Bearer token or export ticket, identity comes from the `?username=` / `?role=` query parameters on each request (default username `user`, default role `owner`). The first request for a username adds that user to the computer's single shared default notebook (`Hoody Notes`); every query-identity user joins that same notebook, so it is not private. A readonly default notebook takes no new usernames: they get role `none` (see Quirks). Use `hoody notes notebooks create` for a separate notebook.
+- `hoody notes notebooks delete` removes a whole notebook: run it only on the notebook the person named, with its `--notebook-id`; without one it deletes your default notebook. This rule covers notebook deletion only.
 - **Writing a document needs editor-or-admin role on the node** — `hoody notes document set`/`hoody notes document update`/`hoody notes document append` reject viewers and read-only collaborators with `403`. Documents attach only to `page` and `record` nodes; `message`/`channel`/`database` nodes do not support documents.
 
 ## Capability URL
@@ -5704,7 +5628,7 @@ SQL/KV → `sqlite`, computer fs → `files`, desktop notifs → `notifications`
 ## Common workflows
 
 1. **Write a page (RECOMMENDED: append)** — the simplest, most reliable way to put content into a note. First get a page node id (use the auto-provisioned `Home` section: `hoody notes nodes list` `type:"section"` → pick `Home` → `hoody notes nodes create` `type:"page"`, `parentId:<sectionId>`, `attributes:{name}`). Then `hoody notes document append` with `{text:"…", type:"paragraph"|"heading1"|…}` (one block from plain text) OR `{blocks:[{type,content,attrs}]}` (batch). **The server assigns each block's `id`, `parentId`, and `index`** — you never compute fractional indices or block ids, which is the part agents get wrong with `hoody notes document set`. Creates the document if absent; pass an idempotency key (`--idempotency-key`) for safe retries. See §Examples 1–2.
-2. **Bootstrap identity + notebook** — `hoody notes whoami` → `{userId,username,role,notebookId}`. The `notebookId` is the computer's shared default notebook (`Hoody Notes`, with a `Home` section and starter pages), which every query-identity username joins; create a separate notebook with `hoody notes notebooks create` to manage a separate membership list. Query identity does not authenticate usernames, so a separate notebook alone does not keep content private from callers who can reach the kit. `hoody notes notebooks create` does not check the caller's role and makes the caller the new notebook's owner. `hoody notes notebooks list` needs a membership row matching the identity (else `403`) and returns the active or readonly notebooks where that username's role is not `none`. `hoody notes notebooks get` needs a non-`none` membership; `update`/`delete` are owner-gated.
+2. **Identity + notebook lookup (only when needed)** — `hoody notes whoami` → `{userId,username,role,notebookId}`. A notebook-scoped command without `--notebook-id` acts on your default notebook, so a node id the person gives is enough: no `hoody notes whoami` first. When the person explicitly asks to delete a specific node by its id, give `hoody notes nodes delete` without asking again. Ask which nodes to delete when the person gives only a description, search results or a parent's children, and always ask before deleting the default notebook or its `Home` section. If the target could be your default notebook's `Home` section, including when its type is unknown, check it with `hoody notes nodes get` first: if it is not `Home`, delete it without a question; ask if it is `Home` or you cannot tell. Known pages, databases and records need no such lookup. Call `hoody notes whoami` only when you need the caller's identity or its notebook id; with a Notes Bearer token that is the token's notebook. To find another notebook by name, use `hoody notes notebooks list`. With query identity, the `notebookId` is the computer's shared default notebook (`Hoody Notes`, with a `Home` section and starter pages), which every query-identity username joins; create a separate notebook with `hoody notes notebooks create` to manage a separate membership list. Query identity does not authenticate usernames, so a separate notebook alone does not keep content private from callers who can reach the kit. `hoody notes notebooks create` does not check the caller's role and makes the caller the new notebook's owner. `hoody notes notebooks list` needs a membership row matching the identity (else `403`) and returns the active or readonly notebooks where that username's role is not `none`. `hoody notes notebooks get` needs a non-`none` membership; `update`/`delete` are owner-gated.
 3. **Build a structured document with `hoody notes document set`** — use this only when you need full control over layout/ordering (append cannot create lists, tables, or nested blocks). `hoody notes document set` OVERWRITES the whole document; `hoody notes document update` merges: top-level keys replace the stored ones, and `content.blocks` merges by block id (each sent block replaces the stored block with that id wholesale, omitted blocks are kept; removing a block takes `hoody notes document set`). The body is `{content:{type:"rich_text",blocks:{<id>:<block>}}}`. **Use the real block `type` strings and the `attrs` key, and remember container blocks (lists/tasks/blockquote/table cells) hold their text in a CHILD `paragraph` block** — see §Examples 0 (block-model cheat-sheet) and 2.
 4. **Database CRUD** — `hoody notes nodes create` `type:"database"`; then `hoody notes records create`/`hoody notes records list`/`hoody notes records search`/`hoody notes records update` (merges `fields`)/`hoody notes records delete`. `hoody notes records list` walks pages automatically, up to 10000 records; `--limit N` caps the total returned rather than setting the request page size.
 5. **Collaborators, comments + versions** — before sharing a node with someone new to the notebook, call `hoody notes members invite --notebook-id <notebookId> --users <users>`, check the returned `errors`, and use the created user's `id` as the `collaboratorId` for `hoody notes collaborators add` (`admin`/`editor`/`collaborator`/`viewer`; managing node collaborators needs admin permission): a collaborator who is not yet a member of that notebook is refused with `404 user_not_found`. Inviting users needs the notebook owner or an admin (anyone else gets `403 user_invite_no_access`), so a node admin without that notebook role asks one of them to invite the person first. Collaborators attach to a section, or to a channel that has a collaborator list, not to a page: `hoody notes collaborators add` on a page, database or other node answers `400 bad_request` (`This node type does not support collaborators.`), so share the section that holds it. `hoody notes comments create` (top-level, anchored, or reply); `hoody notes comments update` / `hoody notes comments delete` / `hoody notes comments resolve` accept optional `expectedVersion` for optimistic concurrency. Re-anchoring a thread (`hoody notes comments anchors set`) is disabled by default and answers `409` (`Comment re-anchor is disabled.`); leave the comment where it is, or delete it and create it again on the block you want. `hoody notes versions create`/`list`/`get`/`hoody notes versions restore`.
@@ -5820,16 +5744,17 @@ Table — `table → tableRow → tableHeader/tableCell → paragraph`:
   "c1p": {"id":"c1p","type":"paragraph","parentId":"c1","index":"a0","content":[{"type":"text","text":"Val 1"}]} }
 ```
 
-### 1. Bootstrap identity, create a page, and append the first content (recommended)
+### 1. Start a new notebook with a page and its first content (recommended)
 
 **Goal:** stand up a fresh notebook from scratch, attach a page under the auto-created Home section, give it a one-block document.
 
-**Step 1 — check identity & create notebook.** `hoody notes whoami` returns the caller (`user` here) and the shared default notebook that the first request joined it to. Then `hoody notes notebooks create` for a separate, named notebook owned by that user. To write into the default notebook instead, skip `hoody notes notebooks create` and use the `notebookId` that `hoody notes whoami` returns.
+**Step 1 — check identity & create notebook.** `hoody notes whoami` returns the caller (`user` here) and the shared default notebook that the first request joined it to. Then `hoody notes notebooks create` for a separate, named notebook owned by that user. To write into the default notebook instead, skip `hoody notes notebooks create` and use the `notebookId` that `hoody notes whoami` returns. These lookups belong to this from-scratch setup: for a request about a notebook, page or record you already have, go straight to the call it asks for.
 
 ```bash
 hoody --computer "$C" notes whoami
 NBID=$(hoody --computer "$C" notes notebooks create \
-  --name team-wiki --description 'engineering docs' -o json | jq -r .id)
+  --name team-wiki --description 'engineering docs' -o json | jq -er .id)
+: "${NBID:?notebook create failed}" && echo "NBID=$NBID"   # an empty --notebook-id means your default notebook
 ```
 
 **Step 2 — find the auto-created Home section and add a page under it.** Every fresh notebook ships with a `section` named `Home`; `hoody notes nodes create` with `type:"page"` needs that section as `parentId`. Filter on the type too: the Home splash page is also named `Home`. If no Home section is found (renamed, deleted or not visible to you), pick any section you can edit, or create one, as the parent. POST returns `201` (NOT 200 — generic retry helpers that only accept 200 will treat success as failure).
@@ -6015,16 +5940,18 @@ done
 **Step 1 — create a ticket.**
 
 ```bash
+unset TICKET   # a ticket is a credential: never an exported variable
 TICKET=$(hoody --computer "$C" notes document exporttickets create --notebook-id "$NBID" --node-id "$PAGE" \
   --theme-mode light --include-comments appendix -o json | jq -r .ticket)   # output defaults to html
 ```
 
-**Step 2 — fetch the HTML.** Same kit URL; pass `ticket=` in the query.
+**Step 2 — fetch the HTML.** Same kit URL; pass `ticket=` in the query. The server reads the ticket only from the query (no header carries it); the CLI reads it from standard input with `--ticket-stdin`, which keeps it out of the process list and shell history (`--ticket <ticket>` also works, but shows it there), and still sends it in the query, so it is a download credential in plain sight until it is spent or expires: fetch at once, and keep that URL out of logs and anything you share (in a shell that exports every assignment, `set -a`, run `set +a` before Step 1).
 
 ```bash
 # global -o raw writes the body as-is; the command's --format picks the export format
-hoody --computer "$C" -o raw notes document get --notebook-id "$NBID" --node-id "$PAGE" \
-  --format html --ticket "$TICKET" > /tmp/page.html
+# printf is a shell builtin: the ticket reaches the CLI on stdin (--ticket-stdin), not in its argv
+printf '%s' "$TICKET" | hoody --computer "$C" -o raw notes document get --notebook-id "$NBID" --node-id "$PAGE" \
+  --format html --ticket-stdin > /tmp/page.html
 ```
 
 ### 10. Tear down — delete the database, then the section (cascade), then the notebook
@@ -6034,26 +5961,34 @@ hoody --computer "$C" -o raw notes document get --notebook-id "$NBID" --node-id 
 `hoody notes notebooks delete` returns `200` once the notebook's `status` is `Inactive`; the caller must be `owner`. After the 200 the notebook no longer appears in `hoody notes notebooks list` (the list leaves out `Inactive` notebooks), and its contents (pages, documents, comments, uploaded files, members) are removed in the background; re-list via `hoody notes notebooks list` to confirm.
 
 ```bash
+: "${NBID:?no notebook id}" "${DBID:?no database id}" && {
 hoody --computer "$C" notes records list --notebook-id "$NBID" --database-id "$DBID" -o json \
   | jq -r '.records[].id' | while read RID; do
       hoody --computer "$C" notes records delete --notebook-id "$NBID" --database-id "$DBID" --record-id "$RID"
     done
 hoody --computer "$C" notes nodes delete --notebook-id "$NBID" --node-id "$DBID"
+}
 ```
 
 Then, in the default notebook or any notebook you did not create here, delete the page and stop:
 
 ```bash
+: "${NBID:?no notebook id}" "${PAGE:?no page id}" &&
 hoody --computer "$C" notes nodes delete --notebook-id "$NBID" --node-id "$PAGE"
 ```
 
 Or, only in the separate notebook Example 1 created, delete the section and the notebook:
 
 ```bash
-hoody --computer "$C" notes nodes delete --notebook-id "$NBID" --node-id "$SEC"
-# rename only if the delete failed (a deleted notebook is Inactive and rejects updates)
-hoody --computer "$C" notes notebooks delete -y --notebook-id "$NBID" \
-  || hoody --computer "$C" notes notebooks update --notebook-id "$NBID" --name team-wiki-DELETED
+# stop if either id is empty: an empty --notebook-id would delete in your default notebook
+: "${NBID:?no notebook id}" "${SEC:?no section id}" && {
+# never your default notebook: stop if NBID is the one notes whoami names
+DEF=$(hoody --computer "$C" notes whoami -o json | jq -er .notebookId) && [ -n "$DEF" ] && [ "$NBID" != "$DEF" ] &&
+hoody --computer "$C" notes nodes delete --notebook-id "$NBID" --node-id "$SEC" &&
+# no -y and no fallback: a failed delete stops here; on a terminal (not in CI or agent mode)
+# each delete asks first, and a "no" exits 0, so the notebook delete still asks: answer no there too
+hoody --computer "$C" notes notebooks delete --notebook-id "$NBID"
+}
 ```
 
 ## Reference
@@ -7728,7 +7663,7 @@ hoody --computer "$C" db delete --db "$DB" -y
 | `hoody db list` | read | List the databases in a directory | `sqlite.databases.list` | `hoody db list --dir /hoody/databases --timeout 30` |
 | `hoody db maintenance run` | write | Run a maintenance operation on a database | `sqlite.databases.runMaintenance` | `hoody db maintenance run --db /hoody/databases/app.db --timeout 30 --dest-path /hoody/databases/backup.db --op wal_checkpoint_truncate` |
 | `hoody db open` | action | Open the SQLite kit studio in your browser |  | `hoody db open` |
-| `hoody db readonly query` | action | Execute shareable SQL query | `sqlite.sql.queryReadOnly` | `hoody db readonly query --db <db> --sql 'SELECT 1' --timeout 30` |
+| `hoody db readonly query` | read | Execute shareable SQL query | `sqlite.sql.queryReadOnly` | `hoody db readonly query --db <db> --sql 'SELECT 1' --timeout 30` |
 | `hoody db transactions run` | action | Execute SQL transaction | `sqlite.sql.runTransaction` | `hoody db transactions run --db /hoody/databases/app.db --create-db-if-missing --timeout 30 --transaction @transaction.json` |
 
 ### `hoody kv` (26) — Key-value store
@@ -7804,13 +7739,15 @@ Real PTY per computer, numeric `terminal_id` (1–9999). REST + WebSocket. Multi
 
 `hoody terminal sessions create` (pin `terminal_id` in 1–1600 and keep `ephemeral: false`: an ephemeral session's process is killed once idle with no client attached) → `hoody terminal commands run` (body `wait` defaults to `true` and asks for a synchronous result, but SSH sessions, `defer_pid` commands and a server at its concurrent-wait cap answer asynchronously — check `status` and poll `hoody terminal commands get` by `command_id`; send body `wait: false` for an async `command_id`; shares shell state) → `hoody terminal commands get` → `hoody terminal sessions read`/`hoody terminal sessions screenshots capture` → `hoody terminal sessions delete`. Use `hoody --computer "$C" terminal commands run --terminal-id 100 --command 'make test' --no-wait -o json` to start asynchronously and keep the returned `command_id` (here in `$COMMAND_ID`). Read it with `hoody --computer "$C" terminal commands get "$COMMAND_ID" --terminal-id 100`: a command belongs to its terminal, and without `--terminal-id` the CLI asks terminal 1, which answers 404 for a command of another terminal.
 
+Stop a command: `hoody terminal commands cancel` sends Ctrl+C; the shell survives. For a hard stop, make that cancel forced (`hoody terminal commands cancel <id> --terminal-id N --force`): SIGKILL to the session's PTY process group (the shell, when it leads that group; a job in its own group may survive). Only the first cancel acts (a second answers 409). A command still queued is cancelled with no signal.
+
 ### 2. Ephemeral one-off execute
 
-`hoody terminal commands run` `ephemeral=true`, `wait=true` — auto ID 5001–7999, runs `command`, cleans up. Through the proxy, send it to the `terminal-0` hostname: any other `terminal-N` host pins the request to terminal N: the command runs inside that terminal, which becomes an ephemeral session (a terminal N with a display, one a client has attached to, or an agent session is refused with `409` instead), and every later execute on that host queues behind it. Each execute's timeout (600 s by default on an ephemeral session) starts when the command is submitted for execution, after any `defer_pid` wait, and runs while it waits in the queue, so behind a command that hangs until its timeout, later ones can time out without ever running. Later: `hoody terminal commands get` before the session goes: an ephemeral session holding results is removed after `ephemeral-result-timeout` (300 s default) of inactivity with no attached client. Read it with `hoody --computer "$C" terminal commands get "$COMMAND_ID" --terminal-id 0` (`$COMMAND_ID` holds the returned `command_id`); without `--terminal-id` the CLI asks terminal 1 and gets 404 for it.
+`hoody terminal commands run` `--ephemeral --wait` — auto ID 5001–7999, runs `command`, cleans up. Through the proxy, send it to the `terminal-0` hostname: any other `terminal-N` host pins the request to terminal N: the command runs inside that terminal, which becomes an ephemeral session (a terminal N with a display, one a client has attached to, or an agent session is refused with `409` instead), and every later execute on that host queues behind it. Each execute's timeout (600 s by default on an ephemeral session) starts when the command is submitted for execution, after any `defer_pid` wait, and runs while it waits in the queue, so behind a command that hangs until its timeout, later ones can time out without ever running. Later: `hoody terminal commands get` before the session goes: an ephemeral session holding results is removed after `ephemeral-result-timeout` (300 s default) of inactivity with no attached client. Read it with `hoody --computer "$C" terminal commands get "$COMMAND_ID" --terminal-id 0` (`$COMMAND_ID` holds the returned `command_id`); without `--terminal-id` the CLI asks terminal 1 and gets 404 for it.
 
 ### 3. Automate a TUI
 
-`hoody terminal sessions create` (or `hoody terminal commands run` to launch) → `hoody terminal sessions keys press` (`Down`/`Enter`/`F2`; `hoody terminal keys list`) → `hoody terminal sessions paste` (`bracketed=true`) → `hoody terminal sessions wait` (`mode`: `stable`, `regex` with a `pattern`, or `either`) → `hoody terminal sessions snapshot get`/`hoody terminal sessions search`.
+`hoody terminal sessions create` (or `hoody terminal commands run` to launch) → `hoody terminal sessions keys press` (`Down`/`Enter`/`F2`; `hoody terminal keys list`) → `hoody terminal sessions paste` (`bracketed=true`) → `hoody terminal sessions wait` (`mode`: `stable`, `regex` with a `pattern`, or `either`) → `hoody terminal sessions snapshot get`/`hoody terminal sessions search`. Search scope `--scope screen|scrollback|all`: `screen` (default) is the visible screen, `scrollback` the lines scrolled off it, `all` both.
 
 ### 4. Live stream — WebSocket
 
@@ -7818,14 +7755,14 @@ The terminal WebSocket at `/api/v1/terminal/ws?terminal_id=…` on the session's
 
 ### 5. Computer introspection
 
-`hoody terminal processes list`, `hoody terminal processes get`, `hoody terminal processes signal`, `hoody terminal system ports list`, `hoody terminal system stats`, `hoody terminal system displays list`, `hoody terminal system daemonprograms list`, `hoody terminal system reboot`/`hoody terminal system shutdown`. `hoody terminal processes list` and `hoody terminal system ports list` answer in a single response with no pages (`hoody terminal processes list` takes `limit`, `sort` and `filter`). Add `-o json` to get the full response bodies.
+`hoody terminal processes list`, `hoody terminal processes get`, `hoody terminal processes signal`, `hoody terminal system ports list`, `hoody terminal system stats`, `hoody terminal system displays list`, `hoody terminal system daemonprograms list`, `hoody terminal system reboot`/`hoody terminal system shutdown`. `hoody terminal processes list` and `hoody terminal system ports list` answer in a single response with no pages (`hoody terminal processes list` takes `limit`, `sort` and `filter`; `hoody terminal system ports list` takes `--protocol tcp|udp`, one value, omitted for both). Add `-o json` to get the full response bodies.
 
 ### 6. Spawn a durable agent CLI (Claude Code, Codex, …) and reattach later
 
 For interactive coding agents and other long-lived TUIs the user may detach from and come back to:
 
 1. Pick an unused `terminal_id` (1–1600; **never** 1601–5000, which backs `desktop-N` and `agent-N` with the default bands, the ephemeral range 5001–7999 or the 8001–9999 program-terminal band; **never** re-use one another program is on).
-2. `hoody terminal sessions create` with that pinned id, `ephemeral: false`, `shell: '/bin/bash'`, `cwd: '/home/user'` (or wherever).
+2. `hoody terminal sessions create` with that pinned id, `--no-ephemeral --shell /bin/bash --cwd /home/user` (or wherever).
 3. `hoody terminal commands run` with body `command: 'claude'` (or `codex`, `aider`, `gemini …`) and body `wait: false` so the agent stays alive in the PTY rather than being treated as a sync request. In the CLI: `hoody --computer "$C" terminal commands run --terminal-id 100 --command claude --no-wait -o json`.
 4. Reattach any time: `hoody --computer "$C" shell --terminal-id 100` for an interactive attach (multiplayer — multiple viewers / scripts can attach to the same PTY simultaneously), or drive it with `hoody terminal sessions keys press` / `paste`.
 5. Tear down only when really done: `hoody terminal sessions delete <terminal-id>`. The session persists until explicitly deleted or hit by `terminal-idle-timeout` (300 s default with zero attached clients and no running process). Sessions are in-memory only — a computer reboot kills the PTY and drops the session; re-create after a reboot.
@@ -7836,7 +7773,7 @@ Two concurrent agents → two distinct `terminal_id`s (e.g. Claude Code on `21`,
 
 Spin up a terminal, launch any X11 program, then drive it from the paired `display-<N>` kit. When creating the session with `hoody terminal sessions create`, pass the matching `display` explicitly; it does not derive it from `terminal_id`. A session first created by `hoody terminal commands run` on a `terminal-N` host gets `DISPLAY=:N` from the URL instead; see Quirks.
 
-1. `hoody terminal sessions create` with a pinned `terminal_id` (e.g. `10`) AND a matching `display: "10"` field (string in the SDK type), so the kit exports `DISPLAY=:10` into the PTY.
+1. `hoody terminal sessions create` with a pinned `terminal_id` (e.g. `10`) AND a matching `--display-id 10`, so the kit exports `DISPLAY=:10` into the PTY.
 2. From that session: `hoody terminal commands run` `command: 'xeyes &'` (or `firefox &`, `gimp &`, `chromium-browser &`, `code &`, `xterm &`, …). The `&` returns the PTY immediately so the shell stays interactive; the GUI continues under `display-10`.
 3. Open the matching display kit URL — `https://{projectId}-{computerId}-display-10.{server}.computers.hoody.com` (read `project_id`, `id` and `server_name` from `hoody computers get` for `{projectId}`, `{computerId}` and `{server}`).
 4. Drive the GUI via the `display` namespace, passing `--display-id 10` to every `hoody display` command (without it the CLI addresses display 1, whatever the URL in step 3 says):
@@ -7844,7 +7781,7 @@ Spin up a terminal, launch any X11 program, then drive it from the paired `displ
    - `hoody display input click --x <x> --y <y> --button <button>` — left/right click; `hoody display input type --x <x> --y <y> --text <text>` — click at a point, then type.
    - `hoody display windows search --pattern <pattern> [--name] [--class]` (a `pattern` plus booleans that pick the fields to match) → `hoody display windows focus` / `hoody display windows geometry get` / `hoody display windows active get` to focus + locate.
    - `hoody display input batch act` — bulk input replay; `hoody display input wait` between actions.
-5. Tear down: kill the GUI program with `hoody terminal processes signal`, or use `hoody terminal sessions delete` to end the shell and GUI programs it started, unless they detached with `setsid` or `nohup`. The display itself keeps running after the session is deleted; end it with `hoody terminal system displays stop <display>` when nothing else uses it.
+5. Tear down: kill the GUI program by its pid (find it with `hoody terminal processes list`) with `hoody terminal processes signal`, or use `hoody terminal sessions delete` to end the shell and GUI programs it started, unless they detached with `setsid` or `nohup`. The display itself keeps running after the session is deleted; end it with `hoody terminal system displays stop <display>` when nothing else uses it.
 
 **Opening several GUI apps? Give each its own `terminal_id` + `display`.** Don't pile multiple apps onto one display — pair each app with a distinct id (`terminal_id=10`↔`display:":10"`, `terminal_id=11`↔`display:":11"`, …). Each then has its own `display-<N>` kit URL: a dedicated full-surface stream you can screenshot, embed / iframe, and drive input to **independently per window**, with no window-search/focus juggling. One display per app is almost always the right call; share a display only when you deliberately want them composited together.
 
@@ -7869,13 +7806,15 @@ A daemon program configured with `terminal_id: N` runs on terminal N's PTY, and 
 - **Display pairing.** `hoody terminal sessions create` builds the session's `DISPLAY` from its `display` field and ignores any `display` in the request URL, so it has no automatic `terminal_id=N ⇒ DISPLAY=:N` mapping — pass `display` explicitly (either `"N"` or `":N"` — the kit normalises a bare number to `:N`). `hoody terminal commands run` differs: a session it has to create is configured from the request URL, where `display=N` (or its id alias) sets `DISPLAY=:N` — and on a `terminal-N` host that parameter is supplied for you, so a session first created that way already renders on `:N`. `ephemeral=true` still strips it, and an already-running session keeps the `DISPLAY` it spawned with. The `display-N` kit URL surface is independent of session id.
 - `ephemeral=true` strips `DISPLAY`, skips display/dbus init — X11 won't render.
 - `defer_pid` does not wait for the command to finish even with `wait=true` (session setup and display readiness can still delay the response, see the `wait=false` note below); queues until the named PID exits and is reaped by its parent (TUI-safe), for at most `defer_timeout_ms` (60000 ms default) — on expiry the command never runs (an exited but unreaped process counts as still running).
-- **`/execute` body field is `command` (NOT `cmd`); request fails `400 Missing 'command' field` if you send `cmd`. The value is plain UTF-8, not base64; only the URL-form `?cmd=<base64>` is base64-decoded.** Local PTY commands normally run from staged files through a short shell line, so `stdout` holds only what the command printed. SSH commands, and eligible local commands when staging is unavailable, use typed framing; commands requiring staging fail if it is unavailable. For direct interactive input use `hoody terminal sessions write`, `hoody terminal sessions paste` or `hoody terminal sessions keys press`.
+- **`/execute` body field is `command` (NOT `cmd`); request fails `400 Missing 'command' field` if you send `cmd`. The value is plain UTF-8, not base64; only the URL-form `?cmd=<base64>` is base64-decoded.** Local PTY commands normally run from staged files through a short shell line, so `stdout` holds only what the command printed. SSH commands, and eligible local commands when staging is unavailable, use typed framing; commands requiring staging fail if it is unavailable.
+- Input by intent: to type a line at a shell prompt (text + LF), `hoody terminal sessions write N --input '…' --enter`; to insert text with no newline (bracketed paste), `hoody terminal sessions paste`; named keys (Enter, arrows), `hoody terminal sessions keys press`. A TUI may not take LF as Enter: there, paste the text, then press `enter`. For a command's output and exit status, run it as a command (workflow 1).
 - **PTY-mode `/execute` REQUIRES `?terminal_id=<n>` as a query parameter** unless `?ephemeral=true`; missing/non-numeric returns `400`. A `terminal_id` in the body is ignored; with no `?terminal_id` the request is `400 terminal_id parameter required`. With body `mode: "raw"` (the default is `pty`) the command runs as a one-shot process with no terminal session, and `terminal_id` is ignored; body `stdin_b64` and `user` apply in raw mode only.
 - Completion normally comes from the wrapper's completion marker: an invisible OSC 7771 sequence for staged commands, or a printable `COMMAND_COMPLETED_MARKER_{id}` echo for typed framing. The marker is removed from the result. A command is also marked completed when the session's process has died (`completion: "ended"`, `exit_code` the process's own exit status, which can be `0`; `1` when the process was already gone before the command was set up), or — on a non-ephemeral session with no explicit `timeout` — after 10 s (the default quiet timeout) without output, also while it is still waiting in the queue behind an earlier command (`completion: "output_quiet"`, `exit_code: null`: the exit status is unknown; the program may still be running, or may not have started yet; a command completed while it was still waiting untyped in the queue never runs). A `completed` result therefore does not prove the command ran or exited; check `completion` and `started` (`started: false` alone does not exclude a typed command starting later); a program that swallows the marker and never falls silent keeps `wait=true` waiting.
 - **`wait=false` returns `status:"queued"` or `"running"` without waiting for completion** (NOT `"completed"`; when the session has a display configured, the response can still wait up to 10 s for display readiness, and `skip_display_wait=true` skips that check, though the request still queues behind earlier display-waiting requests on the same terminal) — the kit tracks the command through its marker and output, not the underlying PID. Re-check actual output via `hoody terminal sessions read` / `hoody terminal sessions snapshot get`.
 - **Screenshot `?format=` accepts `png | jpeg | jpg | gif`** at the kit level; any other value (`json`, `webp`) is not refused there: the kit ignores it and answers a PNG with `200`. Raw HTTP can send `jpg`. The SDK type lists `png | jpeg | gif`, and its runtime validation throws a `ValidationError` for any other non-null supplied value. The CLI `--format` refuses `jpg` before sending; use `jpeg` with either client.
 - **`hoody terminal processes signal` with `{name}` targets EVERY process matching that name** (returns `affected_pids`); use `{pid}` for surgical kills.
 - `hoody terminal processes pause` / `hoody terminal processes resume` send SIGSTOP / SIGCONT to `{pid}` or `{name}`, never both. `name` matches the kernel `comm`, which Linux cuts to 15 characters, so a longer name matches nothing. PIDs 1 and 2 and the terminal server's own and parent PIDs are guarded: a `{pid}` naming one is refused with 403, while by `name` or through `include_descendants` a guarded PID is skipped and listed in `skipped` with error `GUARDED`, and when every match is guarded the answer is 200 with a zero count. `include_descendants: true` also signals every child process (best-effort, not atomic). A frozen process keeps its memory until `hoody terminal processes resume`.
+- `hoody terminal processes signal` by name matches the same way: the kernel `comm`, case-insensitive, so a name longer than 15 characters matches nothing (`404 PROCESS_NOT_FOUND`), and a server whose `/proc` shows another PID namespace refuses a name with `409 PID_NAMESPACE_MISMATCH`: there the pids `hoody terminal processes list` shows are not the kit's own, so do not signal a pid taken from that list. Unlike pause and resume, `hoody terminal processes signal` guards only SIGSTOP and SIGCONT: it attempts any other signal (SIGTERM, SIGKILL) to PID 1 or to the terminal server's own PID, subject only to the kernel's own protections, and stopping the terminal server ends the kit you are working through.
 - `hoody terminal sessions mouseevents send` takes 0-based text cells (row, col), not pixels; a cell off the screen is a 400. The program sees the event only when it has turned on terminal mouse reporting (htop, vim with `mouse=a`, tmux with `mouse on`); otherwise the call still answers 200, with `bytes_written: 0`.
 - Idle reaping: `terminal-idle-timeout` **300s**; `ephemeral-result-timeout` 300s (min 10s).
 - `hoody shell` is an interactive PTY, or a one-shot via a POSITIONAL command (`hoody shell "$C" -- uname -a`). There is no `--command` flag and no `--ephemeral` flag on `shell`. For pinned ids on the automation surface use `hoody --computer "$C" terminal commands run --terminal-id 100 --command 'uname -a'`.
@@ -7884,10 +7823,15 @@ A daemon program configured with `terminal_id: N` runs on terminal N's PTY, and 
 
 - `400 Invalid terminal_id (must be numeric 1-65535)` on a non-numeric or out-of-range id.
 - `400 terminal_id above 9999 cannot start a new session (new sessions use 1-9999)` (code `INVALID_TERMINAL_ID`) when a create or execute would start a session above 9999.
+- `404 SERVICE_INDEX_OUT_OF_RANGE` through a kit URL: the proxy refuses a terminal index above 9999, and an agent session's id on a `terminal-N` host.
 - `400` config-error on `hoody terminal sessions create` — SSH/SOCKS5 partial validation (e.g. `ssh_user` without `ssh_host`, `socks5_port` out of range). The kit does NOT enforce mutual exclusion of `ssh_password` + `ssh_key`; both can coexist on a single session.
 - `409 EPHEMERAL_SESSION` on `hoody terminal sessions create` — the `terminal_id` names a running ephemeral session, usually left by an `ephemeral=true` command sent to that id's own `terminal-N` host (the proxy pins it to N). That session has no `DISPLAY` and is reaped when idle, so it is not handed back as the session you asked for: `hoody terminal sessions delete` it and create it again, and send one-off ephemeral commands to the `terminal-0` host.
 - `409 PERSISTENT_SESSION` on `hoody terminal commands run` with `ephemeral=true` — the `terminal_id` names a running session that has a display; turning it ephemeral would strip its display and reap it, so nothing runs. Drop `ephemeral`, or send the command to the `terminal-0` host.
 - `404` on `hoody terminal commands get` once the result is gone: its session was removed (an ephemeral session holding results goes after `ephemeral-result-timeout` of inactivity with no attached client), or the session's result buffer filled and evicted it.
+- `404 COMMAND_NOT_FOUND` on `hoody terminal commands get` or `hoody terminal commands cancel`: the command id does not exist, or the request went to another terminal than the command's own. Pass `--terminal-id N`, the terminal it ran on (`0` for an ephemeral command): without it the CLI asks terminal 1.
+- `409` on `hoody terminal commands cancel` (body: the command's result and a `message`, e.g. `Command already completed`; no error code): nothing was sent; the command had finished or was already cancelled, timed out before reaching the shell, or its wait ended and its shell can no longer be confirmed the same and untouched. A forced cancel after a plain one gets this too; a survivor: Example 10, step 3.
+- `409 SHELL_UNSUPPORTED` on `hoody terminal commands run`: the shell is not a POSIX shell (fish, csh, nu, pwsh, …) or the terminal runs tmux; nothing ran.
+- `409 SESSION_EXISTS` on a session create with `--exclusive`: the id already has a session or belongs to a daemon program; nothing changed, pick another id. Without it, a create on a daemon program's id answers `409 DAEMON_TERMINAL` (workflow 8).
 - `Unknown program name "<name>"` (400) on `hoody proxy aliases create` → the `program` is not in the platform's program catalog. For a terminal alias use `program=terminal` (not `hoody-terminal` or `terminal-N`); pick the instance with `index`.
 
 ## Related namespaces
@@ -8025,7 +7969,7 @@ hoody --computer "$C" terminal system displays list -o json \
 hoody --computer "$C" display screenshots capture --display-id 10 --out-file /tmp/display-10.png
 ```
 
-Cleanup: kill `xeyes` via `hoody terminal processes signal --name xeyes --signal SIGTERM` or use `hoody terminal sessions delete <terminal-id>` to end the shell and its GUI programs, unless they detached with `setsid` or `nohup`. Display `:10` keeps running; end it with `hoody terminal system displays stop <display>` when nothing else uses it.
+Cleanup: find the pid of the `xeyes` you started with `hoody terminal processes list` (check its `user` and `ppid`, which `-o json` shows) and send SIGTERM to that pid with `hoody terminal processes signal` (a name would signal every process with that name on the computer, whoever started it), or use `hoody terminal sessions delete <terminal-id>` to end the shell and its GUI programs, unless they detached with `setsid` or `nohup`. Display `:10` keeps running; end it with `hoody terminal system displays stop <display>` when nothing else uses it.
 
 ### 7. SSH session through the terminal kit
 
@@ -8087,25 +8031,29 @@ CID=$(hoody --computer "$C" terminal commands run --terminal-id 70 \
   --command 'sleep 120' --no-wait -o json | jq -r .command_id)
 ```
 
-**Step 2 — abort** the command tracker. The default sends Ctrl+C (SIGINT) to the foreground process group, and the session's shell survives. `--force` sends SIGKILL to the shell's process group, which kills the session's shell; the command's own group then gets the kernel's hangup, and a command that ignores hangup keeps running (find it with `hoody terminal processes list` and stop it with `hoody terminal processes signal` by `pid`), so use it only when the interrupt did not stop the command.
+**Step 2 — abort** the command tracker. The default sends Ctrl+C (SIGINT) to the foreground process group, and the session's shell survives. `--force` sends SIGKILL to the session's PTY process group, which kills the shell when it leads that group; a job in its own group may get only the hangup and keep running (step 3). Cancel plainly by default; for a hard stop, send the forced cancel instead (only the first cancel acts).
 
 ```bash
 # The command belongs to terminal 70: without --terminal-id the CLI asks terminal 1, which
 # answers 404 COMMAND_NOT_FOUND and leaves the command running.
 hoody --computer "$C" terminal commands cancel "$CID" --terminal-id 70
+# Hard stop, INSTEAD of the line above, only if losing the shell is acceptable:
+# hoody --computer "$C" terminal commands cancel "$CID" --terminal-id 70 --force
 ```
 
-**Step 3 — if the program survives** (ignored SIGINT, double-fork'd, etc.), escalate via `hoody terminal processes signal` by name. Targets every process matching the name.
+**Step 3 — if the program survives** (ignored SIGINT, double-fork'd, etc.), list the candidates with `hoody terminal processes list`, work out which pid is the command you started (its `user`, `ppid` and `cmdline`), and escalate with `hoody terminal processes signal` on that pid only. If you cannot tell which process it is, stop without signalling. Signalling by name would hit every process with that name on the computer, whoever started it.
 
 ```bash
-hoody --computer "$C" terminal processes signal --name sleep --signal SIGTERM
+hoody --computer "$C" terminal processes list --filter sleep -o json | jq '.processes[] | {pid, ppid, user, cmdline}'
+PID=''   # replace '' only with the pid verified above as the command from step 1
+[[ $PID =~ ^[1-9][0-9]*$ ]] && hoody --computer "$C" terminal processes signal --pid "$PID" --signal SIGTERM
 ```
 
 Cleanup: `hoody terminal sessions delete <terminal-id>`. Warning: Never call `hoody terminal system shutdown` / `hoody terminal system reboot` to recover from a hung command — they stop every process in the computer and wipe in-memory state.
 
 ## Reference
 
-### `hoody terminal` (33) — Terminal sessions and execution
+### `hoody terminal` (34) — Terminal sessions and execution
 
 | Command | Category | Summary | SDK Link | Example |
 |---|---|---|---|---|
@@ -8121,7 +8069,7 @@ Cleanup: `hoody terminal sessions delete <terminal-id>`. Warning: Never call `ho
 | `hoody terminal processes list` | read | List all system processes | `terminal.processes.list` | `hoody terminal processes list --sort cpu --limit 10` |
 | `hoody terminal processes pause` | write | Suspend a process or process tree (SIGSTOP) | `terminal.processes.pause` | `hoody terminal processes pause --pid 1234 --include-descendants` |
 | `hoody terminal processes resume` | write | Resume a suspended process or process tree (SIGCONT) | `terminal.processes.resume` | `hoody terminal processes resume --pid 1234 --include-descendants` |
-| `hoody terminal processes signal` | write | Send signal to process(es) | `terminal.processes.signal` | `hoody terminal processes signal --pid 1234 --force` |
+| `hoody terminal processes signal` | write | Send signal to process(es) | `terminal.processes.signal` | `hoody terminal processes signal --pid <pid>` |
 | `hoody terminal sessions automation status` | read | Get per-session automation state | `terminal.sessions.getAutomationStatus` | `hoody terminal sessions automation status 1` |
 | `hoody terminal sessions create` | write | Create a terminal session | `terminal.sessions.create` | `hoody terminal sessions create --exclusive --ephemeral` |
 | `hoody terminal sessions delete` | destructive | Delete a terminal session | `terminal.sessions.delete` | `hoody terminal sessions delete 1 --incarnation 0123456789abcdef0123456789abcdef -y` |
@@ -8130,8 +8078,9 @@ Cleanup: `hoody terminal sessions delete <terminal-id>`. Warning: Never call `ho
 | `hoody terminal sessions mouseevents send` | write | Send a cell-based mouse event to a terminal session | `terminal.sessions.sendMouseEvents` | `hoody terminal sessions mouseevents send 1 --event-type move --event-row 10 --event-col 10 --event-button 1` |
 | `hoody terminal sessions paste` | write | Paste text into terminal | `terminal.sessions.paste` | `hoody terminal sessions paste 1 --text Hello --bracketed` |
 | `hoody terminal sessions read` | read | Get raw terminal output | `terminal.sessions.read` | `hoody terminal sessions read 1 --format download --tail 100` |
-| `hoody terminal sessions screenshots capture` | read | Capture terminal screenshot | `terminal.sessions.captureScreenshot` | `hoody terminal sessions screenshots capture 1 --format png --foreground white` |
-| `hoody terminal sessions search` | read | Search terminal screen with regex | `terminal.sessions.search` | `hoody terminal sessions search 1 --pattern TODO --scope screen --limit 100` |
+| `hoody terminal sessions screenshots capture` | read | Capture terminal screenshot | `terminal.sessions.captureScreenshot` | `hoody terminal sessions screenshots capture 1 --format png --foreground white --no-save --out-file <out-file>` |
+| `hoody terminal sessions screenshots save` | action | Capture a terminal screenshot and save it to a file in the computer | `terminal.sessions.saveScreenshot` | `hoody terminal sessions screenshots save 1 -o json` |
+| `hoody terminal sessions search` | read | Search terminal screen with regex | `terminal.sessions.search` | `hoody terminal sessions search 1 --pattern error --scope all --limit 100` |
 | `hoody terminal sessions snapshot get` | read | Get rendered terminal snapshot | `terminal.sessions.getSnapshot` | `hoody terminal sessions snapshot get 1 --include-colors --include-highlights` |
 | `hoody terminal sessions wait` | write | Wait for terminal condition | `terminal.sessions.wait` | `hoody terminal sessions wait 1 --mode stable --debounce-ms 100` |
 | `hoody terminal sessions write` | write | Write input to terminal | `terminal.sessions.write` | `hoody terminal sessions write 1 --input <input> --enter` |

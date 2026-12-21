@@ -1,4 +1,4 @@
-> _**HTTP skill · `agent` namespace** · ~78,825 tokens · hoody-sdk v1.0.6_
+> _**HTTP skill · `agent` namespace** · ~79,023 tokens · hoody-sdk v1.0.7_
 
 # `agent` — In-computer AI coding agent over HTTP
 
@@ -1091,7 +1091,7 @@ curl -sS -X POST "$A/api/v1/bot-urls/$BU/panic" -H "Authorization: Bearer $TOKEN
   - `model` — A provider/model spec to test instead of the effective model. hoody/hoody-decide and hoody-decide (any case) mean hoody-ai/hoody-decide.
 - `PUT /api/v1/agent/jev/settings` body — `{ enabled: bool, model: string, timeout_ms: int }` — The fields to change.
   - `enabled` — Whether Jev calls are allowed (default true). When false every decide/test call fails with jev_disabled.
-  - `model` — Provider/model spec, e.g. hoody-ai/hoody-decide or typesafe/jev-latest. hoody/hoody-decide and hoody-decide (any case) are stored as hoody-ai/hoody-decide. "" returns to the derived default.
+  - `model` — Provider/model spec, e.g. hoody-ai/hoody-decide or typesafe/jev-1.16.0. hoody/hoody-decide and hoody-decide (any case) are stored as hoody-ai/hoody-decide. "" returns to the derived default.
   - `timeout_ms` — Budget in milliseconds for one whole call, the one retry included: 100 to 120000 (default 15000).
 
 ### `jobs` (3) — Async job lifecycle (observe / result / cancel)
@@ -1590,7 +1590,7 @@ curl -sS -X POST "$A/api/v1/bot-urls/$BU/panic" -H "Authorization: Bearer $TOKEN
   - `model` — Model spec to switch to (provider-prefixed, e.g. anthropic/claude-opus-4-8, or fusion/<slug>). Required: a blank value is rejected, never a silent no-op.
   - `scope` — What the switch changes: agent (the default) also makes the model the chat agent's default for later sessions; session changes only this session and leaves the agent's file alone.
 - `PATCH /api/v1/agent/sessions/{id}/verbosity` body — `{ level: "normal" | "concise" | "terse" | "minimal" }` — Verbosity level.
-  - `level` — normal|concise|terse|minimal; surrounding whitespace is trimmed, and omitted, empty or off selects normal. Any other value is 400 bad_request (details.field level); the applied level is echoed on the stream as event.verbosity.
+  - `level` — normal|concise|terse|minimal; an omitted level selects normal (over plain HTTP, surrounding whitespace is also trimmed). An unknown value is 400 bad_request (details.field level); the applied level is echoed on the stream as event.verbosity.
 - `POST /api/v1/agent/sessions/{id}/workflows/{name}/runs` body — `{ prompt: string, inputs: { [key: string]: string|null } }` — Optional workflow input prompt and declared input-parameter values.
   - `prompt` — Optional input text fed to the workflow run ($(workflow.prompt)).
   - `inputs` — Optional run-time values for the workflow's DECLARED input parameters (declared name → string value; resolves to $(input.<name>) in every step). A workflow with a REQUIRED declared parameter cannot run without these. Values must be strings; a number, boolean, object or array is a 400. …
@@ -1673,12 +1673,13 @@ curl -sS -X POST "$A/api/v1/bot-urls/$BU/panic" -H "Authorization: Bearer $TOKEN
 | Method | Summary | Params |
 |--------|---------|--------|
 | `GET /api/v1/agent/sessions/{id}/auto-review/reports` | List the reports of a session's automatic reviews. | `?limit` `?turn_id` `H:X-Hoody-Cwd` `H:X-Hoody-Config-Dir` `H:X-Hoody-Computer` `H:X-Hoody-Realm` `?realm` |
-| `PUT /api/v1/agent/sessions/{id}/auto-review` | Set the session's automatic-review settings. | `H:X-Hoody-Cwd` `H:X-Hoody-Config-Dir` `H:X-Hoody-Computer` `H:X-Hoody-Realm` `?realm` `body` |
+| `PUT /api/v1/agent/sessions/{id}/auto-review` | Set the session's automatic-review settings. | `H:If-Match` `H:X-Hoody-Cwd` `H:X-Hoody-Config-Dir` `H:X-Hoody-Computer` `H:X-Hoody-Realm` `?realm` `body` |
 
 **Param notes:**
 
 - `limit` — Return at most this many reports, newest first (1–100). A cap, not a page size: there is no next page.
 - `turn_id` — Return only the report of this turn's review.
+- `If-Match` — Optional: the auto_review.session_revision a state read reported (quoted, for example "3f2a9c01d4e5b6a7"), or *. The session's own settings are replaced only while they still have that revision; otherwise 412 precondition_failed and nothing changes. Absent or a single *: unconditional. An empty, repeated or malformed If-Match is 400 bad_request.
 
 **Body shapes:**
 
@@ -1722,7 +1723,11 @@ curl -sS -X POST "$A/api/v1/bot-urls/$BU/panic" -H "Authorization: Bearer $TOKEN
 
 | Method | Summary | Params |
 |--------|---------|--------|
-| `PUT /api/v1/agent/sessions/{id}/parallel-helpers` | Set how many of the session's helpers run at once. | `H:X-Hoody-Cwd` `H:X-Hoody-Config-Dir` `H:X-Hoody-Computer` `H:X-Hoody-Realm` `?realm` `body` |
+| `PUT /api/v1/agent/sessions/{id}/parallel-helpers` | Set how many of the session's helpers run at once. | `H:If-Match` `H:X-Hoody-Cwd` `H:X-Hoody-Config-Dir` `H:X-Hoody-Computer` `H:X-Hoody-Realm` `?realm` `body` |
+
+**Param notes:**
+
+- `If-Match` — Optional: the helper_concurrency.session_revision a state read reported (quoted, for example "3f2a9c01d4e5b6a7"), or *. The session's own settings are replaced only while they still have that revision; otherwise 412 precondition_failed and nothing changes. Absent or a single *: unconditional. An empty, repeated or malformed If-Match is 400 bad_request.
 
 **Body shapes:**
 

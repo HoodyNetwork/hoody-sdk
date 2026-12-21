@@ -1,4 +1,4 @@
-> _**SDK skill · `notifications` namespace** · ~12,977 tokens · hoody-sdk v1.0.6_
+> _**SDK skill · `notifications` namespace** · ~12,977 tokens · hoody-sdk v1.0.7_
 
 # `notifications` — Trigger and consume desktop notifications inside a computer
 

@@ -1,4 +1,4 @@
-> _**SDK skill · `daemon` namespace** · ~15,634 tokens · hoody-sdk v1.0.6_
+> _**SDK skill · `daemon` namespace** · ~15,634 tokens · hoody-sdk v1.0.7_
 
 # `daemon` — supervisord program lifecycle (start any program; logs kept)
 

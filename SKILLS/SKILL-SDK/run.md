@@ -1,4 +1,4 @@
-> _**SDK skill · `run` namespace** · ~12,646 tokens · hoody-sdk v1.0.6_
+> _**SDK skill · `run` namespace** · ~12,646 tokens · hoody-sdk v1.0.7_
 
 # `run` — resolve apps to shell commands
 

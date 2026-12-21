@@ -1,4 +1,4 @@
-> _**CLI skill · `api` namespace** · ~32,495 tokens · hoody-sdk v1.0.6_
+> _**CLI skill · `api` namespace** · ~33,668 tokens · hoody-sdk v1.0.7_
 
 # `api` — Platform control plane: identity, projects, computers, billing, vault
 
@@ -107,14 +107,15 @@ Project-scope analogues live under `hoody projects proxy permissions *` and `hoo
 
 ### 7. Computer lifecycle ops (snapshot/restore/copy + env + kvm)
 
+The `computers env` commands take the computer from `--computer`/`-c`, never as a positional id; `computers copy` takes it as its positional id.
 1. `hoody snapshots create`
 2. `hoody snapshots list`
 3. `hoody snapshots restore`
-4. `hoody computers copy`
+4. `hoody computers copy <computerId> --target-project <projectId> [--name <name>]`
 5. `hoody snapshots delete`
-6. `hoody computers env list`
-7. `hoody computers env set`
-8. `hoody computers env update`
+6. `hoody --computer <computerId> computers env list`
+7. `hoody --computer <computerId> computers env set <KEY> --value <value>`
+8. `hoody computers env update`: several variables at once, the others keep their values (`--env KEY=VALUE`, repeatable; `computers update` has no env flag)
 9. `hoody computers env delete`
 10. `hoody computers kvm enable` / `hoody computers kvm disable` — enable/disable `/dev/kvm` passthrough (run full VMs inside the computer) on a **stopped** computer. Also settable at creation via the `kvm` field/flag on `hoody computers create`.
 
@@ -171,6 +172,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - `hoody computers start`, `hoody computers stop`, `hoody computers restart`, `hoody computers pause` and `hoody computers resume` all call `POST /api/v1/computers/{id}/{operation}`: the operation is the last PATH segment, never a body field, and each command fixes it for you. The optional body field `timeout` (seconds, at most 600): for `stop` and `restart` it is the time the computer gets to shut down cleanly before it is stopped forcibly, so the operation may run up to 420 s longer; for the other operations it caps how long the operation may run on the host. CLI: `hoody computers stop <computerId> --timeout 60` (the id is positional; a plain stop sends `stop`, and `--force` sends `force-stop`).
 - A command that acts on one computer or project takes its id as a positional: `hoody computers get <computerId>`, `hoody computers stop <computerId>`, `hoody projects get <projectId>`. On `hoody computers get`, `update`, `copy`, `sync`, `stats`, `start`, `stop`, `restart`, `pause` and `resume` the id is optional: left out, it comes from the global `-c` / `--computer`, else from `$HOODY_COMPUTER_ID`. `hoody computers delete <computerId> -y` always needs the id typed, and `-c` does not fill it. Commands whose help says `Requires: --computer (-c)`, such as `hoody snapshots list`, take no positional computer id: they use the global `-c` / `--computer`, or `$HOODY_COMPUTER_ID`. Take ids from `hoody computers list` or `hoody projects list`.
 - `hoody computers create` needs a `server_id` in its body, and nothing else in workflow 4 produces one: take it from `hoody servers list` (a server you rent). A `name` that another computer in the project already uses is refused with 409 `COMPUTER_NAME_IN_USE`, whose `data.computer_id` names that computer when you can read it. `computer_image` is optional (omitted, the default image is used); name a public image from `hoody images list`, since `hoody images list --mine` lists only images your account owns and is empty on a new account. A bare `debian` resolves to the canonical base image. CLI flags: `--project <projectId> --server-id <serverId> --computer-image debian`.
+- `hoody computers default set` makes a computer the account's default computer, the one `hoody login` selects; `hoody computers default candidates list` says which of your computers can become it, and why not (both only from a sign-in session on the base host). It is not the CLI profile's own default computer (the CLI intro's `local defaults set computer <id>`): that only picks this CLI profile's target for commands given no `-c` or computer environment variable, and changes nothing on the account.
 - Snapshots are addressed by `name`, never by alias: `hoody snapshots restore`, `hoody snapshots delete` and `hoody snapshots alias set` take the `name` that `hoody snapshots list` returns. `hoody snapshots create` derives it from `alias`: it keeps only letters, digits, `_` and `-`, drops any leading `-` and `_`, cuts the result to 64 characters, then drops any trailing `-` and `_`. A derived name shorter than 2 characters is refused with 400. An alias containing control or invisible characters is refused with 400 rather than sanitized. With no alias, or one with no usable characters, the name is `snap-YYYYMMDD-HHMMSS` (UTC). In the CLI the name is the first argument: `hoody snapshots restore <name>`.
 - `hoody snapshots create` needs the computer `running` or `stopped` (another status is refused with 400). The snapshot cap depends on the server the computer runs on, and `hoody snapshots list` returns it as `max_snapshots` (by default 2 on a shared server and 1000 on other servers; a server can set its own); one more is refused with 400 `COMPUTER_SNAPSHOT_LIMIT` until you delete one.
 - `hoody projects create` names the project with `alias` (required, at most 100 characters); there is no `name` field. An alias that one of your projects already uses is refused with 409.
@@ -196,6 +198,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - Hoody Email, addresses: on `hoody mail addresses create` an `alias` needs `local_part`; only a `throwaway` gets a generated name. `expires_at` must be in the future (also on `hoody mail addresses update`), and a primary address takes none. Each refusal is 400 `MAIL_INVALID`.
 - Hoody Email, attachments: stage a file with `hoody mail uploads create`, then put its `upload_id` in `upload_ids` of `hoody mail send` or `hoody mail messages reply`; a staged upload lasts 24 hours.
 - Hoody Email, CLI output: `hoody mail messages get`, `hoody mail messages list` and `hoody mail threads get` print no message text (the `snippet`; on `hoody mail messages get` also `text`, `codes` and `links`) without `--with-body`, and `hoody mail messages viewlink create` no link without `--with-link`. `hoody mail hooks create` and `hoody mail hooks secret rotate` exit 1, nothing sent, without `--with-secret` (unless a person is at a terminal). `hoody mail messages download`, `hoody mail messages attachments download` and `hoody mail exports download` exit 1 without `--out-file <file>` (`--out-file -` for standard output).
+- `hoody computers create` takes a `hoody servers list` row's `server_id`. On a rented server, `id` is the rental id (for `hoody servers get` and `hoody servers extend`); the free server's row (`is_free_tier: true`) repeats the server id and has no rental to extend. A paid plan's server is not in these rows (`hoody servers list -o json`; only the table drawn on a terminal adds it): take its `server_id` from its active subscription (workflow 10). When both lists load and exactly one server is usable, `hoody computers create` fills `--server-id` itself.
 
 ## Common errors
 
@@ -205,9 +208,11 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 - 403 — missing permission row or `resources.*` flag.
 - 404 — missing resource OR 403 masked.
 - 409 — uniqueness: a project alias you already use (`DUPLICATE_ALIAS`), a computer name already used in the project (`COMPUTER_NAME_IN_USE`), a proxy alias already taken (`ALIAS_IN_USE`).
-- 428 / 412 — conditional writes. On proxy-permission, proxy-settings and proxy-hook writes, 428 means the `If-Match` header is missing and 412 means it is malformed or stale (the document changed since you read it): re-read the document (`hoody computers proxy permissions get` / `hoody projects proxy permissions get`), send its current `file:v<N>`, and retry. `hoody computers update` and a vault PUT also answer 412 `PRECONDITION_FAILED` when a condition you supplied no longer holds: re-read the computer or key, review the intended change, and retry with its current condition. A failed vault `If-None-Match: *` means the key already exists; a failed vault `If-Match` can mean the key was deleted. None of these signal a missing payment method, email verification or 2FA.
+- 428 / 412 — conditional writes. On proxy-permission, proxy-settings and proxy-hook writes, 428 means the `If-Match` header is missing and 412 means it is malformed or stale (the document changed since you read it): re-read the document (`hoody computers proxy permissions get` / `hoody projects proxy permissions get`), send its current `file:v<N>`, and retry. `hoody computers update` and a vault PUT also answer 412 `PRECONDITION_FAILED` when a condition you supplied no longer holds: re-read the computer or key, review the intended change, and retry with its current condition. `hoody computers update` answers 412 `REALM_IDS_CHANGED` when you sent `--expected-realm-ids` and the computer's realms have changed since you read them (a stale `If-Match` sent with it is answered first, with `PRECONDITION_FAILED`). A failed vault `If-None-Match: *` means the key already exists; a failed vault `If-Match` can mean the key was deleted. None of these signal a missing payment method, email verification or 2FA.
 - 422 — request-schema validation (e.g. a backup code sent where `hoody auth 2fa backupcodes rotate` wants a 6-digit TOTP: the body is `{statusCode: 422, error: "Validation Error", message: "Validation failed: …"}`, with no `REQUEST_SCHEMA_INVALID` code on the wire).
 - 429 — login 1000/30min (failures only), signup 5/hour, refresh 30/30min.
+- Computer lifecycle (`hoody computers start`, `hoody computers stop`, `hoody computers restart`, `hoody computers pause`, `hoody computers resume`): after several starts, restarts or resumes in a short time, the next restart, or start or resume of a computer that is not running, can be refused with 429 `COMPUTER_START_COOLDOWN` and `Retry-After`: wait that many seconds before one more try, never retry in a loop; stopping (forced or not) and pausing are never held. 409 `COMPUTER_OPERATION_IN_PROGRESS`: another operation is still running on the computer and nothing was done; read it with `hoody computers get` and retry once that operation is over. 400: the computer's status does not allow the operation (it must be running, stopped or paused, and a stopped computer cannot be paused).
+- A computer name that disguises a brand or authority word (`adm1n-box`) is refused with 400 `NAME_NOT_ALLOWED` on `hoody computers create`, `hoody computers copy` and a rename with `hoody computers update`: choose a plainly written name. `hoody computers update` also answers 429 `SSH_KEY_CHANGE_COOLDOWN` or `RAMDISK_CHANGE_COOLDOWN` with `Retry-After`: after several SSH key changes on that computer (removals count) or many key installs across the account, the next install or replacement waits, and after several ramdisk switches the next turn-on waits. Wait that many seconds. Removing the key, turning the ramdisk off and changing other settings are never held.
 - 400 — the `events` socket accepts the WebSocket transport only (unless the deployment turns polling on); while polling is off, every long-polling request (with or without a `sid`) is refused with 400 `Polling transport is not supported; use the websocket transport`. Only on a deployment that turns polling on does a polling write with a missing or unknown `sid` get 400 `Unknown session`. Connect with `transports: ['websocket']`.
 - Generic 200 — `hoody auth password recover`, `hoody auth email verification send` and a duplicate `POST /api/v1/auth/signup` (HTTP form; the CLI reaches it with `hoody signup` instead of a generated command) answer 200 whether or not the account exists, so the answer proves nothing about it; do NOT probe with these. A malformed body is still `422` and the rate limits above still answer `429`.
 - Bot URL writes: 400 `BOT_FIELD_INVALID` (data.field names it; `409 BOT_FIELD_INVALID` too when the computer is in a state that cannot hold a Bot URL or is not placed on a server yet), `BOT_LABEL_INVALID`, `BOT_REALM_INVALID`, `BOT_IPV4_INVALID`, `BOT_KEY_LIMIT`, `SERVER_BOT_URL_LIMIT`; 403 `BOT_URL_OWNER_ONLY`; 404 `BOT_URL_NOT_FOUND`, `BOT_KEY_NOT_FOUND` or `COMPUTER_NOT_FOUND` (a computer that is missing and one that is not yours look the same); 409 `BOT_LABEL_TAKEN`, `BOT_LABEL_RESERVED`, `BOT_URL_EXISTS`, `BOT_URL_FROZEN`, `BOT_KEY_NAME_TAKEN`, `SUBSERVER_DORMANT`; 429 `BOT_LABEL_THROTTLED` or the write budget; 503 `BOTS_DISABLED` or `BOT_LABEL_GENERATION_FAILED` (retry).
@@ -290,7 +295,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `hoody auth tokens realms remove` | destructive | Remove realm from auth token | `api.auth.tokens.removeRealm` | `hoody auth tokens realms remove 64f1a2b3c4d5e6f7a8b9c0d1 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
 | `hoody auth tokens revoke` | destructive | Revoke the auth token this CLI is calling with (it stops working at once) | `api.auth.tokens.revokeCurrent` | `hoody auth tokens revoke -y` |
 | `hoody auth tokens templates list` | read | List auth token permission templates | `api.auth.tokens.listTemplates` | `hoody auth tokens templates list` |
-| `hoody auth tokens update` | write | Update auth token | `api.auth.tokens.update` | `hoody auth tokens update 64f1a2b3c4d5e6f7a8b9c0d1 --alias my-resource --public-key 4a1f8c2d3e5b6079a1c2d3e4f50617283940a1b2c3d4e5f60718293a4b5c6d7e --current-password <current-password>` |
+| `hoody auth tokens update` | write | Update auth token; the permission flags you give replace all its scopes | `api.auth.tokens.update` | `hoody auth tokens update 64f1a2b3c4d5e6f7a8b9c0d1 --alias my-resource --public-key 4a1f8c2d3e5b6079a1c2d3e4f50617283940a1b2c3d4e5f60718293a4b5c6d7e --current-password <current-password>` |
 | `hoody auth waitlist join` | write | Join the Hoody waitlist |  | `hoody auth waitlist join --email user@example.com` |
 | `hoody auth waitlist update` | write | Add interest and role answers to an existing waitlist signup |  | `hoody auth waitlist update --email user@example.com --interest dev --context individual` |
 | `hoody auth whoami` | read | Get current user profile | `api.auth.whoami` | `hoody auth whoami` |
@@ -336,7 +341,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `hoody boturls update` | write | Change a Bot URL's browser access, limits or on/off switch | `api.botUrls.update` | `hoody boturls update <id> --enabled --visitors-enabled` |
 | `hoody boturls updates list` | read | What the Bot logged after a cursor (its replies, delegate reports, gates), oldest first | `BotUrlClient.listUpdates` | `hoody boturls updates list https://alice-bot.hoody.bot` |
 
-### `hoody computers` (53) — Computer lifecycle, stats, and proxy permissions
+### `hoody computers` (54) — Computer lifecycle, stats, and proxy permissions
 
 | Command | Category | Summary | SDK Link | Example |
 |---|---|---|---|---|
@@ -389,9 +394,10 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `hoody computers stats` | read | Get computer resource statistics | `api.computers.getStats` | `hoody computers stats 507f1f77bcf86cd799439011` |
 | `hoody computers statushistory list` | read | Get status logs for a computer | `api.computers.listStatusHistory` | `hoody computers statushistory list --page 1 --limit 10` |
 | `hoody computers stop` | action | Stop a computer | `api.computers.stop` | `hoody computers stop 64f1a2b3c4d5e6f7a8b9c0d1 --timeout 120` |
-| `hoody computers stop` | action | Force-stop a computer immediately, without waiting for a clean shutdown | `api.computers.stop` | `hoody computers stop 64f1a2b3c4d5e6f7a8b9c0d1 --force --timeout 120` |
+| `hoody computers stop` | action | Force-stop a computer immediately, without waiting for a clean shutdown | `api.computers.stop` | `hoody computers stop 64f1a2b3c4d5e6f7a8b9c0d1 --force` |
 | `hoody computers sync` | action | Sync a copied computer with its source | `api.computers.sync` | `hoody computers sync 64f1a2b3c4d5e6f7a8b9c0d1 --until-done --timeout 10m` |
 | `hoody computers update` | write | Update a computer | `api.computers.update` | `hoody computers update 64f1a2b3c4d5e6f7a8b9c0d1 --name my-resource --color '#ff0000'` |
+| `hoody computers urls list` | read | List the default URLs of a computer's named Hoody Kits | `listKitUrls` | `hoody computers urls list COMPUTER_ID -o json` |
 | `hoody computers wait` | read | Wait until a computer reaches a runtime state (running, stopped, paused, failed); prints the result as JSON |  | `hoody computers wait COMPUTER_ID --state running --timeout 120s` |
 
 ### `hoody domains` (45) — Domains: check, price and register names, renew them, read your domains and orders, edit DNS records and nameservers, point a domain at a computer, manage contacts, the owner, the owner email confirmation, WHOIS privacy, the transfer lock and the transfer code
@@ -444,7 +450,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `hoody domains whoisprivacy disable` | destructive | Turn off WHOIS privacy for a domain (the owner's contact details may then be shown in public WHOIS; sends you a security email) | `api.domains.disableWhoisPrivacy` | `hoody domains whoisprivacy disable example.com -y` |
 | `hoody domains whoisprivacy enable` | write | Turn on WHOIS privacy for a domain (the owner's contact details are kept private) | `api.domains.enableWhoisPrivacy` | `hoody domains whoisprivacy enable example.com` |
 
-### `hoody events` (7) — Account and computer events: list, stream, acknowledge
+### `hoody events` (7) — Account and computer events
 
 | Command | Category | Summary | SDK Link | Example |
 |---|---|---|---|---|
@@ -694,10 +700,12 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `hoody referrals get` | read | Show your referral program status: codes, links, level, banded counts and Referral credit | `api.referrals.get` | `hoody referrals get` |
 | `hoody referrals join` | write | Join the referral program and get your first code (accounts that paid for a server plan) | `api.referrals.join` | `hoody referrals join -y` |
 
-### `hoody servers` (29) — Server rental marketplace, rentals, and remote commands
+### `hoody servers` (32) — Server rental marketplace, rentals, and remote commands
 
 | Command | Category | Summary | SDK Link | Example |
 |---|---|---|---|---|
+| `hoody servers autorenew disable` | destructive | Turn off auto-renew for a dedicated server rental | `api.servers.disableAutoRenew` | `hoody servers autorenew disable 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
+| `hoody servers autorenew enable` | write | Turn on auto-renew for a dedicated server rental | `api.servers.enableAutoRenew` | `hoody servers autorenew enable 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
 | `hoody servers commands list` | read | Get available commands | `api.servers.listCommands` | `hoody servers commands list 64f1a2b3c4d5e6f7a8b9c0d1 --category general --risk-level low` |
 | `hoody servers commands run` | action | Execute server command | `api.servers.runCommand` | `hoody servers commands run 64f1a2b3c4d5e6f7a8b9c0d1 --command-id 64f1a2b3c4d5e6f7a8b9c0d1 --parameters @parameters.json --wait` |
 | `hoody servers extend` | write | Extend rental | `api.servers.extend` | `hoody servers extend 64f1a2b3c4d5e6f7a8b9c0d1 --expected-rental-end <expected_rental_end> --additional-days 10 --max-charge-cents 9500 -y` |
@@ -706,13 +714,14 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `hoody servers list` | read | List user servers | `api.servers.list` | `hoody servers list` |
 | `hoody servers marketplace list` | read | Browse rental marketplace | `api.servers.listMarketplace` | `hoody servers marketplace list --country US --region us-east` |
 | `hoody servers offers list` | read | List machines available to order | `api.servers.listOffers` | `hoody servers offers list --discounted-only --locale de` |
-| `hoody servers offers reserve` | write | Reserve an offer and charge your wallet immediately | `api.servers.reserveOffer` | `hoody servers offers reserve <id> --days 10 --max-charge-cents 9500 --idempotency-key <idempotency_key> -y` |
+| `hoody servers offers reserve` | write | Reserve an offer and charge your wallet immediately | `api.servers.reserveOffer` | `hoody servers offers reserve <id> --auto-renew --auto-renew-max-cents 10 --days 10 --max-charge-cents 9500 --idempotency-key <idempotency_key> -y` |
 | `hoody servers plans list` | read | List the paid subserver plans you can buy | `api.servers.plans.list` | `hoody servers plans list` |
 | `hoody servers plans quote` | read | Quote the price of a paid subserver plan | `api.servers.plans.quote` | `hoody servers plans quote <plan-id> --region eu-west-1 --term-months 1` |
 | `hoody servers plans regions list` | read | List the regions a paid subserver plan is sold in | `api.servers.plans.listRegions` | `hoody servers plans regions list <plan-id>` |
 | `hoody servers reboot` | action | Stop your running computers cleanly, then restart the server | `api.servers.rebootGraceful` | `hoody servers reboot 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
 | `hoody servers reboot` | destructive | Restart the server now, without stopping its computers first | `api.servers.rebootForced` | `hoody servers reboot 64f1a2b3c4d5e6f7a8b9c0d1 --force -y` |
 | `hoody servers regions list` | read | Get available server regions | `api.servers.listRegions` | `hoody servers regions list` |
+| `hoody servers rename` | write | Rename your server | `api.servers.rename` | `hoody servers rename 64f1a2b3c4d5e6f7a8b9c0d1 --display-name 'Denver Lab' --expected-version 102030405060708090a0b0c0` |
 | `hoody servers rent` | write | Rent server | `api.servers.rent` | `hoody servers rent 64f1a2b3c4d5e6f7a8b9c0d1 --pool-id 64f1a2b3c4d5e6f7a8b9c0d1 --rental-days 10 --max-charge-cents 9500 -y` |
 | `hoody servers reservations get` | read | Show one of your reservations | `api.servers.getReservation` | `hoody servers reservations get <id>` |
 | `hoody servers reservations list` | read | List your reservations | `api.servers.listReservations` | `hoody servers reservations list --limit 50 --offset 0` |
@@ -760,7 +769,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `hoody support changes list` | read | Tickets changed since --since (start without it, then poll every 60 seconds with the returned next_since) | `api.support.tickets.listChanges` | `hoody support changes list --since 2026-01-01T00:00:00Z --limit 50` |
 | `hoody support close` | write | Close one of your tickets (a reply within 30 days reopens it) | `api.support.tickets.close` | `hoody support close 64f1a2b3c4d5e6f7a8b9c0d1 -y` |
 | `hoody support create` | write | Open a support ticket; the message comes from --body or a UTF-8 text file (--body-file) | `api.support.tickets.create` | `hoody support create --subject "Computer will not start after resize" --category computers --body-file report.txt` |
-| `hoody support get` | read | Show one of your tickets with its messages, newest first (marks it read) | `api.support.tickets.get` | `hoody support get 64f1a2b3c4d5e6f7a8b9c0d1 --before-seq 10 --limit 50` |
+| `hoody support get` | read | Show one of your tickets with its messages: oldest first in a terminal; piped, in agent mode or with -o, newest first as the API returns them (reading the latest page marks it read) | `api.support.tickets.get` | `hoody support get 64f1a2b3c4d5e6f7a8b9c0d1 --before-seq 10 --limit 50` |
 | `hoody support keys get` | read | Check whether a create that sent this client_key was saved: shows the ticket and its first message (marks nothing read; not found means unknown, not refused) | `api.support.tickets.getByKey` | `hoody support keys get <client_key>` |
 | `hoody support limits get` | read | Show your support limits and what is used now | `api.support.getLimits` | `hoody support limits get` |
 | `hoody support list` | read | List your support tickets, every status by default (--status open for the open ones) | `api.support.tickets.list` | `hoody support list --status open --limit 20` |
@@ -771,9 +780,9 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 
 | Command | Category | Summary | SDK Link | Example |
 |---|---|---|---|---|
-| `hoody users freetier status` | read | Show whether this account can claim a free server | `api.users.getFreeTierStatus` | `hoody users freetier status` |
+| `hoody users freetier status` | read | Show whether this account can claim a free server | `api.users.getFreeTierStatus` | `hoody users freetier status --eligibility full` |
 | `hoody users get` | read | Get user by ID | `api.users.get` | `hoody users get 64f1a2b3c4d5e6f7a8b9c0d1` |
-| `hoody users invites redeem` | write | Redeem a free-tier invite code to claim your free server | `api.users.redeemInvite` | `hoody users invites redeem --code HOODY-7Q4K-9F2M-3B8T-XR5W-2HKD-1` |
+| `hoody users invites redeem` | write | Redeem a free-tier invite code to claim your free server | `api.users.redeemInvite` | `hoody users invites redeem --eligibility full --code HOODY-7Q4K-9F2M-3B8T-XR5W-2HKD-1` |
 | `hoody users onboardingmilestones complete` | write | Mark an onboarding milestone as completed | `api.users.completeOnboardingMilestone` | `hoody users onboardingmilestones complete --milestone hub_tour_v1` |
 | `hoody users securityhistory list` | read | List your account sign-ins and security events | `api.users.listSecurityHistory` | `hoody users securityhistory list --page 1 --limit 50` |
 | `hoody users setup retry` | write | Retry free-tier account setup | `api.users.retrySetup` | `hoody users setup retry --region eu-west-1` |
@@ -790,12 +799,14 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `hoody vault set` | write | Set vault key | `api.vault.set` | `hoody vault set <key> --value '{"api_key": "sk_test_123456", "encrypted": true}' --metadata @metadata.json` |
 | `hoody vault stats` | read | Get vault statistics | `api.vault.getStats` | `hoody vault stats` |
 
-### `hoody wallet` (20) — Balances, transactions, payments, and invoices
+### `hoody wallet` (23) — Balances, transactions, payments, and invoices
 
 | Command | Category | Summary | SDK Link | Example |
 |---|---|---|---|---|
 | `hoody wallet balances general get` | read | Get general balance only | `api.wallet.getGeneralBalance` | `hoody wallet balances general get` |
 | `hoody wallet balances get` | read | Get aggregate balances (general + AI) | `api.wallet.getBalances` | `hoody wallet balances get` |
+| `hoody wallet billingprofile get` | read | Get your billing details | `api.wallet.billingProfile.get` | `hoody wallet billingprofile get` |
+| `hoody wallet billingprofile update` | write | Save or clear your billing details | `api.wallet.billingProfile.update` | `hoody wallet billingprofile update --expected-version 10 --clear --buyer-type individual` |
 | `hoody wallet credits fees list` | read | List AI credit fee history (platform fees charged on AI transfers) | `api.wallet.credits.listFees` | `hoody wallet credits fees list --page 1 --limit 20` |
 | `hoody wallet credits get` | read | Get AI balance (limit, usage, remaining) | `api.wallet.credits.get` | `hoody wallet credits get` |
 | `hoody wallet credits transfer` | write | Transfer from general balance to AI credits | `api.wallet.credits.transfer` | `hoody wallet credits transfer --amount 10.00 --expected-fee-bps <ai_credit_fee_bps> -y` |
@@ -805,6 +816,7 @@ Leave `region` out for Automatic: Hoody picks a region that has room. With `regi
 | `hoody wallet invoices download` | read | Download invoice PDF | `api.wallet.invoices.download` | `hoody wallet invoices download 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody wallet invoices get` | read | Get invoice by ID | `api.wallet.invoices.get` | `hoody wallet invoices get 64f1a2b3c4d5e6f7a8b9c0d1` |
 | `hoody wallet invoices list` | read | Get all invoices | `api.wallet.invoices.list` | `hoody wallet invoices list --page 1 --limit 20` |
+| `hoody wallet invoices reissue` | write | Replace an invoice with one showing your billing details | `api.wallet.invoices.reissue` | `hoody wallet invoices reissue 64f1a2b3c4d5e6f7a8b9c0d1 --expected-profile-version 10` |
 | `hoody wallet payments availability get` | read | Which payment rails are available to this account right now | `api.wallet.payments.getAvailability` | `hoody wallet payments availability get` |
 | `hoody wallet payments card checkout create` | write | Start a card checkout to add funds (returns the checkout URL) | `api.wallet.payments.createCardCheckout` | `hoody wallet payments card checkout create --amount 25.00 -y` |
 | `hoody wallet payments card intents get` | read | Get one card payment intent | `api.wallet.payments.getCardIntent` | `hoody wallet payments card intents get 665f1f77bcf86cd799439011` |

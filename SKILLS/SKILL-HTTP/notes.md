@@ -1,4 +1,4 @@
-> _**HTTP skill · `notes` namespace** · ~17,497 tokens · hoody-sdk v1.0.6_
+> _**HTTP skill · `notes` namespace** · ~18,106 tokens · hoody-sdk v1.0.7_
 
 # `notes` — Collaborative notebooks, hierarchical nodes, documents, databases
 
@@ -17,7 +17,9 @@ SQL/KV → `sqlite`, computer fs → `files`, desktop notifs → `notifications`
 ## Prerequisites
 
 - **To add a note, create a page in a notebook you already have; do not create a notebook for it.** Your default notebook (the `notebookId` from `GET /api/v1/notes/me`) and every new notebook start with a `Home` section; in an older notebook it may have been renamed or deleted, so then use any section you can edit. A page is `POST /api/v1/notes/notebooks/{notebookId}/nodes` with `type:"page"`, `parentId:<Home section id>` (from `GET /api/v1/notes/notebooks/{notebookId}/nodes` with `type:"section"`) and `attributes:{name}`; then write its text with `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document/append`.
-- `notebookId` on every notebook-scoped call (identity and notebook list/create take none). Without a Bearer token or export ticket, identity comes from the `?username=` / `?role=` query parameters on each request (default username `user`, default role `owner`). The first request for a username adds that user to the computer's single shared default notebook (`Hoody Notes`); every query-identity user joins that same notebook, so it is not private. A readonly default notebook takes no new usernames: they get role `none` (see Quirks). Use `POST /api/v1/notes/notebooks` for a separate notebook.
+- **Answer with the command or call the request asks for.** `GET /api/v1/notes/me`, `GET /api/v1/notes/notebooks` and `GET /api/v1/notes/notebooks/{notebookId}/nodes` are lookups, not required first steps: run one only when a value the asked call needs is missing (an id you were not given and cannot take from earlier output). Exceptions: a lookup the request or this page asks for, and one that confirms an outcome you do not know (a create, update, move or delete that may have gone through: for example, a list before retrying a create whose outcome is unknown).
+- `notebookId` on every notebook-scoped call (identity and notebook list/create take none). A request that names no notebook means your default notebook; its id is the `notebookId` from `GET /api/v1/notes/me`, so call that only when you do not already have the id. Without a Bearer token or export ticket, identity comes from the `?username=` / `?role=` query parameters on each request (default username `user`, default role `owner`). The first request for a username adds that user to the computer's single shared default notebook (`Hoody Notes`); every query-identity user joins that same notebook, so it is not private. A readonly default notebook takes no new usernames: they get role `none` (see Quirks). Use `POST /api/v1/notes/notebooks` for a separate notebook.
+- `DELETE /api/v1/notes/notebooks/{notebookId}` removes a whole notebook: run it only on the notebook the person named. This rule covers notebook deletion only.
 - Send an `X-Idempotency-Key` header to make retries safe on node create, record create, `POST …/document/append`, collaborator add, reactions and interactions. Notebook create, comment create and version create ignore the header, so retrying those can create duplicates. Export `ticket` is HTML-export-only.
 - **Writing a document needs editor-or-admin role on the node** — `PUT /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document`/`PATCH /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document`/`POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document/append` reject viewers and read-only collaborators with `403`. Documents attach only to `page` and `record` nodes; `message`/`channel`/`database` nodes do not support documents.
 
@@ -30,7 +32,7 @@ A service you host on a computer port (any port, any namespace) is reached at `h
 ## Common workflows
 
 1. **Write a page (RECOMMENDED: append)** — the simplest, most reliable way to put content into a note. First get a page node id (use the auto-provisioned `Home` section: `GET /api/v1/notes/notebooks/{notebookId}/nodes` `type:"section"` → pick `Home` → `POST /api/v1/notes/notebooks/{notebookId}/nodes` `type:"page"`, `parentId:<sectionId>`, `attributes:{name}`). Then `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document/append` with `{text:"…", type:"paragraph"|"heading1"|…}` (one block from plain text) OR `{blocks:[{type,content,attrs}]}` (batch). **The server assigns each block's `id`, `parentId`, and `index`** — you never compute fractional indices or block ids, which is the part agents get wrong with `PUT /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document`. Creates the document if absent; pass an idempotency key (`X-Idempotency-Key` header) for safe retries. See §Examples 1–2.
-2. **Bootstrap identity + notebook** — `GET /api/v1/notes/me` → `{userId,username,role,notebookId}`. The `notebookId` is the computer's shared default notebook (`Hoody Notes`, with a `Home` section and starter pages), which every query-identity username joins; create a separate notebook with `POST /api/v1/notes/notebooks` to manage a separate membership list. Query identity does not authenticate usernames, so a separate notebook alone does not keep content private from callers who can reach the kit. `POST /api/v1/notes/notebooks` does not check the caller's role and makes the caller the new notebook's owner. `GET /api/v1/notes/notebooks` needs a membership row matching the identity (else `403`) and returns the active or readonly notebooks where that username's role is not `none`. `GET /api/v1/notes/notebooks/{notebookId}` needs a non-`none` membership; `update`/`delete` are owner-gated.
+2. **Identity + notebook lookup (only when needed)** — `GET /api/v1/notes/me` → `{userId,username,role,notebookId}`. If the person names no notebook, use your default notebook's id. When the person explicitly asks to delete a specific node by its id, give `DELETE /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}` without asking again. Ask which nodes to delete when the person gives only a description, search results or a parent's children, and always ask before deleting the default notebook or its `Home` section. If the target could be your default notebook's `Home` section, including when its type is unknown, check it with `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}` first: if it is not `Home`, delete it without a question; ask if it is `Home` or you cannot tell. Known pages, databases and records need no such lookup. Call `GET /api/v1/notes/me` only when you need the caller's identity or its notebook id; with a Notes Bearer token that is the token's notebook. To find another notebook by name, use `GET /api/v1/notes/notebooks`. With query identity, the `notebookId` is the computer's shared default notebook (`Hoody Notes`, with a `Home` section and starter pages), which every query-identity username joins; create a separate notebook with `POST /api/v1/notes/notebooks` to manage a separate membership list. Query identity does not authenticate usernames, so a separate notebook alone does not keep content private from callers who can reach the kit. `POST /api/v1/notes/notebooks` does not check the caller's role and makes the caller the new notebook's owner. `GET /api/v1/notes/notebooks` needs a membership row matching the identity (else `403`) and returns the active or readonly notebooks where that username's role is not `none`. `GET /api/v1/notes/notebooks/{notebookId}` needs a non-`none` membership; `update`/`delete` are owner-gated.
 3. **Build a structured document with `PUT /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document`** — use this only when you need full control over layout/ordering (append cannot create lists, tables, or nested blocks). `PUT /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document` OVERWRITES the whole document; `PATCH /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document` merges: top-level keys replace the stored ones, and `content.blocks` merges by block id (each sent block replaces the stored block with that id wholesale, omitted blocks are kept; removing a block takes `PUT /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/document`). The body is `{content:{type:"rich_text",blocks:{<id>:<block>}}}`. **Use the real block `type` strings and the `attrs` key, and remember container blocks (lists/tasks/blockquote/table cells) hold their text in a CHILD `paragraph` block** — see §Examples 0 (block-model cheat-sheet) and 2.
 4. **Database CRUD** — `POST /api/v1/notes/notebooks/{notebookId}/nodes` `type:"database"`; then `POST /api/v1/notes/notebooks/{notebookId}/databases/{databaseId}/records`/`GET /api/v1/notes/notebooks/{notebookId}/databases/{databaseId}/records`/`GET /api/v1/notes/notebooks/{notebookId}/databases/{databaseId}/records/search`/`PATCH /api/v1/notes/notebooks/{notebookId}/databases/{databaseId}/records/{recordId}` (merges `fields`)/`DELETE /api/v1/notes/notebooks/{notebookId}/databases/{databaseId}/records/{recordId}`. Page the records list with the `page`/`count` query parameters (count max 100).
 5. **Collaborators, comments + versions** — before sharing a node with someone new to the notebook, call `POST /api/v1/notes/notebooks/{notebookId}/users` with `{ users: [{ username, role: 'guest' }] }`, check the returned `errors`, and use the created user's `id` as the `collaboratorId` for `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/collaborators` (`admin`/`editor`/`collaborator`/`viewer`; managing node collaborators needs admin permission): a collaborator who is not yet a member of that notebook is refused with `404 user_not_found`. Inviting users needs the notebook owner or an admin (anyone else gets `403 user_invite_no_access`), so a node admin without that notebook role asks one of them to invite the person first. Collaborators attach to a section, or to a channel that has a collaborator list, not to a page: `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/collaborators` on a page, database or other node answers `400 bad_request` (`This node type does not support collaborators.`), so share the section that holds it. `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comments` (top-level, anchored, or reply); `PATCH /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comments/{commentId}` / `DELETE /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comments/{commentId}` / `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comments/{commentId}/resolve` accept optional `expectedVersion` for optimistic concurrency. Re-anchoring a thread (`POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comments/{commentId}/reanchor`) is disabled by default and answers `409` (`Comment re-anchor is disabled.`); leave the comment where it is, or delete it and create it again on the block you want. `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/versions`/`list`/`get`/`POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/versions/{versionId}/restore`.
@@ -143,11 +145,11 @@ Table — `table → tableRow → tableHeader/tableCell → paragraph`:
   "c1p": {"id":"c1p","type":"paragraph","parentId":"c1","index":"a0","content":[{"type":"text","text":"Val 1"}]} }
 ```
 
-### 1. Bootstrap identity, create a page, and append the first content (recommended)
+### 1. Start a new notebook with a page and its first content (recommended)
 
 **Goal:** stand up a fresh notebook from scratch, attach a page under the auto-created Home section, give it a one-block document.
 
-**Step 1 — check identity & create notebook.** `GET /api/v1/notes/me` returns the caller (`user` here) and the shared default notebook that the first request joined it to. Then `POST /api/v1/notes/notebooks` for a separate, named notebook owned by that user. To write into the default notebook instead, skip `POST /api/v1/notes/notebooks` and use the `notebookId` that `GET /api/v1/notes/me` returns.
+**Step 1 — check identity & create notebook.** `GET /api/v1/notes/me` returns the caller (`user` here) and the shared default notebook that the first request joined it to. Then `POST /api/v1/notes/notebooks` for a separate, named notebook owned by that user. To write into the default notebook instead, skip `POST /api/v1/notes/notebooks` and use the `notebookId` that `GET /api/v1/notes/me` returns. These lookups belong to this from-scratch setup: for a request about a notebook, page or record you already have, go straight to the call it asks for.
 
 ```bash
 KIT="https://${P}-${C}-notes-1.${N}.computers.hoody.com"
@@ -353,16 +355,19 @@ done
 **Step 1 — create a ticket.**
 
 ```bash
+unset TICKET   # a ticket is a credential: never an exported variable
 TICKET=$(curl -sf -X POST "$KIT/api/v1/notes/notebooks/$NBID/nodes/$PAGE/export-ticket" \
   -H 'Content-Type: application/json' \
   -d '{"output":"html","themeMode":"light","includeComments":"appendix"}' \
   | jq -r .ticket)
 ```
 
-**Step 2 — fetch the HTML.** Same kit URL; pass `ticket=` in the query.
+**Step 2 — fetch the HTML.** Same kit URL; pass `ticket=` in the query. The server reads the ticket only from the query (no header carries it), so it is a download credential in plain sight until it is spent or expires: fetch at once, and keep that URL out of logs and anything you share (in a shell that exports every assignment, `set -a`, run `set +a` before Step 1).
 
 ```bash
-curl -sf "$KIT/api/v1/notes/notebooks/$NBID/nodes/$PAGE/document?output=html&ticket=$TICKET" > /tmp/page.html
+# printf is a shell builtin: the URL reaches curl on stdin (-K -), not in its argv
+printf 'url = "%s"\n' "$KIT/api/v1/notes/notebooks/$NBID/nodes/$PAGE/document?output=html&ticket=$TICKET" \
+  | curl -sf -K - > /tmp/page.html
 # Markdown export — no ticket needed:
 curl -sf "$KIT/api/v1/notes/notebooks/$NBID/nodes/$PAGE/document?output=md" > /tmp/page.md
 ```
@@ -393,17 +398,13 @@ curl -sf -X DELETE "$KIT/api/v1/notes/notebooks/$NBID/nodes/$PAGE" >/dev/null
 Or, only in the separate notebook Example 1 created, delete the section and the notebook:
 
 ```bash
+# never your default notebook: stop if NBID is the one notes.whoami names
+DEF=$(curl -sf "$KIT/api/v1/notes/me" | jq -er .notebookId) && [ -n "$DEF" ] && [ "$NBID" != "$DEF" ] &&
 # cascade-delete by removing the section (drops every page/db underneath)
-curl -sf -X DELETE "$KIT/api/v1/notes/notebooks/$NBID/nodes/$SEC" >/dev/null
-# notebook delete (returns 200 immediately, soft-delete — see note above).
-# Rename only if the delete failed: once deleted, a PATCH returns
-# 403 notebook_no_access, or 404 notebook_not_found after cleanup removes it.
-CODE=$(curl -s -X DELETE "$KIT/api/v1/notes/notebooks/$NBID" -o /dev/null -w '%{http_code}')
-if [ "$CODE" != 200 ]; then
-  curl -sf -X PATCH "$KIT/api/v1/notes/notebooks/$NBID" \
-    -H 'Content-Type: application/json' \
-    -d '{"name":"team-wiki-DELETED"}'
-fi
+curl -sf -X DELETE "$KIT/api/v1/notes/notebooks/$NBID/nodes/$SEC" >/dev/null &&
+# notebook delete (returns 200 immediately, soft-delete — see note above); only after
+# the section delete succeeded, and no fallback: a failed delete stops here.
+curl -sf -X DELETE "$KIT/api/v1/notes/notebooks/$NBID" >/dev/null
 ```
 
 ## Reference

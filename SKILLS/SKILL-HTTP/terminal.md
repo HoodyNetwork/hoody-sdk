@@ -1,4 +1,4 @@
-> _**HTTP skill · `terminal` namespace** · ~17,682 tokens · hoody-sdk v1.0.6_
+> _**HTTP skill · `terminal` namespace** · ~18,772 tokens · hoody-sdk v1.0.7_
 
 # `terminal` — Persistent multiplayer PTY sessions over HTTP and WebSocket
 
@@ -39,13 +39,15 @@ A service you host on a computer port (any port, any namespace) is reached at `h
 
 `POST /api/v1/terminal/create` (pin `terminal_id` in 1–1600 and keep `ephemeral: false`: an ephemeral session's process is killed once idle with no client attached) → `POST /api/v1/terminal/execute` (body `wait` defaults to `true` and asks for a synchronous result, but SSH sessions, `defer_pid` commands and a server at its concurrent-wait cap answer asynchronously — check `status` and poll `GET /api/v1/terminal/result/{command_id}` by `command_id`; send body `wait: false` for an async `command_id`; shares shell state) → `GET /api/v1/terminal/result/{command_id}` → `GET /api/v1/terminal/raw`/`GET /api/v1/terminal/screenshot` → `DELETE /api/v1/terminal/{terminal_id}`. 
 
+Stop a command: `POST /api/v1/terminal/execute/{command_id}/abort` sends Ctrl+C; the shell survives. For a hard stop, make that cancel forced (body `{"force":true}`): SIGKILL to the session's PTY process group (the shell, when it leads that group; a job in its own group may survive). Only the first cancel acts (a second answers 409). A command still queued is cancelled with no signal.
+
 ### 2. Ephemeral one-off execute
 
 `POST /api/v1/terminal/execute` `ephemeral=true`, `wait=true` — auto ID 5001–7999, runs `command`, cleans up. Through the proxy, send it to the `terminal-0` hostname: any other `terminal-N` host pins the request to terminal N: the command runs inside that terminal, which becomes an ephemeral session (a terminal N with a display, one a client has attached to, or an agent session is refused with `409` instead), and every later execute on that host queues behind it. Each execute's timeout (600 s by default on an ephemeral session) starts when the command is submitted for execution, after any `defer_pid` wait, and runs while it waits in the queue, so behind a command that hangs until its timeout, later ones can time out without ever running. Later: `GET /api/v1/terminal/result/{command_id}` before the session goes: an ephemeral session holding results is removed after `ephemeral-result-timeout` (300 s default) of inactivity with no attached client. 
 
 ### 3. Automate a TUI
 
-`POST /api/v1/terminal/create` (or `POST /api/v1/terminal/execute` to launch) → `POST /api/v1/terminal/press` (`Down`/`Enter`/`F2`; `GET /api/v1/terminal/keys`) → `POST /api/v1/terminal/paste` (`bracketed=true`) → `POST /api/v1/terminal/wait` (`mode`: `stable`, `regex` with a `pattern`, or `either`) → `GET /api/v1/terminal/snapshot`/`GET /api/v1/terminal/find`.
+`POST /api/v1/terminal/create` (or `POST /api/v1/terminal/execute` to launch) → `POST /api/v1/terminal/press` (`Down`/`Enter`/`F2`; `GET /api/v1/terminal/keys`) → `POST /api/v1/terminal/paste` (`bracketed=true`) → `POST /api/v1/terminal/wait` (`mode`: `stable`, `regex` with a `pattern`, or `either`) → `GET /api/v1/terminal/snapshot`/`GET /api/v1/terminal/find`. Search scope `scope=screen|scrollback|all`: `screen` (default) is the visible screen, `scrollback` the lines scrolled off it, `all` both.
 
 ### 4. Live stream — WebSocket
 
@@ -53,7 +55,7 @@ A service you host on a computer port (any port, any namespace) is reached at `h
 
 ### 5. Computer introspection
 
-`GET /api/v1/system/processes`, `GET /api/v1/system/processes/{pid}`, `POST /api/v1/system/process/signal`, `GET /api/v1/system/ports`, `GET /api/v1/system/resources`, `GET /api/v1/system/displays`, `GET /api/v1/system/daemon`, `POST /api/v1/system/reboot`/`POST /api/v1/system/shutdown`. `GET /api/v1/system/processes` and `GET /api/v1/system/ports` answer in a single response with no pages (`GET /api/v1/system/processes` takes `limit`, `sort` and `filter`). 
+`GET /api/v1/system/processes`, `GET /api/v1/system/processes/{pid}`, `POST /api/v1/system/process/signal`, `GET /api/v1/system/ports`, `GET /api/v1/system/resources`, `GET /api/v1/system/displays`, `GET /api/v1/system/daemon`, `POST /api/v1/system/reboot`/`POST /api/v1/system/shutdown`. `GET /api/v1/system/processes` and `GET /api/v1/system/ports` answer in a single response with no pages (`GET /api/v1/system/processes` takes `limit`, `sort` and `filter`; `GET /api/v1/system/ports` takes `protocol=tcp|udp`, one value, omitted for both). 
 
 ### 6. Spawn a durable agent CLI (Claude Code, Codex, …) and reattach later
 
@@ -79,7 +81,7 @@ Spin up a terminal, launch any X11 program, then drive it from the paired `displ
    - `POST /api/v1/display/input/click-at` with `{ x, y, button }` — left/right click; `POST /api/v1/display/input/type-at` with `{ x, y, text }` — click at a point, then type.
    - `POST /api/v1/display/window/search` with `{ pattern, name?: true, class?: true }` (a `pattern` plus booleans that pick the fields to match) → `POST /api/v1/display/window/focus` / `GET /api/v1/display/window/{windowId}/geometry` / `GET /api/v1/display/window/active` to focus + locate.
    - `POST /api/v1/display/input/batch` — bulk input replay; `POST /api/v1/display/input/wait` between actions.
-5. Tear down: kill the GUI program with `POST /api/v1/system/process/signal`, or use `DELETE /api/v1/terminal/{terminal_id}` to end the shell and GUI programs it started, unless they detached with `setsid` or `nohup`. The display itself keeps running after the session is deleted; end it with `POST /api/v1/system/displays/{display}/stop` when nothing else uses it.
+5. Tear down: kill the GUI program by its pid (find it with `GET /api/v1/system/processes`) with `POST /api/v1/system/process/signal`, or use `DELETE /api/v1/terminal/{terminal_id}` to end the shell and GUI programs it started, unless they detached with `setsid` or `nohup`. The display itself keeps running after the session is deleted; end it with `POST /api/v1/system/displays/{display}/stop` when nothing else uses it.
 
 **Opening several GUI apps? Give each its own `terminal_id` + `display`.** Don't pile multiple apps onto one display — pair each app with a distinct id (`terminal_id=10`↔`display:":10"`, `terminal_id=11`↔`display:":11"`, …). Each then has its own `display-<N>` kit URL: a dedicated full-surface stream you can screenshot, embed / iframe, and drive input to **independently per window**, with no window-search/focus juggling. One display per app is almost always the right call; share a display only when you deliberately want them composited together.
 
@@ -104,13 +106,15 @@ A daemon program configured with `terminal_id: N` runs on terminal N's PTY, and 
 - **Display pairing.** `POST /api/v1/terminal/create` builds the session's `DISPLAY` from its `display` field and ignores any `display` in the request URL, so it has no automatic `terminal_id=N ⇒ DISPLAY=:N` mapping — pass `display` explicitly (either `"N"` or `":N"` — the kit normalises a bare number to `:N`). `POST /api/v1/terminal/execute` differs: a session it has to create is configured from the request URL, where `display=N` (or its id alias) sets `DISPLAY=:N` — and on a `terminal-N` host that parameter is supplied for you, so a session first created that way already renders on `:N`. `ephemeral=true` still strips it, and an already-running session keeps the `DISPLAY` it spawned with. The `display-N` kit URL surface is independent of session id.
 - `ephemeral=true` strips `DISPLAY`, skips display/dbus init — X11 won't render.
 - `defer_pid` does not wait for the command to finish even with `wait=true` (session setup and display readiness can still delay the response, see the `wait=false` note below); queues until the named PID exits and is reaped by its parent (TUI-safe), for at most `defer_timeout_ms` (60000 ms default) — on expiry the command never runs (an exited but unreaped process counts as still running).
-- **`/execute` body field is `command` (NOT `cmd`); request fails `400 Missing 'command' field` if you send `cmd`. The value is plain UTF-8, not base64; only the URL-form `?cmd=<base64>` is base64-decoded.** Local PTY commands normally run from staged files through a short shell line, so `stdout` holds only what the command printed. SSH commands, and eligible local commands when staging is unavailable, use typed framing; commands requiring staging fail if it is unavailable. For direct interactive input use `POST /api/v1/terminal/write`, `POST /api/v1/terminal/paste` or `POST /api/v1/terminal/press`.
+- **`/execute` body field is `command` (NOT `cmd`); request fails `400 Missing 'command' field` if you send `cmd`. The value is plain UTF-8, not base64; only the URL-form `?cmd=<base64>` is base64-decoded.** Local PTY commands normally run from staged files through a short shell line, so `stdout` holds only what the command printed. SSH commands, and eligible local commands when staging is unavailable, use typed framing; commands requiring staging fail if it is unavailable.
+- Input by intent: to type a line at a shell prompt (text + LF), `POST /api/v1/terminal/write` with body `{"input":"…"}` (`enter` defaults to true); to insert text with no newline (bracketed paste), `POST /api/v1/terminal/paste`; named keys (Enter, arrows), `POST /api/v1/terminal/press`. A TUI may not take LF as Enter: there, paste the text, then press `enter`. For a command's output and exit status, run it as a command (workflow 1).
 - **PTY-mode `/execute` REQUIRES `?terminal_id=<n>` as a query parameter** unless `?ephemeral=true`; missing/non-numeric returns `400`. A `terminal_id` in the body is ignored; with no `?terminal_id` the request is `400 terminal_id parameter required`. With body `mode: "raw"` (the default is `pty`) the command runs as a one-shot process with no terminal session, and `terminal_id` is ignored; body `stdin_b64` and `user` apply in raw mode only.
 - Completion normally comes from the wrapper's completion marker: an invisible OSC 7771 sequence for staged commands, or a printable `COMMAND_COMPLETED_MARKER_{id}` echo for typed framing. The marker is removed from the result. A command is also marked completed when the session's process has died (`completion: "ended"`, `exit_code` the process's own exit status, which can be `0`; `1` when the process was already gone before the command was set up), or — on a non-ephemeral session with no explicit `timeout` — after 10 s (the default quiet timeout) without output, also while it is still waiting in the queue behind an earlier command (`completion: "output_quiet"`, `exit_code: null`: the exit status is unknown; the program may still be running, or may not have started yet; a command completed while it was still waiting untyped in the queue never runs). A `completed` result therefore does not prove the command ran or exited; check `completion` and `started` (`started: false` alone does not exclude a typed command starting later); a program that swallows the marker and never falls silent keeps `wait=true` waiting.
 - **`wait=false` returns `status:"queued"` or `"running"` without waiting for completion** (NOT `"completed"`; when the session has a display configured, the response can still wait up to 10 s for display readiness, and `skip_display_wait=true` skips that check, though the request still queues behind earlier display-waiting requests on the same terminal) — the kit tracks the command through its marker and output, not the underlying PID. Re-check actual output via `GET /api/v1/terminal/raw` / `GET /api/v1/terminal/snapshot`.
 - **Screenshot `?format=` accepts `png | jpeg | jpg | gif`** at the kit level; any other value (`json`, `webp`) is not refused there: the kit ignores it and answers a PNG with `200`. Raw HTTP can send `jpg`. The SDK type lists `png | jpeg | gif`, and its runtime validation throws a `ValidationError` for any other non-null supplied value. The CLI `--format` refuses `jpg` before sending; use `jpeg` with either client.
 - **`POST /api/v1/system/process/signal` with `{name}` targets EVERY process matching that name** (returns `affected_pids`); use `{pid}` for surgical kills.
 - `POST /api/v1/system/processes/freeze` / `POST /api/v1/system/processes/unfreeze` send SIGSTOP / SIGCONT to `{pid}` or `{name}`, never both. `name` matches the kernel `comm`, which Linux cuts to 15 characters, so a longer name matches nothing. PIDs 1 and 2 and the terminal server's own and parent PIDs are guarded: a `{pid}` naming one is refused with 403, while by `name` or through `include_descendants` a guarded PID is skipped and listed in `skipped` with error `GUARDED`, and when every match is guarded the answer is 200 with a zero count. `include_descendants: true` also signals every child process (best-effort, not atomic). A frozen process keeps its memory until `POST /api/v1/system/processes/unfreeze`.
+- `POST /api/v1/system/process/signal` by name matches the same way: the kernel `comm`, case-insensitive, so a name longer than 15 characters matches nothing (`404 PROCESS_NOT_FOUND`), and a server whose `/proc` shows another PID namespace refuses a name with `409 PID_NAMESPACE_MISMATCH`: there the pids `GET /api/v1/system/processes` shows are not the kit's own, so do not signal a pid taken from that list. Unlike pause and resume, `POST /api/v1/system/process/signal` guards only SIGSTOP and SIGCONT: it attempts any other signal (SIGTERM, SIGKILL) to PID 1 or to the terminal server's own PID, subject only to the kernel's own protections, and stopping the terminal server ends the kit you are working through.
 - `POST /api/v1/terminal/mouse` takes 0-based text cells (row, col), not pixels; a cell off the screen is a 400. The program sees the event only when it has turned on terminal mouse reporting (htop, vim with `mouse=a`, tmux with `mouse on`); otherwise the call still answers 200, with `bytes_written: 0`.
 - Idle reaping: `terminal-idle-timeout` **300s**; `ephemeral-result-timeout` 300s (min 10s).
 
@@ -118,10 +122,15 @@ A daemon program configured with `terminal_id: N` runs on terminal N's PTY, and 
 
 - `400 Invalid terminal_id (must be numeric 1-65535)` on a non-numeric or out-of-range id.
 - `400 terminal_id above 9999 cannot start a new session (new sessions use 1-9999)` (code `INVALID_TERMINAL_ID`) when a create or execute would start a session above 9999.
+- `404 SERVICE_INDEX_OUT_OF_RANGE` through a kit URL: the proxy refuses a terminal index above 9999, and an agent session's id on a `terminal-N` host.
 - `400` config-error on `POST /api/v1/terminal/create` — SSH/SOCKS5 partial validation (e.g. `ssh_user` without `ssh_host`, `socks5_port` out of range). The kit does NOT enforce mutual exclusion of `ssh_password` + `ssh_key`; both can coexist on a single session.
 - `409 EPHEMERAL_SESSION` on `POST /api/v1/terminal/create` — the `terminal_id` names a running ephemeral session, usually left by an `ephemeral=true` command sent to that id's own `terminal-N` host (the proxy pins it to N). That session has no `DISPLAY` and is reaped when idle, so it is not handed back as the session you asked for: `DELETE /api/v1/terminal/{terminal_id}` it and create it again, and send one-off ephemeral commands to the `terminal-0` host.
 - `409 PERSISTENT_SESSION` on `POST /api/v1/terminal/execute` with `ephemeral=true` — the `terminal_id` names a running session that has a display; turning it ephemeral would strip its display and reap it, so nothing runs. Drop `ephemeral`, or send the command to the `terminal-0` host.
 - `404` on `GET /api/v1/terminal/result/{command_id}` once the result is gone: its session was removed (an ephemeral session holding results goes after `ephemeral-result-timeout` of inactivity with no attached client), or the session's result buffer filled and evicted it.
+- `404 COMMAND_NOT_FOUND` on `GET /api/v1/terminal/result/{command_id}` or `POST /api/v1/terminal/execute/{command_id}/abort`: the command id does not exist, or the request went to another terminal than the command's own. Send it to the command's own `terminal-N` host (`terminal-0` for an ephemeral command).
+- `409` on `POST /api/v1/terminal/execute/{command_id}/abort` (body: the command's result and a `message`, e.g. `Command already completed`; no error code): nothing was sent; the command had finished or was already cancelled, timed out before reaching the shell, or its wait ended and its shell can no longer be confirmed the same and untouched. A forced cancel after a plain one gets this too; a survivor: Example 10, step 3.
+- `409 SHELL_UNSUPPORTED` on `POST /api/v1/terminal/execute`: the shell is not a POSIX shell (fish, csh, nu, pwsh, …) or the terminal runs tmux; nothing ran.
+- `409 SESSION_EXISTS` on a session create with `"exclusive": true`: the id already has a session or belongs to a daemon program; nothing changed, pick another id. Without it, a create on a daemon program's id answers `409 DAEMON_TERMINAL` (workflow 8).
 - `Unknown program name "<name>"` (400) on `POST /api/v1/proxy/aliases` → the `program` is not in the platform's program catalog. For a terminal alias use `program=terminal` (not `hoody-terminal` or `terminal-N`); pick the instance with `index`.
 
 ## Related namespaces
@@ -145,7 +154,7 @@ KIT="https://${P}-${C}-terminal-100.${N}.computers.hoody.com"
 curl -sX POST "$KIT/api/v1/terminal/create" \
   -H 'Content-Type: application/json' \
   -d '{"terminal_id":"100","shell":"/bin/bash","cols":120,"rows":30}'
-# → { "status":"ok", "terminal_id":"100", "shell_ready":true, ... }
+# → { "status":"ok", "terminal_id":"100", "pid":…, "incarnation":"…", ... }
 ```
 
 **Step 2 — execute** with body `wait: true`. The body's `command` field is **plain UTF-8** (no base64).
@@ -280,7 +289,7 @@ DISPLAY_KIT="https://${P}-${C}-display-10.${N}.computers.hoody.com"
 # ... then any display.* call against $DISPLAY_KIT
 ```
 
-Cleanup: kill `xeyes` via `POST /api/v1/system/process/signal` with `{ name: 'xeyes', signal: 'SIGTERM' }` or use `DELETE /api/v1/terminal/{terminal_id}` to end the shell and its GUI programs, unless they detached with `setsid` or `nohup`. Display `:10` keeps running; end it with `POST /api/v1/system/displays/{display}/stop` when nothing else uses it.
+Cleanup: find the pid of the `xeyes` you started with `GET /api/v1/system/processes` (check its `user` and `ppid`) and send SIGTERM to that pid with `POST /api/v1/system/process/signal` (a name would signal every process with that name on the computer, whoever started it), or use `DELETE /api/v1/terminal/{terminal_id}` to end the shell and its GUI programs, unless they detached with `setsid` or `nohup`. Display `:10` keeps running; end it with `POST /api/v1/system/displays/{display}/stop` when nothing else uses it.
 
 ### 7. SSH session through the terminal kit
 
@@ -365,20 +374,24 @@ CID=$(curl -sX POST "$KIT/api/v1/terminal/execute?terminal_id=70" \
 echo "cid=$CID"
 ```
 
-**Step 2 — abort** the command tracker. The default sends Ctrl+C (SIGINT) to the foreground process group, and the session's shell survives. `"force":true` in the body sends SIGKILL to the shell's process group, which kills the session's shell; the command's own group then gets the kernel's hangup, and a command that ignores hangup keeps running (find it with `GET /api/v1/system/processes` and stop it with `POST /api/v1/system/process/signal` by `pid`), so use it only when the interrupt did not stop the command.
+**Step 2 — abort** the command tracker. The default sends Ctrl+C (SIGINT) to the foreground process group, and the session's shell survives. `"force":true` in the body sends SIGKILL to the session's PTY process group, which kills the shell when it leads that group; a job in its own group may get only the hangup and keep running (step 3). Cancel plainly by default; for a hard stop, send the forced cancel instead (only the first cancel acts).
 
 ```bash
 curl -sX POST "$KIT/api/v1/terminal/execute/$CID/abort" \
   -H 'Content-Type: application/json' -d '{}'
+# Hard stop, INSTEAD of the line above, only if losing the shell is acceptable:
+# curl -sX POST "$KIT/api/v1/terminal/execute/$CID/abort" -H 'Content-Type: application/json' -d '{"force":true}'
 ```
 
-**Step 3 — if the program survives** (ignored SIGINT, double-fork'd, etc.), escalate via `POST /api/v1/system/process/signal` by name. Targets every process matching the name.
+**Step 3 — if the program survives** (ignored SIGINT, double-fork'd, etc.), list the candidates with `GET /api/v1/system/processes`, work out which pid is the command you started (its `user`, `ppid` and `cmdline`), and escalate with `POST /api/v1/system/process/signal` on that pid only. If you cannot tell which process it is, stop without signalling. Signalling by name would hit every process with that name on the computer, whoever started it.
 
 ```bash
-curl -sX POST "$KIT/api/v1/system/process/signal" \
+curl -sf "$KIT/api/v1/system/processes?filter=sleep" | jq '.processes[] | {pid, ppid, user, cmdline}'
+PID=''   # replace '' only with the pid verified above as the command from step 1
+[[ $PID =~ ^[1-9][0-9]*$ ]] && curl -sX POST "$KIT/api/v1/system/process/signal" \
   -H 'Content-Type: application/json' \
-  -d '{"name":"sleep","signal":"SIGTERM","force":false}'
-# Response shape: {"success":true,"message":"Signal SIGTERM sent to N process(es) named 'sleep'","affected_pids":[...]}
+  -d "{\"pid\":$PID,\"signal\":\"SIGTERM\"}"
+# Response shape: {"success":true,"message":"Signal SIGTERM sent to PID 12345","affected_pids":[12345]}
 ```
 
 Cleanup: `DELETE /api/v1/terminal/{terminal_id}`. Warning: Never call `POST /api/v1/system/shutdown` / `POST /api/v1/system/reboot` to recover from a hung command — they stop every process in the computer and wipe in-memory state.
@@ -392,7 +405,7 @@ Cleanup: `DELETE /api/v1/terminal/{terminal_id}`. Warning: Never call `POST /api
 | `POST /api/v1/terminal/execute/{command_id}/abort` | Abort a running command | `body` |
 | `GET /api/v1/terminal/result/{command_id}` | Get command result |  |
 | `GET /api/v1/terminal/history/{terminal_id}` | Get terminal command history |  |
-| `POST /api/v1/terminal/execute` | Execute command in terminal session | `?terminal_id` `?ephemeral` `?defer_pid` `?defer_start_time_ticks` `?defer_timeout_ms` `?defer_poll_ms` `?reset` `?cwd` `?cwd_auto_create` `?shell` `?user` `?cmd` `?env` `?skip_display_wait` `?display_wait_timeout` `?display` `?ssh_host` `?ssh_user` `?ssh_port` `?ssh_password` `?socks5_host` `?socks5_port` `?socks5_user` `?ssh_key` `?socks5_pass` `body*` |
+| `POST /api/v1/terminal/execute` | Execute command in terminal session | `?terminal_id` `?ephemeral` `?defer_pid` `?defer_start_time_ticks` `?defer_timeout_ms` `?defer_poll_ms` `?reset` `?cwd` `?cwd_auto_create` `?shell` `?user` `?cmd` `?env` `?skip_display_wait` `?display_wait_timeout` `?display` `?ssh_host` `?ssh_user` `?ssh_port` `?ssh_password` `?socks5_host` `?socks5_port` `?socks5_user` `?ssh_key` `?ssh_host_key` `?socks5_pass` `body*` |
 
 **Param notes:**
 
@@ -420,6 +433,7 @@ Cleanup: `DELETE /api/v1/terminal/{terminal_id}`. Warning: Never call `POST /api
 - `socks5_port` — SOCKS5 proxy port (default: 1080)
 - `socks5_user` — SOCKS5 proxy username for authentication
 - `ssh_key` — Base64-encoded SSH private key for key-based authentication (prefer over password-based auth)
+- `ssh_host_key` — Pin the SSH server's host key: base64 of one '<ssh-ed25519|ecdsa-sha2-nistp256|ssh-rsa> <base64>' key. The connection then accepts only that key (strict, own host key list) before any password or key is offered; a value that is not one key refuses the session
 - `socks5_pass` — SOCKS5 proxy password for authentication
 
 **Body shapes:**
@@ -509,7 +523,7 @@ Cleanup: `DELETE /api/v1/terminal/{terminal_id}`. Warning: Never call `POST /api
 | Method | Summary | Params |
 |--------|---------|--------|
 | `GET /api/v1/terminal/screenshot` | Capture terminal screenshot | `?terminal_id` `?format` `?foreground` `?background` `?fontsize` `?save` |
-| `GET /api/v1/terminal/ws` | WebSocket terminal connection | `?terminal_id` `?readonly` `?cwd` `?cwd_auto_create` `?shell` `?user` `?cmd` `?env` `?display` `?pid` `?ssh_host` `?ssh_user` `?ssh_port` `?ssh_password` `?socks5_host` `?socks5_port` `?socks5_user` `?socks5_pass` `?ssh_key` `?display_id` `?ephemeral` `?reset` `?startup_script` `?env_inject` `?desktop` `?desktop_env` `?debug` `?welcome` `?arg` |
+| `GET /api/v1/terminal/ws` | WebSocket terminal connection | `?terminal_id` `?readonly` `?cwd` `?cwd_auto_create` `?shell` `?user` `?cmd` `?env` `?display` `?pid` `?ssh_host` `?ssh_user` `?ssh_port` `?ssh_password` `?socks5_host` `?socks5_port` `?socks5_user` `?socks5_pass` `?ssh_key` `?ssh_host_key` `?display_id` `?ephemeral` `?reset` `?startup_script` `?env_inject` `?desktop` `?desktop_env` `?debug` `?welcome` `?arg` |
 | `POST /api/v1/terminal/create` | Create a terminal session | `?terminal_id` `body*` |
 | `DELETE /api/v1/terminal/{terminal_id}` | Delete a terminal session | `?incarnation` |
 | `GET /api/v1/terminal/{terminal_id}/automation` | Get per-session automation state |  |
@@ -551,6 +565,7 @@ Cleanup: `DELETE /api/v1/terminal/{terminal_id}`. Warning: Never call `POST /api
 - `socks5_user` — SOCKS5 proxy username (alphanumeric with _-. characters)
 - `socks5_pass` — SOCKS5 proxy password (shell-dangerous characters are refused)
 - `ssh_key` — Base64-encoded SSH private key for key authentication (alternative to ssh_password)
+- `ssh_host_key` — Pin the SSH server's host key: base64 of one '<ssh-ed25519|ecdsa-sha2-nistp256|ssh-rsa> <base64>' key. The connection then accepts only that key (strict, own host key list) before any password or key is offered; a value that is not one key refuses the session
 - `display_id` — Alias of display; when both are sent, display wins
 - `ephemeral` — Throwaway session: without a terminal_id a fresh ID in 5001-7999 is allocated instead of joining shared terminal "1"; the display environment is not inherited, a cmd= command exits the shell when it finishes, and the idle session is cleaned up. Accepts true, 1 or yes (default: false)
 - `reset` — Tear down the session's running process (or SSH / PID attachment) and start a fresh one before this client joins. Accepts true, 1 or a bare flag (default: false)
@@ -581,7 +596,7 @@ Cleanup: `DELETE /api/v1/terminal/{terminal_id}`. Warning: Never call `POST /api
 
 **Body shapes:**
 
-- `POST /api/v1/terminal/create` body — `{ terminal_id: string, exclusive: bool, ephemeral: bool, display: string, shell: string, user: string, cwd: string, startup_script: string, welcome: bool, debug: bool, desktop: bool, desktop_env: string, cols: int, rows: int, wait_until_display: bool, wait_timeout: int, ssh_host: string, ssh_user: string, ssh_port: string, ssh_password: string, ssh_key: string, socks5_host: string, socks5_port: string, socks5_user: string, socks5_pass: string }`
+- `POST /api/v1/terminal/create` body — `{ terminal_id: string, exclusive: bool, ephemeral: bool, display: string, shell: string, user: string, cwd: string, startup_script: string, welcome: bool, debug: bool, desktop: bool, desktop_env: string, cols: int, rows: int, wait_until_display: bool, wait_timeout: int, ssh_host: string, ssh_user: string, ssh_port: string, ssh_password: string, ssh_key: string, ssh_host_key: string, socks5_host: string, socks5_port: string, socks5_user: string, socks5_pass: string }`
   - `terminal_id` — Terminal session ID (numeric; a new session needs 1-9999, an existing one up to 65535). Required unless ephemeral is true, in which case it is auto-generated (range 5001-7999), or unless the query carries terminal_id: on a terminal-N host it is N, and a body terminal_id that differs from it is refused with 400 TERMINAL_ID_MISMATCH. …
   - `exclusive` — Only create a new session: when the terminal id already has a session (running or not) or belongs to a daemon program, answer 409 SESSION_EXISTS and change nothing (default: false)
   - `ephemeral` — Enable ephemeral session mode. A terminal id in 5001-7999 is generated when the body gives none and the query gives none or gives terminal_id=0. Ephemeral sessions are cleaned up after an idle timeout and have DISPLAY removed. (default: false)
