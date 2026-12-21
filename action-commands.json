@@ -6933,6 +6933,231 @@
       },
       "kind": "item"
     },
+    "browser_completeHandoff": {
+      "op": "browser_completeHandoff",
+      "command": "hoody browser handoff complete <handoffId> -c <computer>",
+      "args": [
+        {
+          "name": "handoffId",
+          "from": "body.handoffId"
+        }
+      ],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/browser/handoff/complete",
+        "base": "kit"
+      },
+      "category": "action",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "browser_createArtifact": {
+      "op": "browser_createArtifact",
+      "command": "hoody browser artifacts create --name <name> --content-base64 <content-base64> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/browser/artifacts",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "browser_createContext": {
+      "op": "browser_createContext",
+      "command": "hoody browser contexts create -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/browser/contexts",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "browser_deleteArtifact": {
+      "op": "browser_deleteArtifact",
+      "command": "hoody browser artifacts delete <artifactId> -c <computer>",
+      "args": [
+        {
+          "name": "artifactId",
+          "from": "path.artifactId"
+        }
+      ],
+      "scope": "computer",
+      "http": {
+        "method": "DELETE",
+        "path": "/api/v1/browser/artifacts/{artifactId}",
+        "base": "kit"
+      },
+      "category": "destructive",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "browser_deleteCheckpoint": {
+      "op": "browser_deleteCheckpoint",
+      "command": "hoody browser checkpoints delete <checkpointId> -c <computer>",
+      "args": [
+        {
+          "name": "checkpointId",
+          "from": "path.checkpointId"
+        }
+      ],
+      "scope": "computer",
+      "http": {
+        "method": "DELETE",
+        "path": "/api/v1/browser/checkpoints/{checkpointId}",
+        "base": "kit"
+      },
+      "category": "destructive",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "browser_deleteContext": {
+      "op": "browser_deleteContext",
+      "command": "hoody browser contexts delete <contextId> -c <computer>",
+      "args": [
+        {
+          "name": "contextId",
+          "from": "path.contextId"
+        }
+      ],
+      "scope": "computer",
+      "http": {
+        "method": "DELETE",
+        "path": "/api/v1/browser/contexts/{contextId}",
+        "base": "kit"
+      },
+      "category": "destructive",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "browser_deleteRecording": {
+      "op": "browser_deleteRecording",
+      "command": "hoody browser recordings delete <recordingId> -c <computer>",
+      "args": [
+        {
+          "name": "recordingId",
+          "from": "path.recordingId"
+        }
+      ],
+      "scope": "computer",
+      "http": {
+        "method": "DELETE",
+        "path": "/api/v1/browser/recordings/{recordingId}",
+        "base": "kit"
+      },
+      "category": "destructive",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "browser_extractData": {
+      "op": "browser_extractData",
+      "command": "hoody browser extract --fields <fields> --rows-ref <rows-ref> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/browser/extract",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "browser_getArtifact": {
+      "op": "browser_getArtifact",
+      "command": "hoody browser artifacts get <artifactId> -c <computer>",
+      "args": [
+        {
+          "name": "artifactId",
+          "from": "path.artifactId"
+        }
+      ],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/browser/artifacts/{artifactId}",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "browser_getArtifactContent": {
+      "op": "browser_getArtifactContent",
+      "command": "hoody browser artifacts download <artifactId> -c <computer>",
+      "args": [
+        {
+          "name": "artifactId",
+          "from": "path.artifactId"
+        }
+      ],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/browser/artifacts/{artifactId}/content",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "bytes"
+    },
     "browser_getEvents": {
       "op": "browser_getEvents",
       "command": "hoody browser events list -c <computer>",
@@ -6951,6 +7176,25 @@
         "kind": "sync"
       },
       "kind": "list"
+    },
+    "browser_getHandoff": {
+      "op": "browser_getHandoff",
+      "command": "hoody browser handoff get -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/browser/handoff",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
     },
     "browser_getMetrics": {
       "op": "browser_getMetrics",
@@ -6995,6 +7239,30 @@
       },
       "kind": "item"
     },
+    "browser_getRecording": {
+      "op": "browser_getRecording",
+      "command": "hoody browser recordings get <recordingId> -c <computer>",
+      "args": [
+        {
+          "name": "recordingId",
+          "from": "path.recordingId"
+        }
+      ],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/browser/recordings/{recordingId}",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "browser_healthCheck": {
       "op": "browser_healthCheck",
       "command": "hoody browser health -c <computer>",
@@ -7003,6 +7271,82 @@
       "http": {
         "method": "GET",
         "path": "/api/v1/browser/health",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "browser_listArtifacts": {
+      "op": "browser_listArtifacts",
+      "command": "hoody browser artifacts list -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/browser/artifacts",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "browser_listChallenges": {
+      "op": "browser_listChallenges",
+      "command": "hoody browser challenges list -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/browser/challenges",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "browser_listCheckpoints": {
+      "op": "browser_listCheckpoints",
+      "command": "hoody browser checkpoints list -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/browser/checkpoints",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "list"
+    },
+    "browser_listContexts": {
+      "op": "browser_listContexts",
+      "command": "hoody browser contexts list -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/browser/contexts",
         "base": "kit"
       },
       "category": "read",
@@ -7032,6 +7376,25 @@
         "kind": "sync"
       },
       "kind": "list"
+    },
+    "browser_navigateHistory": {
+      "op": "browser_navigateHistory",
+      "command": "hoody browser traverse --direction <direction> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/browser/navigate",
+        "base": "kit"
+      },
+      "category": "action",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
     },
     "browser_openTab": {
       "op": "browser_openTab",
@@ -7071,6 +7434,30 @@
       },
       "kind": "item"
     },
+    "browser_readPdfText": {
+      "op": "browser_readPdfText",
+      "command": "hoody browser artifacts pdftext read <artifactId> -c <computer>",
+      "args": [
+        {
+          "name": "artifactId",
+          "from": "body.artifactId"
+        }
+      ],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/browser/pdf-text",
+        "base": "kit"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "browser_restartInstancePost": {
       "op": "browser_restartInstancePost",
       "command": "hoody browser relaunch -c <computer>",
@@ -7082,6 +7469,25 @@
         "base": "kit"
       },
       "category": "action",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "browser_setChallengePolicy": {
+      "op": "browser_setChallengePolicy",
+      "command": "hoody browser challenges policy set --on-challenge <on-challenge> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/browser/challenges",
+        "base": "kit"
+      },
+      "category": "write",
       "confirm": {
         "level": "none"
       },
@@ -7109,6 +7515,25 @@
       },
       "kind": "item"
     },
+    "browser_startHandoff": {
+      "op": "browser_startHandoff",
+      "command": "hoody browser handoff start -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/browser/handoff",
+        "base": "kit"
+      },
+      "category": "action",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "browser_startInstancePost": {
       "op": "browser_startInstancePost",
       "command": "hoody browser launch -c <computer>",
@@ -7117,6 +7542,49 @@
       "http": {
         "method": "POST",
         "path": "/api/v1/browser/start",
+        "base": "kit"
+      },
+      "category": "action",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "browser_startRecording": {
+      "op": "browser_startRecording",
+      "command": "hoody browser recordings start --mode <mode> -c <computer>",
+      "args": [],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/browser/recordings",
+        "base": "kit"
+      },
+      "category": "action",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "browser_stopRecording": {
+      "op": "browser_stopRecording",
+      "command": "hoody browser recordings stop <recordingId> -c <computer>",
+      "args": [
+        {
+          "name": "recordingId",
+          "from": "path.recordingId"
+        }
+      ],
+      "scope": "computer",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/browser/recordings/{recordingId}/stop",
         "base": "kit"
       },
       "category": "action",
@@ -12074,7 +12542,7 @@
         "path": "/api/v1/sqlite/query",
         "base": "kit"
       },
-      "category": "action",
+      "category": "read",
       "confirm": {
         "level": "none"
       },
@@ -15786,6 +16254,25 @@
         "kind": "sync"
       },
       "kind": "list"
+    },
+    "getUserBillingProfile": {
+      "op": "getUserBillingProfile",
+      "command": "hoody wallet billingprofile get",
+      "args": [],
+      "scope": "account",
+      "http": {
+        "method": "GET",
+        "path": "/api/v1/wallet/billing-profile",
+        "base": "api"
+      },
+      "category": "read",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
     },
     "getUserById": {
       "op": "getUserById",
@@ -20949,6 +21436,30 @@
       },
       "kind": "receipt"
     },
+    "reissueUserInvoice": {
+      "op": "reissueUserInvoice",
+      "command": "hoody wallet invoices reissue <invoice> --expected-profile-version <expected-profile-version>",
+      "args": [
+        {
+          "name": "invoice",
+          "from": "path.id"
+        }
+      ],
+      "scope": "account",
+      "http": {
+        "method": "POST",
+        "path": "/api/v1/wallet/invoices/{id}/reissue",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "receipt"
+    },
     "rejectPoolInvitation": {
       "op": "rejectPoolInvitation",
       "command": "hoody pools invitations reject <invitation>",
@@ -21494,6 +22005,30 @@
       "category": "destructive",
       "confirm": {
         "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "receipt"
+    },
+    "renameServer": {
+      "op": "renameServer",
+      "command": "hoody servers rename <server> --display-name <display-name> --expected-version <expected-version> --realm <realm>",
+      "args": [
+        {
+          "name": "server",
+          "from": "path.id"
+        }
+      ],
+      "scope": "realm",
+      "http": {
+        "method": "PATCH",
+        "path": "/api/v1/servers/{id}/display-name",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
       },
       "outcome": {
         "kind": "sync"
@@ -23977,6 +24512,54 @@
       },
       "kind": "receipt"
     },
+    "setUserRentalAutoRenewPatch": {
+      "op": "setUserRentalAutoRenewPatch",
+      "command": "hoody servers autorenew enable <id> --realm <realm>",
+      "args": [
+        {
+          "name": "id",
+          "from": "path.id"
+        }
+      ],
+      "scope": "realm",
+      "http": {
+        "method": "PUT",
+        "path": "/api/v1/rentals/{id}/auto-renew",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
+    "setUserRentalAutoRenewPatch#disable": {
+      "op": "setUserRentalAutoRenewPatch#disable",
+      "command": "hoody servers autorenew disable <id> --realm <realm>",
+      "args": [
+        {
+          "name": "id",
+          "from": "path.id"
+        }
+      ],
+      "scope": "realm",
+      "http": {
+        "method": "PUT",
+        "path": "/api/v1/rentals/{id}/auto-renew",
+        "base": "api"
+      },
+      "category": "destructive",
+      "confirm": {
+        "level": "yes-no"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "item"
+    },
     "setVaultKeyPatch": {
       "op": "setVaultKeyPatch",
       "command": "hoody vault set <key> --value <value> --realm <realm>",
@@ -25862,6 +26445,25 @@
       "http": {
         "method": "PATCH",
         "path": "/api/v1/computers/{id}/storage/shares/{shareId}",
+        "base": "api"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "receipt"
+    },
+    "updateUserBillingProfile": {
+      "op": "updateUserBillingProfile",
+      "command": "hoody wallet billingprofile update --expected-version <expected-version>",
+      "args": [],
+      "scope": "account",
+      "http": {
+        "method": "PATCH",
+        "path": "/api/v1/wallet/billing-profile",
         "base": "api"
       },
       "category": "write",
