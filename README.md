@@ -822,7 +822,7 @@ On Linux x86-64 and arm64, from the npm package with an older Node.js or with Bu
 
 ### Namespaces
 
-The SDK has <!-- ref:sdk-namespaces -->21<!-- /ref:sdk-namespaces --> namespaces and <!-- ref:sdk-methods -->1650<!-- /ref:sdk-methods --> typed methods. The CLI covers most of them through <!-- ref:cli-commands -->1359<!-- /ref:cli-commands --> commands.
+The SDK has <!-- ref:sdk-namespaces -->21<!-- /ref:sdk-namespaces --> namespaces and <!-- ref:sdk-methods -->1678<!-- /ref:sdk-methods --> typed methods. The CLI covers most of them through <!-- ref:cli-commands -->1391<!-- /ref:cli-commands --> commands.
 
 | Group | Namespaces |
 |---|---|
