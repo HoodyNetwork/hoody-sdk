@@ -4,7 +4,7 @@
  * No barrel re-exports this file; a public method or type that uses one of these names its own alias.
  */
 
-import type { ArchiveContents, Base64ImageData, CaptureContext, CapturedImageData, ChmodRequest, ChownRequest, CopyResponse, CurlRequest, DownloadProgress, DownloadResult, ExtractionResult, FileBase64Response, FileHashResponse, FileInfo, FileListing, FileStatResponse, GlobResults, GrepResults, HealthCacheSnapshot, JobKind, JobResultType, LastRun, MoveResponse, OverviewProgram, Program, RenameRequest, ResponseHeader, ResponseMetadata, ResponseTiming, ScreenshotInfo } from './types.js';
+import type { ArchiveContents, Base64ImageData, CaptureContext, CapturedImageData, ChmodRequest, ChownRequest, ContextEntry, CopyResponse, CurlRequest, DownloadProgress, DownloadResult, ExtractionResult, FileBase64Response, FileHashResponse, FileInfo, FileListing, FileStatResponse, GlobResults, GrepResults, HealthCacheSnapshot, JobKind, JobResultType, LastRun, MoveResponse, OverviewProgram, Program, RenameRequest, ResponseHeader, ResponseMetadata, ResponseTiming, ScreenshotInfo } from './types.js';
 
 export interface AddProgramResponse2 {
   success: boolean;
@@ -410,7 +410,7 @@ export interface AgentPromptStreamEvents {
   /** Turn complete: it ends a prompt turn. Carries the turn's history_save result and, when saved, its history_rev. Also carries the turn's typed outcome / error_code and notices [{code, message?, detail?}]. Notices are advisory, never an error: hook_skipped_by_policy when a configured user hook was skipped under the always policy, agent_compacts_itself when a Claude Code session's agent decides on its own when to compact its conversation, history_unsaved when a Claude Code session answered from a conversation Hoody could not save, spend_cap_warning when the session's spend file sets action warn and the turn ran over a spend cap (detail session_cap or turn_cap; one notice per cap) (open set). A turn a spend cap stopped fails with error_code spend_cap. */
   "event.agent_done": { history_save?: "saved" | "failed" | "unknown" | "none"; history_rev?: number; turns?: number; outcome?: "completed" | "failed" | "cancelled"; turn_id?: string; error_code?: string; notices?: { code: string; message?: string; detail?: string }[]; workflow_note?: { run_id: string; note: string; ack: string } };
   /** Where the automatic review of a turn's work stands. state reviewing: a round is running and the agent's answer so far is provisional. state correcting: findings went to the agent, which is working on them. state done: the review is over and the event is its report (status, reason, counts, findings, models, spend), the same object the session keeps for its reports read. A review a person asked for sends the same events with requested true. Sent before event.agent_done of the reviewed turn. */
-  "event.auto_review": { turn_id: string; task_id?: string; state: "reviewing" | "correcting" | "done"; round: number; requested?: boolean; answer?: "provisional" | "final"; answer_revised?: boolean; status?: "clean" | "findings_open" | "incomplete" | "interrupted" | "superseded" | "refused"; reason?: string; message?: string; headline?: string; trigger?: string; partial_coverage?: boolean; reviewer?: string; verifier?: string; verified?: boolean; corrections?: number; counts?: { open: number; fixed: number; rebutted: number; not_agreed: number; unverified: number; withheld: number }; findings?: ({ id: string; round: number; severity: "low" | "medium" | "high" | "critical"; status: "open" | "fixed" | "rebutted" | "not_agreed" | "unverified" | "withheld"; title?: string; detail?: string; file?: string; line?: number; probe?: string; verifier_reason?: string })[]; summary?: string; notes?: string[]; spent?: { usd: number; tokens: number; wall_ms: number }; fix_sent?: boolean; effects_may_have_occurred?: boolean; ended_at?: string };
+  "event.auto_review": { turn_id: string; task_id?: string; state: "reviewing" | "correcting" | "done"; round: number; requested?: boolean; answer?: "provisional" | "final"; answer_revised?: boolean; status?: "clean" | "findings_open" | "incomplete" | "interrupted" | "superseded" | "refused"; reason?: string; message?: string; headline?: string; trigger?: string; partial_coverage?: boolean; reviewer?: string; verifier?: string; verified?: boolean; corrections?: number; counts?: { open: number; fixed: number; rebutted: number; not_agreed: number; unverified: number; withheld: number }; findings?: ({ id: string; round: number; severity: "low" | "medium" | "high" | "critical"; status: "open" | "fixed" | "rebutted" | "not_agreed" | "unverified" | "withheld"; title?: string; detail?: string; file?: string; line?: number; probe?: string; verifier_reason?: string })[]; summary?: string; notes?: string[]; spent?: { usd: number; tokens: number; wall_ms: number }; fix_sent?: boolean; fix_turn_id?: string; effects_may_have_occurred?: boolean; ended_at?: string };
   /** The session's approval policy (mode / lock / rules) changed; carries the new revision. */
   "event.approval_policy_changed": Record<string, unknown>;
   /** Hoody platform auth state changed: login, token adopt, or logout (global broadcast; mirrors GET /api/v1/agent/hoody/auth/status). */
@@ -511,7 +511,7 @@ export interface AgentPromptStreamEvents {
   "event.replay": Record<string, unknown>;
   /** Mid-turn join with an overflowed turn journal: the active turn's earlier output is elided (connection-local frame). */
   "event.replay_gap": Record<string, unknown>;
-  /** A model call is retried: attempt of max_retries, after wait_secs, with the cause in reason. With attempt 0 and max_retries 0 it is a one-off notice instead, its whole text in reason, to show as a status line and not as a retry: a Claude Code session reconnecting, a previous Claude Code conversation that could not be resumed (a new one was started), a fork or trim whose Claude Code conversation starts fresh with the history passed in as text, the model an auto-reply round uses on a Claude Code session, or a note about a workflow step that runs on Antigravity (it waits for a free Antigravity slot, it continues another step's work from that step's prompts, answers and tool calls passed in as text, or it ran without a setting Antigravity cannot apply). */
+  /** A model call is retried: attempt of max_retries, after wait_secs, with the cause in reason. With attempt 0 and max_retries 0 it is a one-off notice instead, its whole text in reason, to show as a status line and not as a retry: a Claude Code session reconnecting, a previous Claude Code conversation that could not be resumed (a new one was started), a fork or trim whose Claude Code conversation starts fresh with the history passed in as text, the model an auto-reply round uses on a Claude Code session, or a note about a workflow step that runs on Antigravity (it waits for a free Antigravity slot, it continues another step's work from that step's prompts, answers and tool calls passed in as text, or it ran without a setting Antigravity cannot apply), or a delegated turn continued by a Stop hook or a nudge (reason "continuing the turn"). A continuation redoes nothing: with reason "output limit reached; continuing" (an attempt counted against max_retries) or "continuing the turn" (a notice), the text so far stands and the next response begins after it. */
   "event.retry": Record<string, unknown>;
   /** The session was archived for every attached client. */
   "event.session_closed": Record<string, unknown>;
@@ -527,8 +527,8 @@ export interface AgentPromptStreamEvents {
   "event.skills_changed": Record<string, unknown>;
   /** Assistant text stream chunk. */
   "event.stream_chunk": { text: string; helper_id?: string; parent_tool_call_id?: string };
-  /** Assistant text stream complete. */
-  "event.stream_done": { input_tokens: number; output_tokens: number; cache_creation_tokens: number; cache_read_tokens: number; elapsed_ms: number; context_window?: number; context_estimated?: boolean; context_input_tokens?: number; cost_usd?: number; total_cost_usd?: number; background?: boolean; usage_only?: boolean; run_id?: string; helper_id?: string; parent_tool_call_id?: string };
+  /** Assistant text stream complete. A response the model provider refused or filtered sends its event.error (code refusal or content_filter) before any stream_done of it, so a stream_done without retired closes text that stands; on that event.error, drop the session's own text since its last response boundary, whichever came later: a stream_done of its own foreground response (one with no helper_id and neither background nor usage_only), its own event.tool_call or event.tool_result (no helper_id), or a continuation (event.retry with reason "output limit reached; continuing" or "continuing the turn"). */
+  "event.stream_done": { retired?: boolean; input_tokens: number; output_tokens: number; cache_creation_tokens: number; cache_read_tokens: number; elapsed_ms: number; context_window?: number; context_estimated?: boolean; context_input_tokens?: number; cost_usd?: number; total_cost_usd?: number; background?: boolean; usage_only?: boolean; run_id?: string; helper_id?: string; parent_tool_call_id?: string };
   /** Profile sync status. */
   "event.sync_status": Record<string, unknown>;
   /** Background task activity. */
@@ -558,7 +558,7 @@ export interface AgentPromptStreamEvents {
   /** A prompt or workflow dispatch was accepted but discarded without running, because it was queued while another client's turn waited on a confirmation or question. It closes that dispatch only (its turn_id); the waiting turn keeps running and no event.agent_done is sent for the discarded one. */
   "event.turn_discarded": { turn_id?: string; outcome?: "cancelled"; error_code?: string };
   /** Echo of the user's input. */
-  "event.user_echo": { text?: string; echo_tag?: string; loop_id?: string; run?: number; task_ids?: string[]; auto_model?: string; auto_round?: number; attachments?: { name: string; media_type?: string; size?: number; delivered: boolean }[]; turn_id?: string };
+  "event.user_echo": { text?: string; echo_tag?: string; loop_id?: string; run?: number; task_ids?: string[]; auto_model?: string; auto_round?: number; attachments?: { name: string; media_type?: string; size?: number; delivered: boolean }[]; turn_id?: string; provenance?: "auto_review" };
   /** Question posed to the user (parks a gate). On a helper_gates session a helper's question carries helper_id, parent_tool_call_id and, for a background helper, task_id; it parks beside the session's own gate and is answered by its own id. */
   "event.user_question": { question: string; options: string[] | null; rich_options?: { title: string; description: string; has_user_input?: boolean }[]; placeholder?: string; category?: string; frame_request?: { kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file"; request: string; id: string; tool_use_id?: string }; questions?: { id: string; category: string; question: string; options?: string[] }[]; question_id?: number; task_id?: string; helper_id?: string; parent_tool_call_id?: string };
   /** Verbosity setting changed. */
@@ -594,7 +594,7 @@ export interface AgentPromptStreamFrames {
   /** Turn complete: it ends a prompt turn. Carries the turn's history_save result and, when saved, its history_rev. Also carries the turn's typed outcome / error_code and notices [{code, message?, detail?}]. Notices are advisory, never an error: hook_skipped_by_policy when a configured user hook was skipped under the always policy, agent_compacts_itself when a Claude Code session's agent decides on its own when to compact its conversation, history_unsaved when a Claude Code session answered from a conversation Hoody could not save, spend_cap_warning when the session's spend file sets action warn and the turn ran over a spend cap (detail session_cap or turn_cap; one notice per cap) (open set). A turn a spend cap stopped fails with error_code spend_cap. */
   "agent_done": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.agent_done"; data: { history_save?: "saved" | "failed" | "unknown" | "none"; history_rev?: number; turns?: number; outcome?: "completed" | "failed" | "cancelled"; turn_id?: string; error_code?: string; notices?: { code: string; message?: string; detail?: string }[]; workflow_note?: { run_id: string; note: string; ack: string } } } };
   /** Where the automatic review of a turn's work stands. state reviewing: a round is running and the agent's answer so far is provisional. state correcting: findings went to the agent, which is working on them. state done: the review is over and the event is its report (status, reason, counts, findings, models, spend), the same object the session keeps for its reports read. A review a person asked for sends the same events with requested true. Sent before event.agent_done of the reviewed turn. */
-  "auto_review": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.auto_review"; data: { turn_id: string; task_id?: string; state: "reviewing" | "correcting" | "done"; round: number; requested?: boolean; answer?: "provisional" | "final"; answer_revised?: boolean; status?: "clean" | "findings_open" | "incomplete" | "interrupted" | "superseded" | "refused"; reason?: string; message?: string; headline?: string; trigger?: string; partial_coverage?: boolean; reviewer?: string; verifier?: string; verified?: boolean; corrections?: number; counts?: { open: number; fixed: number; rebutted: number; not_agreed: number; unverified: number; withheld: number }; findings?: ({ id: string; round: number; severity: "low" | "medium" | "high" | "critical"; status: "open" | "fixed" | "rebutted" | "not_agreed" | "unverified" | "withheld"; title?: string; detail?: string; file?: string; line?: number; probe?: string; verifier_reason?: string })[]; summary?: string; notes?: string[]; spent?: { usd: number; tokens: number; wall_ms: number }; fix_sent?: boolean; effects_may_have_occurred?: boolean; ended_at?: string } } };
+  "auto_review": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.auto_review"; data: { turn_id: string; task_id?: string; state: "reviewing" | "correcting" | "done"; round: number; requested?: boolean; answer?: "provisional" | "final"; answer_revised?: boolean; status?: "clean" | "findings_open" | "incomplete" | "interrupted" | "superseded" | "refused"; reason?: string; message?: string; headline?: string; trigger?: string; partial_coverage?: boolean; reviewer?: string; verifier?: string; verified?: boolean; corrections?: number; counts?: { open: number; fixed: number; rebutted: number; not_agreed: number; unverified: number; withheld: number }; findings?: ({ id: string; round: number; severity: "low" | "medium" | "high" | "critical"; status: "open" | "fixed" | "rebutted" | "not_agreed" | "unverified" | "withheld"; title?: string; detail?: string; file?: string; line?: number; probe?: string; verifier_reason?: string })[]; summary?: string; notes?: string[]; spent?: { usd: number; tokens: number; wall_ms: number }; fix_sent?: boolean; fix_turn_id?: string; effects_may_have_occurred?: boolean; ended_at?: string } } };
   /** The session's approval policy (mode / lock / rules) changed; carries the new revision. */
   "approval_policy_changed": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.approval_policy_changed"; data: Record<string, unknown> } };
   /** Hoody platform auth state changed: login, token adopt, or logout (global broadcast; mirrors GET /api/v1/agent/hoody/auth/status). */
@@ -695,7 +695,7 @@ export interface AgentPromptStreamFrames {
   "replay": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.replay"; data: Record<string, unknown> } };
   /** Mid-turn join with an overflowed turn journal: the active turn's earlier output is elided (connection-local frame). */
   "replay_gap": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.replay_gap"; data: Record<string, unknown> } };
-  /** A model call is retried: attempt of max_retries, after wait_secs, with the cause in reason. With attempt 0 and max_retries 0 it is a one-off notice instead, its whole text in reason, to show as a status line and not as a retry: a Claude Code session reconnecting, a previous Claude Code conversation that could not be resumed (a new one was started), a fork or trim whose Claude Code conversation starts fresh with the history passed in as text, the model an auto-reply round uses on a Claude Code session, or a note about a workflow step that runs on Antigravity (it waits for a free Antigravity slot, it continues another step's work from that step's prompts, answers and tool calls passed in as text, or it ran without a setting Antigravity cannot apply). */
+  /** A model call is retried: attempt of max_retries, after wait_secs, with the cause in reason. With attempt 0 and max_retries 0 it is a one-off notice instead, its whole text in reason, to show as a status line and not as a retry: a Claude Code session reconnecting, a previous Claude Code conversation that could not be resumed (a new one was started), a fork or trim whose Claude Code conversation starts fresh with the history passed in as text, the model an auto-reply round uses on a Claude Code session, or a note about a workflow step that runs on Antigravity (it waits for a free Antigravity slot, it continues another step's work from that step's prompts, answers and tool calls passed in as text, or it ran without a setting Antigravity cannot apply), or a delegated turn continued by a Stop hook or a nudge (reason "continuing the turn"). A continuation redoes nothing: with reason "output limit reached; continuing" (an attempt counted against max_retries) or "continuing the turn" (a notice), the text so far stands and the next response begins after it. */
   "retry": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.retry"; data: Record<string, unknown> } };
   /** The session was archived for every attached client. */
   "session_closed": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.session_closed"; data: Record<string, unknown> } };
@@ -711,8 +711,8 @@ export interface AgentPromptStreamFrames {
   "skills_changed": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.skills_changed"; data: Record<string, unknown> } };
   /** Assistant text stream chunk. */
   "stream_chunk": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.stream_chunk"; data: { text: string; helper_id?: string; parent_tool_call_id?: string } } };
-  /** Assistant text stream complete. */
-  "stream_done": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.stream_done"; data: { input_tokens: number; output_tokens: number; cache_creation_tokens: number; cache_read_tokens: number; elapsed_ms: number; context_window?: number; context_estimated?: boolean; context_input_tokens?: number; cost_usd?: number; total_cost_usd?: number; background?: boolean; usage_only?: boolean; run_id?: string; helper_id?: string; parent_tool_call_id?: string } } };
+  /** Assistant text stream complete. A response the model provider refused or filtered sends its event.error (code refusal or content_filter) before any stream_done of it, so a stream_done without retired closes text that stands; on that event.error, drop the session's own text since its last response boundary, whichever came later: a stream_done of its own foreground response (one with no helper_id and neither background nor usage_only), its own event.tool_call or event.tool_result (no helper_id), or a continuation (event.retry with reason "output limit reached; continuing" or "continuing the turn"). */
+  "stream_done": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.stream_done"; data: { retired?: boolean; input_tokens: number; output_tokens: number; cache_creation_tokens: number; cache_read_tokens: number; elapsed_ms: number; context_window?: number; context_estimated?: boolean; context_input_tokens?: number; cost_usd?: number; total_cost_usd?: number; background?: boolean; usage_only?: boolean; run_id?: string; helper_id?: string; parent_tool_call_id?: string } } };
   /** Profile sync status. */
   "sync_status": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.sync_status"; data: Record<string, unknown> } };
   /** Background task activity. */
@@ -742,7 +742,7 @@ export interface AgentPromptStreamFrames {
   /** A prompt or workflow dispatch was accepted but discarded without running, because it was queued while another client's turn waited on a confirmation or question. It closes that dispatch only (its turn_id); the waiting turn keeps running and no event.agent_done is sent for the discarded one. */
   "turn_discarded": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.turn_discarded"; data: { turn_id?: string; outcome?: "cancelled"; error_code?: string } } };
   /** Echo of the user's input. */
-  "user_echo": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.user_echo"; data: { text?: string; echo_tag?: string; loop_id?: string; run?: number; task_ids?: string[]; auto_model?: string; auto_round?: number; attachments?: { name: string; media_type?: string; size?: number; delivered: boolean }[]; turn_id?: string } } };
+  "user_echo": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.user_echo"; data: { text?: string; echo_tag?: string; loop_id?: string; run?: number; task_ids?: string[]; auto_model?: string; auto_round?: number; attachments?: { name: string; media_type?: string; size?: number; delivered: boolean }[]; turn_id?: string; provenance?: "auto_review" } } };
   /** Question posed to the user (parks a gate). On a helper_gates session a helper's question carries helper_id, parent_tool_call_id and, for a background helper, task_id; it parks beside the session's own gate and is answered by its own id. */
   "user_question": { seq: number; incarnation: string; turn_id?: string; gate?: { id: string; generation: number; type: string; [key: string]: unknown }; event: { type: "event.user_question"; data: { question: string; options: string[] | null; rich_options?: { title: string; description: string; has_user_input?: boolean }[]; placeholder?: string; category?: string; frame_request?: { kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file"; request: string; id: string; tool_use_id?: string }; questions?: { id: string; category: string; question: string; options?: string[] }[]; question_id?: number; task_id?: string; helper_id?: string; parent_tool_call_id?: string } } };
   /** Verbosity setting changed. */
@@ -944,7 +944,7 @@ export type AgentStreamCompletionErrorCode = "bad_request" | "unsupported_settin
 export interface AgentStreamCompletionEvents {
   /** The model call started; carries {model}. */
   "start": Record<string, unknown>;
-  /** A piece of reply text; carries {text}. */
+  /** A piece of reply text; carries {text}. Provisional: when the `result` says stop_reason refusal or content_filter, its text is empty and the deltas before it are not the answer. */
   "delta": Record<string, unknown>;
   /** A piece of reasoning text; carries {text}. Sent only by adapters that stream reasoning (Anthropic Messages, OpenAI Responses, Bedrock). */
   "thinking": Record<string, unknown>;
@@ -960,7 +960,7 @@ export interface AgentStreamCompletionEvents {
 export interface AgentStreamCompletionFrames {
   /** The model call started; carries {model}. */
   "start": Record<string, unknown>;
-  /** A piece of reply text; carries {text}. */
+  /** A piece of reply text; carries {text}. Provisional: when the `result` says stop_reason refusal or content_filter, its text is empty and the deltas before it are not the answer. */
   "delta": Record<string, unknown>;
   /** A piece of reasoning text; carries {text}. Sent only by adapters that stream reasoning (Anthropic Messages, OpenAI Responses, Bedrock). */
   "thinking": Record<string, unknown>;
@@ -1160,6 +1160,9 @@ export type ApiSetSubserverSubscriptionAutoRenewErrorCode = "MISSING_TOKEN" | "I
 /** The error codes api_setTokenGate documents (x-error-codes); see isApiErrorCode. */
 export type ApiSetTokenGateErrorCode = "OTP_REQUIRED" | "TWOFACTOR_NOT_ENABLED" | "MISSING_REQUIRED_FIELD" | "PASSWORD_NOT_SET" | "INVALID_OTP_CODE" | "INVALID_TOKEN" | "MISSING_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "CREDENTIALS_CHANGED" | "TWOFACTOR_RATE_LIMIT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 
+/** The error codes api_setUserRentalAutoRenew documents (x-error-codes); see isApiErrorCode. */
+export type ApiSetUserRentalAutoRenewErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "NOT_FOUND" | "RENTAL_NOT_RENEWABLE" | "ACCOUNT_DELETION_IN_PROGRESS" | "SERVER_DELETION_IN_PROGRESS" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
+
 /** The error codes api_toggleEgressRule documents (x-error-codes); see isApiErrorCode. */
 export type ApiToggleEgressRuleErrorCode = "FIREWALL_UNKNOWN_FILTER" | "INVALID_RULE_DEFINITION" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "computer_finalizing" | "COMPUTER_EXPIRED" | "OPERATION_STATE_CONFLICT" | "COMPUTER_CHANGED_DURING_REQUEST" | "SUBSERVER_DORMANT" | "FIREWALL_FILTER_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "INTERNAL_SERVER_ERROR" | "FIREWALL_HOST_UNAVAILABLE";
 
@@ -1196,6 +1199,19 @@ export interface CaptureDisplayScreenshotResponse {
   data: { info: ScreenshotInfo; image: CapturedImageData; cursor?: { x: number; y: number }; capture?: CaptureContext };
 }
 
+/**
+ * A new, empty browser context: its own cookies, localStorage and tabs. It has no tab yet; open one with `POST /api/v1/browser/tab/new` and `contextId`.
+ */
+export interface CreateContextResponse2 {
+  /** The instance the context belongs to; the id carries it, so an id of an earlier instance is refused. */
+  instanceGeneration: string;
+  /**
+   * The new context's id: `ctx_`, the 16 hex digits of the instance generation, then 32 random hex digits.
+   * @pattern ^ctx_[0-9a-f]{48}$
+   */
+  contextId: string;
+}
+
 export interface CreateDatabaseResponse2 {
   /** The kv_table parameter (default kv_store). Present even when init_kv is false, in which case no KV table was created. */
   kv_table: string;
@@ -1230,6 +1246,23 @@ export type CurlCancelJobErrorCode = "INVALID_PARAMETER" | "ORIGIN_NOT_ALLOWED" 
 
 /** The error codes curl_executeCurlRequest documents (x-error-codes); see isApiErrorCode. */
 export type CurlExecuteCurlRequestErrorCode = "INVALID_PARAMETER" | "INVALID_URL" | "ORIGIN_NOT_ALLOWED" | "SESSION_NOT_FOUND" | "PAYLOAD_TOO_LARGE" | "STORAGE_ERROR" | "INTERNAL_ERROR" | "UPSTREAM_ERROR" | "DNS_RESOLUTION_FAILED" | "RESPONSE_TOO_LARGE" | "QUEUE_FULL" | "SSE_CAPACITY_EXHAUSTED" | "UPSTREAM_TIMEOUT";
+
+export interface DeleteArtifactResponse2 {
+  /** Generation of the instance that stored the artifact (see /metadata). */
+  instanceGeneration: string;
+  /** @pattern ^art_[0-9a-f]{32}$ */
+  artifactId: string;
+  deleted: true;
+}
+
+export interface DeleteContextResponse2 {
+  instanceGeneration: string;
+  /** @pattern ^ctx_[0-9a-f]{48}$ */
+  contextId: string;
+  deleted: true;
+  /** Every tab the close took, ascending (the same list for each caller that joined the close). */
+  closedTabIds: number /* min: 1, max: 9007199254740991 */[];
+}
 
 export interface DeleteDatabaseResponse2 {
   /** Number of files removed: the database itself plus any -wal, -shm or -journal file beside it. */
@@ -1673,6 +1706,24 @@ export interface ListActiveDownloadsResponse {
   data: { downloads?: DownloadProgress[] };
 }
 
+export interface ListContextsResponse2 {
+  instanceGeneration: string;
+  /** The default context first, then the extra contexts in creation order. A context still being created, or one thrown away after a failed or late creation, is never listed. */
+  contexts: ContextEntry[];
+  /**
+   * How many extra contexts an instance may hold: 4.
+   * @minimum 0
+   * @maximum 4
+   */
+  maxExtraContexts: number /* min: 0, max: 4 */;
+  /**
+   * Extra-context slots taken now: listed contexts, plus creations in flight and contexts whose close is not yet confirmed. A create is refused with `409 QUOTA_EXCEEDED` while all 4 are taken.
+   * @minimum 0
+   * @maximum 4
+   */
+  slotsInUse: number /* min: 0, max: 4 */;
+}
+
 export interface LogResponse2 {
   name: string;
   source: "console" | "qemu" | "passt" | "swtpm" | "virtiofsd";
@@ -1843,7 +1894,7 @@ export interface SetProxyAliasStateRequest {
 export interface SetProxyAliasStateResponse {
   statusCode: 200;
   message: string;
-  data: { id?: string; user_id?: string; project_id?: string; computer_id?: string; alias?: string; program?: string; index?: number; target_path?: string | null; allow_path_override?: boolean; expires_at?: string | null; enabled?: boolean; created_at?: string; updated_at?: string; url?: string | null; managed_by_domain?: boolean; server_id?: string | null; server_name?: string | null; subserver_name?: string };
+  data: { id?: string; user_id?: string; project_id?: string; computer_id?: string; alias?: string; program?: string; index?: number; target_path?: string | null; allow_path_override?: boolean; expires_at?: string | null; enabled?: boolean; created_at?: string; updated_at?: string; url?: string | null; managed_by_domain?: boolean; server_id?: string | null; server_display_name?: string | null; server_name?: string | null; subserver_name?: string };
 }
 
 export interface SetSubserverSubscriptionAutoRenewRequest {
@@ -1854,7 +1905,7 @@ export interface SetSubserverSubscriptionAutoRenewRequest {
 export interface SetSubserverSubscriptionAutoRenewResponse {
   statusCode: number;
   message: string;
-  data: { id?: string; plan_id?: string; state?: string; server_id?: string | null; server_name?: string | null; region?: { region?: string; country?: string; city?: string } | null; anchor_day?: number; auto_renew?: boolean; billing_term_months?: number; next_billing_term_months?: number | null; paid_through?: string | null; renewal?: { term_months?: number; billed_months?: number; free_months?: number; discount_percent?: number; list_cents?: number; charge_cents?: number; savings_cents?: number; effective_cents_per_month?: number; falls_back_to_monthly?: boolean; requested_term_months?: number; fallback_reason?: "term_off" | "wallet_short" | null; wallet_coverage?: "covers_term" | "covers_one_month" | "covers_nothing" | null; will_renew?: boolean; renews_at?: string | null } | null; active_operation_id?: string | null; delete_at?: string | null; plan?: { family_id?: string; title?: string; type_label?: string; price_cents_per_month?: number; billing_terms?: { term_months?: number; billed_months?: number; free_months?: number; discount_percent?: number; list_cents?: number; charge_cents?: number; savings_cents?: number; effective_cents_per_month?: number }[]; hold_days?: number; resources?: { cpu_cores?: number; ram_gb?: number; disk_limit_gb?: number; disk_io_read_mib?: number; disk_io_write_mib?: number; network_limit_mbps?: number; max_computers?: number; snapshots_per_computer?: number; ai_multiplier?: number }; max_proxy_aliases?: number; max_bot_urls?: number; max_storage_shares?: number; ai_tier?: "free" | "plus" | "pro" } | null; created_at?: string | null; updated_at?: string | null };
+  data: { id?: string; plan_id?: string; state?: string; server_id?: string | null; server_display_name?: string | null; server_name?: string | null; region?: { region?: string; country?: string; city?: string } | null; anchor_day?: number; auto_renew?: boolean; billing_term_months?: number; next_billing_term_months?: number | null; paid_through?: string | null; renewal?: { term_months?: number; billed_months?: number; free_months?: number; discount_percent?: number; list_cents?: number; charge_cents?: number; savings_cents?: number; effective_cents_per_month?: number; falls_back_to_monthly?: boolean; requested_term_months?: number; fallback_reason?: "term_off" | "wallet_short" | null; wallet_coverage?: "covers_term" | "covers_one_month" | "covers_nothing" | null; will_renew?: boolean; renews_at?: string | null } | null; active_operation_id?: string | null; delete_at?: string | null; plan?: { family_id?: string; title?: string; type_label?: string; price_cents_per_month?: number; billing_terms?: { term_months?: number; billed_months?: number; free_months?: number; discount_percent?: number; list_cents?: number; charge_cents?: number; savings_cents?: number; effective_cents_per_month?: number }[]; hold_days?: number; resources?: { cpu_cores?: number; ram_gb?: number; disk_limit_gb?: number; disk_io_read_mib?: number; disk_io_write_mib?: number; network_limit_mbps?: number; max_computers?: number; snapshots_per_computer?: number; ai_multiplier?: number }; max_proxy_aliases?: number; max_bot_urls?: number; max_storage_shares?: number; ai_tier?: "free" | "plus" | "pro" } | null; created_at?: string | null; updated_at?: string | null };
 }
 
 export interface SetTokenGateRequest {
@@ -1873,6 +1924,17 @@ export interface SetTokenGateResponse {
   statusCode: 200;
   message: string;
   data: { require_for_tokens?: boolean };
+}
+
+export interface SetUserRentalAutoRenewRequest {
+  /** Renew from your wallet at the confirmed price or less. First-payment discounts and setup fees do not repeat. Cards are never charged automatically, so add funds to your wallet before renewal. */
+  auto_renew: boolean;
+}
+
+export interface SetUserRentalAutoRenewResponse {
+  statusCode: number;
+  message: string;
+  data: { id: string; auto_renew: boolean; auto_renew_term_days: number | null; auto_renew_price_cents?: number | null; auto_renew_needs_confirm: boolean; next_renewal_at: string | null };
 }
 
 export interface ToggleEgressRuleRequest {
