@@ -1,6 +1,6 @@
 # `display` — 47 methods
 
-**Version:** 1.0.6
+**Version:** 1.0.7
 **Accessor:** `client.display`
 
 ```typescript
@@ -409,7 +409,7 @@ client.display.mouse.doubleClick(data?: DisplayMouseDoubleClickRequest, options?
 
 **Returns:** `DisplayMouseDoubleClickResponse`
 
-**CLI:** `hoody display mouse click`
+**CLI:** `hoody display mouse click --double`
 
 ---
 
@@ -492,7 +492,7 @@ client.display.mouse.moveBy(data: DisplayMouseMoveByRequest, options?: { display
 
 **Returns:** `DisplayMouseMoveByResponse`
 
-**CLI:** `hoody display mouse move`
+**CLI:** `hoody display mouse move --relative`
 
 ---
 
@@ -565,7 +565,7 @@ client.display.screenshots.capture(options?: { base64?: boolean; displayId?: num
 | `captureContext` | `boolean` | No | query | Report when the capture ran and where the pointer was (`capture`, or the `X-Hoody-Capture` header of a binary answer). Accepted values: `true`, `1`, `` (empty) for on, `false`, `0` for off; anything else, or the parameter given twice, is a 400. |
 | `metadata` | `boolean` | No | option | Answer the screenshot metadata instead of the image. |
 
-**Returns:** `unknown`
+**Returns:** `DisplayScreenshotsCaptureResponse | ApiResponse<ArrayBuffer> | { statusCode: number; message: string; data: { info: ScreenshotInfo; image: CapturedImageData; cursor?: { x: number; y: number }; capture?: CaptureContext } }`
 
 **CLI:** `hoody display screenshots capture`
 
@@ -611,7 +611,7 @@ client.display.screenshots.getLatest(options?: { base64?: boolean; displayId?: n
 | `displayId` | `number` | No | query | Display ID to use (overrides the `*-display-N.*` hostname pattern). Valid range: 1-999999 |
 | `metadata` | `boolean` | No | option | Answer the latest screenshot metadata instead of the image. |
 
-**Returns:** `unknown`
+**Returns:** `DisplayScreenshotsGetLatestResponse | ApiResponse<ArrayBuffer> | { statusCode: number; message: string; data: { info: ScreenshotInfo; image: Base64ImageData; cursor?: { x: number; y: number } } }`
 
 **CLI:** `hoody display screenshots latest get`
 

@@ -1,6 +1,6 @@
 # `notes` — 77 methods
 
-**Version:** 1.0.6
+**Version:** 1.0.7
 **Accessor:** `client.notes`
 
 ```typescript
@@ -489,7 +489,7 @@ client.notes.document.get(notebookId: string, nodeId: string, options?: { blockI
 | `nodeId` | `string` | Yes | path |  |
 | `ifNoneMatch` | `string` | No | header | Optional (RFC 9110): ETags of copies the caller already holds, or `*`. When the document is still at one of them the JSON output answers 304 with no body. Ignored by the Markdown and HTML outputs. |
 
-**Returns:** `unknown`
+**Returns:** `ApiResponse<string> | NotesDocumentGetResponse`
 
 **CLI:** `hoody notes document get`
 
@@ -707,7 +707,7 @@ client.notes.files.uploads.writeChunk(notebookId: string, fileId: string, data: 
 | `data` | `Blob \| ArrayBuffer \| Uint8Array \| ReadableStream&lt;Uint8Array&gt; \| string` | Yes | body |  |
 | `tusResumable` | `"1.0.0"` | Yes | header | TUS protocol version. Every TUS request must send `1.0.0`: a missing header is refused with 412, any other value with 400. |
 | `uploadOffset` | `number` | Yes | header | Offset this chunk starts at: the value the HEAD check (or the previous chunk) returned. |
-| `contentType` | `'application/offset+octet-stream'` | No | query |  |
+| `contentType` | `'application/offset+octet-stream'` | No | header | Sent as the `Content-Type` request header: the media type of the request body. Not a query parameter. |
 
 **Returns:** `NotesFilesUploadsWriteChunkResponse`
 
@@ -1533,7 +1533,7 @@ client.notes.sockets.connect(socketId: string, _templateVars?: object, requestOp
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `socketId` | `string` | Yes | path |  |
-| `wsOptions` | `{ reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' \| 'ws' }` | No | path |  |
+| `wsOptions` | `{ reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' \| 'ws' }` | No | transport |  |
 
 **Returns:** `NotesSocketsConnectWebSocket`
 

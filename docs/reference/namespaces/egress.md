@@ -1,6 +1,6 @@
 # `egress` — 5 methods
 
-**Version:** 1.0.6
+**Version:** 1.0.7
 **Accessor:** `client.egress`
 
 ```typescript

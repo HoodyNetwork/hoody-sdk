@@ -1,6 +1,6 @@
 # `files` — 125 methods
 
-**Version:** 1.0.6
+**Version:** 1.0.7
 **Accessor:** `client.files`
 
 ```typescript
@@ -29,7 +29,7 @@ client.files.archives.extract(archive: string, options?: { dest?: string; extrac
 | `dest` | `string` | No | query | Destination folder, relative to the folder holding the archive. By default, the archive's name is used with its last extension removed, and then a `.tar` left at its end removed too: `release` for `release.zip`, `release.tar.gz` or `release.tar.zip`. Absolute paths and `..` components are refused with 400. |
 | `owner` | `string` | No | query | Create-time owner for newly-created inodes as user[:group] or uid[:gid]. Requires the deployment to have enabled chown, and must resolve to one of the owners it permits; refuses root (uid/gid 0). Absent → the server default create owner. Applies to mkdir/extract/download_from/copy_to. |
 
-**Returns:** `unknown`
+**Returns:** `FilesArchivesExtractResponse | { statusCode: number; message: string; data: { destination?: string; error?: string | null; extracted_bytes?: number; extracted_files?: number; extraction_id?: string; message?: string; replaced?: string[]; replaced_count?: number; selective?: boolean; selective_path?: string | null; skipped?: { path: string; reason: string }[]; skipped_count?: number; success?: boolean } }`
 
 **CLI:** `hoody files archives extract`
 
@@ -1257,7 +1257,7 @@ client.files.downloads.create(directory: string, options: { download: string; fi
 | `id` | `string` | No | query | With download_from: the download's id, chosen by the client, so that a request sent again after a lost answer never starts it twice. A random (version 4) UUID, hyphenated; anything else is refused with 400 INVALID_PARAMETER. The request answers 202 once the download is accepted. An id a download already had, running or ended within the last 7 days, is refused with 409 DOWNLOAD_ID_EXISTS and nothing changes; GET /api/v1/downloads/{id} finds that download. When a record of the id exists but cannot be read, the request is refused with 500 and nothing starts: an id is free only when no record of it is certain. The 202 is sent once the download's record is on stable storage, so a download accepted keeps its id across a crash. The id is checked after the limit of running jobs (a 429 records nothing) and before the path is reserved (a busy path records nothing). Servers that take id list `download_client_id` in the `features` of GET /api/v1/version. |
 | `owner` | `string` | No | query | Create-time owner for newly-created inodes as user[:group] or uid[:gid]. Requires the deployment to have enabled chown, and must resolve to one of the owners it permits; refuses root (uid/gid 0). Absent → the server default create owner. Applies to mkdir/extract/download_from/copy_to. |
 
-**Returns:** `unknown`
+**Returns:** `FilesDownloadsCreateResponse | { statusCode: number; message: string; data: { download_id: string; filename: string; message: string; path: string; sha256?: string | null; size?: number; success: true } }`
 
 **CLI:** `hoody files downloads create`
 
@@ -1310,11 +1310,11 @@ client.files.downloads.listByDirectory(directory: string, options?: { downloads?
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `directory` | `string` | Yes | path |  |
-| `downloads` | `string` | Yes | query | Selects this operation: send downloads with no value. It is part of the route, not an option. |
+| `downloads` | `boolean \| ""` | No | query | Selects this operation: send downloads with no value. It is part of the route, not an option. |
 
-**Returns:** `unknown`
+**Returns:** `FilesDownloadsListByDirectoryResponse`
 
-**CLI:** `hoody files downloads list`
+**CLI:** `hoody files downloads list <directory>`
 
 ---
 
@@ -1330,9 +1330,9 @@ client.files.downloads.listHistory(options?: { download_history?: (boolean | "")
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `download_history` | `string` | Yes | query | Selects this operation: send download_history with no value. It is part of the route, not an option. |
+| `download_history` | `boolean \| ""` | No | query | Selects this operation: send download_history with no value. It is part of the route, not an option. |
 
-**Returns:** `unknown`
+**Returns:** `FilesDownloadsListHistoryResponse`
 
 **CLI:** `hoody files downloads history list`
 
@@ -1406,9 +1406,9 @@ client.files.extractions.listHistory(options?: { extraction_history?: (boolean |
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `extraction_history` | `string` | Yes | query | Selects this operation: send extraction_history with no value. It is part of the route, not an option. |
+| `extraction_history` | `boolean \| ""` | No | query | Selects this operation: send extraction_history with no value. It is part of the route, not an option. |
 
-**Returns:** `unknown`
+**Returns:** `FilesExtractionsListHistoryResponse`
 
 **CLI:** `hoody files extractions history list`
 
@@ -1435,7 +1435,7 @@ client.files.append(path: string, data: Blob | ArrayBuffer | Uint8Array | Readab
 | `ifMatch` | `string` | No | header | Write only if the file has this ETag (the one a download of it answers with; a weak ETag never matches), or with '*' only if a file exists at the path. Otherwise 412 and nothing is written or created. |
 | `ifNoneMatch` | `string` | No | header | '*' writes only if nothing exists at the path (create only); a tag writes only if the file does not have that ETag. Otherwise 412 and nothing is written. |
 | `ifUnmodifiedSince` | `string` | No | header | Without If-Match, write only if the file has not changed since this HTTP date. Otherwise 412 and nothing is written. |
-| `contentType` | `'application/octet-stream'` | No | query |  |
+| `contentType` | `'application/octet-stream'` | No | header | Sent as the `Content-Type` request header: the media type of the request body. Not a query parameter. |
 
 **Returns:** `FilesAppendResponse`
 
@@ -1589,7 +1589,7 @@ client.files.get(path: string, options?: { backend?: string; hash?: boolean | ""
 | `range` | `string` | No | header | File download only: ask for part of the file, as 'bytes=first-last', 'bytes=first-' or 'bytes=-suffix_length'. A last position past the end is clamped to the last byte, and a suffix longer than the file selects all of it. One satisfiable range answers 206 with Content-Range; several answer 206 as multipart/byteranges for a local file, while a remote file (with backend) answers 200 with the whole file. Ranges that cannot be satisfied are dropped from a list, and 416 comes only when none is left. A malformed header, another unit or more than 100 ranges is ignored (200, whole file). HEAD ignores Range. |
 | `ifRange` | `string` | No | header | File download only: honour Range only if the file still has this ETag, exactly; otherwise answer 200 with the whole file. A date never matches, since two versions saved within the same second share it. A remote file's (with backend) ETag is weak, so with If-Range a remote file is always sent whole. |
 
-**Returns:** `unknown`
+**Returns:** `ApiResponse<ArrayBuffer> | FilesGetResponse`
 
 **CLI:** `hoody files get`
 
@@ -1690,7 +1690,7 @@ client.files.mkdir(path: string, options?: { backend?: string; owner?: string })
 | `backend` | `string` | No | query | Backend ID, for mkdir only: create the directory on that remote backend. Any other operation with backend is refused with 400 INVALID_PARAMETER. |
 | `owner` | `string` | No | query | Create-time owner for newly-created inodes as user[:group] or uid[:gid]. Requires the deployment to have enabled chown, and must resolve to one of the owners it permits; refuses root (uid/gid 0). Absent → the server default create owner. Applies to mkdir/extract/download_from/copy_to. |
 
-**Returns:** `unknown`
+**Returns:** `FilesMkdirResponse`
 
 **CLI:** `hoody files mkdir`
 
@@ -1808,7 +1808,7 @@ client.files.touch(path: string, options?: { type?: string; touch?: (boolean | "
 | `touch` | `string` | Yes | query | Flag to indicate touch operation |
 | `type` | `string` | No | query | Names a remote backend type (an Hoody backend name such as sftp, webdav, ftp or s3). The request is then not a local touch: it is a remote request, which takes the connection parameters of an SSH upload, PUT /{path}?type=ssh (server, user, pass and the others) and needs remote access and uploads enabled. It writes the request body to the remote path, replacing a file already there, so an empty body leaves an empty file. |
 
-**Returns:** `unknown`
+**Returns:** `ApiResponse<unknown>`
 
 **CLI:** `hoody files touch`
 
@@ -1860,7 +1860,7 @@ client.files.upload(path: string, data: Blob | ArrayBuffer | Uint8Array | Readab
 | `ifMatch` | `string` | No | header | Local files only; with backend it is refused with 400. Write only if the file has this ETag (the one a download of it answers with; a weak ETag never matches), or with '*' only if a file exists at the path. Otherwise 412 and nothing is written or created. |
 | `ifNoneMatch` | `string` | No | header | Local files only; with backend it is refused with 400. '*' writes only if nothing exists at the path (create only); a tag writes only if the file does not have that ETag. Otherwise 412 and nothing is written. |
 | `ifUnmodifiedSince` | `string` | No | header | Local files only; with backend it is refused with 400. Without If-Match, write only if the file has not changed since this HTTP date. Otherwise 412 and nothing is written. |
-| `contentType` | `'application/octet-stream'` | No | query |  |
+| `contentType` | `'application/octet-stream'` | No | header | Sent as the `Content-Type` request header: the media type of the request body. Not a query parameter. |
 
 **Returns:** `FilesUploadResponse`
 
@@ -1906,7 +1906,7 @@ client.files.writeChunk(path: string, data?: Blob | ArrayBuffer | Uint8Array | R
 | `ifUnmodifiedSince` | `string` | No | header | Writes of content (X-Update-Range) only. Without If-Match, write only if the file has not changed since this HTTP date. Otherwise 412 and nothing is written. |
 | `data` | `Blob \| ArrayBuffer \| Uint8Array \| ReadableStream&lt;Uint8Array&gt;` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `ApiResponse<unknown>`
 
 **CLI:** `hoody files chunks write`
 
@@ -1925,9 +1925,9 @@ client.files.zip(directory: string, options?: { zip?: (boolean | "") }): Promise
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `directory` | `string` | Yes | path |  |
-| `zip` | `string` | Yes | query | Selects this operation: send zip with no value. It is part of the route, not an option. |
+| `zip` | `boolean \| ""` | No | query | Selects this operation: send zip with no value. It is part of the route, not an option. |
 
-**Returns:** `unknown`
+**Returns:** `ApiResponse<ArrayBuffer>`
 
 **CLI:** `hoody files zip`
 
@@ -1988,7 +1988,7 @@ client.files.images.convert(image: string, options?: { format?: "jpeg" | "png" |
 | `grayscale` | `string` | No | query | Convert to grayscale/black-and-white |
 | `bg` | `string` | No | query | Background color for transparency (hex RGB, e.g., 'ffffff' for white) |
 
-**Returns:** `unknown`
+**Returns:** `ApiResponse<ArrayBuffer>`
 
 **CLI:** `hoody files images convert`
 
@@ -2312,7 +2312,7 @@ client.files.ssh.upload(path: string, data: Blob | ArrayBuffer | Uint8Array | Re
 | `pass` | `string` | No | query | Password (base64 encoded). Give `pass` or `key`; a request with neither is refused with 400. |
 | `key` | `string` | No | query | Private key in PEM form (base64 encoded). Give `pass` or `key`; a request with neither is refused with 400. |
 | `passphrase` | `string` | No | query | Key passphrase (base64 encoded) |
-| `contentType` | `'application/octet-stream'` | No | query |  |
+| `contentType` | `'application/octet-stream'` | No | header | Sent as the `Content-Type` request header: the media type of the request body. Not a query parameter. |
 
 **Returns:** `ApiResponse<unknown>`
 

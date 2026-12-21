@@ -1,6 +1,6 @@
 # `notifications` — 16 methods
 
-**Version:** 1.0.6
+**Version:** 1.0.7
 **Accessor:** `client.notifications`
 
 ```typescript
@@ -81,7 +81,7 @@ client.notifications.connect(options?: { displays?: string }, _templateVars?: ob
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `wsOptions` | `{ reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' \| 'ws' }` | No | path |  |
+| `wsOptions` | `{ reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' \| 'ws' }` | No | transport |  |
 | `displays` | `string` | No | query | Comma-separated display IDs (`1,:2,3`), or `all` / `*` for every display. Required for SSE (400 without it). Optional for WebSocket: without it no notification is delivered until the client sends a `subscribe` message (Ping and `heartbeat` still arrive); an invalid ID arrives as an `error` frame after the upgrade. |
 
 **Returns:** `NotificationsConnectWebSocket`

@@ -1,7 +1,7 @@
 # Hoody SDK — Complete Method Reference
 
-**Version:** 1.0.6
-**Total methods:** 1650
+**Version:** 1.0.7
+**Total methods:** 1678
 **Namespaces:** 21
 
 ---
@@ -358,7 +358,7 @@
 | `list` | GET | `/api/v1/agent/mcp/servers` | List configured MCP servers. |
 | `previewImport` | POST | `/api/v1/agent/mcp/parse` | Preview an MCP config import. |
 | `reconnect` | POST | `/api/v1/agent/mcp/reconnect` | Reload MCP config and reconnect. |
-| `test` | POST | `/api/v1/agent/mcp/probe` | Probe an MCP server without saving it. |
+| `test` `deprecated` | POST | `/api/v1/agent/mcp/probe` | Probe an MCP server without saving it. |
 | `upsert` | PUT | `/api/v1/agent/mcp/servers` | Create or update an MCP server. |
 
 ### `client.agent.memory`
@@ -730,7 +730,7 @@
 | `listIterator` | GET | `/api/v1/agent/workflows/runs` | Snapshot in-flight and recent workflow runs. (async iterator) |
 | `resume` | POST | `/api/v1/agent/workflows/runs/{run_id}/resume` | Resume a failed or cancelled workflow run. |
 
-## `api` (544 methods)
+## `api` (550 methods)
 
 ### `client.api.abuseNotices`
 
@@ -1483,6 +1483,8 @@
 
 | Method | HTTP | Path | Summary |
 |--------|------|------|---------|
+| `disableAutoRenew` | PUT | `/api/v1/rentals/{id}/auto-renew` | Set auto-renew for a dedicated server rental |
+| `enableAutoRenew` | PUT | `/api/v1/rentals/{id}/auto-renew` | Set auto-renew for a dedicated server rental |
 | `extend` | POST | `/api/v1/rentals/{id}/extend` | Extend rental |
 | `get` | GET | `/api/v1/rentals/{id}` | Get rental details |
 | `getJob` | GET | `/api/v1/subserver-operations/{id}` | Status of a paid subserver operation |
@@ -1504,6 +1506,7 @@
 | `listReservationsIterator` | GET | `/api/v1/reservations` | Your reservations (async iterator) |
 | `rebootForced` | POST | `/api/v1/servers/{serverId}/reboot/forced` | Reboot server (forced) |
 | `rebootGraceful` | POST | `/api/v1/servers/{serverId}/reboot/graceful` | Reboot server (graceful) |
+| `rename` | PATCH | `/api/v1/servers/{id}/display-name` | Rename your server |
 | `rent` | POST | `/api/v1/servers/{id}/rent` | Rent server |
 | `reserveOffer` | POST | `/api/v1/offers/{id}/reserve` | Reserve an offer (charges immediately) |
 | `runCommand` | POST | `/api/v1/servers/{serverId}/execute-command` | Execute server command |
@@ -1639,6 +1642,13 @@
 | `listTransactionsAll` | GET | `/api/v1/wallet/transactions` | List transactions (collect all pages) |
 | `listTransactionsIterator` | GET | `/api/v1/wallet/transactions` | List transactions (async iterator) |
 
+### `client.api.wallet.billingProfile`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `get` | GET | `/api/v1/wallet/billing-profile` | Get your billing details |
+| `update` | PATCH | `/api/v1/wallet/billing-profile` | Save or clear your billing details |
+
 ### `client.api.wallet.credits`
 
 | Method | HTTP | Path | Summary |
@@ -1653,12 +1663,13 @@
 
 | Method | HTTP | Path | Summary |
 |--------|------|------|---------|
-| `create` | POST | `/api/v1/wallet/invoices/generate/{id}` | Generate invoice for transaction |
-| `download` | GET | `/api/v1/wallet/invoices/{id}/pdf` | Download invoice PDF |
-| `get` | GET | `/api/v1/wallet/invoices/{id}` | Get invoice by ID |
-| `list` | GET | `/api/v1/wallet/invoices/` | Get all invoices |
-| `listAll` | GET | `/api/v1/wallet/invoices/` | Get all invoices (collect all pages) |
-| `listIterator` | GET | `/api/v1/wallet/invoices/` | Get all invoices (async iterator) |
+| `create` | POST | `/api/v1/wallet/invoices/generate/{id}` | Create the document for a past transaction |
+| `download` | GET | `/api/v1/wallet/invoices/{id}/pdf` | Download a billing document as PDF |
+| `get` | GET | `/api/v1/wallet/invoices/{id}` | Get a billing document |
+| `list` | GET | `/api/v1/wallet/invoices/` | List billing documents |
+| `listAll` | GET | `/api/v1/wallet/invoices/` | List billing documents (collect all pages) |
+| `listIterator` | GET | `/api/v1/wallet/invoices/` | List billing documents (async iterator) |
+| `reissue` | POST | `/api/v1/wallet/invoices/{id}/reissue` | Replace an invoice with one showing your billing details |
 
 ### `client.api.wallet.payments`
 
@@ -1676,7 +1687,40 @@
 | `listCryptoIntentsAll` | GET | `/api/v1/wallet/payments/crypto/intents` | List crypto payment intents (collect all pages) |
 | `listCryptoIntentsIterator` | GET | `/api/v1/wallet/payments/crypto/intents` | List crypto payment intents (async iterator) |
 
-## `browser` (40 methods)
+## `browser` (62 methods)
+
+### `client.browser.artifacts`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `create` | POST | `/api/v1/browser/artifacts` | Store a file as an artifact |
+| `delete` | DELETE | `/api/v1/browser/artifacts/{artifactId}` | Delete an artifact |
+| `download` | GET | `/api/v1/browser/artifacts/{artifactId}/content` | Download an artifact's bytes |
+| `get` | GET | `/api/v1/browser/artifacts/{artifactId}` | Read an artifact's record |
+| `list` | GET | `/api/v1/browser/artifacts` | List the stored artifacts |
+| `readPdfText` | POST | `/api/v1/browser/pdf-text` | Read the text of a PDF artifact |
+
+### `client.browser.challenges`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `list` | GET | `/api/v1/browser/challenges` | List the CAPTCHAs and bot challenges on a tab |
+| `setPolicy` | POST | `/api/v1/browser/challenges` | Watch a tab for CAPTCHAs, or hand them to a person |
+
+### `client.browser.checkpoints`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `delete` | DELETE | `/api/v1/browser/checkpoints/{checkpointId}` | Delete a stopped checkpoint |
+| `list` | GET | `/api/v1/browser/checkpoints` | List browser checkpoints |
+
+### `client.browser.contexts`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `create` | POST | `/api/v1/browser/contexts` | Create a browser context |
+| `delete` | DELETE | `/api/v1/browser/contexts/{contextId}` | Delete a browser context |
+| `list` | GET | `/api/v1/browser/contexts` | List browser contexts |
 
 ### `client.browser.cookies`
 
@@ -1697,6 +1741,14 @@
 | Method | HTTP | Path | Summary |
 |--------|------|------|---------|
 | `list` | GET | `/api/v1/browser/frames` | List live frames of a tab with stable frame IDs |
+
+### `client.browser.handoff`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `complete` | POST | `/api/v1/browser/handoff/complete` | Return control to the agent |
+| `get` | GET | `/api/v1/browser/handoff` | Read the active or latest handoff |
+| `start` | POST | `/api/v1/browser/handoff` | Hand a visible browser to a person |
 
 ### `client.browser.history`
 
@@ -1749,13 +1801,24 @@
 | `captureScreenshot` | GET | `/api/v1/browser/screenshot` | Capture browser screenshot |
 | `evaluate` | POST | `/api/v1/browser/eval` | Execute JavaScript (POST) |
 | `exportPdf` | GET | `/api/v1/browser/pdf` | Export page as PDF |
+| `extract` | POST | `/api/v1/browser/extract` | Extract structured rows from a tab |
 | `getHtml` | GET | `/api/v1/browser/html` | Get page HTML |
 | `getMarkdown` | GET | `/api/v1/browser/markdown` | Get page as Markdown |
 | `getScopedSnapshot` | POST | `/api/v1/browser/snapshot` | Capture or page a scoped accessibility snapshot |
 | `getSnapshot` | GET | `/api/v1/browser/snapshot` | Accessibility snapshot of a tab with element refs |
 | `getText` | GET | `/api/v1/browser/text` | Get page text |
 | `navigate` | POST | `/api/v1/browser/browse` | Navigate to URL (POST) |
+| `traverse` | POST | `/api/v1/browser/navigate` | Navigate tab history (back, forward, reload) |
 | `wait` | POST | `/api/v1/browser/wait` | Wait for a condition in a tab |
+
+### `client.browser.recordings`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `delete` | DELETE | `/api/v1/browser/recordings/{recordingId}` | Delete a recording |
+| `get` | GET | `/api/v1/browser/recordings/{recordingId}` | Read a recording |
+| `start` | POST | `/api/v1/browser/recordings` | Start a recording (events-only timeline) |
+| `stop` | POST | `/api/v1/browser/recordings/{recordingId}/stop` | Stop a recording and store its timeline |
 
 ### `client.browser.tabs`
 

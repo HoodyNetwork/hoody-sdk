@@ -1,6 +1,6 @@
 # `cron` — 22 methods
 
-**Version:** 1.0.6
+**Version:** 1.0.7
 **Accessor:** `client.cron`
 
 ```typescript
@@ -375,7 +375,7 @@ client.cron.events.connect(options?: { since_id?: number; user?: string; entry_i
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `wsOptions` | `{ reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' \| 'ws' }` | No | path |  |
+| `wsOptions` | `{ reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' \| 'ws' }` | No | transport |  |
 | `since_id` | `number` | No | query | Replay the retained events after this event id, then go live. Without it the stream starts with the next event |
 | `user` | `string` | No | query | Only events about this user's crontab and jobs |
 | `entry_id` | `string` | No | query | Only events about this managed entry (crontab_changed when it lists the entry) |

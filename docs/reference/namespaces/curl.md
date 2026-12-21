@@ -1,6 +1,6 @@
 # `curl` — 31 methods
 
-**Version:** 1.0.6
+**Version:** 1.0.7
 **Accessor:** `client.curl`
 
 ```typescript
@@ -58,7 +58,7 @@ client.curl.run(data: CurlRunRequest): Promise<ApiResponse<AsyncJobAccepted>> | 
 |-----------|------|----------|----------|-------------|
 | `data` | `curl_CurlRequest` | Yes | body |  |
 
-**Returns:** `unknown`
+**Returns:** `ApiResponse<AsyncJobAccepted> | ApiResponse<JsonResponse> | ApiResponse<unknown>`
 
 **CLI:** `hoody curl run`
 
@@ -80,7 +80,7 @@ client.curl.jobs.cancel(id: string): Promise<CurlJobsCancelResponse>
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path | Unique job identifier (UUID format) |
 
-**Returns:** `unknown`
+**Returns:** `CurlJobsCancelResponse`
 
 **CLI:** `hoody curl jobs cancel`
 
@@ -98,7 +98,7 @@ client.curl.jobs.connect(options?: { job_id?: string; since?: number; incarnatio
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `wsOptions` | `{ reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' \| 'ws' }` | No | path |  |
+| `wsOptions` | `{ reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' \| 'ws' }` | No | transport |  |
 | `job_id` | `string` | No | query | Optional job ID filter |
 | `since` | `number` | No | query | Resume cursor: the last `seq` (or `replay_boundary.max_seq`) received; `0` for everything still kept. The lifecycle events after it are replayed first, then a `replay_boundary` frame |
 | `incarnation` | `string` | No | query | The `incarnation` of the last control frame received; a different one means the server restarted since |
@@ -121,7 +121,7 @@ client.curl.jobs.delete(id: string): Promise<CurlJobsDeleteResponse>
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path | Unique job identifier (UUID format) |
 
-**Returns:** `unknown`
+**Returns:** `CurlJobsDeleteResponse`
 
 **CLI:** `hoody curl jobs delete`
 

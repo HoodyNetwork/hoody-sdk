@@ -1,6 +1,6 @@
 # `vm` — 54 methods
 
-**Version:** 1.0.6
+**Version:** 1.0.7
 **Accessor:** `client.vm`
 
 ```typescript
@@ -72,7 +72,7 @@ client.vm.events.stream(name: string, options?: { events?: string }): Promise<IE
 
 **Returns:** `IEventStream<Record<never, string>, ITypedStreamEvent<VmEventsStreamFrames>>`
 
-**CLI:** `hoody vm events stream`
+**CLI:** `hoody vm events stream <name>`
 
 ---
 
@@ -880,7 +880,7 @@ client.vm.vms.forceStop(name: string): Promise<VmVmsForceStopResponse>
 
 **Returns:** `VmVmsForceStopResponse`
 
-**CLI:** `hoody vm stop`
+**CLI:** `hoody vm stop --force`
 
 ---
 
@@ -918,7 +918,7 @@ client.vm.vms.getDisplay(name: string): Promise<VmVmsGetDisplayResponse>
 |-----------|------|----------|----------|-------------|
 | `name` | `string` | Yes | path | The VM name: lowercase letters, digits and `-`, starting with a letter or digit, at most 63 characters. |
 
-**Returns:** `unknown`
+**Returns:** `VmVmsGetDisplayResponse`
 
 **CLI:** `hoody vm display get`
 

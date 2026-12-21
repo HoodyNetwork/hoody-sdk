@@ -1,6 +1,6 @@
-# `api` — 544 methods
+# `api` — 550 methods
 
-**Version:** 1.0.6
+**Version:** 1.0.7
 **Accessor:** `client.api`
 
 ```typescript
@@ -817,7 +817,7 @@ client.api.auth.sessions.revokeOthers(): Promise<ApiAuthSessionsRevokeOthersResp
 
 **Returns:** `ApiAuthSessionsRevokeOthersResponse`
 
-**CLI:** `hoody auth sessions revoke`
+**CLI:** `hoody auth sessions revoke --others`
 
 ---
 
@@ -921,7 +921,7 @@ client.api.auth.tokens.get(id: string): Promise<ApiAuthTokensGetResponse>
 
 **Returns:** `ApiAuthTokensGetResponse`
 
-**CLI:** `hoody auth tokens get`
+**CLI:** `hoody auth tokens get <id>`
 
 ---
 
@@ -1155,7 +1155,7 @@ client.api.auth.twoFactor.disableTokenGate(data?: Omit<ApiAuthTwoFactorDisableTo
 |-----------|------|----------|----------|-------------|
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `ApiAuthTwoFactorDisableTokenGateResponse`
 
 **CLI:** `hoody auth 2fa tokengate disable`
 
@@ -1175,7 +1175,7 @@ client.api.auth.twoFactor.enableTokenGate(data?: Omit<ApiAuthTwoFactorEnableToke
 |-----------|------|----------|----------|-------------|
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `ApiAuthTwoFactorEnableTokenGateResponse`
 
 **CLI:** `hoody auth 2fa tokengate enable`
 
@@ -1736,7 +1736,7 @@ client.api.botUrls.keys.revokeAll(id: string): Promise<ApiBotUrlsKeysRevokeAllRe
 
 **Returns:** `ApiBotUrlsKeysRevokeAllResponse`
 
-**CLI:** `hoody boturls keys revoke`
+**CLI:** `hoody boturls keys revoke --all`
 
 ---
 
@@ -1884,7 +1884,7 @@ client.api.computers.disableKvm(id: string, data?: Omit<ApiComputersDisableKvmRe
 | `id` | `string` | Yes | path | Unique identifier of the computer |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `ApiComputersDisableKvmResponse`
 
 **CLI:** `hoody computers kvm disable`
 
@@ -1905,7 +1905,7 @@ client.api.computers.enableKvm(id: string, data?: Omit<ApiComputersEnableKvmRequ
 | `id` | `string` | Yes | path | Unique identifier of the computer |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `ApiComputersEnableKvmResponse`
 
 **CLI:** `hoody computers kvm enable`
 
@@ -2217,7 +2217,7 @@ client.api.computers.pause(id: string, data?: ApiComputersPauseRequest): Promise
 | `id` | `string` | Yes | path | Unique identifier of the computer to manage |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `ApiComputersPauseResponse`
 
 **CLI:** `hoody computers pause`
 
@@ -2238,7 +2238,7 @@ client.api.computers.restart(id: string, data?: ApiComputersRestartRequest): Pro
 | `id` | `string` | Yes | path | Unique identifier of the computer to manage |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `ApiComputersRestartResponse`
 
 **CLI:** `hoody computers restart`
 
@@ -2259,7 +2259,7 @@ client.api.computers.resume(id: string, data?: ApiComputersResumeRequest): Promi
 | `id` | `string` | Yes | path | Unique identifier of the computer to manage |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `ApiComputersResumeResponse`
 
 **CLI:** `hoody computers resume`
 
@@ -2300,7 +2300,7 @@ client.api.computers.start(id: string, data?: ApiComputersStartRequest): Promise
 | `id` | `string` | Yes | path | Unique identifier of the computer to manage |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `ApiComputersStartResponse`
 
 **CLI:** `hoody computers start`
 
@@ -2324,7 +2324,7 @@ client.api.computers.stop(id: string, data?: ApiComputersStopRequest, options?: 
 | `data` | `object` | No | body |  |
 | `force` | `boolean` | No | option | Kill the computer without a graceful shutdown (the force-stop operation). |
 
-**Returns:** `unknown`
+**Returns:** `ApiComputersStopResponse`
 
 **CLI:** `hoody computers stop`
 
@@ -2632,7 +2632,7 @@ client.api.computers.proxy.disable(id: string, data: Omit<ApiComputersProxyDisab
 | `ifMatch` | `string` | Yes | header | file:v&lt;N&gt; ETag precondition. Read the current file_version with GET first. |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `ApiComputersProxyDisableResponse`
 
 **CLI:** `hoody computers proxy disable`
 
@@ -2654,7 +2654,7 @@ client.api.computers.proxy.enable(id: string, data: Omit<ApiComputersProxyEnable
 | `ifMatch` | `string` | Yes | header | file:v&lt;N&gt; ETag precondition. Read the current file_version with GET first. |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `ApiComputersProxyEnableResponse`
 
 **CLI:** `hoody computers proxy enable`
 
@@ -2715,7 +2715,7 @@ client.api.computers.proxy.getService(id: string, service: string): Promise<ApiC
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path | Computer ID |
-| `service` | `string` | Yes | path | Service name |
+| `service` | `string` | Yes | path | Service name, or `*` for the cells that apply to every service |
 
 **Returns:** `ApiComputersProxyGetServiceResponse`
 
@@ -2822,7 +2822,7 @@ client.api.computers.proxy.listHooksByService(id: string, service: string): Prom
 
 **Returns:** `ApiComputersProxyListHooksByServiceResponse`
 
-**CLI:** `hoody computers proxy hooks list`
+**CLI:** `hoody computers proxy hooks list <service>`
 
 ---
 
@@ -3133,7 +3133,7 @@ client.api.domains.disableAutoRenew(domain: string, data?: Omit<ApiDomainsDisabl
 | `domain` | `string` | Yes | path | The domain name, for example example.com, or the id of the domain. |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `ApiDomainsDisableAutoRenewResponse`
 
 **CLI:** `hoody domains autorenew disable`
 
@@ -3154,7 +3154,7 @@ client.api.domains.disableTransferLock(domain: string, data?: Omit<ApiDomainsDis
 | `domain` | `string` | Yes | path | The domain name, for example example.com, or the id of the domain. |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `ApiDomainsDisableTransferLockResponse`
 
 **CLI:** `hoody domains transferlock disable`
 
@@ -3175,7 +3175,7 @@ client.api.domains.disableWhoisPrivacy(domain: string, data?: Omit<ApiDomainsDis
 | `domain` | `string` | Yes | path | The domain name, for example example.com, or the id of the domain. |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `ApiDomainsDisableWhoisPrivacyResponse`
 
 **CLI:** `hoody domains whoisprivacy disable`
 
@@ -3196,7 +3196,7 @@ client.api.domains.enableAutoRenew(domain: string, data?: Omit<ApiDomainsEnableA
 | `domain` | `string` | Yes | path | The domain name, for example example.com, or the id of the domain. |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `ApiDomainsEnableAutoRenewResponse`
 
 **CLI:** `hoody domains autorenew enable`
 
@@ -3217,7 +3217,7 @@ client.api.domains.enableTransferLock(domain: string, data?: Omit<ApiDomainsEnab
 | `domain` | `string` | Yes | path | The domain name, for example example.com, or the id of the domain. |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `ApiDomainsEnableTransferLockResponse`
 
 **CLI:** `hoody domains transferlock enable`
 
@@ -3238,7 +3238,7 @@ client.api.domains.enableWhoisPrivacy(domain: string, data?: Omit<ApiDomainsEnab
 | `domain` | `string` | Yes | path | The domain name, for example example.com, or the id of the domain. |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `ApiDomainsEnableWhoisPrivacyResponse`
 
 **CLI:** `hoody domains whoisprivacy enable`
 
@@ -4339,7 +4339,7 @@ client.api.firewall.egress.disable(id: string, data?: Omit<ApiFirewallEgressDisa
 | `id` | `string` | Yes | path | Computer ID |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `ApiFirewallEgressDisableResponse`
 
 **CLI:** `hoody firewall egress disable`
 
@@ -4360,7 +4360,7 @@ client.api.firewall.egress.enable(id: string, data?: Omit<ApiFirewallEgressEnabl
 | `id` | `string` | Yes | path | Computer ID |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `ApiFirewallEgressEnableResponse`
 
 **CLI:** `hoody firewall egress enable`
 
@@ -4425,7 +4425,7 @@ client.api.firewall.ingress.disable(id: string, data?: Omit<ApiFirewallIngressDi
 | `id` | `string` | Yes | path | Computer ID |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `ApiFirewallIngressDisableResponse`
 
 **CLI:** `hoody firewall ingress disable`
 
@@ -4446,7 +4446,7 @@ client.api.firewall.ingress.enable(id: string, data?: Omit<ApiFirewallIngressEna
 | `id` | `string` | Yes | path | Computer ID |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `ApiFirewallIngressEnableResponse`
 
 **CLI:** `hoody firewall ingress enable`
 
@@ -4553,7 +4553,7 @@ client.api.images.listMine(options?: { page?: number; limit?: number; sort_by?: 
 
 **Returns:** `ApiImagesListMineResponse`
 
-**CLI:** `hoody images list`
+**CLI:** `hoody images list --mine`
 
 ---
 
@@ -4881,7 +4881,7 @@ client.api.inbox.markAllRead(): Promise<ApiInboxMarkAllReadResponse>
 
 **Returns:** `ApiInboxMarkAllReadResponse`
 
-**CLI:** `hoody inbox markread`
+**CLI:** `hoody inbox markread --all`
 
 ---
 
@@ -7424,7 +7424,7 @@ client.api.mail.uploads.create(id: string, data: Blob | ArrayBuffer | Uint8Array
 | `data` | `Blob \| ArrayBuffer \| Uint8Array \| ReadableStream&lt;Uint8Array&gt; \| string` | Yes | body |  |
 | `filename` | `string` | Yes | query | The attachment's file name, as recipients will see it (at most 255 characters; recipients see at most the first 200). |
 | `content_type` | `string` | No | query | The attachment's media type, e.g. `application/pdf` (at most 127 characters; one of 100 characters or more is sent as `application/octet-stream`). Default `application/octet-stream`. |
-| `contentType` | `'application/octet-stream'` | No | query |  |
+| `contentType` | `'application/octet-stream'` | No | header | Sent as the `Content-Type` request header: the media type of the request body. Not a query parameter. |
 
 **Returns:** `ApiMailUploadsCreateResponse`
 
@@ -8259,7 +8259,7 @@ client.api.projects.proxy.disable(id: string, data: Omit<ApiProjectsProxyDisable
 | `ifMatch` | `string` | Yes | header | file:v&lt;N&gt; ETag precondition. Read the current file_version with GET first. |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `ApiProjectsProxyDisableResponse`
 
 **CLI:** `hoody projects proxy disable`
 
@@ -8281,7 +8281,7 @@ client.api.projects.proxy.enable(id: string, data: Omit<ApiProjectsProxyEnableRe
 | `ifMatch` | `string` | Yes | header | file:v&lt;N&gt; ETag precondition. Read the current file_version with GET first. |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `ApiProjectsProxyEnableResponse`
 
 **CLI:** `hoody projects proxy enable`
 
@@ -8545,7 +8545,7 @@ client.api.proxy.aliases.disable(id: string, data?: Omit<ApiProxyAliasesDisableR
 | `id` | `string` | Yes | path | Proxy alias ID |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `ApiProxyAliasesDisableResponse`
 
 **CLI:** `hoody proxy aliases disable`
 
@@ -8566,7 +8566,7 @@ client.api.proxy.aliases.enable(id: string, data?: Omit<ApiProxyAliasesEnableReq
 | `id` | `string` | Yes | path | Proxy alias ID |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `ApiProxyAliasesEnableResponse`
 
 **CLI:** `hoody proxy aliases enable`
 
@@ -8842,7 +8842,49 @@ client.api.referrals.codes.release(code: string): Promise<ApiReferralsCodesRelea
 
 ---
 
-## `client.api.servers` (24 methods)
+## `client.api.servers` (27 methods)
+
+### `disableAutoRenew`
+
+**PUT** `/api/v1/rentals/{id}/auto-renew`
+
+Set auto-renew for a dedicated server rental
+
+```typescript
+client.api.servers.disableAutoRenew(id: string, data?: Omit<ApiServersDisableAutoRenewRequest, "auto_renew">): Promise<ApiServersDisableAutoRenewResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path |  |
+| `data` | `object` | No | body |  |
+
+**Returns:** `ApiServersDisableAutoRenewResponse`
+
+**CLI:** `hoody servers autorenew disable`
+
+---
+
+### `enableAutoRenew`
+
+**PUT** `/api/v1/rentals/{id}/auto-renew`
+
+Set auto-renew for a dedicated server rental
+
+```typescript
+client.api.servers.enableAutoRenew(id: string, data?: Omit<ApiServersEnableAutoRenewRequest, "auto_renew">): Promise<ApiServersEnableAutoRenewResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path |  |
+| `data` | `object` | No | body |  |
+
+**Returns:** `ApiServersEnableAutoRenewResponse`
+
+**CLI:** `hoody servers autorenew enable`
+
+---
 
 ### `extend`
 
@@ -9270,7 +9312,7 @@ client.api.servers.rebootForced(serverId: string): Promise<ApiServersRebootForce
 
 **Returns:** `ApiServersRebootForcedResponse`
 
-**CLI:** `hoody servers reboot`
+**CLI:** `hoody servers reboot --force`
 
 ---
 
@@ -9291,6 +9333,27 @@ client.api.servers.rebootGraceful(serverId: string): Promise<ApiServersRebootGra
 **Returns:** `ApiServersRebootGracefulResponse`
 
 **CLI:** `hoody servers reboot`
+
+---
+
+### `rename`
+
+**PATCH** `/api/v1/servers/{id}/display-name`
+
+Rename your server
+
+```typescript
+client.api.servers.rename(id: string, data: ApiServersRenameRequest): Promise<ApiServersRenameResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Server ID, not a rental or subscription ID. |
+| `data` | `ApiServersRenameRequest` | Yes | body |  |
+
+**Returns:** `ApiServersRenameResponse`
+
+**CLI:** `hoody servers rename`
 
 ---
 
@@ -9496,7 +9559,7 @@ client.api.servers.subscriptions.disableAutoRenew(id: string, data?: Omit<ApiSer
 | `id` | `string` | Yes | path |  |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `ApiServersSubscriptionsDisableAutoRenewResponse`
 
 **CLI:** `hoody servers subscriptions autorenew disable`
 
@@ -9517,7 +9580,7 @@ client.api.servers.subscriptions.enableAutoRenew(id: string, data?: Omit<ApiServ
 | `id` | `string` | Yes | path |  |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `ApiServersSubscriptionsEnableAutoRenewResponse`
 
 **CLI:** `hoody servers subscriptions autorenew enable`
 
@@ -10053,7 +10116,7 @@ client.api.storage.incoming.mount(id: string, shareId: string, data?: Omit<ApiSt
 | `shareId` | `string` | Yes | path | Share ID to toggle |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `ApiStorageIncomingMountResponse`
 
 **CLI:** `hoody storage incoming mount`
 
@@ -10075,7 +10138,7 @@ client.api.storage.incoming.unmount(id: string, shareId: string, data?: Omit<Api
 | `shareId` | `string` | Yes | path | Share ID to toggle |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `ApiStorageIncomingUnmountResponse`
 
 **CLI:** `hoody storage incoming unmount`
 
@@ -10569,8 +10632,12 @@ client.api.users.get(id: string): Promise<ApiUsersGetResponse>
 Get free-tier claim status
 
 ```typescript
-client.api.users.getFreeTierStatus(): Promise<ApiUsersGetFreeTierStatusResponse>
+client.api.users.getFreeTierStatus(options?: { eligibility?: "full" }): Promise<ApiUsersGetFreeTierStatusResponse>
 ```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `eligibility` | `"full"` | No | query | Include not_available and replacement_pending. Without this option both appear as pool_empty without automatic waiting. |
 
 **Returns:** `ApiUsersGetFreeTierStatusResponse`
 
@@ -10650,12 +10717,13 @@ client.api.users.listSecurityHistoryIterator(options?: { page?: number; limit?: 
 Redeem an invite code
 
 ```typescript
-client.api.users.redeemInvite(data: ApiUsersRedeemInviteRequest): Promise<ApiUsersRedeemInviteResponse>
+client.api.users.redeemInvite(data: ApiUsersRedeemInviteRequest, options?: { eligibility?: "full" }): Promise<ApiUsersRedeemInviteResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `data` | `ApiUsersRedeemInviteRequest` | Yes | body |  |
+| `eligibility` | `"full"` | No | query | Include not_available and replacement_pending. Without this option both appear as pool_empty without automatic waiting. |
 
 **Returns:** `ApiUsersRedeemInviteResponse`
 
@@ -10968,7 +11036,7 @@ client.api.wallet.getTransaction(id: string): Promise<ApiWalletGetTransactionRes
 List transactions
 
 ```typescript
-client.api.wallet.listTransactions(options?: { page?: number; limit?: number; sort_by?: "id" | "transaction_type" | "status" | "amount" | "created_at" | "updated_at"; sort_order?: "asc" | "desc"; filter?: string }): Promise<ApiWalletListTransactionsResponse>
+client.api.wallet.listTransactions(options?: { page?: number; limit?: number; sort_by?: "id" | "transaction_type" | "status" | "amount" | "created_at" | "updated_at"; sort_order?: "asc" | "desc"; filter?: string; purchases_only?: boolean; document_status?: "missing" | "issued" }): Promise<ApiWalletListTransactionsResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -10978,6 +11046,8 @@ client.api.wallet.listTransactions(options?: { page?: number; limit?: number; so
 | `sort_by` | `"id" \| "transaction_type" \| "status" \| "amount" \| "created_at" \| "updated_at"` | No | query |  |
 | `sort_order` | `"asc" \| "desc"` | No | query |  |
 | `filter` | `string` | No | query | Optional JSON object of field filters, e.g. `{"status":"completed"}` or `{"amount":{"gte":10}}`. A plain value matches exactly; an object applies operators `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `like` (case-insensitive substring; `%` and `_` in the value are wildcards) and `in` (array, at most 100 values). Fields: `transaction_type`, `status`, `amount`, `currency`, `reason`, `created_at`, `updated_at`. Any other field or operator, a value that is not a string, number, boolean or null, or a `filter` that is not a JSON object is rejected with 400. |
+| `purchases_only` | `boolean` | No | query | Only recognised purchases (server time, plans, AI balance, computer images, domains). |
+| `document_status` | `"missing" \| "issued"` | No | query | Only recognised purchases that have (`issued`) or lack (`missing`) a billing document. Implies `purchases_only`. |
 
 **Returns:** `ApiWalletListTransactionsResponse`
 
@@ -10992,7 +11062,7 @@ client.api.wallet.listTransactions(options?: { page?: number; limit?: number; so
 List transactions (collect all pages)
 
 ```typescript
-client.api.wallet.listTransactionsAll(options?: { page?: number; limit?: number; sort_by?: "id" | "transaction_type" | "status" | "amount" | "created_at" | "updated_at"; sort_order?: "asc" | "desc"; filter?: string }): Promise<NonNullable<NonNullable<ApiWalletListTransactionsResponse['data']>['transactions']>[number][]>
+client.api.wallet.listTransactionsAll(options?: { page?: number; limit?: number; sort_by?: "id" | "transaction_type" | "status" | "amount" | "created_at" | "updated_at"; sort_order?: "asc" | "desc"; filter?: string; purchases_only?: boolean; document_status?: "missing" | "issued" }): Promise<NonNullable<NonNullable<ApiWalletListTransactionsResponse['data']>['transactions']>[number][]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -11002,6 +11072,8 @@ client.api.wallet.listTransactionsAll(options?: { page?: number; limit?: number;
 | `sort_by` | `"id" \| "transaction_type" \| "status" \| "amount" \| "created_at" \| "updated_at"` | No | query |  |
 | `sort_order` | `"asc" \| "desc"` | No | query |  |
 | `filter` | `string` | No | query | Optional JSON object of field filters, e.g. `{"status":"completed"}` or `{"amount":{"gte":10}}`. A plain value matches exactly; an object applies operators `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `like` (case-insensitive substring; `%` and `_` in the value are wildcards) and `in` (array, at most 100 values). Fields: `transaction_type`, `status`, `amount`, `currency`, `reason`, `created_at`, `updated_at`. Any other field or operator, a value that is not a string, number, boolean or null, or a `filter` that is not a JSON object is rejected with 400. |
+| `purchases_only` | `boolean` | No | query | Only recognised purchases (server time, plans, AI balance, computer images, domains). |
+| `document_status` | `"missing" \| "issued"` | No | query | Only recognised purchases that have (`issued`) or lack (`missing`) a billing document. Implies `purchases_only`. |
 
 **Returns:** `NonNullable<NonNullable<ApiWalletListTransactionsResponse['data']>['transactions']>[number][]`
 
@@ -11014,7 +11086,7 @@ client.api.wallet.listTransactionsAll(options?: { page?: number; limit?: number;
 List transactions (async iterator)
 
 ```typescript
-client.api.wallet.listTransactionsIterator(options?: { page?: number; limit?: number; sort_by?: "id" | "transaction_type" | "status" | "amount" | "created_at" | "updated_at"; sort_order?: "asc" | "desc"; filter?: string }): AsyncIterableIterator<NonNullable<NonNullable<ApiWalletListTransactionsResponse['data']>['transactions']>[number]>
+client.api.wallet.listTransactionsIterator(options?: { page?: number; limit?: number; sort_by?: "id" | "transaction_type" | "status" | "amount" | "created_at" | "updated_at"; sort_order?: "asc" | "desc"; filter?: string; purchases_only?: boolean; document_status?: "missing" | "issued" }): AsyncIterableIterator<NonNullable<NonNullable<ApiWalletListTransactionsResponse['data']>['transactions']>[number]>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -11024,8 +11096,48 @@ client.api.wallet.listTransactionsIterator(options?: { page?: number; limit?: nu
 | `sort_by` | `"id" \| "transaction_type" \| "status" \| "amount" \| "created_at" \| "updated_at"` | No | query |  |
 | `sort_order` | `"asc" \| "desc"` | No | query |  |
 | `filter` | `string` | No | query | Optional JSON object of field filters, e.g. `{"status":"completed"}` or `{"amount":{"gte":10}}`. A plain value matches exactly; an object applies operators `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `like` (case-insensitive substring; `%` and `_` in the value are wildcards) and `in` (array, at most 100 values). Fields: `transaction_type`, `status`, `amount`, `currency`, `reason`, `created_at`, `updated_at`. Any other field or operator, a value that is not a string, number, boolean or null, or a `filter` that is not a JSON object is rejected with 400. |
+| `purchases_only` | `boolean` | No | query | Only recognised purchases (server time, plans, AI balance, computer images, domains). |
+| `document_status` | `"missing" \| "issued"` | No | query | Only recognised purchases that have (`issued`) or lack (`missing`) a billing document. Implies `purchases_only`. |
 
 **Returns:** `AsyncIterableIterator<NonNullable<NonNullable<ApiWalletListTransactionsResponse['data']>['transactions']>[number]>`
+
+---
+
+## `client.api.wallet.billingProfile` (2 methods)
+
+### `get`
+
+**GET** `/api/v1/wallet/billing-profile`
+
+Get your billing details
+
+```typescript
+client.api.wallet.billingProfile.get(): Promise<ApiWalletBillingProfileGetResponse>
+```
+
+**Returns:** `ApiWalletBillingProfileGetResponse`
+
+**CLI:** `hoody wallet billingprofile get`
+
+---
+
+### `update`
+
+**PATCH** `/api/v1/wallet/billing-profile`
+
+Save or clear your billing details
+
+```typescript
+client.api.wallet.billingProfile.update(data: ApiWalletBillingProfileUpdateRequest): Promise<ApiWalletBillingProfileUpdateResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `data` | `ApiWalletBillingProfileUpdateRequest` | Yes | body |  |
+
+**Returns:** `ApiWalletBillingProfileUpdateResponse`
+
+**CLI:** `hoody wallet billingprofile update`
 
 ---
 
@@ -11132,21 +11244,22 @@ client.api.wallet.credits.transfer(data: ApiWalletCreditsTransferRequest): Promi
 
 ---
 
-## `client.api.wallet.invoices` (6 methods)
+## `client.api.wallet.invoices` (7 methods)
 
 ### `create`
 
 **POST** `/api/v1/wallet/invoices/generate/{id}`
 
-Generate invoice for transaction
+Create the document for a past transaction
 
 ```typescript
-client.api.wallet.invoices.create(id: string): Promise<ApiWalletInvoicesCreateResponse>
+client.api.wallet.invoices.create(id: string, options?: { expected_profile_version?: number }): Promise<ApiWalletInvoicesCreateResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `id` | `string` | Yes | path | Wallet transaction ID to invoice. |
+| `id` | `string` | Yes | path | Wallet transaction ID. |
+| `expected_profile_version` | `number` | No | query | The billing details revision you reviewed (0 when none are saved). Checked only when a new document is created. |
 
 **Returns:** `ApiWalletInvoicesCreateResponse`
 
@@ -11158,7 +11271,7 @@ client.api.wallet.invoices.create(id: string): Promise<ApiWalletInvoicesCreateRe
 
 **GET** `/api/v1/wallet/invoices/{id}/pdf`
 
-Download invoice PDF
+Download a billing document as PDF
 
 ```typescript
 client.api.wallet.invoices.download(id: string): Promise<ApiResponse<ArrayBuffer>>
@@ -11166,7 +11279,7 @@ client.api.wallet.invoices.download(id: string): Promise<ApiResponse<ArrayBuffer
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `id` | `string` | Yes | path |  |
+| `id` | `string` | Yes | path | Document ID. |
 
 **Returns:** `ApiResponse<ArrayBuffer>`
 
@@ -11178,7 +11291,7 @@ client.api.wallet.invoices.download(id: string): Promise<ApiResponse<ArrayBuffer
 
 **GET** `/api/v1/wallet/invoices/{id}`
 
-Get invoice by ID
+Get a billing document
 
 ```typescript
 client.api.wallet.invoices.get(id: string): Promise<ApiWalletInvoicesGetResponse>
@@ -11186,7 +11299,7 @@ client.api.wallet.invoices.get(id: string): Promise<ApiWalletInvoicesGetResponse
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `id` | `string` | Yes | path |  |
+| `id` | `string` | Yes | path | Document ID. |
 
 **Returns:** `ApiWalletInvoicesGetResponse`
 
@@ -11198,19 +11311,20 @@ client.api.wallet.invoices.get(id: string): Promise<ApiWalletInvoicesGetResponse
 
 **GET** `/api/v1/wallet/invoices/`
 
-Get all invoices
+List billing documents
 
 ```typescript
-client.api.wallet.invoices.list(options?: { page?: number; limit?: number; sort_by?: string; sort_order?: "asc" | "desc"; filter?: string }): Promise<ApiWalletInvoicesListResponse>
+client.api.wallet.invoices.list(options?: { page?: number; limit?: number; sort_by?: string; sort_order?: "asc" | "desc"; filter?: string; document_kind?: "invoice" | "wallet_receipt" | "credit_note" | "credit_advice" | "legacy" }): Promise<ApiWalletInvoicesListResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `page` | `number` | No | query | Page number for pagination - starts from 1 |
-| `limit` | `number` | No | query | Number of invoices to return per page - maximum 100 |
-| `sort_by` | `string` | No | query | Field to sort by. One of: id, invoice_number, status, amount, currency, issue_date, due_date, paid_date, created_at, updated_at, user_id, transaction_id. Unrecognised values fall back to created_at. |
+| `limit` | `number` | No | query | Number of documents to return per page - maximum 100 |
+| `sort_by` | `string` | No | query | Field to sort by. One of: id, invoice_number, status, amount, currency, issue_date, due_date, paid_date, created_at, updated_at, user_id, transaction_id, document_kind. Unrecognised values fall back to created_at. Ties are ordered by id. |
 | `sort_order` | `"asc" \| "desc"` | No | query |  |
 | `filter` | `string` | No | query | JSON object string filtering by the sortable fields, e.g. {"status":"paid"} or {"amount":{"gte":10}}. Operators: eq, ne, gt, gte, lt, lte, like, in. Unknown fields or operators are rejected with 400. |
+| `document_kind` | `"invoice" \| "wallet_receipt" \| "credit_note" \| "credit_advice" \| "legacy"` | No | query | Only documents of this kind: `invoice` (a purchase), `wallet_receipt` (a wallet top-up), `credit_note` (a refund), `credit_advice` (a credit) or `legacy` (older documents). |
 
 **Returns:** `ApiWalletInvoicesListResponse`
 
@@ -11222,19 +11336,20 @@ client.api.wallet.invoices.list(options?: { page?: number; limit?: number; sort_
 
 **GET** `/api/v1/wallet/invoices/`
 
-Get all invoices (collect all pages)
+List billing documents (collect all pages)
 
 ```typescript
-client.api.wallet.invoices.listAll(options?: { page?: number; limit?: number; sort_by?: string; sort_order?: "asc" | "desc"; filter?: string }): Promise<NonNullable<NonNullable<ApiWalletInvoicesListResponse['data']>['invoices']>[number][]>
+client.api.wallet.invoices.listAll(options?: { page?: number; limit?: number; sort_by?: string; sort_order?: "asc" | "desc"; filter?: string; document_kind?: "invoice" | "wallet_receipt" | "credit_note" | "credit_advice" | "legacy" }): Promise<NonNullable<NonNullable<ApiWalletInvoicesListResponse['data']>['invoices']>[number][]>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `page` | `number` | No | query | Page number for pagination - starts from 1 |
-| `limit` | `number` | No | query | Number of invoices to return per page - maximum 100 |
-| `sort_by` | `string` | No | query | Field to sort by. One of: id, invoice_number, status, amount, currency, issue_date, due_date, paid_date, created_at, updated_at, user_id, transaction_id. Unrecognised values fall back to created_at. |
+| `limit` | `number` | No | query | Number of documents to return per page - maximum 100 |
+| `sort_by` | `string` | No | query | Field to sort by. One of: id, invoice_number, status, amount, currency, issue_date, due_date, paid_date, created_at, updated_at, user_id, transaction_id, document_kind. Unrecognised values fall back to created_at. Ties are ordered by id. |
 | `sort_order` | `"asc" \| "desc"` | No | query |  |
 | `filter` | `string` | No | query | JSON object string filtering by the sortable fields, e.g. {"status":"paid"} or {"amount":{"gte":10}}. Operators: eq, ne, gt, gte, lt, lte, like, in. Unknown fields or operators are rejected with 400. |
+| `document_kind` | `"invoice" \| "wallet_receipt" \| "credit_note" \| "credit_advice" \| "legacy"` | No | query | Only documents of this kind: `invoice` (a purchase), `wallet_receipt` (a wallet top-up), `credit_note` (a refund), `credit_advice` (a credit) or `legacy` (older documents). |
 
 **Returns:** `NonNullable<NonNullable<ApiWalletInvoicesListResponse['data']>['invoices']>[number][]`
 
@@ -11244,21 +11359,43 @@ client.api.wallet.invoices.listAll(options?: { page?: number; limit?: number; so
 
 **GET** `/api/v1/wallet/invoices/`
 
-Get all invoices (async iterator)
+List billing documents (async iterator)
 
 ```typescript
-client.api.wallet.invoices.listIterator(options?: { page?: number; limit?: number; sort_by?: string; sort_order?: "asc" | "desc"; filter?: string }): AsyncIterableIterator<NonNullable<NonNullable<ApiWalletInvoicesListResponse['data']>['invoices']>[number]>
+client.api.wallet.invoices.listIterator(options?: { page?: number; limit?: number; sort_by?: string; sort_order?: "asc" | "desc"; filter?: string; document_kind?: "invoice" | "wallet_receipt" | "credit_note" | "credit_advice" | "legacy" }): AsyncIterableIterator<NonNullable<NonNullable<ApiWalletInvoicesListResponse['data']>['invoices']>[number]>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `page` | `number` | No | query | Page number for pagination - starts from 1 |
-| `limit` | `number` | No | query | Number of invoices to return per page - maximum 100 |
-| `sort_by` | `string` | No | query | Field to sort by. One of: id, invoice_number, status, amount, currency, issue_date, due_date, paid_date, created_at, updated_at, user_id, transaction_id. Unrecognised values fall back to created_at. |
+| `limit` | `number` | No | query | Number of documents to return per page - maximum 100 |
+| `sort_by` | `string` | No | query | Field to sort by. One of: id, invoice_number, status, amount, currency, issue_date, due_date, paid_date, created_at, updated_at, user_id, transaction_id, document_kind. Unrecognised values fall back to created_at. Ties are ordered by id. |
 | `sort_order` | `"asc" \| "desc"` | No | query |  |
 | `filter` | `string` | No | query | JSON object string filtering by the sortable fields, e.g. {"status":"paid"} or {"amount":{"gte":10}}. Operators: eq, ne, gt, gte, lt, lte, like, in. Unknown fields or operators are rejected with 400. |
+| `document_kind` | `"invoice" \| "wallet_receipt" \| "credit_note" \| "credit_advice" \| "legacy"` | No | query | Only documents of this kind: `invoice` (a purchase), `wallet_receipt` (a wallet top-up), `credit_note` (a refund), `credit_advice` (a credit) or `legacy` (older documents). |
 
 **Returns:** `AsyncIterableIterator<NonNullable<NonNullable<ApiWalletInvoicesListResponse['data']>['invoices']>[number]>`
+
+---
+
+### `reissue`
+
+**POST** `/api/v1/wallet/invoices/{id}/reissue`
+
+Replace an invoice with one showing your billing details
+
+```typescript
+client.api.wallet.invoices.reissue(id: string, data: ApiWalletInvoicesReissueRequest): Promise<ApiWalletInvoicesReissueResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | Document ID. |
+| `data` | `ApiWalletInvoicesReissueRequest` | Yes | body |  |
+
+**Returns:** `ApiWalletInvoicesReissueResponse`
+
+**CLI:** `hoody wallet invoices reissue`
 
 ---
 

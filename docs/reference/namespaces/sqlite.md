@@ -1,6 +1,6 @@
 # `sqlite` — 42 methods
 
-**Version:** 1.0.6
+**Version:** 1.0.7
 **Accessor:** `client.sqlite`
 
 ```typescript
@@ -771,7 +771,7 @@ client.sqlite.kv.set(key: string, data: SqliteKvSetRequest, options: { db: strin
 | `ifMatch` | `string` | No | header | Applies the write only if the key's current ETag matches. |
 | `ifNoneMatch` | `string` | No | header | Set to * to write only if the key does not exist yet (an expired key does not exist). Also honoured by a directory-mode store: the write is refused when the key's directory already holds a value file, and never replaces one, even one created by a concurrent KV writer. Any other value is refused with 400. |
 | `idempotencyKey` | `string` | No | header | Replays the stored response for a repeat of the same key. By default a receipt is kept for at most 24 h; the oldest are evicted early when the per-database receipt count or size budget is exceeded. The time and both budgets are configurable. After eviction a retry with the same key is applied again. |
-| `contentType` | `'application/octet-stream'` | No | query |  |
+| `contentType` | `'application/octet-stream'` | No | header | Sent as the `Content-Type` request header: the media type of the request body. Not a query parameter. |
 
 **Returns:** `SqliteKvSetResponse`
 

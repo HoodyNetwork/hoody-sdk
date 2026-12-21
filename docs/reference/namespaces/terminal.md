@@ -1,6 +1,6 @@
 # `terminal` — 41 methods
 
-**Version:** 1.0.6
+**Version:** 1.0.7
 **Accessor:** `client.terminal`
 
 ```typescript
@@ -79,7 +79,7 @@ client.terminal.commands.list(terminal_id: string): Promise<TerminalCommandsList
 Execute command in terminal session
 
 ```typescript
-client.terminal.commands.run(data: TerminalCommandsRunRequest, options?: { terminal_id?: string; ephemeral?: boolean; defer_pid?: number; defer_start_time_ticks?: string; defer_timeout_ms?: number; defer_poll_ms?: number; reset?: boolean; cwd?: string; cwd_auto_create?: boolean; shell?: string; user?: string; cmd?: string; env?: string[]; skip_display_wait?: boolean; display_wait_timeout?: number; display?: string; ssh_host?: string; ssh_user?: string; ssh_port?: string; ssh_password?: string; socks5_host?: string; socks5_port?: string; socks5_user?: string; ssh_key?: string; socks5_pass?: string }): Promise<TerminalCommandsRunResponse>
+client.terminal.commands.run(data: TerminalCommandsRunRequest, options?: { terminal_id?: string; ephemeral?: boolean; defer_pid?: number; defer_start_time_ticks?: string; defer_timeout_ms?: number; defer_poll_ms?: number; reset?: boolean; cwd?: string; cwd_auto_create?: boolean; shell?: string; user?: string; cmd?: string; env?: string[]; skip_display_wait?: boolean; display_wait_timeout?: number; display?: string; ssh_host?: string; ssh_user?: string; ssh_port?: string; ssh_password?: string; socks5_host?: string; socks5_port?: string; socks5_user?: string; ssh_key?: string; ssh_host_key?: string; socks5_pass?: string }): Promise<TerminalCommandsRunResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
@@ -109,6 +109,7 @@ client.terminal.commands.run(data: TerminalCommandsRunRequest, options?: { termi
 | `socks5_port` | `string` | No | query | SOCKS5 proxy port (default: 1080) |
 | `socks5_user` | `string` | No | query | SOCKS5 proxy username for authentication |
 | `ssh_key` | `string` | No | query | Base64-encoded SSH private key for key-based authentication (prefer over password-based auth) |
+| `ssh_host_key` | `string` | No | query | Pin the SSH server's host key: base64 of one '&lt;ssh-ed25519\|ecdsa-sha2-nistp256\|ssh-rsa&gt; &lt;base64&gt;' key. The connection then accepts only that key (strict, own host key list) before any password or key is offered; a value that is not one key refuses the session |
 | `socks5_pass` | `string` | No | query | SOCKS5 proxy password for authentication |
 
 **Returns:** `TerminalCommandsRunResponse`
@@ -195,7 +196,7 @@ client.terminal.drops.writeChunk(data: Blob | ArrayBuffer | Uint8Array | Readabl
 | `path` | `string` | Yes | query | Relative path of the staged file: not empty, shorter than 1024 bytes, each component at most 255 bytes; absolute paths, `.` or `..` components, backslashes, control characters and DEL are refused with 400 DROP_INVALID_PATH |
 | `offset` | `number` | Yes | query | Byte offset to write at (must equal the current staged size) |
 | `terminal_id` | `string` | Yes | query | Terminal session ID (numeric 1-65535). On a terminal-N service URL this is set from the hostname label and overwrites any value you send. Pick the terminal via the hostname; supply it yourself only when calling the terminal service directly, not through its URL. On a terminal-N service URL, N must be at most 9999 and outside the reserved numbers; an existing id above that range (up to 65535) is reached only by calling the terminal service directly, not through its URL. |
-| `contentType` | `'application/octet-stream'` | No | query |  |
+| `contentType` | `'application/octet-stream'` | No | header | Sent as the `Content-Type` request header: the media type of the request body. Not a query parameter. |
 
 **Returns:** `TerminalDropsWriteChunkResponse`
 
@@ -405,12 +406,12 @@ client.terminal.sessions.captureScreenshot(options?: { terminal_id: string; form
 WebSocket terminal connection
 
 ```typescript
-client.terminal.sessions.connect(options?: { terminal_id?: string; readonly?: boolean; cwd?: string; cwd_auto_create?: boolean; shell?: string; user?: string; cmd?: string; env?: string[]; display?: string; pid?: number; ssh_host?: string; ssh_user?: string; ssh_port?: string; ssh_password?: string; socks5_host?: string; socks5_port?: string; socks5_user?: string; socks5_pass?: string; ssh_key?: string; display_id?: string; ephemeral?: boolean; reset?: boolean; startup_script?: string; env_inject?: boolean; desktop?: boolean; desktop_env?: "xfce" | "mate" | "vm"; debug?: boolean; welcome?: boolean; arg?: string }, _templateVars?: object, wsOptions?: { reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' | 'ws' }): Promise<TerminalSessionsConnectWebSocket>
+client.terminal.sessions.connect(options?: { terminal_id?: string; readonly?: boolean; cwd?: string; cwd_auto_create?: boolean; shell?: string; user?: string; cmd?: string; env?: string[]; display?: string; pid?: number; ssh_host?: string; ssh_user?: string; ssh_port?: string; ssh_password?: string; socks5_host?: string; socks5_port?: string; socks5_user?: string; socks5_pass?: string; ssh_key?: string; ssh_host_key?: string; display_id?: string; ephemeral?: boolean; reset?: boolean; startup_script?: string; env_inject?: boolean; desktop?: boolean; desktop_env?: "xfce" | "mate" | "vm"; debug?: boolean; welcome?: boolean; arg?: string }, _templateVars?: object, wsOptions?: { reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' | 'ws' }): Promise<TerminalSessionsConnectWebSocket>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `wsOptions` | `{ reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' \| 'ws' }` | No | path |  |
+| `wsOptions` | `{ reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' \| 'ws' }` | No | transport |  |
 | `terminal_id` | `string` | No | query | Terminal session ID (numeric 1-65535; an id with no session yet must be 1-9999, a higher one is refused). Omitted, the connection joins the shared terminal "1" that every client without a terminal_id uses; with ephemeral=true it instead gets a fresh ID in 5001-7999, reported in the SET_TERMINAL_ID frame. A value that is present but malformed is refused, never mapped to "1". 0 (the terminal-0 host) only starts a fresh ephemeral session: without ephemeral=true the connection is refused, never mapped to "1". Multiple clients can share by using the same ID. On a terminal-N service URL this is set from the hostname label and overwrites any value you send. On a terminal-N service URL, N must be at most 9999 and outside the reserved numbers; an existing id above that range (up to 65535) is reached only by calling the terminal service directly, not through its URL. |
 | `readonly` | `boolean` | No | query | Enable read-only mode for this client (blocks keyboard input) - Use 'true', '1', or no value |
 | `cwd` | `string` | No | query | Working directory for new sessions |
@@ -430,6 +431,7 @@ client.terminal.sessions.connect(options?: { terminal_id?: string; readonly?: bo
 | `socks5_user` | `string` | No | query | SOCKS5 proxy username (alphanumeric with _-. characters) |
 | `socks5_pass` | `string` | No | query | SOCKS5 proxy password (shell-dangerous characters are refused) |
 | `ssh_key` | `string` | No | query | Base64-encoded SSH private key for key authentication (alternative to ssh_password) |
+| `ssh_host_key` | `string` | No | query | Pin the SSH server's host key: base64 of one '&lt;ssh-ed25519\|ecdsa-sha2-nistp256\|ssh-rsa&gt; &lt;base64&gt;' key. The connection then accepts only that key (strict, own host key list) before any password or key is offered; a value that is not one key refuses the session |
 | `display_id` | `string` | No | query | Alias of display; when both are sent, display wins |
 | `ephemeral` | `boolean` | No | query | Throwaway session: without a terminal_id a fresh ID in 5001-7999 is allocated instead of joining shared terminal "1"; the display environment is not inherited, a cmd= command exits the shell when it finishes, and the idle session is cleaned up. Accepts true, 1 or yes (default: false) |
 | `reset` | `boolean` | No | query | Tear down the session's running process (or SSH / PID attachment) and start a fresh one before this client joins. Accepts true, 1 or a bare flag (default: false) |

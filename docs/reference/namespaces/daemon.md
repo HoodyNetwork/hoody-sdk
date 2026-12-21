@@ -1,6 +1,6 @@
 # `daemon` — 26 methods
 
-**Version:** 1.0.6
+**Version:** 1.0.7
 **Accessor:** `client.daemon`
 
 ```typescript
@@ -204,7 +204,7 @@ client.daemon.programs.disableBoot(id: number, data?: Omit<DaemonProgramsDisable
 | `id` | `number` | Yes | path | Unique numeric identifier of the program. An id that is not a valid `i32` (a word, an empty segment, a number too large) is refused with a plain-text 404, on every route that takes an id, which is NOT the documented JSON 404 of the routes that have one. An id that parses but names no program is the handler's own answer, a 400 carrying the `{success: false, error: ...}` envelope, except on the routes that document a 404. The Hoody Kit programs take the lowest ids on a new computer (the terminal kit is usually 1), so the examples use 100: add your program with `id: 100` (the `complete` add example does), or use the `program.id` the add call returns. Never point a write at a Hoody Kit program's id. |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `DaemonProgramsDisableBootResponse`
 
 ---
 
@@ -243,7 +243,7 @@ client.daemon.programs.enableBoot(id: number, data?: Omit<DaemonProgramsEnableBo
 | `id` | `number` | Yes | path | Unique numeric identifier of the program. An id that is not a valid `i32` (a word, an empty segment, a number too large) is refused with a plain-text 404, on every route that takes an id, which is NOT the documented JSON 404 of the routes that have one. An id that parses but names no program is the handler's own answer, a 400 carrying the `{success: false, error: ...}` envelope, except on the routes that document a 404. The Hoody Kit programs take the lowest ids on a new computer (the terminal kit is usually 1), so the examples use 100: add your program with `id: 100` (the `complete` add example does), or use the `program.id` the add call returns. Never point a write at a Hoody Kit program's id. |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `DaemonProgramsEnableBootResponse`
 
 ---
 
@@ -361,7 +361,7 @@ client.daemon.programs.getStatus(id: number, options?: { port?: number; include_
 
 **Returns:** `DaemonProgramsGetStatusResponse`
 
-**CLI:** `hoody daemon programs status`
+**CLI:** `hoody daemon programs status <id>`
 
 ---
 

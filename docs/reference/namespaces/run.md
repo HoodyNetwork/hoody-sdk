@@ -1,6 +1,6 @@
 # `run` — 33 methods
 
-**Version:** 1.0.6
+**Version:** 1.0.7
 **Accessor:** `client.run`
 
 ```typescript
@@ -612,7 +612,7 @@ client.run.sources.sync(source_id: string): Promise<RunSourcesSyncResponse>
 
 **Returns:** `RunSourcesSyncResponse`
 
-**CLI:** `hoody run sources sync`
+**CLI:** `hoody run sources sync <source-id>`
 
 ---
 

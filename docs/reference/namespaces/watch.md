@@ -1,6 +1,6 @@
 # `watch` — 13 methods
 
-**Version:** 1.0.6
+**Version:** 1.0.7
 **Accessor:** `client.watch`
 
 ```typescript
@@ -24,7 +24,7 @@ client.watch.events.connect(id: string, options?: { since_id?: number | null; si
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path | Watcher id |
-| `wsOptions` | `{ reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' \| 'ws' }` | No | path |  |
+| `wsOptions` | `{ reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' \| 'ws' }` | No | transport |  |
 | `since_id` | `number \| null` | No | query | Replay events strictly after this event id. |
 | `since_timestamp` | `string \| null` | No | query | Replay events strictly after this timestamp. Accepted formats: - RFC3339 (e.g. 2026-02-11T15:30:00Z) - Unix seconds (e.g. 1739287800) - Unix milliseconds (e.g. 1739287800123) |
 

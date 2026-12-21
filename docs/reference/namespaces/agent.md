@@ -1,6 +1,6 @@
 # `agent` — 422 methods
 
-**Version:** 1.0.6
+**Version:** 1.0.7
 **Accessor:** `client.agent`
 
 ```typescript
@@ -71,7 +71,7 @@ client.agent.acp.disable(agent: string, data?: Omit<AgentAcpDisableRequest, "ena
 | `agentRealm` | `string` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `AgentAcpDisableResponse`
 
 **CLI:** `hoody agent acp disable`
 
@@ -93,7 +93,7 @@ client.agent.acp.enable(agent: string, data?: Omit<AgentAcpEnableRequest, "enabl
 | `agentRealm` | `string` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `AgentAcpEnableResponse`
 
 **CLI:** `hoody agent acp enable`
 
@@ -279,7 +279,7 @@ client.agent.login(data: AgentLoginRequest & Required<Pick<AgentLoginRequest, "t
 |-----------|------|----------|----------|-------------|
 | `data` | `object` | Yes | body |  |
 
-**Returns:** `unknown`
+**Returns:** `AgentLoginResponse`
 
 ---
 
@@ -297,7 +297,7 @@ client.agent.pause(data?: Omit<AgentPauseRequest, "paused">): Promise<AgentPause
 |-----------|------|----------|----------|-------------|
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `AgentPauseResponse`
 
 **CLI:** `hoody agent pause`
 
@@ -317,7 +317,7 @@ client.agent.resume(data?: Omit<AgentResumeRequest, "paused">): Promise<AgentRes
 |-----------|------|----------|----------|-------------|
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `AgentResumeResponse`
 
 **CLI:** `hoody agent resume`
 
@@ -380,7 +380,7 @@ client.agent.audio.createSpeech(data: { model?: string; input: string; voice?: s
 | `data` | `object` | Yes | body |  |
 | `stream` | `boolean` | No | option | Stream the audio as it is produced. |
 
-**Returns:** `unknown`
+**Returns:** `IEventStream<Record<never, string>, ITypedStreamEvent<AgentAudioCreateSpeechFrames>> | ApiResponse<ArrayBuffer>`
 
 **CLI:** `hoody agent audio speech create`
 
@@ -404,7 +404,7 @@ client.agent.audio.createTranscription(data: FormData, options?: { agentRealm?: 
 | `data` | `object` | Yes | body |  |
 | `stream` | `boolean` | No | option | Stream the transcript as it is produced. |
 
-**Returns:** `unknown`
+**Returns:** `IEventStream<Record<never, string>, ITypedStreamEvent<AgentAudioCreateTranscriptionFrames>> | AgentAudioCreateTranscriptionResponse`
 
 ---
 
@@ -549,7 +549,7 @@ client.agent.bots.connectRealtime(id: string, options?: { takeover?: boolean; ag
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path | The bot id. |
-| `wsOptions` | `{ reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' \| 'ws' }` | No | path |  |
+| `wsOptions` | `{ reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' \| 'ws' }` | No | transport |  |
 | `takeover` | `boolean` | No | query | true: take over from the connection that controls the Bot's voice now. |
 | `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
 
@@ -570,7 +570,7 @@ client.agent.bots.connectTwilio(id: string, options?: { takeover?: boolean; agen
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path | The bot id. |
-| `wsOptions` | `{ reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' \| 'ws' }` | No | path |  |
+| `wsOptions` | `{ reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' \| 'ws' }` | No | transport |  |
 | `takeover` | `boolean` | No | query | true: take over from the Bot's open voice controller. |
 | `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
 
@@ -591,7 +591,7 @@ client.agent.bots.connectVoice(id: string, options?: { in_rate?: 8000 | 16000 | 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path | The bot id. |
-| `wsOptions` | `{ reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' \| 'ws' }` | No | path |  |
+| `wsOptions` | `{ reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' \| 'ws' }` | No | transport |  |
 | `in_rate` | `8000 \| 16000 \| 24000 \| 48000` | No | query | Input sample rate: 8000, 16000 (default), 24000 or 48000. |
 | `out_rate` | `8000 \| 16000 \| 24000 \| 48000` | No | query | Output sample rate: 8000, 16000, 24000 (default) or 48000. |
 | `in_format` | `"pcm16" \| "pcmu" \| "pcma"` | No | query | Input encoding: pcm16 (16-bit little-endian, default), pcmu or pcma. |
@@ -1712,7 +1712,7 @@ client.agent.bots.files.upload(id: string, data: Blob | ArrayBuffer | Uint8Array
 | `name` | `string` | Yes | query | File name, 1 to 255 characters. |
 | `idempotencyKey` | `string` | No | header | Opaque retry key, up to 255 printable ASCII characters. Omitted: a fresh key is sent, the same on every retry. |
 | `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
-| `contentType` | `'application/octet-stream'` | No | query |  |
+| `contentType` | `'application/octet-stream'` | No | header | Sent as the `Content-Type` request header: the media type of the request body. Not a query parameter. |
 
 **Returns:** `AgentBotsFilesUploadResponse`
 
@@ -1962,7 +1962,7 @@ client.agent.completions.create(data: { model: string; system?: string; messages
 | `data` | `object` | Yes | body |  |
 | `stream` | `boolean` | No | option | Stream the completion as server-sent events. |
 
-**Returns:** `unknown`
+**Returns:** `IEventStream<Record<never, string>, ITypedStreamEvent<AgentCompletionsCreateFrames>> | AgentCompletionsCreateResponse`
 
 **CLI:** `hoody agent completions create`
 
@@ -2625,7 +2625,7 @@ client.agent.gates.approve(id: string, data?: Omit<AgentGatesApproveRequest, "ap
 | `agentRealm` | `string` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `AgentGatesApproveResponse`
 
 **CLI:** `hoody agent gates approve`
 
@@ -2651,7 +2651,7 @@ client.agent.gates.deny(id: string, data?: Omit<AgentGatesDenyRequest, "approved
 | `agentRealm` | `string` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `AgentGatesDenyResponse`
 
 **CLI:** `hoody agent gates deny`
 
@@ -2985,7 +2985,7 @@ client.agent.github.auth.login(data: AgentGithubAuthLoginRequest & Required<Pick
 | `agentRealm` | `string` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `AgentGithubAuthLoginResponse`
 
 **CLI:** `hoody agent github auth login`
 
@@ -3051,7 +3051,7 @@ client.agent.github.auth.start(data?: Omit<AgentGithubAuthStartRequest, "token">
 | `agentRealm` | `string` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `AgentGithubAuthStartResponse`
 
 **CLI:** `hoody agent github auth start`
 
@@ -3203,7 +3203,7 @@ client.agent.github.commits.create(data: { message: string }, options?: { cwd?: 
 | `data` | `object` | Yes | body |  |
 | `push` | `boolean` | No | option | Stage, commit and push in one call. |
 
-**Returns:** `unknown`
+**Returns:** `AgentGithubCommitsCreateResponse | { statusCode: number; message: string; data: Record<string, unknown> }`
 
 **CLI:** `hoody agent github commits create`
 
@@ -3548,7 +3548,7 @@ client.agent.headless.start(data?: Omit<Omit<AgentHeadlessStartRequest, "stream"
 | `data` | `object` | No | body |  |
 | `stream` | `boolean` | No | option | Stream the run as server-sent events instead of answering its handle (202). |
 
-**Returns:** `unknown`
+**Returns:** `IEventStream<Record<never, string>, ITypedStreamEvent<AgentHeadlessStartFrames>> | ApiResponse<unknown>`
 
 **CLI:** `hoody agent headless start`
 
@@ -3623,7 +3623,7 @@ client.agent.hooks.disable(data: Omit<AgentHooksDisableRequest, "disabled" | "sh
 | `agentRealm` | `string` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
 | `data` | `object` | Yes | body |  |
 
-**Returns:** `unknown`
+**Returns:** `AgentHooksDisableResponse`
 
 **CLI:** `hoody agent hooks disable`
 
@@ -3647,9 +3647,9 @@ client.agent.hooks.disableAll(data: Omit<AgentHooksDisableAllRequest, "value">, 
 | `agentRealm` | `string` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
 | `data` | `object` | Yes | body |  |
 
-**Returns:** `unknown`
+**Returns:** `AgentHooksDisableAllResponse`
 
-**CLI:** `hoody agent hooks disable`
+**CLI:** `hoody agent hooks disable --all`
 
 ---
 
@@ -3672,7 +3672,7 @@ client.agent.hooks.enable(data: Omit<AgentHooksEnableRequest, "disabled" | "ship
 | `agentRealm` | `string` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
 | `data` | `object` | Yes | body |  |
 
-**Returns:** `unknown`
+**Returns:** `AgentHooksEnableResponse`
 
 **CLI:** `hoody agent hooks enable`
 
@@ -3696,9 +3696,9 @@ client.agent.hooks.enableAll(data: Omit<AgentHooksEnableAllRequest, "value">, op
 | `agentRealm` | `string` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
 | `data` | `object` | Yes | body |  |
 
-**Returns:** `unknown`
+**Returns:** `AgentHooksEnableAllResponse`
 
-**CLI:** `hoody agent hooks enable`
+**CLI:** `hoody agent hooks enable --all`
 
 ---
 
@@ -3789,7 +3789,7 @@ client.agent.hooks.run(data: Omit<AgentHooksRunRequest, "shipped_id"> & Required
 | `agentRealm` | `string` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
 | `data` | `object` | Yes | body |  |
 
-**Returns:** `unknown`
+**Returns:** `AgentHooksRunResponse`
 
 **CLI:** `hoody agent hooks run`
 
@@ -3837,7 +3837,7 @@ client.agent.hooks.test(data: AgentHooksTestRequest & Required<Pick<AgentHooksTe
 | `agentRealm` | `string` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
 | `data` | `object` | Yes | body |  |
 
-**Returns:** `unknown`
+**Returns:** `AgentHooksTestResponse`
 
 **CLI:** `hoody agent hooks test`
 
@@ -4575,7 +4575,7 @@ client.agent.mcp.disable(data: Omit<AgentMcpDisableRequest, "enabled">, options?
 | `agentRealm` | `string` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
 | `data` | `object` | Yes | body |  |
 
-**Returns:** `unknown`
+**Returns:** `AgentMcpDisableResponse`
 
 **CLI:** `hoody agent mcp disable`
 
@@ -4599,7 +4599,7 @@ client.agent.mcp.enable(data: Omit<AgentMcpEnableRequest, "enabled">, options?: 
 | `agentRealm` | `string` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
 | `data` | `object` | Yes | body |  |
 
-**Returns:** `unknown`
+**Returns:** `AgentMcpEnableResponse`
 
 **CLI:** `hoody agent mcp enable`
 
@@ -4673,7 +4673,7 @@ client.agent.mcp.previewImport(data: AgentMcpPreviewImportRequest, options?: { c
 
 **Returns:** `AgentMcpPreviewImportResponse`
 
-**CLI:** `hoody agent mcp import`
+**CLI:** `hoody agent mcp import --preview`
 
 ---
 
@@ -4701,7 +4701,7 @@ client.agent.mcp.reconnect(data: AgentMcpReconnectRequest, options?: { cwd?: str
 
 ---
 
-### `test`
+### `test` `deprecated`
 
 **POST** `/api/v1/agent/mcp/probe`
 
@@ -4861,7 +4861,7 @@ client.agent.memory.disable(data?: Omit<AgentMemoryDisableRequest, "enabled">, o
 | `agentRealm` | `string` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `AgentMemoryDisableResponse`
 
 **CLI:** `hoody agent memory disable`
 
@@ -4884,7 +4884,7 @@ client.agent.memory.enable(data?: Omit<AgentMemoryEnableRequest, "enabled">, opt
 | `agentRealm` | `string` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `AgentMemoryEnableResponse`
 
 **CLI:** `hoody agent memory enable`
 
@@ -6064,7 +6064,7 @@ client.agent.sessions.connect(id: string, options?: { since?: number; incarnatio
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path | The session id. |
-| `wsOptions` | `{ reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' \| 'ws' }` | No | path |  |
+| `wsOptions` | `{ reconnect?: boolean; connectTimeoutMs?: number; transport?: 'auto' \| 'ws' }` | No | transport |  |
 | `since` | `number` | No | query | Resume from this gateway int64 seq (also accepted as the Last-Event-ID header). |
 | `incarnation` | `string` | No | query | The incarnation the since cursor belongs to (from a frame, replay_boundary, or GET /api/v1/agent/sessions/{id}). When it differs from the live session's, the cursor is treated as invalid: a replay_gap frame, then the full retained ring. |
 | `cwd` | `string` | No | header | Per-request working-directory scope: the .hoody project layer / record cwd / tool+workflow cwd. Required by routes that resolve a cwd (e.g. POST /api/v1/agent/todos, which also accepts a body cwd). The value must be UTF-8: other bytes (a non-ASCII path sent as Latin-1) are refused 400 bad_request. |
@@ -6119,7 +6119,7 @@ client.agent.sessions.delete(id: string, options?: { cwd?: string; configDir?: s
 | `toolComputer` | `string` | No | header | Per-request bound remote computer (omitted = local). Rejected (400) on routes with no computer dimension. |
 | `agentRealm` | `string` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
 
-**Returns:** `unknown`
+**Returns:** `AgentSessionsDeleteResponse`
 
 **CLI:** `hoody agent sessions delete`
 
@@ -6144,7 +6144,7 @@ client.agent.sessions.disableHoodyEnv(id: string, data?: Omit<AgentSessionsDisab
 | `agentRealm` | `string` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `AgentSessionsDisableHoodyEnvResponse`
 
 **CLI:** `hoody agent sessions hoodyenv disable`
 
@@ -6169,7 +6169,7 @@ client.agent.sessions.disableYolo(id: string, data?: Omit<AgentSessionsDisableYo
 | `agentRealm` | `string` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `AgentSessionsDisableYoloResponse`
 
 **CLI:** `hoody agent sessions yolo disable`
 
@@ -6194,7 +6194,7 @@ client.agent.sessions.enableHoodyEnv(id: string, data?: Omit<AgentSessionsEnable
 | `agentRealm` | `string` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `AgentSessionsEnableHoodyEnvResponse`
 
 **CLI:** `hoody agent sessions hoodyenv enable`
 
@@ -6219,7 +6219,7 @@ client.agent.sessions.enableYolo(id: string, data?: Omit<AgentSessionsEnableYolo
 | `agentRealm` | `string` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `AgentSessionsEnableYoloResponse`
 
 **CLI:** `hoody agent sessions yolo enable`
 
@@ -7337,7 +7337,7 @@ client.agent.sessions.autoReply.disableWrites(id: string, data?: Omit<AgentSessi
 | `agentRealm` | `string` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `AgentSessionsAutoReplyDisableWritesResponse`
 
 **CLI:** `hoody agent sessions autoreply writes disable`
 
@@ -7362,7 +7362,7 @@ client.agent.sessions.autoReply.enableWrites(id: string, data?: Omit<AgentSessio
 | `agentRealm` | `string` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `AgentSessionsAutoReplyEnableWritesResponse`
 
 **CLI:** `hoody agent sessions autoreply writes enable`
 
@@ -7426,13 +7426,14 @@ client.agent.sessions.autoReview.listReports(id: string, options?: { limit?: num
 Set the session's automatic-review settings.
 
 ```typescript
-client.agent.sessions.autoReview.update(id: string, data?: AgentSessionsAutoReviewUpdateRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) }): Promise<AgentSessionsAutoReviewUpdateResponse>
+client.agent.sessions.autoReview.update(id: string, data?: AgentSessionsAutoReviewUpdateRequest, options?: { ifMatch?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) }): Promise<AgentSessionsAutoReviewUpdateResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path | The session id. |
 | `data` | `AgentSessionsAutoReviewUpdateRequest` | No | body |  |
+| `ifMatch` | `string` | No | header | Optional: the auto_review.session_revision a state read reported (quoted, for example "3f2a9c01d4e5b6a7"), or *. The session's own settings are replaced only while they still have that revision; otherwise 412 precondition_failed and nothing changes. Absent or a single *: unconditional. An empty, repeated or malformed If-Match is 400 bad_request. |
 | `cwd` | `string` | No | header | Per-request working-directory scope: the .hoody project layer / record cwd / tool+workflow cwd. Required by routes that resolve a cwd (e.g. POST /api/v1/agent/todos, which also accepts a body cwd). The value must be UTF-8: other bytes (a non-ASCII path sent as Latin-1) are refused 400 bad_request. |
 | `configDir` | `string` | No | header | Per-request --config-dir override selecting which on-disk .hoody install a stateless read/write resolves against. The value must be UTF-8: other bytes are refused 400 bad_request. |
 | `toolComputer` | `string` | No | header | Per-request bound remote computer (omitted = local). Rejected (400) on routes with no computer dimension. |
@@ -7579,13 +7580,14 @@ client.agent.sessions.commands.withdraw(id: string, command_id: string, options?
 Set how many of the session's helpers run at once.
 
 ```typescript
-client.agent.sessions.parallelHelpers.update(id: string, data?: AgentSessionsParallelHelpersUpdateRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) }): Promise<AgentSessionsParallelHelpersUpdateResponse>
+client.agent.sessions.parallelHelpers.update(id: string, data?: AgentSessionsParallelHelpersUpdateRequest, options?: { ifMatch?: string; cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}) }): Promise<AgentSessionsParallelHelpersUpdateResponse>
 ```
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path | The session id. |
 | `data` | `AgentSessionsParallelHelpersUpdateRequest` | No | body |  |
+| `ifMatch` | `string` | No | header | Optional: the helper_concurrency.session_revision a state read reported (quoted, for example "3f2a9c01d4e5b6a7"), or *. The session's own settings are replaced only while they still have that revision; otherwise 412 precondition_failed and nothing changes. Absent or a single *: unconditional. An empty, repeated or malformed If-Match is 400 bad_request. |
 | `cwd` | `string` | No | header | Per-request working-directory scope: the .hoody project layer / record cwd / tool+workflow cwd. Required by routes that resolve a cwd (e.g. POST /api/v1/agent/todos, which also accepts a body cwd). The value must be UTF-8: other bytes (a non-ASCII path sent as Latin-1) are refused 400 bad_request. |
 | `configDir` | `string` | No | header | Per-request --config-dir override selecting which on-disk .hoody install a stateless read/write resolves against. The value must be UTF-8: other bytes are refused 400 bad_request. |
 | `toolComputer` | `string` | No | header | Per-request bound remote computer (omitted = local). Rejected (400) on routes with no computer dimension. |
@@ -7642,7 +7644,7 @@ client.agent.sessions.tasks.cancelAll(id: string, options?: { cwd?: string; conf
 
 **Returns:** `AgentSessionsTasksCancelAllResponse`
 
-**CLI:** `hoody agent sessions tasks cancel`
+**CLI:** `hoody agent sessions tasks cancel --all`
 
 ---
 
@@ -8081,7 +8083,7 @@ client.agent.sessions.turns.start(id: string, data: { text: string; tool_mode?: 
 | `stream` | `boolean` | No | option | Stream the turn as server-sent events instead of answering its handle. |
 | `gatePolicy` | `string` | No | header | Confirm-gate posture: "auto_approve" adopts the headless auto-answer posture: it approves approval cards for their one call, and denies a card a tool-call rule raised and a destructive-shape card (static_stakes: a recursive force delete, curl piped to a shell, sudo, a force push...), as a headless run refuses those (off by default; the in:query alias is ?policy=). Any other value is rejected 400. The auto_approve posture answers only the gates of the turn the request dispatched (on prompt:stream it also answers turns that start on the session after that turn started, while the stream is open); any other gate waits for a person. Each operation's description says what it returns. |
 
-**Returns:** `unknown`
+**Returns:** `IEventStream<{ XHoodyTurnId?: string; }, ITypedStreamEvent<AgentSessionsTurnsStartFrames>> | AgentSessionsTurnsStartResponse`
 
 **CLI:** `hoody agent sessions turns start`
 
@@ -8429,7 +8431,7 @@ client.agent.skills.disable(data: Omit<AgentSkillsDisableRequest, "disabled">, o
 | `agentRealm` | `string` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
 | `data` | `object` | Yes | body |  |
 
-**Returns:** `unknown`
+**Returns:** `AgentSkillsDisableResponse`
 
 **CLI:** `hoody agent skills disable`
 
@@ -8452,7 +8454,7 @@ client.agent.skills.enable(data: Omit<AgentSkillsEnableRequest, "disabled">, opt
 | `agentRealm` | `string` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
 | `data` | `object` | Yes | body |  |
 
-**Returns:** `unknown`
+**Returns:** `AgentSkillsEnableResponse`
 
 **CLI:** `hoody agent skills enable`
 
@@ -8660,7 +8662,7 @@ client.agent.skills.trust(data: Omit<AgentSkillsTrustRequest, "trusted">, option
 | `agentRealm` | `string` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
 | `data` | `object` | Yes | body |  |
 
-**Returns:** `unknown`
+**Returns:** `AgentSkillsTrustResponse`
 
 **CLI:** `hoody agent skills trust`
 
@@ -8683,7 +8685,7 @@ client.agent.skills.untrust(data: Omit<AgentSkillsUntrustRequest, "trusted">, op
 | `agentRealm` | `string` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
 | `data` | `object` | Yes | body |  |
 
-**Returns:** `unknown`
+**Returns:** `AgentSkillsUntrustResponse`
 
 **CLI:** `hoody agent skills untrust`
 
@@ -9465,7 +9467,7 @@ client.agent.tools.run(name: string, data?: { params?: Record<string, unknown>; 
 | `data` | `object` | No | body |  |
 | `stream` | `boolean` | No | option | Stream the tool output as server-sent events. |
 
-**Returns:** `unknown`
+**Returns:** `IEventStream<Record<never, string>, ITypedStreamEvent<AgentToolsRunFrames>> | AgentToolsRunResponse`
 
 **CLI:** `hoody agent tools run`
 
@@ -9636,7 +9638,7 @@ client.agent.workflows.hide(name: string, data?: Omit<AgentWorkflowsHideRequest,
 | `agentRealm` | `string` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `AgentWorkflowsHideResponse`
 
 **CLI:** `hoody agent workflows hide`
 
@@ -9826,7 +9828,7 @@ client.agent.workflows.unhide(name: string, data?: Omit<AgentWorkflowsUnhideRequ
 | `agentRealm` | `string` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
 | `data` | `object` | No | body |  |
 
-**Returns:** `unknown`
+**Returns:** `AgentWorkflowsUnhideResponse`
 
 **CLI:** `hoody agent workflows unhide`
 
