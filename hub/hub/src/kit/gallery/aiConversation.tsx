@@ -140,13 +140,13 @@ const USAGE_BODY = {
 
 
 /** The session's review reports (the agent's answer to GET .../auto-review/reports), newest first: a review a person asked for
- *  that fixed one finding, and an automatic review that found nothing. The Details panel's Reviews tab draws them. */
+ *  that sent one open finding to the agent to fix, and an automatic review that found nothing. The Details panel's Reviews tab draws them. */
 const REVIEW_REPORTS = {
   session_id: 's1',
   reports: [
-    { turn_id: 'review:req_1', task_id: 'task_R1', state: 'done', round: 2, requested: true, status: 'clean', answer_revised: true, corrections: 1,
-      counts: { open: 0, fixed: 1, rebutted: 0, not_agreed: 0, unverified: 0, withheld: 0 },
-      findings: [{ id: 'F1.1', round: 1, severity: 'high', status: 'fixed' }],
+    { turn_id: 'review:req_1', task_id: 'task_R1', state: 'done', round: 1, requested: true, status: 'findings_open', fix_sent: true, effects_may_have_occurred: true,
+      counts: { open: 1, fixed: 0, rebutted: 0, not_agreed: 0, unverified: 0, withheld: 0 },
+      findings: [{ id: 'F1.1', round: 1, severity: 'high', status: 'open' }],
       reviewer: 'Hoody Pro', spent: { usd: 0.04, tokens: 18200, wall_ms: 94000 }, ended_at: '2026-01-05T10:12:00Z' },
     { turn_id: 'turn_3', task_id: 'task_A3', state: 'done', round: 1, answer: 'final', status: 'clean',
       counts: { open: 0, fixed: 0, rebutted: 0, not_agreed: 0, unverified: 0, withheld: 0 },

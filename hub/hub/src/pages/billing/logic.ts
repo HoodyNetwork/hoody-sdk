@@ -1,7 +1,7 @@
 // The billing page's rules without DOM or network.
 // Money rules, keys and the change outcome machines are hub-core's; this file
 // only decides what the page shows. Sentences leave as { k, v } words, never as server prose.
-import { commerceRules, errorInfo, readLanes, type LaneReading } from '@core';
+import { serverDisplay, serverDisplays, serverFragment, savedServerName, subscriptionPresentation, type ServerPresentation, commerceRules, errorInfo, readLanes, type LaneReading } from '@core';
 import { formatDate, formatDateTime, formatMemory, formatStorage } from '@kit/format';
 import { type PaidPlace, placeName } from './plans-regions';
 import type { AiTier, BillingTerm, BonusResult, Key, PlanTerms, RawBonus, RawPlan, RawSub, RawUsage, ReturnState, SubTerms, Tone, TopUpMethod, Vars, Word } from './types';
@@ -396,18 +396,12 @@ export function infoFor(sub: RawSub, idx: Record<string, PlanInfo>): PlanInfo & 
   };
 }
 
-const PAID_NAME = /^paid-[0-9a-f]{24}$/;
-
-/** Whether the server has no user-chosen name yet (a generated `paid-<hex>` name or missing). */
-export function isUnnamedHost(sub: Pick<RawSub, 'server_name'>): boolean {
-  return typeof sub.server_name !== 'string' || !sub.server_name || PAID_NAME.test(sub.server_name);
+export function isUnnamedHost(sub: Pick<RawSub, 'server_display_name' | 'server_name'> | string): boolean {
+  return !savedServerName(typeof sub === 'string' ? sub : sub.server_display_name);
 }
 
-/** The server's name for a row; a bare machine id shows its last 8 characters only. */
-export function hostLabel(sub: Pick<RawSub, 'server_name' | 'server_id' | 'id'>): string {
-  if (typeof sub.server_name === 'string' && sub.server_name)
-    return PAID_NAME.test(sub.server_name) ? `#${sub.server_name.slice(-8)}` : sub.server_name.slice(0, 80);
-  return `#${String(sub.server_id || sub.id).slice(-8)}`;
+export function hostLabel(sub: Partial<RawSub>): string {
+  return serverFragment(sub.serverLabel) || serverDisplay(subscriptionPresentation(sub)).label;
 }
 
 /** Billing's reading of core's upgrade gate (active, no change running, inside a paid period): ok, busy, or not offered (period ended or another state). */
@@ -463,14 +457,10 @@ export interface SubRow {
 
 type HostOf = Pick<SubRow, 'id' | 'host' | 'title' | 'unnamed'>;
 
-/** Readable server name for rows and banners: user-chosen name, or a plan/new-server label until named. Given the rows
- *  it is shown among, two unnamed servers that would read the same ("Plus server") each add their short id
- *  ("Plus server #10111216"), so a row, its Pay now and its dialogs never name two servers alike. */
-export function displayHost(r: HostOf, t: T, among?: readonly HostOf[]): string {
-  if (!r.unnamed) return r.host;
-  const base = r.title ? t('subs.unnamedPlan', { plan: r.title }) : t('subs.unnamedServer');
-  const twin = among?.some((o) => o.id !== r.id && o.unnamed && o.title === r.title) ?? false;
-  return twin ? `${base} ${r.host}` : base;
+/** All lists, banners and payment prompts share the same presentation, including collision suffixes. */
+export function displayHost(r: HostOf, _t: T, among?: readonly HostOf[]): string {
+  const row = among?.find((o) => o.id === r.id) ?? r;
+  return serverFragment(row.host) || serverDisplay({ plan: r.title, kind: 'paid' }).label;
 }
 
 /** Where a subscription's server is, as the API sent it; null when it names no region. */
@@ -483,6 +473,7 @@ export const subPlaceName = (sub: Pick<RawSub, 'region'> | null | undefined): st
 
 export function subRow(sub: RawSub, idx: Record<string, PlanInfo>, now: number = Date.now()): SubRow {
   const info = infoFor(sub, idx);
+  const shown = serverDisplay({ ...subscriptionPresentation(sub), plan: info.title });
   const view = cardView(sub);
   const pd = day(sub.paid_through);
   const terms = subTermsOf(sub);
@@ -494,14 +485,14 @@ export function subRow(sub: RawSub, idx: Record<string, PlanInfo>, now: number =
   return {
     id: sub.id,
     serverId: sub.server_id ?? null,
-    title: str(info.title, 120),
-    host: hostLabel(sub),
-    unnamed: isUnnamedHost(sub),
+    title: serverFragment(info.title),
+    host: shown.label,
+    unnamed: !shown.named,
     deleteAt: typeof sub.delete_at === 'string' && !Number.isNaN(Date.parse(sub.delete_at)) ? sub.delete_at : null,
     paidThrough: typeof sub.paid_through === 'string' && !Number.isNaN(Date.parse(sub.paid_through)) ? sub.paid_through : null,
     // The flag is the region's own country when the subscription names its region.
     country: (subPlace(sub)?.country || sub.country) ?? null,
-    place: subPlaceName(sub),
+    place: shown.includesCity ? null : subPlaceName(sub),
     tone: view.tone,
     chip: stateChip(sub),
     words: stateWords(sub),
@@ -698,11 +689,13 @@ function rowPrice(sub: RawSub, terms: SubTerms | null, monthlyCents: number | nu
 /** Rows ordered by what needs attention first (held, unpaid, setting up ... ended). */
 export function subRows(subs: readonly RawSub[], plans: readonly RawPlan[] | null | undefined, now: number = Date.now()): SubRow[] {
   const idx = planIndex(plans);
-  return subs
+  const sorted = subs
     .filter((s) => s && typeof s.id === 'string' && s.id && typeof s.state === 'string')
     .slice()
-    .sort((a, b) => (ORDER[a.state] ?? 7) - (ORDER[b.state] ?? 7))
-    .map((s) => subRow(s, idx, now));
+    .sort((a, b) => (ORDER[a.state] ?? 7) - (ORDER[b.state] ?? 7));
+  const rows = sorted.map((s) => subRow(s, idx, now));
+  const names = serverDisplays(sorted.map((s, i) => ({ ...subscriptionPresentation(s), plan: rows[i]!.title })));
+  return rows.map((r, i) => ({ ...r, host: names[i]!.label }));
 }
 
 /** Why the header calls the balance low: servers on hold that are unpaid, or the first auto-renewal of the coming
@@ -815,7 +808,7 @@ const FACT_LABEL: Record<commerceRules.PlanFactId, Key> = {
   snapshots: 'buy.resSnapshots',
   aliases: 'buy.resAliases',
   boturls: 'buy.resBotUrls',
-  ai: 'buy.resAi',
+  ai: 'buy.includedAi',
 };
 
 /**
@@ -840,7 +833,7 @@ export function planRows(p: RawPlan): SpecRow[] {
         return { id: f.id, label, value: `${f.value} Mbps` };
       // The multiple in the cards' own words ("4×"), translated, never a hard-coded sign.
       case 'ai':
-        return { id: f.id, label, value: word('plans.aiMult', { n: f.value }) };
+        return { id: f.id, label, value: word('plans.aiMultStandard', { n: f.value }) };
       default:
         return { id: f.id, label, value: String(f.value) };
     }
@@ -956,7 +949,7 @@ export const COMPARE_GROUPS: readonly { id: CompareGroup['id']; label: Key; fact
 ];
 
 const FACT_HINT: Record<commerceRules.PlanFactId, Key> = {
-  ai: 'plans.hint.ai',
+  ai: 'plans.hint.includedAi',
   cores: 'plans.hint.cores',
   ram: 'plans.hint.ram',
   disk: 'plans.hint.disk',
@@ -1051,13 +1044,9 @@ export function rowKeepsCents(amounts: readonly (number | null | undefined)[]): 
   return amounts.some((c) => typeof c === 'number' && Number.isSafeInteger(c) && c % 100 !== 0);
 }
 
-/** "Upgrade a server" labels: each server's name (hostLabel); a name two servers share adds the id's last 8 characters, and
- *  an ending they share too adds the whole id, so no two choices read the same. */
-export function subLabels(subs: readonly Pick<RawSub, 'id' | 'server_name' | 'server_id'>[]): string[] {
-  const names = subs.map((x) => hostLabel(x));
-  const twice = (list: readonly string[], i: number) => list.filter((n) => n === list[i]).length > 1;
-  const short = names.map((n, i) => (twice(names, i) ? `${n} #${subHandle((subs[i] as RawSub).id)}` : n));
-  return short.map((n, i) => (twice(short, i) ? `${names[i]} #${(subs[i] as RawSub).id}` : n));
+/** Upgrade choices remain keyed by subscription, with collision suffixes from the actual server ids. */
+export function subLabels(subs: readonly Partial<RawSub>[]): string[] {
+  return serverDisplays(subs.map(subscriptionPresentation)).map((x) => x.label);
 }
 
 /** The plan handle a column's checkout link carries, buy and upgrade alike: the version id, only when it names this
@@ -1170,7 +1159,7 @@ export const upgradeCandidates: (sub: RawSub | null | undefined, plans: readonly
 export function upgradeAi(sub: RawSub, p: RawPlan): Word | null {
   const a = multOf(sub.plan) ?? 1;
   const b = multOf(p);
-  return b && b > a ? word('up.aiMore', { n: b }) : null;
+  return b && b > a ? word('up.includedAi', { n: b }) : null;
 }
 
 // ── Refusal words ───────────────────────────────────────────────────────────────────
@@ -1194,6 +1183,8 @@ export interface AttemptWord {
   region?: boolean;
   /** A refusal of the chosen billing term (the plan no longer sells it): back to the review, where another is chosen. */
   term?: boolean;
+  /** A reservation's renewal price must be confirmed: back to the review, where its auto-renew box shows that price. */
+  renew?: boolean;
 }
 
 /** A refusal or a nothing-sent reason of a buy, pay or upgrade → words. Never the server's prose. */
@@ -1379,6 +1370,12 @@ export function topupWords(err: TopUpError | null | undefined): AttemptWord & { 
 // ── AI usage ────────────────────────────────────────────────────────────────────────
 
 const MAX_SERVERS = 24;
+type Placements = ReadonlyMap<string, ServerPresentation | undefined>;
+
+/** Usage owns the lanes. Current assignments supply names and the facts for unnamed servers. */
+function usagePlacement(id: string, display: unknown, kind: ServerPresentation['kind'], current?: ServerPresentation): ServerPresentation {
+  return { ...current, id, kind, display: current?.display || savedServerName(display) };
+}
 
 export interface UsageRow {
   id: string;
@@ -1431,12 +1428,14 @@ export function aiUsage(
   subs: readonly RawSub[] | null | undefined,
   plans: readonly RawPlan[] | null | undefined,
   kinds: Readonly<Record<string, 'free' | 'paid' | 'bare_metal'>> = {},
+  placements?: Placements,
 ): Usage {
   const list = Array.isArray(data?.servers) ? data.servers : [];
   const out: UsageRow[] = [];
+  const labels: ServerPresentation[] = [];
   const bySrv = new Map<string, RawSub>();
   for (const sub of subs ?? []) {
-    if (sub && typeof sub.server_id === 'string') {
+    if (sub && typeof sub.server_id === 'string' && !['terminated', 'host_wiped', 'delivery_failed'].includes(sub.state)) {
       const have = bySrv.get(sub.server_id);
       if (!have || sub.state === 'active') bySrv.set(sub.server_id, sub);
     }
@@ -1454,9 +1453,11 @@ export function aiUsage(
     const free = kind === 'free';
     const tier: AiTier | null = bare ? 'bare_metal' : free ? 'free' : (tierOf(own) ?? tierOf(plan));
     const sugg = sub ? moreAi(upgradeCandidates(sub, plans), mult, tier) : free ? moreAi(plans, null, 'free') : null;
+    const current = sub ? subscriptionPresentation(sub) : placements?.get(sv.id);
+    labels.push(usagePlacement(sv.id, sv.display_name, current?.kind ?? (bare ? 'dedicated' : free ? 'free' : 'server'), current));
     out.push({
       id: sv.id,
-      name: str(sv.name, 80) || `#${sv.id.slice(-8)}`,
+      name: '',
       ok: row.status === 'ok',
       asOf: typeof row.as_of === 'string' ? row.as_of : null,
       lanes: row.status === 'ok' ? lanes : [],
@@ -1471,6 +1472,7 @@ export function aiUsage(
       upPlan: sub && sugg ? sugg.id : null,
     });
   }
+  serverDisplays(labels).forEach((label, i) => { out[i]!.name = label.label; });
   const more = out.length ? null : moreAi(plans, null, 'free');
   return {
     servers: out,
@@ -1480,10 +1482,10 @@ export function aiUsage(
 }
 
 /** The free server's name for "Your free server X stays as it is"; null when none is known. */
-export function freeName(data: RawUsage | null | undefined, kinds: Readonly<Record<string, string>>): string | null {
+export function freeName(data: RawUsage | null | undefined, kinds: Readonly<Record<string, string>>, placements?: Placements): string | null {
   for (const row of data?.servers ?? []) {
     const sv = row?.server;
-    if (sv && typeof sv.id === 'string' && kinds[sv.id] === 'free') return str(sv.name, 80) || null;
+    if (sv && typeof sv.id === 'string' && kinds[sv.id] === 'free') return serverDisplay(usagePlacement(sv.id, sv.display_name, 'free', placements?.get(sv.id))).label;
   }
   return null;
 }
@@ -1556,6 +1558,10 @@ export function marketWords(code: string | undefined, status?: number, totalCent
       return { word: word('mkt.pricingInvalid') };
     case 'NO_PRICING':
       return { word: word('mkt.noPricing') };
+    // Auto-renew asked for without confirming a renewal price that differs from the first payment: the drawer shows the
+    // price the server sent, and the next Confirm confirms it.
+    case 'AUTO_RENEW_CONFIRMATION_REQUIRED':
+      return { word: word('mkt.renewAsk'), renew: true };
     default:
       return { word: word('mkt.failedGeneric') };
   }
@@ -1612,3 +1618,6 @@ export function refusedHere(error: unknown): boolean {
   const info = errorInfo(error);
   return info.outcome === 'not_sent' && (info.code === 'TOKEN_SESSION_REFUSED' || info.code === 'TOKEN_LACKS');
 }
+
+/** The Plans view's reading order, independent of the wallet's question order. */
+export const planQuestions = ['planShared', 'planFree', 'freeServer', 'planRun', 'upgrade', 'planPay', 'aiAllowance', 'planData'] as const;

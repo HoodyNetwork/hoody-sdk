@@ -57,6 +57,9 @@ const FULL: Tree = {
       read: true,
       manage_payment_methods: true,
       download_invoices: true,
+      // As the API's full_access template lists it: false, so it is in the catalogue (a key can be given it by
+      // ticking it) but Full never grants it.
+      read_details: false,
     },
     server_rental: {
       view_marketplace: true,

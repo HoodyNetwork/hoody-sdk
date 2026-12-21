@@ -21,7 +21,7 @@
 //     computer is refused (HELD_OVERLAP), and an upload is refused while a Files change is held or out there.
 //     Uploads do not pass core's change lock, so each side writes its own hold before it reads the other's: two
 //     tabs can never both send (both may refuse).
-import { api, can, onAuthPurge, outcomeOf, computerDisplayState, computerState, coreSource, heldAttempts, heldChanges, nobodysHeld, pickComputer, portAddress, queryClient, realmSetOf, routingNode, readBackAll, sendingChanges, sourceReads, useAttemptsVersion, useCan, useChangesVersion, useComputersAll, useCore, useLockedChange, stringOrEmpty as str, type HeldAttempt, type HeldChange, type HeldRow, type SourceTable } from '@core';
+import { computerPresentation, type ServerPresentation, api, can, onAuthPurge, outcomeOf, computerDisplayState, computerState, coreSource, heldAttempts, heldChanges, nobodysHeld, pickComputer, portAddress, queryClient, realmSetOf, routingNode, readBackAll, sendingChanges, sourceReads, useAttemptsVersion, useCan, useChangesVersion, useComputersAll, useCore, useLockedChange, stringOrEmpty as str, type HeldAttempt, type HeldChange, type HeldRow, type SourceTable } from '@core';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { blockedPath, folderOf, joinPath, nameIn, parentOf, partsOf, rootListingOf, type Folder, type FreshFolder, type Rules } from './logic';
 import { copyDoneOf, copyJudge, deleteProved, mkdirProved, moveProved, presentAt, renameProved, transferDestOk, type CopyDone, type Listing, type MountRef, type Mounts } from './plan';
@@ -35,6 +35,7 @@ export interface FilesComputer {
   readonly name: string;
   readonly project_id: string;
   readonly server_name: string;
+  readonly placement?: ServerPresentation;
   readonly status: string;
   readonly realm_ids?: readonly string[];
   /** Where it runs, for the computer picker: its server's city and two-letter country, when the API says. */
@@ -64,7 +65,7 @@ export function computerOf(raw: unknown): FilesComputer | null {
   const country = str(server.country);
   const rules: Rules = scope === 'computer' || scope === 'project' || scope === 'both' ? 'set' : scope === 'none' ? 'open' : scope === 'unknown' || typeof has !== 'boolean' ? 'unknown' : has ? 'set' : 'open';
   return {
-    id, name: str(c.name) || id.slice(-4), project_id: str(c.project_id), server_name: routingNode(c), status: str(c.status),
+    id, name: str(c.name) || id.slice(-4), project_id: str(c.project_id), server_name: routingNode(c), placement: computerPresentation(c), status: str(c.status),
     ...(realms ? { realm_ids: realms } : {}), rules, ...(typeof c.color === 'string' ? { color: c.color } : {}),
     ...(city ? { city } : {}), ...(country ? { country } : {}),
   };
@@ -610,8 +611,12 @@ function useByPath<T>(prefix: 'tree' | 'hash', c: FilesComputer | undefined, pat
   const readable = ps.filter((p) => partsOf(p.path).length > 0 && !blockedPath(p.path));
   const qs = source.useQueries<T, FolderParams>(prefix, readable, { enabled: enabled && ok });
   useHeldReads(prefix, c, paths, enabled && ok);
+  // Each path's place among the reads, built once per render (the first of a repeated path, as findIndex gave): a check
+  // over thousands of hash paths asks this per path on every render, and a scan per lookup made that quadratic.
+  const at = new Map<string, number>();
+  readable.forEach((p, i) => { if (!at.has(p.path)) at.set(p.path, i); });
   return (path) => {
-    const i = readable.findIndex((p) => p.path === path);
+    const i = at.get(path) ?? -1;
     const q = i < 0 ? undefined : qs[i];
     if (!q || !q.isFetchedAfterMount) return undefined;
     return q.isError ? 'failed' : (q.data ?? undefined);

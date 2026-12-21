@@ -14,7 +14,7 @@ test('detail header line: dots between server, project, realm and Current comput
   const frame = await s.settle();
   // Current computer sits beside the state on the name line; the subtitle line joins server, city, project and realm with " · ".
   expect(frame).toMatch(/atlas\s+● Running\s+Current computer/);
-  expect(frame).toMatch(/SG n12 · Singapore · Home base · +█ +Personal/);
+  expect(frame).toMatch(/SG Swift Otter · Singapore · Home base · +█ +Personal/);
   const cut = layoutFaults(s.renderer.root as never, { cols: 120, rows: 40 }).filter((f) => f.path.includes('DetailHeader'));
   expect(cut).toEqual([]);
 }, 120_000);

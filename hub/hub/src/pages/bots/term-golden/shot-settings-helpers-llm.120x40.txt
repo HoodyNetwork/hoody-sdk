@@ -37,4 +37,4 @@ Account                │                             │   available.
  Support             2 │                             │   How a helper on a Hoody model gets its model: the one above
                        │                             │   for every task, or one picked by how hard the task is.
 hub.example.test       │                             │   (•) Off
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

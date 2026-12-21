@@ -49,12 +49,12 @@ describe('the Bot header', () => {
     expect(line).toHaveTextContent('Hoody Free');
     // Auto-approve: the pill that is also the switch, in the meta line.
     expect(within(line).getByRole('button', { name: strings['bot.autoApproveOff'] })).toHaveAttribute('aria-pressed', 'false');
-    expect(within(line).queryByText(/n12 Singapore/)).toBeNull();
+    expect(within(line).queryByText(/Swift Otter/)).toBeNull();
     expect(within(line).queryByText(/Acme client/)).toBeNull();
     const info = within(line).getByRole('button', { name: strings['bot.hostingTitle'] });
     await userEvent.click(info);
     const pop = await screen.findByRole('dialog', { name: strings['bot.hostingTitle'] });
-    expect(within(pop).getByText(/n12 Singapore/)).toBeInTheDocument();
+    expect(within(pop).getByText(/Swift Otter/)).toBeInTheDocument();
     expect(within(pop).getByText(/Acme client/)).toBeInTheDocument();
     expect(within(pop).getByText((_, el) => el?.tagName === 'P' && /^This Bot runs on atlas\./.test(el.textContent ?? ''))).toBeInTheDocument();
   });

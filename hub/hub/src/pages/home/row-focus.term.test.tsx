@@ -29,7 +29,7 @@ const rowAt = (words: string): { first: string; second: string } => {
 for (const c of [
   { card: 'Bots', role: 'button', name: 'Review', row: 'Chief · atlas', phrase: 'Waiting for you', one: 100, two: 110, wraps: true },
   { card: 'Notifications', role: 'link', name: 'Server cedar rental ends in 3 days', row: 'Server cedar rental ends in 3 days', phrase: '19 days ago', one: 140, two: 130, wraps: true },
-  { card: 'Billing', role: 'link', name: 'fra-7', row: 'fra-7', phrase: 'On hold', one: 130, two: 110, wraps: false },
+  { card: 'Billing', role: 'link', name: 'Bright Lynx', row: 'Bright Lynx', phrase: 'On hold', one: 130, two: 110, wraps: false },
 ] as const) {
   test(`${c.card}: the focused ${c.role} of a row keeps the focus when the row ${c.wraps ? 'takes a second line' : 'resizes'}`, async () => {
     s = await renderPage({ page: 'home', cols: c.one, rows: 90 });

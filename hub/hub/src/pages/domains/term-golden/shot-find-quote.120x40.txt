@@ -37,4 +37,4 @@ Account                │ Would expire on                   Nov 11, 2027
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │ Accept the agreement first.                                          [Cancel]   Buy for $2.99
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

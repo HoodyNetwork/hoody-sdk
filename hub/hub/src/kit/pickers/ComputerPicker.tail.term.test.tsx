@@ -71,3 +71,9 @@ test('the realm comes back when the row has room again', async () => {
   const line = (await t!.settle()).split('\n')[0]!.trimEnd();
   expect(line).toMatch(/atlas · .*Personal ▾ \/ › srv › app \[⋯\]$/);
 });
+
+// Still to do: in the Files bar at 80 columns a short name is cut ("● SG atl… · █ Personal ▾") while the realm stays.
+// Keeping more of the name must not hide the realm cue that tells two computers of one name apart: Personal's and
+// Development's "atlas" at bar width 49 (48 under All realms), and long names under "Not running" at 80 columns.
+test.todo('a short name stays whole in the Files bar, while two computers of one name in two realms still differ');
+test.todo('two computers of one long name under "Not running" at 80 columns keep their realm cues');

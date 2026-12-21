@@ -7,6 +7,7 @@ import { heldChanges } from '@core';
 import { resetChanges } from '@core/changes';
 import page from './page';
 import strings from './strings.en.json';
+import kitStates from '@kit/states/strings.en.json';
 import { deleteEntry, dismissHold, LOCK } from './data';
 import { REALM_A, fixtureAdd, requestLog, resetFixtureVaults } from './fixtures';
 import { GLOBAL, heldIdentity } from './logic';
@@ -14,8 +15,13 @@ import { GLOBAL, heldIdentity } from './logic';
 const shell = vi.hoisted(() => ({ signOut: vi.fn() as (() => void) | undefined }));
 vi.mock('@kit', async (orig) => {
   const m = await orig<Record<string, unknown>>();
+  return { ...m, showToast: vi.fn() };
+});
+// The shell's Sign out, where the kit's NoAccessState reads it.
+vi.mock('@shell/context', async (orig) => {
+  const m = await orig<Record<string, unknown>>();
   const real = m.useShellData as () => Record<string, unknown>;
-  return { ...m, showToast: vi.fn(), useShellData: () => ({ ...real(), signOut: shell.signOut }) };
+  return { ...m, useShellData: () => ({ ...real(), signOut: shell.signOut }) };
 });
 
 beforeEach(() => {
@@ -143,14 +149,14 @@ describe('usability', () => {
     await renderPage(page, { state: 'forbidden', path: '/vault' });
     expect(await screen.findByText(strings['forbidden.title'])).toBeInTheDocument();
     expect(screen.getByText(strings['partition.pickOther'])).toBeInTheDocument();
-    await userEvent.click(await screen.findByRole('button', { name: strings['access.signOut'] }));
+    await userEvent.click(await screen.findByRole('button', { name: kitStates['recipe.noAccess.signOut'] }));
     expect(shell.signOut).toHaveBeenCalledTimes(1);
   });
 
   it('an access-key session offers Sign out, the way to the account vault', async () => {
     await renderPage(page, { state: 'accessKey', path: '/vault' });
     expect(await screen.findByText(strings['token.title'])).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: strings['access.signOut'] }));
+    await userEvent.click(screen.getByRole('button', { name: kitStates['recipe.noAccess.signOut'] }));
     expect(shell.signOut).toHaveBeenCalledTimes(1);
     expect(requestLog.filter((r) => r.path.startsWith('/vault'))).toEqual([]);
   });
@@ -159,7 +165,7 @@ describe('usability', () => {
     shell.signOut = undefined;
     await renderPage(page, { state: 'accessKey', path: '/vault' });
     expect(await screen.findByText(strings['token.title'])).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: strings['access.signOut'] })).toBeNull();
+    expect(screen.queryByRole('button', { name: kitStates['recipe.noAccess.signOut'] })).toBeNull();
   });
 });
 

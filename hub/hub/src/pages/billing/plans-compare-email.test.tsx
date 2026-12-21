@@ -50,7 +50,7 @@ describe('the Email row of Compare plans', () => {
   it('is labelled Email, as the cards name their line, right after Free AI', async () => {
     await renderPage(page, { path: '/billing' });
     const labels = grid(await table()).map((r) => r[0]);
-    expect(labels.indexOf(strings['plans.email'])).toBe(labels.indexOf(strings['plans.aiLabel']) + 1);
+    expect(labels.indexOf(strings['plans.email'])).toBe(labels.indexOf(strings['plans.includedAi']) + 1);
     expect(strings['plans.email']).toBe('Email');
   });
 

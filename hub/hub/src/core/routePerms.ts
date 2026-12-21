@@ -27,6 +27,9 @@ export type RouteNeed =
   | null;
 
 export const ROUTE_PERMS: Readonly<Record<string, RouteNeed>> = {
+  // Placement reads need the full account projection. Shared-access sessions never request them.
+  'GET /pools': 'never',
+  'GET /pools/:id': 'never',
   'GET /realms': 'resources.realms',
   // also needs the token flag vault_access=true (same check)
   'GET /vault/keys/:key': 'resources.vault',
@@ -76,6 +79,9 @@ export const ROUTE_PERMS: Readonly<Record<string, RouteNeed>> = {
   'GET /rentals': null,
   // the owner-or-token guard as rent; an unrestricted token needs the extend leaf (LACKS_SENTENCES below)
   'POST /rentals/:id/extend': 'financial.server_rental.extend_rentals',
+  // the owner-or-token guard as extend; turning it on also needs financial.billing.read (a body value: the server
+  // refuses it itself)
+  'PUT /rentals/:id/auto-renew': 'financial.server_rental.extend_rentals',
   // realm-bound tokens refused outright; unrestricted tokens need financial.wallet.read
   'GET /wallet/balances': { realmBound: 'never', leaf: 'financial.wallet.read' },
   'GET /wallet/payment-availability': 'financial.wallet.read',
@@ -93,6 +99,30 @@ export const ROUTE_PERMS: Readonly<Record<string, RouteNeed>> = {
   'POST /wallet/payments/card/checkout': 'never',
   // every auth token refused
   'POST /wallet/payments/crypto/invoice': 'never',
+  // Billing documents (pages/billing, Documents view). Every route below refuses a realm-bound token outright
+  // (REALM_TOKEN_ACCOUNT_MONEY) except the two sign-in-only changes, which no token reaches at all.
+  // The saved billing details: financial.billing.read, then financial.billing.read_details (the read_details
+  // sentence below); HTTP Basic and an impersonated session are refused too.
+  'GET /wallet/billing-profile': { realmBound: 'never', leaf: ['financial.billing.read', 'financial.billing.read_details'] },
+  // saving or clearing them: the account holder's own sign-in only (every auth token refused)
+  'PATCH /wallet/billing-profile': 'never',
+  // summaries only: financial.billing.read
+  'GET /wallet/invoices': { realmBound: 'never', leaf: 'financial.billing.read' },
+  // financial.billing.read; the buyer's details only with financial.billing.read_details too (server-dependent:
+  // redacted without it, never refused for it)
+  'GET /wallet/invoices/:id': { realmBound: 'never', leaf: 'financial.billing.read' },
+  // financial.billing.download_invoices; a document that carries billing details (and every older one) also needs
+  // financial.billing.read_details, decided by the server from the stored document (SERVER_DEPENDENT_LEAVES)
+  'GET /wallet/invoices/:id/pdf': { realmBound: 'never', leaf: 'financial.billing.download_invoices' },
+  // financial.billing.download_invoices; applying saved billing details also needs financial.billing.read_details
+  // (server-dependent: refused while details are saved and the token lacks it)
+  'POST /wallet/invoices/generate/:id': { realmBound: 'never', leaf: 'financial.billing.download_invoices' },
+  // replacing an invoice: the account holder's own sign-in only (every auth token refused)
+  'POST /wallet/invoices/:id/reissue': 'never',
+  // financial.billing.read (the purchase history the Documents view asks with purchases_only and document_status)
+  'GET /wallet/transactions': { realmBound: 'never', leaf: 'financial.billing.read' },
+  // one purchase of that history (financial.billing.read, as the list)
+  'GET /wallet/transactions/:id': { realmBound: 'never', leaf: 'financial.billing.read' },
   // unauthenticated
   'GET /meta/subserver-plans': null,
   'GET /subserver-plans': 'financial.server_rental.view_marketplace',
@@ -145,6 +175,7 @@ export const ROUTE_PERMS: Readonly<Record<string, RouteNeed>> = {
   'GET /servers': null,
   // no gate (the same handler as GET /rentals/:id); money fields omitted without financial.billing.read
   'GET /servers/:id': null,
+  'PATCH /servers/:id/display-name': 'never',
   // realm-bound tokens refused outright; unrestricted tokens need only computers.read
   'GET /users/me/free-ai-usage': { realmBound: 'never', leaf: null },
   'GET /computers/:id/proxy/permissions': 'resources.proxy_aliases',
@@ -548,6 +579,12 @@ export const BODY_LEAVES: readonly string[] = [
   'computers.actions.exec', 'computers.actions.logs',
 ];
 
+/** Leaves the server checks on a stored record (not on the route or the body): whether a billing document carries the
+ *  buyer's details decides if its detail is redacted and its PDF needs financial.billing.read_details, and whether
+ *  details are saved decides it for a generation. The Hub cannot know that before the answer, so nothing is refused
+ *  unsent for them; the leaf is named when the server's 403 sentence says so (LACKS_SENTENCES). */
+export const SERVER_DEPENDENT_LEAVES: readonly string[] = ['financial.billing.read_details'];
+
 /** Every leaf the table names, and the body-checked ones (labels: kit/states/strings.en.json perm.<leaf>.do and
  *  .right; routePerms.test.ts holds them together). */
 /** The server's own fixed 403 sentences that name one right each, so a refusal names the
@@ -589,6 +626,7 @@ export const LACKS_SENTENCES: Readonly<Record<string, string>> = {
   'This token does not have permission to modify computer networking': 'computers.features.networking',
   'This token does not have permission to provision projects': 'projects.update',
   'This token does not have permission to read billing': 'financial.billing.read',
+  'This token does not have permission to read billing details': 'financial.billing.read_details',
   'This token does not have permission to read computers': 'computers.read',
   'This token does not have permission to read projects': 'projects.read',
   'This token does not have permission to read proxy permissions': 'resources.proxy_aliases',
@@ -611,7 +649,7 @@ export const LACKS_SENTENCES: Readonly<Record<string, string>> = {
 
 /** Lists the permission leaves referenced by the route table. */
 export function routeLeaves(): readonly string[] {
-  const out = new Set<string>([...BODY_LEAVES, ...Object.values(LACKS_SENTENCES)]);
+  const out = new Set<string>([...BODY_LEAVES, ...SERVER_DEPENDENT_LEAVES, ...Object.values(LACKS_SENTENCES)]);
   for (const need of Object.values(ROUTE_PERMS)) {
     if (need === null || need === 'never') continue;
     if (typeof need === 'string') out.add(need);

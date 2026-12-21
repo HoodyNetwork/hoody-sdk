@@ -1,3 +1,4 @@
+import { FreePlanAvailability } from '@kit';
 // The dock panel connects the header, conversation and composer to one engine per
 // account, project, computer and realm. Closing suspends its stream. Drafts stay
 // in memory per computer and clear on account changes and sign-out.
@@ -17,13 +18,13 @@ import { Column, NewConversation, duration } from './Column';
 import { DockSession, type DockSessionProps } from './DockSession';
 import { ForkBand } from './forkBand';
 import { useAskTurnMenu } from './turnMenu';
-import { Composer } from './Composer';
+import { Composer, type ComposerProps } from './Composer';
 import { DockPictures } from './pictures';
 import * as C from './conv';
 import * as L from './logic';
 import { newAsk } from './logic';
 import { suggestionsFor, type SKey } from './suggest';
-import { claimDraft, draftFresh, draftGet, draftSet, draftWithTaken, dropUntouchedPrefill, dropUntouchedPrefills, markDraftFresh, notePrefill, oweFreshForDraft, purgeDrafts, startTellFor } from './drafts';
+import { claimDraft, draftFresh, draftGet, draftSet, draftWithTaken, dropUntouchedPrefill, dropUntouchedPrefills, markDraftFresh, notePrefill, oweFreshForDraft, purgeDrafts, startTellFor, subscribeDrafts } from './drafts';
 import { hideWelcome, useWelcomeHidden } from './welcome';
 import type { AskEngine, Snapshot } from './engine';
 import type { ClearOutcome, ClearPlan } from './recentClear';
@@ -58,13 +59,13 @@ const nextFrame = (run: () => void): void => {
   else setTimeout(run, 0);
 };
 
+const PHONE = '(width < 768px)';
+// Module-level, so the store keeps one subscription across renders.
+const phoneSubscribe = (l: () => void): (() => void) => { if (hostEnv().browserPage !== true) return () => {}; const m = window.matchMedia(PHONE); m.addEventListener('change', l); return () => m.removeEventListener('change', l); };
+const phoneNow = (): boolean => hostEnv().browserPage === true && window.matchMedia(PHONE).matches;
+const phoneServer = (): boolean => false;
 function usePhone(): boolean {
-  const q = '(width < 768px)';
-  return useSyncExternalStore(
-    (l) => { if (hostEnv().browserPage !== true) return () => {}; const m = window.matchMedia(q); m.addEventListener('change', l); return () => m.removeEventListener('change', l); },
-    () => hostEnv().browserPage === true && window.matchMedia(q).matches,
-    () => false,
-  );
+  return useSyncExternalStore(phoneSubscribe, phoneNow, phoneServer);
 }
 
 const STATE_TONE: Record<string, Tone> = { running: 'ok', stopped: 'neutral', starting: 'warn', attention: 'danger' };
@@ -149,11 +150,11 @@ export function NoComputer({ realmName }: { realmName: string }) {
   const shell = useShellData();
   // A hidden Computers page gives no action at all, so the state draws no empty action row.
   const computersOn = usePageTarget('computers', computersLinks.list) !== null;
-  if (shell.computers.length || shell.realmId === 'all') return <EmptyState icon="computer" size="sm" title={t('ask.noComputer')} action={<PickComputer />} />;
+  if (shell.computers.length || shell.realmId === 'all') return <FreePlanAvailability compact><EmptyState icon="computer" size="sm" title={t('ask.noComputer')} action={<PickComputer />} /></FreePlanAvailability>;
   const retry = shell.retryComputers;
   if (shell.computersRead === 'loading') return <Skeleton variant="text" rows={3} />;
   if (shell.computersRead === 'unknown') return <ErrorState size="sm" title={t('ask.computersNotLoaded', { realm: realmName })} body={t('ask.computersNotLoadedBody')} {...(retry ? { onRetry: () => void retry() } : {})} />;
-  return <EmptyState icon="computer" size="sm" title={t('ask.noComputers', { realm: realmName })} body={t('ask.noComputersBody')} action={computersOn ? <ToPageButton page="computers" path={computersLinks.list} label={t('ask.getComputer')} /> : undefined} />;
+  return <FreePlanAvailability compact><EmptyState icon="computer" size="sm" title={t('ask.noComputers', { realm: realmName })} body={t('ask.computerNeeded')} action={computersOn ? <ToPageButton page="computers" path={computersLinks.list} label={t('ask.getComputer')} /> : undefined} /></FreePlanAvailability>;
 }
 
 /** Offer computers from the shell's current realm. */
@@ -180,8 +181,8 @@ function Conversation({ eng, target, computer, computerHref, realmName, realmCol
   const dock = useAskDock();
   const path = usePathname();
   const k = slotKey(eng.slot);
-  const [draft, setDraftState] = useState(() => draftGet(k) ?? '');
-  const setDraft = (v: string) => { draftSet(k, v); setDraftState(v); };
+  // The draft lives in the draft store; only the composer reads it (DraftComposer), so typing never redraws this conversation.
+  const setDraft = (v: string) => draftSet(k, v);
   // A Not sent message with files comes back to be fixed: its files join the draft's, its text the
   // composer's (after what is typed there, on a new line). The text is the person's own.
   // Read from the draft store, never this render's `draft`: several rows restored in one pass (the effect below) each add to what
@@ -248,8 +249,7 @@ function Conversation({ eng, target, computer, computerHref, realmName, realmCol
       const fn = (raw as { onStart?: unknown }).onStart;
       const told = typeof fn === 'function' ? (o: AskStartOutcome) => (fn as (o: AskStartOutcome) => void)(o) : () => {};
       // A later start takes out a prefill the person never touched, before its mark is read.
-      const kept = dropUntouchedPrefill(k);
-      if (kept !== null) setDraftState(kept);
+      dropUntouchedPrefill(k);
       const tell = startTellFor(k, told);
       if (!text.trim()) { tell('notSent'); return; }
       eng.queueStart(text, tell);
@@ -266,13 +266,17 @@ function Conversation({ eng, target, computer, computerHref, realmName, realmCol
     draftSet(k, next);
     markDraftFresh(k, true);
     notePrefill(k, cur, next, owedBefore, engOwed ? null : () => eng.releaseFresh());
-    setDraftState(next);
     setNote(source ? t('ask.prefillFrom', { source }) : t('ask.prefillPlain'));
     setFlash(true);
-    const id = setTimeout(() => setFlash(false), 600);
     nextFrame(() => { const el = input.current; if (el) { el.focus(); el.setSelectionRange(next.length, next.length); } });
-    return () => clearTimeout(id);
   }, [dock.draft, k, dock, t, eng, target.container.id]);
+  // The flash ends on its own timer: taking the draft re-runs the effect above (dock is a new object each render), so a timer
+  // there would be cleared before it fires.
+  useEffect(() => {
+    if (!flash) return;
+    const id = setTimeout(() => setFlash(false), 600);
+    return () => clearTimeout(id);
+  }, [flash]);
   // A prefilled draft kept from an earlier engine of this slot (a realm switch and back) still goes to a new one.
   useEffect(() => { oweFreshForDraft(k, eng); }, [eng, k]);
   // A switched computer whose task still runs: a note row for 10 s with the way back.
@@ -325,7 +329,7 @@ function Conversation({ eng, target, computer, computerHref, realmName, realmCol
         </Band>
       )}
       {snap.phase !== 'blocked' && (
-        <div className={s.dockComposer}><Composer eng={eng} snap={snap} computer={computer} draft={draft} setDraft={setDraft} note={note} onDismissNote={() => setNote(null)} flash={flash} inputRef={input} onTyping={setTyping} /></div>
+        <div className={s.dockComposer}><DraftComposer k={k} eng={eng} snap={snap} computer={computer} note={note} onDismissNote={() => setNote(null)} flash={flash} inputRef={input} onTyping={setTyping} /></div>
       )}
     </>
   );
@@ -660,6 +664,13 @@ function Provisioning({ computer, t }: { computer: string; t: T }) {
 }
 
 /** The status line under the column (exported for the clock test). */
+/** The dock's composer over slot `k`'s draft in the draft store: a keystroke redraws this alone. */
+function DraftComposer({ k, ...p }: Omit<ComposerProps, 'draft' | 'setDraft'> & { k: string }) {
+  const read = () => draftGet(k) ?? '';
+  const draft = useSyncExternalStore(subscribeDrafts, read, read);
+  return <Composer {...p} draft={draft} setDraft={(v) => draftSet(k, v)} />;
+}
+
 export function StatusLine({ snap, t }: { snap: Snapshot; t: T }) {
   const tb = C.current(snap.conv);
   const live = snap.status === 'working';

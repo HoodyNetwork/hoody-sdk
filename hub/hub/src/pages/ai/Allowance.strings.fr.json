@@ -1,4 +1,8 @@
 {
+  "credit.loading": "Lecture du crédit IA…",
+  "credit.separate": "L’IA payante utilise votre crédit IA. Ajouter des fonds recharge votre portefeuille, séparément.",
+  "empty.reading": "Aucun quota de serveur à afficher pour l’instant.",
+  "empty.owned": "Le quota d’IA s’affiche pour chaque serveur que vous possédez.",
   "servers": "Vos serveurs",
   "label": "Quota Hoody AI de vos serveurs",
   "col.server": "Serveur",
@@ -6,7 +10,6 @@
   "count_many": "{{count}} serveurs",
   "count_other": "{{count}} serveurs",
   "empty.title": "Pas encore de serveur",
-  "empty.body": "Vous n’avez pas encore de serveur, donc aucun quota ne s’affiche. Chaque offre de serveur inclut son propre quota d’IA gratuit.",
   "empty.plans": "Voir les offres de serveurs",
   "truncated": "Seuls certains de vos serveurs s’affichent. Retrouvez la liste complète dans « Portefeuille et utilisation ».",
   "wallet": "Utilisation et offres",

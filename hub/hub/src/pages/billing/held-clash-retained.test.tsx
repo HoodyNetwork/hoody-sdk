@@ -13,8 +13,8 @@ vi.mock('./data', async (orig) => {
   return {
     ...a,
     useUnknownCheckouts: () => [
-      { key: 'kept-pay', title: 'clash-1', target: { kind: 'pay', item: null, sub: 'deadbeef', subId: KEPT, days: null } },
-      { key: 'kept-upgrade', title: 'clash-1', target: { kind: 'upgrade', item: 'gone-plan', sub: 'deadbeef', subId: KEPT, days: null } },
+      { key: 'kept-pay', title: 'Build 1', target: { kind: 'pay', item: null, sub: 'deadbeef', subId: KEPT, days: null } },
+      { key: 'kept-upgrade', title: 'Build 1', target: { kind: 'upgrade', item: 'gone-plan', sub: 'deadbeef', subId: KEPT, days: null } },
     ],
   };
 });
@@ -31,7 +31,7 @@ const refused = async () => {
 describe("clash-1's kept request, opened from clash-2", () => {
   it("pay: clash-2's own Pay now opens clash-2's own payment, never clash-1's recovery", async () => {
     await renderPage(page, { state: 'held-clash', path: '/billing?view=wallet' });
-    const own = await screen.findAllByRole('button', { name: /^Pay now.*clash-2/ }, { timeout: 10_000 });
+    const own = await screen.findAllByRole('button', { name: /^Pay now.*Build 2/ }, { timeout: 10_000 });
     await userEvent.click(own[own.length - 1] as HTMLElement);
     const d = await screen.findByRole('dialog');
     expect(await within(d).findByRole('button', { name: strings['subs.payConfirm'] }, { timeout: 10_000 })).toBeInTheDocument();
@@ -45,8 +45,8 @@ describe("clash-1's kept request, opened from clash-2", () => {
     await userEvent.click(again[0] as HTMLElement);
     await waitFor(() => expect(router.state.location.search).toMatchObject({ checkout: 'pay', sub: KEPT }));
     const d = await screen.findByRole('dialog');
-    expect(await within(d).findAllByText(/clash-1/, {}, { timeout: 10_000 })).not.toHaveLength(0);
-    expect(within(d).queryByText(/clash-2/)).toBeNull();
+    expect(await within(d).findAllByText(/Build 1/, {}, { timeout: 10_000 })).not.toHaveLength(0);
+    expect(within(d).queryByText(/Build 2/)).toBeNull();
     expect(within(d).queryByText(strings.payAmbiguous)).toBeNull();
   });
 

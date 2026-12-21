@@ -61,9 +61,6 @@
 .banner .copy {
   grid-column: 2;
   grid-row: 1 / span 2;
-  background: var(--hx-btn-plate);
-  border-color: var(--hx-feature-control-line); /* the secondary frame on the white plate, none on the ink plate */
-  color: var(--hx-ink);
 }
 
 .steps {

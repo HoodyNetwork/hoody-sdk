@@ -432,7 +432,9 @@ function onFrame(s: VoiceState, f: ServerFrame, now: number): Step {
       return s.phase === 'muting' && drainDone(next, now) ? finishDrain(next, now) : { state: next, fx: [] };
     }
     case 'transcript.final': {
-      if (!isLive(s)) return { state: s, fx: [] };
+      // A final of an utterance spoken on an earlier connection (`conn` names it; its utt is that connection's number) is
+      // not one of this connection's utterances: it settles nothing here (that connection's notes settle on a log row).
+      if (!isLive(s) || (f.conn !== undefined && f.conn !== s.conn)) return { state: s, fx: [] };
       const next = setUtt(s, f.utt, { state: 'settled', outcome: outcomeOf(f) });
       return s.phase === 'muting' && drainDone(next, now) ? finishDrain(next, now) : { state: next, fx: [] };
     }

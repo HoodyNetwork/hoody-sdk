@@ -1,4 +1,5 @@
 {
+  "up.inviteOptional": "Davet kodları uygun Free planları için geçerlidir. Ücretli planlar kod gerektirmez.",
   "doc.title": "{{title}} · Hoody",
   "choice.other": "Bu sayfa yerleşik Hoody yerine {{host}} adresinde oturum açar.",
   "choice.useDefault": "Yerleşik sunucuyu kullan",
@@ -167,7 +168,6 @@
   "up.title": "Hesabınızı oluşturun",
   "up.lead": "Adresinizi doğrulamanız için e-postayla bir bağlantı gönderilir. Ardından burada oturum açarsınız.",
   "up.invite": "Davet kodu",
-  "up.inviteLead": "Hoody ücretsiz sunucu için davet kodu ister. Kodu daha sonra da ekleyebilirsiniz.",
   "up.create": "Hesap oluştur",
   "up.sending": "Hesabınız oluşturuluyor…",
   "up.passwordPlaceholder": "En az 12 karakter",

@@ -112,8 +112,9 @@ it('Check again on an older outcome during a reply cannot roll back the finished
   expect(replies()).toContain('Final reply');
   release?.();
   await w!.flush(1000);
-  expect(replies()).toEqual(['Earlier', 'Final reply', 'Final reply']);
-  expect(C.blocks(eng.getSnapshot().conv, 0).filter(b => b.area === 'recent').filter(b => b.k === 'reply')).toMatchObject([{ text: 'Final reply' }]);
+  // The finished turn stays: saved history holds it, so it is drawn there, once.
+  expect(replies()).toEqual(['Earlier', 'Final reply']);
+  expect(C.blocks(eng.getSnapshot().conv, 0).filter(b => b.k === 'reply' && b.key.startsWith('saved-')).map(b => b.k === 'reply' && b.text)).toEqual(['Earlier', 'Final reply']);
   expect(spy).toHaveBeenCalled();
   expect(eng.getSnapshot().conv.turns.some((t) => t.unsure)).toBe(false);
 });

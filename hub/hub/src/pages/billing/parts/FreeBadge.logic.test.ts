@@ -10,6 +10,13 @@ const servers = (...rows: unknown[]) => ({ data: rows });
 const subs = (rows: unknown[], total = rows.length) => ({ data: rows, total, limit: 200, offset: 0 });
 
 describe('freeOnly', () => {
+  it('needs an active free holding, including when no paid plan exists', () => {
+    expect(freeOnly(servers(), subs([]))).toBe('none');
+    expect(freeOnly(servers(free({ status: undefined })), subs([]))).toBe('unknown');
+    expect(freeOnly(servers(free({ status: 'starting' })), subs([]))).toBe('unknown');
+    expect(freeOnly({ ...servers(free()), total: 2 }, subs([]))).toBe('unknown');
+    expect(freeOnly(servers(free()), { ...subs([]), offset: 1 })).toBe('unknown');
+  });
   it('shows for free servers only', () => {
     expect(freeOnly(servers(free(), free({ id: 'c'.repeat(24) })), subs([]))).toBe('free');
   });

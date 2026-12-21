@@ -38,6 +38,7 @@
   "list.noMatch": "Tidak ada chat yang cocok",
   "list.count_other": "{{count}} chat",
   "list.partial": "Beberapa chat mungkin tidak ditampilkan",
+  "group.openComputer": "Buka komputer",
   "group.notRead.stopped": "Chat tidak dibaca karena komputer berhenti. Jalankan komputer untuk melihat chat di dalamnya.",
   "group.notRead.starting": "Belum dibaca karena komputer sedang dinyalakan.",
   "group.notRead.attention": "Tidak dibaca karena komputer perlu perhatian.",
@@ -78,5 +79,6 @@
   "main.pickBody": "Chat Anda di {{computer}} diurutkan menurut waktu terakhir aktif. Chat yang menunggu Anda tampil lebih dulu.",
   "main.back": "← Chat",
   "noComputer.title": "Pilih komputer",
+  "noComputer.needs": "Chat AI berjalan di komputer.",
   "noComputer.body": "AI berjalan di salah satu komputer Anda. Pilih komputer di bilah atas."
 }

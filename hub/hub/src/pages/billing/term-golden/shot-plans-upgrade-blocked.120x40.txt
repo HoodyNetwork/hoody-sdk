@@ -3,38 +3,38 @@
  Computers             │  Your computers run on a server. A larger plan lets you run more of them
  Files                 │  or give each one more power.
  Bots                  │
- Email               3 │   Plans   Bare metal   Wallet & usage
+ Email               3 │   Plans   Bare metal   Wallet & usage   Documents
  Domains               │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
  Board                 │  │ ✗ 2 servers on hold · first deleted in 6 days                             [Review servers]
- Demo                  │  │   n12: On hold — deleted in 6 days (Nov 17, 2026 UTC)
- Vault                 │  │   fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)
+ Demo                  │  │   Swift Otter: On hold — deleted in 6 days (Nov 17, 2026 UTC)
+ Vault                 │  │   Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)
                        │
 On atlas ▾             │  ( ) Buy a new server  (•) Upgrade a server 1                                                █
  Programs              │                                                                                              █
  Schedules             │  │ Server to upgrade ▾                                                                       █
- Scripts               │  n12 can't be upgraded right now. Choose Buy a new server above, or another of your servers. █
- Logs                  │                                                                                              █
- Tunnels               │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐▀
- Notes                 │  │ Shared server · 2 on this plan                                                           │
- AI                    │  │ Plus                                                                                     │
- VMs                   │  │ $10 / month                                                                              │
+ Scripts               │  Swift Otter can't be upgraded right now. Choose Buy a new server above, or another of your  █
+ Logs                  │  servers.                                                                                    █
+ Tunnels               │                                                                                              ▀
+ Notes                 │  Manage servers and renewals
+ AI                    │
+ VMs                   │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
+                       │  │ Shared server · 2 on this plan                                                           │
+                       │  │ Plus                                                                                     │
+                       │  │ $10 / month                                                                              │
                        │  │ Paid monthly from your wallet                                                            │
                        │  │                                                                                          │
                        │  │                      │                      │                     │                      │
-                       │  │ 3                    │ 6 GB                 │ 75 GB               │ up to 50 Mbps        │
-                       │  │ vCPU                 │ Memory               │ Disk                │ Network              │
-                       │  │                      │                      │                     │                      │
-Account                │  │                                                                                          │
-▌Plans & Billing       │  │ Host a site or keep a bot running.                                                       │
- Referrals             │  │ Up to 12 computers                                                                       │
- Keys and tokens       │  │ @ 10 mailboxes · 50 emails a day                                                         │
- API                   │  │ ✓ Email on your own domain: you@yourdomain.com                                           │
- Notifications      26 │  │ ✦ 2× the Free AI allowance                                                               │
- Account               │  │ 25 Bot URLs to share your Bots                                                           │
-                       │  │ 50 custom URLs for sites and domains                                                     │
- + Rent servers        │  │ 25 snapshots per computer                                                                │
- Guide                 │  │                                                                                          │
- Support             2 │  │                                                                                          │
-                       │  │                                                                        [Upgrade to Plus] │
-hub.example.test       │  └──────────────────────────────────────────────────────────────────────────────────────────┘
+Account                │  │ 3                    │ 6 GB                 │ 75 GB               │ up to 50 Mbps        │
+▌Plans & Billing       │  │ vCPU                 │ Memory               │ Disk                │ Network              │
+ Referrals             │  │                      │                      │                     │                      │
+ Keys and tokens       │  │                                                                                          │
+ API                   │  │ Host a site or keep a bot running.                                                       │
+ Notifications      26 │  │ Up to 12 computers                                                                       │
+ Account               │  │ @ 10 mailboxes · 50 emails a day                                                         │
+                       │  │ ✓ Email on your own domain: you@yourdomain.com                                           │
+ + Rent servers        │  │ ✦ Included Hoody AI                                                                      │
+ Guide                 │  │ 25 Bot URLs to share your Bots                                                           │
+ Support             2 │  │ 50 custom URLs for sites and domains                                                     │
+                       │  │ 25 snapshots per computer                                                                │
+hub.example.test       │  │                                                                                          │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

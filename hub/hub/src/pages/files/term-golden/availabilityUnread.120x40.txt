@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Files                                                                   [Use with your agent]
+ Computers             │  The folders on your computers.
+▌Files                 │   Browse   Storage   Transfers   Use from your PC
+ Bots                  │  ━━━━━━━━─────────────────────────────────────────────────────────────────────────────────────
+ Email                 │
+ Domains               │  Files are stored on a computer.
+ Board                 │  We couldn’t check Free plan availability.
+ Demo                  │  [View shared plans] [Bare metal] [Add funds]
+ Vault                 │  Adding funds tops up your wallet. Choose a server separately.
+                       │  Try again
+On this computer       │
+ Programs              │
+ Schedules             │  Questions
+ Scripts               │  ▸ How do I open a computer's files on my own device?
+ Logs                  │  ▸ How do I mount the files on Linux without a desktop?
+ Tunnels               │  ▸ Can I mount from the command line or from my code?
+ Notes                 │  ▸ What do I need to use a computer's files from my PC?
+ AI                    │  ▸ How do I put a folder from my PC into a computer?
+ VMs                   │  ▸ Which storage can I connect, and how do I sign in to Google Drive or Dropbox?
+                       │  ▸ What happens to files I write into a storage folder?
+                       │  ▸ How much can I upload, copy or download at once?
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

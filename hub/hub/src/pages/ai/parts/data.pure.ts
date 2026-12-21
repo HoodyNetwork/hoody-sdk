@@ -14,7 +14,8 @@ export const chatRoutes = {
   gates: chatListRoutes.gates,
   sessionsHere: chatListRoutes.sessionsHere,
   gatesHere: chatListRoutes.gatesHere,
-  state: defineRoute({ method: 'GET', path: '/sessions/:id/state', scope: 'agent', realm: 'realm', timeoutMs: 20000 }),
+  // Core's route (core/agent/routes.ts): the chat's settings in Details read the same one.
+  state: agent.agentRoutes.state,
   // Core's route (core/pathProbe.ts agentHome: a chat path link's ~ reads the same folders).
   cwds: agentHomeRoute,
   changes: defineRoute({ method: 'GET', path: '/changes', scope: 'agent', realm: 'realm' }),

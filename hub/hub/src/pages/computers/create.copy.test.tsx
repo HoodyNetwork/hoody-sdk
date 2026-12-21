@@ -56,7 +56,8 @@ describe('Get a computer: Start from', () => {
     expect(within(d).queryByRole('radiogroup', { name: strings['create.color'] })).toBeNull();
     expect(within(d).queryByRole('button', { name: new RegExp(`^${strings['create.more']}`) })).toBeNull();
     expect(within(d).queryByRole('button', { name: strings['create.go'] })).toBeNull();
-    expect(makeCopy(d)).toBeDisabled();
+    expect(makeCopy(d)).toHaveAttribute('aria-disabled', 'true');
+    expect(makeCopy(d)).toHaveAccessibleDescription(strings['create.sum.copyPick']);
     expect(within(copyList(d)).getAllByRole('radio').filter((r) => r.getAttribute('aria-checked') === 'true')).toHaveLength(0);
   }, 90000);
 
@@ -65,7 +66,7 @@ describe('Get a computer: Start from', () => {
     await chooseCopy(d);
     expect(screen.queryByRole('dialog', { name: strings['copyd.title'].replace('{{name}}', src.name) })).toBeNull();
     // The plate says what the copy starts with.
-    expect(within(within(d).getByRole('group', { name: strings['create.sum.label'] })).getByText(strings['create.sum.filesSame'].replace('{{name}}', src.name))).toBeInTheDocument();
+    expect(within(within(d).getByRole('group', { name: strings['create.sum.label'] })).getByText(strings['create.copyFiles'].replace('{{name}}', src.name))).toBeInTheDocument();
     await waitFor(() => expect(makeCopy(d)).toBeEnabled(), { timeout: 8000 });
     await userEvent.click(makeCopy(d));
     await waitFor(() => expect(copySends).toHaveLength(1));
@@ -100,7 +101,7 @@ describe('Get a computer: Start from', () => {
     expect(name).toBeDisabled();
     await userEvent.type(name, 'x');
     expect(name.value).toBe(`${src.name}-copy`);
-    expect(within(d).getByRole('button', { name: new RegExp(`${esc(strings['field.server'])}$`) })).toBeDisabled();
+    expect(within(within(d).getByRole('radiogroup', { name: strings['field.server'] })).getByRole('radio')).toHaveAttribute('aria-disabled', 'true');
     expect(within(d).getByRole('button', { name: new RegExp(`${esc(strings['field.project'])}$`) })).toBeDisabled();
   }, 90000);
 

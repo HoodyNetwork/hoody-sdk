@@ -22,6 +22,7 @@ import f from './fields.module.css';
 import { useFieldLock } from './lock';
 import s from './more.module.css';
 import { describedProps } from './described';
+import { isComposing, isOwnEnter } from './ime';
 import { pageErrorProps } from './pageError';
 import { FieldLabel, FieldNotes } from './FieldShell';
 import { type Option, SELECT_SEARCH_ABOVE, groupOf, optionSections, selectRows } from './more.pure';
@@ -108,7 +109,7 @@ export interface SelectProps<V extends string> extends FieldChrome {
   maxRows?: number;
 }
 
-const composing = (e: KeyboardEvent): boolean => e.nativeEvent.isComposing || e.keyCode === 229;
+const composing = (e: KeyboardEvent): boolean => isComposing(e);
 
 const OptionRows = memo(function OptionRows({ rows }: { rows: readonly Option[] }) {
   return rows.map(o => <OptionRow key={o.value} o={o} />);
@@ -388,8 +389,14 @@ function CommitText({ onCommitText, picked, children }: { onCommitText: ((text: 
     if (state.isOpen) { cleared.current = false; state.close(); }
   });
   const onKeyDownCapture = (e: KeyboardEvent<HTMLDivElement>) => {
+    // An input method owns its keys (Safari's candidate Enter has keyCode 229): stopped on the way down, before React
+    // Aria's combo box selects the highlighted option with them.
+    if (composing(e)) {
+      e.stopPropagation();
+      return;
+    }
     if (e.key !== 'Enter') cleared.current = false;
-    if (!onCommitText || !state || e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+    if (!onCommitText || !state || !isOwnEnter(e)) return;
     const text = (e.target as HTMLInputElement).value ?? '';
     if (text.trim() === '' || text === picked) return;
     if (state.isOpen && state.selectionManager.focusedKey != null) return;
@@ -414,7 +421,7 @@ function CommitText({ onCommitText, picked, children }: { onCommitText: ((text: 
   return (
     <div
       className={s.combo}
-      onKeyDownCapture={onCommitText ? onKeyDownCapture : undefined}
+      onKeyDownCapture={onKeyDownCapture}
       onPointerDownCapture={onCommitText ? onPointerDownCapture : undefined}
       onBlur={onCommitText ? onBlur : undefined}
     >

@@ -1,3 +1,4 @@
+import { buyerFixtures } from '@core';
 // Fake files-program answers for the Files page (hub:dev, hub:shots, tests, specs). Computers come from core's
 // fixtureWorld (atlas running, cedar stopped, fjord paused in Personal). atlas has a small tree: a 120-photo folder
 // for paging, an empty folder, names the Hub cannot open yet, a tree deeper than the routes reach, and a folder the
@@ -498,6 +499,9 @@ const withShares = <T extends Record<string, readonly FixtureRule[]>>(states: T)
 export default defineFixtures({
   default: 'many',
   states: withShares({
+    buyer: [...buyerFixtures('buyer'), ...folders(tree)],
+    eligible: [...buyerFixtures('eligible'), ...folders(tree)],
+    availabilityUnread: [...buyerFixtures('availabilityUnread'), ...folders(tree)],
     many: [openRules, byId, ...changeRules, ...transferRules('ok'), ...folders(tree), ...ro(), ...link('ok'), ...storageRules(), ...archives('ok')],
     /** /home/ada holds site.zip and backup.tar.gz; Look inside lists them, Extract here… makes a
      *  new folder (archive.fixtures.ts names each mode). */

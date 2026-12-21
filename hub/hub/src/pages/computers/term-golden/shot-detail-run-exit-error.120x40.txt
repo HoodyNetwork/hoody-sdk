@@ -4,7 +4,7 @@
  Files                 │
  Bots                  │  ‹ Computers  Esc
  Email               3 │  atlas  ● Running  Current computer                                      [Open terminal ⇗] [⋯]
- Domains               │  SG n12 · Singapore · Home base · █  Personal
+ Domains               │  SG Swift Otter · Singapore · Home base · █  Personal
  Board                 │
  Demo                  │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Backups   Storage
  Vault                 │  ─────────────────────────────────────────────━━━━━───────────────────────────────────────────
@@ -24,11 +24,11 @@ On atlas ▾             │  One line on atlas. For more, use a terminal.
                        │                                                                                        ⧉ copy
                        │   bash: nope: command not found
                        │
-Account                │
- Plans & Billing       │  ── Temporary terminal ───────────────────────────────────────────────────────────────────────
- Referrals             │  It closes a minute after its window does.
- Keys and tokens       │  [Open a temporary terminal ⇗] [Put on Board]
- API                   │  ▸ How terminals last
+Account                │  ── Temporary terminal ───────────────────────────────────────────────────────────────────────
+ Plans & Billing       │  It closes a minute after its window does.
+ Referrals             │  [Open a temporary terminal ⇗] [Put on Board]
+ Keys and tokens       │  ▸ How terminals last
+ API                   │
  Notifications      26 │
  Account               │
                        │

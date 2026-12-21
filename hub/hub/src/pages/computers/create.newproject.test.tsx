@@ -4,7 +4,7 @@
 // never sent again). Enter in the name makes the project, never the computer.
 import { fixtureWorld, queryClient } from '@core';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { isOff, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { fireEvent, isOff, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { held, projectSends } from './fixtures';
 import page from './page';
 import strings from './strings.en.json';
@@ -49,6 +49,19 @@ describe('Get a computer: New project right there', () => {
     await waitFor(() => expect(posts()).toHaveLength(1));
     expect(screen.getByRole('dialog', { name: strings['create.title'] })).toBe(d);
     await waitFor(() => expect(projectButton(d).textContent).toContain('Quick'), { timeout: 8000 });
+  }, 40000);
+
+  it('an Enter that ends an input method\'s composition makes nothing; the next Enter makes the project once', async () => {
+    const d = await openCreate('projectsCreate');
+    await userEvent.click(await offer(d));
+    await userEvent.type(nameField(d), 'Quick');
+    fireEvent.keyDown(nameField(d), { key: 'Enter', isComposing: true });
+    // Safari ends a composition with keyCode 229 and no isComposing.
+    fireEvent.keyDown(nameField(d), { key: 'Enter', keyCode: 229 });
+    await new Promise((r) => setTimeout(r, 500));
+    expect(posts()).toHaveLength(0);
+    fireEvent.keyDown(nameField(d), { key: 'Enter' });
+    await waitFor(() => expect(posts()).toHaveLength(1));
   }, 40000);
 
   it('Cancel closes it and sends nothing; an empty or listed name cannot be sent', async () => {
@@ -116,7 +129,7 @@ describe('Get a computer: New project right there', () => {
     await userEvent.click(within(d).getByRole('button', { name: strings['newp.make'] }));
     await waitFor(() => expect(posts()).toHaveLength(1));
     expect(isOff(within(d).getByRole('button', { name: strings['create.go'] }))).toBe(true);
-    expect(within(d).getByRole('button', { name: strings['create.go'] })).toHaveAccessibleDescription(strings['create.projectMaking']);
+    expect(within(d).getByRole('button', { name: strings['create.go'] })).toHaveAccessibleDescription(strings['create.makingProject']);
     expect(within(d).getByRole('radio', { name: new RegExp(strings['create.fromCopy']) })).toBeDisabled();
     await userEvent.keyboard('{Escape}');
     expect(screen.getByRole('dialog', { name: strings['create.title'] })).toBe(d);
@@ -226,7 +239,7 @@ describe('Get a computer: New project right there', () => {
 
   it('with no project in the realm, the band says why and New project sits under it, in place', async () => {
     const d = await openCreate('projectOutsideOnlyCreates');
-    expect(within(d).getByRole('alert')).toHaveTextContent(strings['create.error.noProject']);
+    expect(within(d).getByRole('alert')).toHaveTextContent(strings['create.emptyRealm']);
     await userEvent.click(await offer(d));
     await userEvent.type(nameField(d), 'First');
     await userEvent.click(within(d).getByRole('button', { name: strings['newp.make'] }));

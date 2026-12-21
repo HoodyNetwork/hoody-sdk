@@ -1,4 +1,5 @@
 {
+  "up.inviteOptional": "Kode undangan berlaku untuk paket Free yang memenuhi syarat. Paket berbayar tidak memerlukannya.",
   "doc.title": "{{title}} · Hoody",
   "choice.other": "Server ini bukan bawaan Hoody. Anda akan masuk ke {{host}} dari halaman ini.",
   "choice.useDefault": "Gunakan server bawaan",
@@ -167,7 +168,6 @@
   "up.title": "Buat akun Anda",
   "up.lead": "Hoody mengirim link lewat email untuk mengonfirmasi alamat Anda. Setelah itu, masuk di sini.",
   "up.invite": "Kode undangan",
-  "up.inviteLead": "Hoody meminta kode undangan untuk server gratis. Anda juga dapat menambahkannya nanti.",
   "up.create": "Buat akun",
   "up.sending": "Membuat akun Anda...",
   "up.passwordPlaceholder": "Minimal 12 karakter",

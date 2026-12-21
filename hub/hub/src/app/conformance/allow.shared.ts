@@ -26,7 +26,7 @@ export const shared: SharedAllow = {
     'kit/forms/Form.tsx': 1,
     // ListDetailPage 1 = the back button's title, which can be a computer's name: debt until the kit table takes literal titles, then its row goes.
     'kit/layouts/ListDetailPage.tsx': 1,
-    'kit/layouts/PageHeader.tsx': 2,
+    'kit/layouts/PageHeader.tsx': 1,
     'kit/overlays/Dialog.tsx': 2,
     'kit/overlays/Drawer.tsx': 3,
     // Model chooser: Button has no literal prop, so data labels count here until it

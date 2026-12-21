@@ -8,7 +8,7 @@
  ──────────────────────────────────────────────────────────────────────────────
  Service                                                                  Notes
  ──────────────────────────────────────────────────────────────────────────────
- Docs                                   https://docs.hoody.com/api/notes/files/
+ Docs                                 https://docs.hoody.com/api/notes/files/ ⇗
  ──────────────────────────────────────────────────────────────────────────────
 
  Authorisation   Notes takes its own identity header, never your account token.

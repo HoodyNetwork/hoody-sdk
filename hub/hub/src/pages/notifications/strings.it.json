@@ -1,7 +1,6 @@
 {
   "token.title": "Le notifiche sono nell'account",
   "token.body": "Per aprire le notifiche, accedi con il tuo account. Con una chiave di accesso non sono disponibili.",
-  "token.signOut": "Esci",
   "lead": "Messaggi su computer, noleggi, accessi e chiavi del tuo account.",
   "which": "Quali notifiche",
   "unread": "Da leggere",
@@ -287,7 +286,7 @@
   "action.computers": "Apri Computer",
   "action.projects": "Apri Progetti",
   "action.servers": "Apri Server",
-  "action.setup": "Continua la configurazione",
+  "action.viewStatus": "Vedi lo stato",
   "action.reservations": "Vedi prenotazioni",
   "action.subscriptions": "Apri Fatturazione",
   "action.wallet": "Apri portafoglio",

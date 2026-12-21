@@ -3,11 +3,11 @@
  Computers             │  Your computers run on a server. A larger plan lets you run more of them
  Files                 │  or give each one more power.
  Bots                  │
- Email               3 │   Plans   Bare metal   Wallet & usage
+ Email               3 │   Plans   Bare metal   Wallet & usage   Documents
  Domains               │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
- Board                 │  │ ✗ fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)                          [Pay now]
+ Board                 │  │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)                    [Pay now]
  Demo                  │
- Vault                 │  (•) Buy a new server  ( ) Upgrade a server 2                                                █
+ Vault                 │  (•) Buy a new server  ( ) Upgrade a server 2  Manage servers and renewals                   █
                        │                                                                                              █
 On atlas ▾             │                                                                                              █
  Programs              │  ◷ Loading…                                                                                  █

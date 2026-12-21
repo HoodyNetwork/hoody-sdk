@@ -5,8 +5,8 @@ import { isFramed, useCan, useMailSummary, useRealms, type HubError } from '@cor
 import { EmptyState, ErrorState, LinkButton, Skeleton, TextButton, WidgetActions, WidgetList, WidgetRow, WidgetStat, useGo, useStrings } from '@kit';
 import { source } from './data';
 import { links } from './links';
-import { parseSummary, sendingMode, type MailAccount, type PlatformDomain, type Summary, type Usage } from './logic';
-import { mailNotYet } from './parts/common';
+import { needsServer, parseSummary, sendingMode, type MailAccount, type PlatformDomain, type Summary, type Usage } from './logic';
+import { MailServerChoice, mailNotYet } from './parts/common';
 import strings from './strings.en.json';
 
 /** A refusal of access (a key without mail.read): core stops polling and refuses a retry unsent, so no Try again. What
@@ -93,12 +93,13 @@ function Body() {
     );
   }
   // (parsed is null here only while nothing came yet: an unreadable answer is the error above.)
-  if (parsed === null || reading) return <Skeleton variant="widget" />;
+  if (parsed === null || reading || (noBox && usage.isPending)) return <Skeleton variant="widget" />;
   const sum = parsed;
   if (sum.mailboxes.length === 0) {
     // Not offered yet: the calm sentence, nothing to press (Create mailbox could only be refused). The compact empty
     // state's action is the kit's TextButton (one line in a small card).
     const notYet = mailNotYet({ account: account.data, domains: domains.data, mailboxes: [] });
+    if (!notYet && canManage && needsServer(usage.data)) return <MailServerChoice />;
     return <Quiet kind={notYet ? 'notYet' : canManage ? 'create' : 'empty'} />;
   }
   // The counts are the realm shown's (GET /mail/summary is realm-scoped): say so outside All realms.

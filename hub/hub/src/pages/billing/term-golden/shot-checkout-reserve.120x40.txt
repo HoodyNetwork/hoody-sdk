@@ -7,7 +7,7 @@
  Domains               │   Your purchase                                                                First payment
  Board                 │   Singapore M for 30 days                                                      $39.00
  Demo                  │   Singapore, SG
- Vault                 │   This adds a new server. Your free server ash-3 stays as it is.
+ Vault                 │   This adds a new server. Your free server Vivid Hawk stays as it is.
                        │
 On atlas ▾             │
  Programs              │ Rental                                                                                  $35.00
@@ -19,12 +19,12 @@ On atlas ▾             │
  AI                    │ If a pre-order cannot be delivered, Hoody may return the payment as Hoody wallet credit while
  VMs                   │ the reservation is still pending.
                        │
+                       │ [ ] Renew automatically from my wallet
+                       │     Renews at $35.00 every 30 days after the first term, from your wallet. We never charge
+                       │     your card, so add funds before each renewal.
+                       │
                        │ [ ] I understand this purchase is not eligible for a customer-requested refund, and I agree to
-                       │     the Terms of Service and Privacy Policy.
-                       │
-                       │
-                       │
-Account                │
+Account                │     the Terms of Service and Privacy Policy.
 ▌Plans & Billing       │
  Referrals             │
  Keys and tokens       │
@@ -37,4 +37,4 @@ Account                │
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │ Tick the box to agree to the terms first.                          [Cancel]   Confirm and pay
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

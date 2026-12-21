@@ -1,6 +1,6 @@
 {
   "title": "Instrucciones",
-  "subtitle": "El texto que reciben los agentes de este reino con sus instrucciones en esta computadora y la opción para activarlo o desactivarlo.",
+  "subtitle": "Define las indicaciones que reciben los agentes de este reino en esta computadora.",
   "allRealms.title": "Elige un reino",
   "allRealms.body": "Cada reino tiene sus propias instrucciones. Elige un reino en el menú de arriba (en un teléfono, toca el recuadro del reino) para verlas y cambiarlas.",
   "loading": "Leyendo las instrucciones",
@@ -14,7 +14,7 @@
   "effect.off": "Desactivado. Las instrucciones que se preparen a partir de ahora no incluyen este texto. El texto se conserva.",
   "effect.blank": "No hay texto escrito. Las próximas instrucciones se prepararán sin agregar texto de aquí.",
   "text.label": "Texto de las instrucciones",
-  "effect.running": "El chat incorpora los cambios en su siguiente turno. Los agentes auxiliares o pasos de un flujo de trabajo que ya estén en ejecución conservan la versión con la que empezaron.",
+  "effect.running": "Los chats usan tus cambios en el siguiente turno. Los agentes auxiliares y los pasos de flujo de trabajo que ya estén en ejecución conservan sus instrucciones originales.",
   "refresh": "Volver a leer",
   "refreshFailed": "No pudimos volver a leer las instrucciones ({{code}}). Lo que ves es de la última lectura y tu texto sigue igual.",
   "refreshFailed.retry": "Reintentar",

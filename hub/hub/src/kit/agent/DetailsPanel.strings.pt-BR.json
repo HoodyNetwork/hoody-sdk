@@ -44,5 +44,13 @@
   "det.helper": "pedido pelo auxiliar “{{name}}”",
   "det.helperAnon": "pedido por um auxiliar",
   "det.show": "Mostrar",
-  "det.files": "Alterações nos arquivos"
+  "det.files": "Alterações nos arquivos",
+  "det.tab.reviews": "Revisões",
+  "det.reviews.reading": "Lendo as revisões deste chat…",
+  "det.reviews.failed": "Não foi possível ler as revisões deste chat",
+  "det.reviews.none": "Nenhuma revisão ainda",
+  "det.reviews.kept": "O computador guarda os relatórios das últimas 16 revisões deste chat.",
+  "det.reviews.asked": "Você pediu esta revisão · terminou {{when}}",
+  "det.reviews.auto": "Revisão automática · terminou {{when}}",
+  "det.reviews.again": "Ler de novo"
 }

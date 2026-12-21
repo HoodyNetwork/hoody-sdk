@@ -10,8 +10,8 @@
 // says what it waits on) and goes on by itself once the read settles, with exactly what was pressed. A read that failed
 // says so at the Model row, with Try again (which waits the same way) and Use it anyway.
 // A trip to the AI page carries the typed draft; its return seeds the fields and reopens the chooser, which takes the trip.
-import { capture, hostEnv, providers, realmLabel, suggestName, useCore } from '@core';
-import { Band, Button, ComputerPicker, ConfirmDialog, Disclosure, Drawer, FormSection, IconButton, ModelChooser, OutcomeBanner, PanelHint, PickerField, PropagatingNote, ReasonButton, Row, RowNote, SecretField, SettingGroup, SettingSwitch, Spinner, Stack, StatusPill, TextButton, TextField, Track, TrackStep, useComputerChoice, usePageLink, useStrings, type TrackState } from '@kit';
+import { capture, hostEnv, providers, realmLabel, suggestName, useCore, useFreePlanStatus, useSetupState } from '@core';
+import { FreePlanAvailability, Band, Button, ComputerPicker, ConfirmDialog, Disclosure, Drawer, FormSection, IconButton, ModelChooser, OutcomeBanner, PanelHint, PickerField, PropagatingNote, ReasonButton, Row, RowNote, SecretField, SettingGroup, SettingSwitch, Spinner, Stack, StatusPill, TextButton, TextField, Track, TrackStep, useComputerChoice, usePageLink, useShellData, useStrings, type TrackState } from '@kit';
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { links as aiLinks } from '../../ai/links';
 import { heldAttempt, newBotRealm, useClaudeSet, useCreateBot, useLeadCap, type BotRow, type Computer, type LinkOffer, type ModelRow, type NewBotResult, type RealmInfo } from '../data';
@@ -120,7 +120,7 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
   const pickRows = running.map((c) => {
     // On a scoped create, don't present an unrelated membership as the Bot's destination.
     const realm = realms.find((r) => (allRealms || r.id === coreRealm) && c.realmIds?.includes(r.id));
-    return { ...choice({ id: c.id, name: c.name, status: 'running', server_name: c.server, ...(c.city ? { city: c.city } : {}), ...(c.color ? { color: c.color } : {}) }, realm ? { realm: { name: realm.name } } : undefined), ...(c.flag ? { flag: c.flag } : {}) };
+    return { ...choice({ id: c.id, name: c.name, status: 'running', server_name: c.server, ...(c.placement ? { placement: c.placement } : {}), ...(c.city ? { city: c.city } : {}), ...(c.color ? { color: c.color } : {}) }, realm ? { realm: { name: realm.name } } : undefined), ...(c.flag ? { flag: c.flag } : {}) };
   });
   const [computer, setComputer] = useState<string | undefined>(undefined);
   // The create of the computer the drawer is on (its own lock and outcome): another computer's create that may have gone
@@ -478,6 +478,19 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
       <> · <span className={s.help}>{t('newBot.model.cantTell')}</span></>
     );
   const hostWhy = computer === undefined ? start.why : null;
+  // No computer anywhere in the account (All realms: the shell's list; a named realm: the account-wide setup read says
+  // so) and an answer (the last one kept through a failed refresh) that offers no Free plan: the paid choices stand in
+  // for a form that has nothing to run a Bot on. The old API (legacy) and a read still running keep the form.
+  const shell = useShellData();
+  const emptyHere = open && !done && computers.length === 0 && shell.computers.length === 0 && !shell.computersRead;
+  const setupRead = useSetupState({ enabled: emptyHere && shell.realmId !== 'all' });
+  const noComputer = emptyHere && (shell.realmId === 'all' || setupRead.data?.accountComputers === false);
+  const availability = useFreePlanStatus(noComputer);
+  // A first read that failed with no answer at all: the read's failure with Try again and the paid links, but only over
+  // an untouched form (something typed stays; a blip never unmounts a form being filled in).
+  const choose = noComputer && availability.active && (availability.status
+    ? availability.status.policy !== 'legacy' && !availability.status.offer
+    : availability.failed && !typed);
   const replies = lead.backend === 'llm' ? (model0 ? t('newBot.model.inherit') : modelName)
     : t(`model.member.${formAgentOf(lead)}`);
   const member = lead.backend === 'acp' ? formAgentOf(lead) : undefined;
@@ -522,7 +535,7 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
       discardText={result?.secret ? t('secret.closeAsk') : undefined}
       discardLabel={result?.secret ? t('secret.closeNow') : undefined}
       footer={
-        picking ? undefined : done ? (
+        picking || choose ? undefined : done ? (
           <DrawerFooter
             cancelLabel={t('ui.close')}
             submitLabel={t('newBot.open')}
@@ -546,6 +559,7 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
             onSubmit={() => submit()}
             note={
               <>
+                {!computer && hostWhy?.kind === 'none' && <FreePlanAvailability compact title={t('list.computerRequired')} />}
                 {!computer && !hostWhy && <PanelHint icon="computer">{t('newbot.chooseHost')}</PanelHint>}
                 {create.outcome === 'pending' && <OutcomeBanner kind="pending" title={t('newBot.maybe')} body={t('newBot.maybeBody')} attempt={heldAttempt(create)} onCheck={() => create.readBack()} onDismiss={dismiss} />}
                 {create.outcome === 'not_sent' && <OutcomeBanner kind="failed" title={t('newBot.notSent')} body={t('newBot.notSentBody')} />}
@@ -556,7 +570,9 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
         )
       }
     >
-      <div className={s.drawerForm}>
+      {choose ? <FreePlanAvailability compact title={t('list.computerRequired')} onRefresh={availability.refresh} mode={!availability.status ? 'unknown'
+        : availability.status.next?.kind === 'replacing' ? 'replacing' : availability.status.holding ? 'owned' : availability.status.policy === 'unavailable' ? 'unavailable' : 'choices'} />
+      : <div className={s.drawerForm}>
         {(create.running || create.outcome === 'pending' || (done && stop !== null)) && <StepHeader states={states} withLink={sentLink} running={create.running} />}
         {done ? (
           <>
@@ -703,7 +719,7 @@ export function NewBotDrawer({ open, onClose, computers, realms = [], bots, mode
             </FormSection>
           </div>
         )}
-      </div>
+      </div>}
       <ConfirmDialog
         overlayId="bots-new-bot-autoapprove"
         isOpen={askYolo}

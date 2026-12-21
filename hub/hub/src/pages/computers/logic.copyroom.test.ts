@@ -2,7 +2,7 @@
 // say which servers share one). A listed own server must be active with room; one the list does not show is offered as
 // the computer row names it (the API places it there, as for a copy naming no server).
 import { describe, expect, it } from 'vitest';
-import { copyRoom } from './logic';
+import { copyRoom, serverWords } from './logic';
 import type { Server } from './types';
 
 const sv = (id: string, over: Partial<Server> = {}): Server => ({ id, name: id, place: '', cpu: null, ram: null, disk: null, free: false, days: null, status: 'active', cap: null, ...over });
@@ -16,8 +16,8 @@ describe('copyRoom', () => {
     expect(copyRoom([sv('a'), sv('b', { cap: { used: 3, max: 3 } })], src('b'))).toEqual([]);
     expect(copyRoom([sv('a'), sv('b', { status: 'suspended' })], src('b'))).toEqual([]);
   });
-  it('a source server the list does not show is offered alone, as the computer row names it', () => {
-    expect(copyRoom([sv('a'), sv('c')], src('b')).map((x) => [x.id, x.name])).toEqual([['b', 'own-1']]);
+  it('a source with only a routing host is offered by id, with a neutral label', () => {
+    expect(copyRoom([sv('a'), sv('c')], src('b')).map((x) => [x.id, serverWords(x).label])).toEqual([['b', 'Server']]);
     // Not read yet: nothing is offered until the servers are known.
     expect(copyRoom(undefined, src('b'))).toEqual([]);
   });

@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Plans & Billing            ! Wallet $42.50  Low · 1 unpaid server   Add funds
- See what’s due, pay for your servers and track Free AI.
-  Plans   Bare metal   Wallet & usage
+ Manage your servers, check your balance and track AI usage.
+  Plans   Bare metal   Wallet & usage   Documents
  ─────────────────────━━━━━━━━━━━━━━━━─────────────────────────────────────────
- │ ✗ fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)           [Pay now]
+ │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)     [Pay now]
  ┌────────────────────────────────────┐  ┌───────────────────────────────────┐█
- │                                    │  │  GitHub bonus                     │█
- │    Available balance               │  │ Claim $10.00 in wallet credit.    │█
- │   $42.50                           │  │ [Claim bonus]                     │▀
- │                                    │  │ GitHub account: @octocat          │
- │                                    │  │ One bonus per Hoody account and   │
- │   Use your balance for servers     │  │ per GitHub account.               │
+ │                                    │  │ Next renewals and end dates       │█
+ │    Available balance               │  │                                   │▀
+ │   $42.50                           │  │ T Tokyo Workshop                  │
+ │                                    │  │   Rental ends Nov 14, 2026        │
+ │                                    │  │                                   │
+ │   Use your balance for servers     │  │ Manage servers and renewals       │
  │   and renewals.                    │  └───────────────────────────────────┘
  │   Review AI usage                  │
  │                                    │
  │   Reservation history              │
  └────────────────────────────────────┘
 
-
- Server subscriptions
- Pay, upgrade or change when a server renews.
- What happens when auto-renew is off
+ ┌───────────────────────────────────────────────────────────────────────────┐
+ │  GitHub bonus                                                             │
+ │ Claim $10.00 in wallet credit.                                            │
+ │ [Claim bonus] GitHub account: @octocat                                    │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

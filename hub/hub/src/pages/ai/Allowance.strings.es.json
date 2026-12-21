@@ -1,4 +1,8 @@
 {
+  "credit.loading": "Consultando el crédito de IA…",
+  "credit.separate": "La IA de pago usa tu crédito de IA. Agregar fondos recarga tu billetera por separado.",
+  "empty.reading": "Aún no hay cuota de servidor que mostrar.",
+  "empty.owned": "La cuota de IA se muestra para cada servidor que tienes.",
   "servers": "Tus servidores",
   "label": "Cuota de Hoody AI de tus servidores",
   "col.server": "Servidor",
@@ -6,7 +10,6 @@
   "count_many": "{{count}} servidores",
   "count_other": "{{count}} servidores",
   "empty.title": "Aún no hay servidores",
-  "empty.body": "Aún no tienes un servidor, así que no hay ninguna cuota que mostrar. Cada plan de servidor incluye su propia cuota gratuita de IA.",
   "empty.plans": "Ver planes de servidor",
   "truncated": "Solo se muestran algunos de tus servidores. Billetera y uso los muestra todos.",
   "wallet": "Uso y planes",

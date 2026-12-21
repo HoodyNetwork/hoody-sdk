@@ -72,19 +72,21 @@ export function Settings({ vm, host }: { vm: VmReady; host: Host }) {
   const reason = held?.own && ch.heldError ? heldReason(ch.heldError) : null;
   const locked = why !== null;
   // While the VM runs or is paused (and no hold, framed Hub or unsure name overrides it), the settings show as
-  // read-only values, with the reason.
+  // read-only values, with the reason. They are the VM's own read: an unsaved edit kept from while it was stopped is
+  // not what the VM runs with.
   const readOnlyRunning = stoppedOnly && !held && !framed && !unsure;
+  const read = formOf(vm.spec);
   const readOnlyFacts: Fact[] = readOnlyRunning
     ? [
-        { label: t('settings.memory'), value: formatBinaryBytes(form.memoryMib * MIB) },
-        { label: t('settings.cpus'), value: String(form.vcpus) },
-        { label: t('settings.autostart'), value: t(form.autostart ? 'vm.yes' : 'vm.no') },
-        { label: t('settings.grace'), value: form.graceSeconds !== null ? t('settings.readOnly.grace', { n: form.graceSeconds }) : t('settings.readOnly.default', { n: GRACE_DEFAULT }) },
-        { label: t('settings.screen.on'), value: t(form.screen ? 'vm.on' : 'vm.off') },
-        { label: t('settings.diskBps'), value: form.diskBps !== null ? t('settings.readOnly.bps', { n: Math.round((form.diskBps / MIB) * 100) / 100 }) : t('settings.none') },
-        { label: t('settings.diskIops'), value: form.diskIops !== null ? t('settings.readOnly.iops', { n: form.diskIops }) : t('settings.none') },
+        { label: t('settings.memory'), value: formatBinaryBytes(read.memoryMib * MIB) },
+        { label: t('settings.cpus'), value: String(read.vcpus) },
+        { label: t('settings.autostart'), value: t(read.autostart ? 'vm.yes' : 'vm.no') },
+        { label: t('settings.grace'), value: read.graceSeconds !== null ? t('settings.readOnly.grace', { n: read.graceSeconds }) : t('settings.readOnly.default', { n: GRACE_DEFAULT }) },
+        { label: t('settings.screen.on'), value: t(read.screen ? 'vm.on' : 'vm.off') },
+        { label: t('settings.diskBps'), value: read.diskBps !== null ? t('settings.readOnly.bps', { n: Math.round((read.diskBps / MIB) * 100) / 100 }) : t('settings.none') },
+        { label: t('settings.diskIops'), value: read.diskIops !== null ? t('settings.readOnly.iops', { n: read.diskIops }) : t('settings.none') },
         ...(vm.spec.fileSharing
-          ? [{ label: t('settings.shareQuota'), value: form.shareQuotaBytes !== null ? t('settings.readOnly.quota', { gib: Math.round((form.shareQuotaBytes / GIB) * 100) / 100 }) : t('settings.none') }]
+          ? [{ label: t('settings.shareQuota'), value: read.shareQuotaBytes !== null ? t('settings.readOnly.quota', { size: Math.round((read.shareQuotaBytes / GIB) * 100) / 100 }) : t('settings.none') }]
           : []),
       ]
     : [];

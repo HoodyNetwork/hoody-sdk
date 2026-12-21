@@ -182,7 +182,7 @@ const PickerRow = memo(function PickerRow({ i, mode, id, on, isDisabled, hintId,
             </span>
           </>
         )}
-        {sub && <span className={s.desc}>{sub}</span>}
+        {sub && <bdi className={s.desc}>{sub}</bdi>}
         {i.facts && <span className={s.facts}>{i.facts}</span>}
       </span>
     </div>

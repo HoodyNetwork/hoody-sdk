@@ -32,7 +32,7 @@ test('live terminal: no auto-renew switch; the change is handed to the web Hub',
   const frame = flat(await s.settle());
   expect(renewSwitches()).toEqual([]);
   for (const piece of REASON) expect(frame).toContain(piece);
-  expect(frame).toMatch(/https:\/\/[^\s/]+\/auth\/home\?\S*#\/billing/);
+  expect(frame).toContain('https://hub.example.test/auth/home#/billing?view=wallet');
   expect(frame).toContain('[c Copy link]');
   expect(frame).not.toContain("Couldn't change auto-renew");
   expect(s.failures).toEqual([]);

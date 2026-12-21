@@ -5,20 +5,20 @@
  ────────────━━━━━━━━━─────────────────────────────────────────────────────────
  │ i More subscriptions are not shown.                                        █
  / Search servers       Filters ▾      64 servers  [↻ Refresh]  More actions ▾█
-   F fra-7 › · Medium · Paid plan                                   [Pay now]██
+ ▌ B Bright Lynx › · Medium · Paid plan                             [Pay now]██
    DE Frankfurt                                                              ░█
    4 vCPU · 8 GB RAM · 80 GB disk                                            ░█
    2 computers ›                                                             ░█
    Plan limit of 8 computers                                                 ░█
    ● Payment overdue                                                         ░█
    Unpaid since Oct 20, 2026 · $12.00/mo                                     ░█
- ▌ A ash-3 › · Free                                                          ░█
-   US Ashburn                                                                ░
-   4 vCPU · 8 GB RAM · 160 GB disk                                           ░
-   3 computers ›                                                             ░
-   Get more room                                                             ░
+   L Large · Singapore · 8 vCPU · 32 GB · …200a › · Paid plan                ░█
+   320 GB disk                                                               ░▀
+   0 computers ›                                                             ░
+   Plan limit of 8 computers                                                 ░
    ● Active                                                                  ░
-   Nothing to renew                                                          ░
+   Renews Dec 10, 2026                                                       ░
  1–24 of 64 ‹ ›
 
+ Questions
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

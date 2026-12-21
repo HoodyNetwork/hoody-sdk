@@ -12,7 +12,7 @@ describe('computers: usage is shared across the server', () => {
     await renderPage(page, { path: '/computers?sel=atlas.00a1' });
     const title = await screen.findByRole('heading', { name: strings['ov.status'] }, { timeout: 8000 });
     const section = title.closest('#status[role="group"]') as HTMLElement;
-    const line = interpolate(strings['usage.shared'], { server: 'n12' });
+    const line = interpolate(strings['usage.shared'], { server: 'Swift Otter' });
     expect(within(section).getByText(line)).toBeVisible();
     await userEvent.click(within(section).getByRole('switch', { name: strings['usage.show'] }));
     await within(section).findAllByRole('meter', {}, { timeout: 8000 });

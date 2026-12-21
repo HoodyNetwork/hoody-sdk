@@ -252,10 +252,9 @@ export function Sidebar({ pages, collapsed, onToggleCollapsed, onNavigate, onDis
     requestAnimationFrame(() => openComputerSwitcher());
   };
   const help = inGroup('help');
-  const rentLink = usePageLink('market');
   const billing = usePageLink('billing');
   const upgrade = offerUpgrade && billing ? billing.href + PLANS_TAIL : null;
-  const serverHref = rentLink && (upgrade ?? rentLink.href);
+  const serverHref = billing && (upgrade ?? billing.href + '?view=servers');
   // Upgrade is a specific Plans anchor. A bare Billing link still selects Plans & Billing.
   const serverCurrent = !!serverHref && (upgrade
     ? path === billing?.href && view === 'plans' && hash === 'plans'
@@ -271,7 +270,7 @@ export function Sidebar({ pages, collapsed, onToggleCollapsed, onNavigate, onDis
       </li>
     );
   };
-  const rows = Math.max(1, entries.length + (rentLink ? 1 : 0));
+  const rows = Math.max(1, entries.length + (billing ? 1 : 0));
   // A typical sidebar fits about 40 characters over two lines. Keep longer names
   // on one line with the full label available on hover and keyboard focus.
   const compactHeading = buildLabel.length > 40;

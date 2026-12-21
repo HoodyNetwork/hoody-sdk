@@ -28,7 +28,15 @@ interface Prefill {
   readonly release: (() => void) | null;
 }
 const prefills = new Map<string, Prefill>();
+const listeners = new Set<() => void>();
+const changed = (): void => { for (const l of [...listeners]) l(); };
 
+/** Calls `fn` after any draft changes. The dock's composer reads its draft through this, so a keystroke redraws the composer and
+ *  never the conversation above it. */
+export function subscribeDrafts(fn: () => void): () => void {
+  listeners.add(fn);
+  return () => { listeners.delete(fn); };
+}
 /** Reads a draft by its conversation key. */
 export function draftGet(k: string): string | undefined { return drafts.get(k); }
 /** The draft of slot `k` as it is NOW with taken-back `text` after it (on a new line; alone when the draft is blank). Read at the moment
@@ -42,6 +50,7 @@ export function draftSet(k: string, v: string): void {
   drafts.set(k, v);
   if (!v.trim()) fresh.delete(k);
   if (prefills.get(k)?.whole !== v) prefills.delete(k);
+  changed();
 }
 /** A page's prefill made slot `k`'s draft `whole` over the person's `typed` one (see the header). Call after the
  *  draftSet that wrote `whole`. */
@@ -65,6 +74,7 @@ export function dropUntouchedPrefill(k: string): string | null {
     fresh.delete(k);
     if (!p.owedBefore) p.release?.();
   }
+  changed();
   return p.typed;
 }
 /** Every slot's untouched prefill taken out (the panel closed). */
@@ -101,11 +111,12 @@ export function purgeDrafts(account: string | null): void {
   for (const k of [...drafts.keys()]) if (!account || !k.startsWith(account + '|')) drafts.delete(k);
   for (const k of [...fresh]) if (!account || !k.startsWith(account + '|')) fresh.delete(k);
   for (const k of [...prefills.keys()]) if (!account || !k.startsWith(account + '|')) prefills.delete(k);
+  changed();
 }
 /** How many drafts are held (tests). */
 export function draftCount(): number { return drafts.size; }
 
-onBump((reason) => { if (reason !== 'switch' && reason !== 'fallback') { drafts.clear(); fresh.clear(); prefills.clear(); } });
+onBump((reason) => { if (reason !== 'switch' && reason !== 'fallback') { drafts.clear(); fresh.clear(); prefills.clear(); changed(); } });
 
 /** The outcome callback the panel gives a start taken on slot `k`. Once the start made its new conversation (sent, or
  *  maybe sent and shown), a prefilled draft kept for `k` belongs to it, as shown. Not sent: nothing new was made, so

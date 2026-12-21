@@ -10,28 +10,28 @@
  Vault                 │  8 computers  [ ] Show usage  [Ask the Agent]  [↻ Refresh]  View options ▾                   █
                        │                                                                                              █
 On atlas ▾             │  ▌ █ atlas · Home base  Current                                                  ● Running  ⋯█
- Programs              │     █ Personal  +29 · SG n12 · Singapore · 4 dedicated cores · 8 GB RAM                      █
+ Programs              │     █ Personal  +29 · SG Swift Otter · Singapore · 4 dedicated cores · 8 GB RAM              █
  Schedules             │                                                                                              █
  Scripts               │    █ borealis · Acme storefront                                                  ● Running  ⋯█
- Logs                  │     █ Acme client  · DE fra-7 · Frankfurt · 2 vCPU · 4 GB RAM                                █
+ Logs                  │     █ Acme client  · DE Bright Lynx · Frankfurt · 2 vCPU · 4 GB RAM                          █
  Tunnels               │                                                                                              █
  Notes                 │    █ cedar · Home base                                                           ● Stopped  ⋯█
- AI                    │     █ Personal  · SG n12 · Singapore · 2 dedicated cores · 4 GB RAM                          █
+ AI                    │     █ Personal  · SG Swift Otter · Singapore · 2 dedicated cores · 4 GB RAM                  █
  VMs                   │                                                                                              █
                        │    █ dune · Experiments                                                          ● Starting ⋯█
-                       │     █ Lab  · US ash-3 · Ashburn · 1 vCPU · 2 GB RAM                                          █
+                       │     █ Lab  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM                                     █
                        │                                                                                              █
                        │    █ ember · Acme storefront                                                     ✗ Failed   ⋯█
-                       │     █ Acme client  · DE fra-7 · Frankfurt · 2 vCPU · 4 GB RAM                                █
+                       │     █ Acme client  · DE Bright Lynx · Frankfurt · 2 vCPU · 4 GB RAM                          █
                        │                                                                                              █
 Account                │    █ fjord · Home base                                                           ● Paused   ⋯█
- Plans & Billing       │     █ Personal  · US ash-3 · Ashburn · 1 vCPU · 2 GB RAM                                     █
+ Plans & Billing       │     █ Personal  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM                                █
  Referrals             │                                                                                              █
  Keys and tokens       │    █ granite · Acme storefront                                                   ● Running  ⋯█
- API                   │     █ Acme client  · SG n12 · Singapore · 4 dedicated cores · 16 GB RAM                      ▀
+ API                   │     █ Acme client  · SG Swift Otter · Singapore · 4 dedicated cores · 16 GB RAM              ▀
  Notifications      26 │
  Account               │    █ harbor · Experiments                                                        ● Running  ⋯
-                       │     █ Lab  · US ash-3 · Ashburn · 1 vCPU · 2 GB RAM
+                       │     █ Lab  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM
  + Rent servers        │
  Guide                 │
  Support             2 │

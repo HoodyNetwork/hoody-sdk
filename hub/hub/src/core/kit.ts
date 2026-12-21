@@ -276,8 +276,10 @@ export function admit(route: Route, built: Built, opts: AdmitOptions): KitPlan |
     extra['X-Hoody-Cwd'] = c;
   }
   if (route.cas && route.cas.via === 'etag') {
-    if (typeof o.ifMatch !== 'string' || !IF_MATCH_ETAG.test(o.ifMatch)) return { refused: 'HEADER_NOT_ALLOWED' };
-    extra['If-Match'] = o.ifMatch;
+    if (!(route.cas.optional && o.ifMatch === undefined)) {
+      if (typeof o.ifMatch !== 'string' || !IF_MATCH_ETAG.test(o.ifMatch)) return { refused: 'HEADER_NOT_ALLOWED' };
+      extra['If-Match'] = o.ifMatch;
+    }
   } else if (o.ifMatch !== undefined) return { refused: 'HEADER_NOT_ALLOWED' };
   if ((m !== 'GET' || route.framed === false || route.change === true) && isFramed()) return { refused: 'FRAMED_ACTION_REFUSED' };
   const cap = route.run ? Math.min(route.maxBytes || MIB, RUN_ANSWER) : route.file ? Math.min(route.maxBytes || ERR_BYTES, ERR_BYTES) : route.maxBytes || MIB;

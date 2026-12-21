@@ -6,7 +6,7 @@
 //
 // Paths are the ones rules.ts builds (`/_logs?sinceMs=...`); the core backend turns a path into a
 // route and a query object, and refuses a path no route declares (nothing is sent).
-import { api, download as coreDownload, save as coreSave, stream as coreStream } from '@core';
+import { api, alive, capture, observeServerUpdates, download as coreDownload, save as coreSave, stream as coreStream } from '@core';
 import type { Download } from './export';
 import type { Call } from './explain';
 import type { CoreStream } from './live';
@@ -67,7 +67,12 @@ export function coreApi(): LogsApi {
   const side = (scope: 'realm' | 'base', path: string, o?: CallOpts) => {
     const { pathname, query: q } = split(path);
     const route = scope === 'realm' ? (pathname === '/events' ? routes.changes : null) : pathname === '/users/auth/activity' ? routes.account : null;
-    return send(route ? { route, query: q } : null, o);
+    if (route !== routes.changes) return send(route ? { route, query: q } : null, o);
+    const ctx = capture();
+    return send({ route, query: q }, o).then((raw) => {
+      if (alive(ctx)) observeServerUpdates(ctx.account, raw);
+      return raw;
+    });
   };
   const call: Call = (method, path, body, extra) => {
     const input = { ...(extra.realm ? { realm: extra.realm } : {}), ...(extra.signal ? { signal: extra.signal } : {}), ...(extra.recovers ? { recovers: true } : {}) };

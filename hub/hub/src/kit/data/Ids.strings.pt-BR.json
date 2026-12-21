@@ -1,6 +1,7 @@
 {
   "code.copyAll": "Copiar tudo",
   "copy.value": "Copiar {{label}}",
+  "copy.failedShort": "Falha ao copiar",
   "code.copyLine": "Copiar {{caption}}",
   "code.copyLinePlain": "Copiar esta linha",
   "code.placeholderReason": "Preencha primeiro o que falta",

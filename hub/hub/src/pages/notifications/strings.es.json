@@ -1,7 +1,6 @@
 {
   "token.title": "Las notificaciones se guardan en la cuenta",
   "token.body": "Para ver tus notificaciones, inicia sesión con tu cuenta. No están disponibles con una clave de acceso.",
-  "token.signOut": "Cerrar sesión",
   "lead": "Mensajes sobre tu cuenta: computadoras, alquileres, inicio de sesión y claves.",
   "which": "Qué notificaciones",
   "unread": "Sin leer",
@@ -287,7 +286,7 @@
   "action.computers": "Abrir Computadoras",
   "action.projects": "Abrir Proyectos",
   "action.servers": "Abrir Servidores",
-  "action.setup": "Continuar configuración",
+  "action.viewStatus": "Ver estado",
   "action.reservations": "Ver reservas",
   "action.subscriptions": "Abrir Facturación",
   "action.wallet": "Abrir billetera",

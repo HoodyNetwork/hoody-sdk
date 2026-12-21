@@ -5,7 +5,7 @@
                                                                               █
  ! Run now · may have run Check again ⓘ                                       █
                                                                               █
- ✗ Failed · exit 1 19 days ago See output                                     █
+ ✗ Failed · exit 1 Today 16:53 See output                                     █
  rclone: Failed to sync: couldn't connect to remote:photos (dial tcp: i/o     █
  timeout)
 

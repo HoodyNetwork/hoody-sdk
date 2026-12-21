@@ -281,14 +281,26 @@ function Segment<K extends string>({ x, iconOnly, tipAbove = false }: { x: Segme
       )}
     </ToggleButton>
   );
+  const reason = soft ? <ReasonTip reason={x.disabledReason} shown={soft} id={reasonId} open={open} setOpen={setOpen} trigger={el} placement={tipAbove ? 'top' : 'bottom'} /> : null;
+  // An icon-only segment keeps its Tooltip in both states (turned off while the reason shows): a wrapper that came and
+  // went with the reason would make the button a new element, and a segment turned off under the focus would lose it.
+  if (iconOnly)
+    return (
+      <>
+        <Tooltip content={x.label} isDisabled={soft}>
+          {button}
+        </Tooltip>
+        {reason}
+      </>
+    );
   if (soft)
     return (
       <>
         {button}
-        <ReasonTip reason={x.disabledReason} shown={soft} id={reasonId} open={open} setOpen={setOpen} trigger={el} placement={tipAbove ? 'top' : 'bottom'} />
+        {reason}
       </>
     );
-  return iconOnly ? <Tooltip content={x.label}>{button}</Tooltip> : button;
+  return button;
 }
 
 function UrlSegmented<K extends string>({ param, push, ...rest }: CommonProps<K> & { param: string; push?: boolean; onChange?: (v: K) => void }) {

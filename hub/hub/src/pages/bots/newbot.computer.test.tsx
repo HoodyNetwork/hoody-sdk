@@ -83,15 +83,16 @@ describe('New Bot: the computer picker', () => {
     bootFixtureCore({ realm: 'all' });
     try {
       await mount([
-        comp('c1', 'Atlas', { city: 'Singapore', realmIds: ['r1'] }),
+        comp('c1', 'Atlas', { city: 'Singapore', placement: { city: 'Singapore', display: 'Swift Otter' }, realmIds: ['r1'] }),
         comp('c2', 'Borealis'),
         comp('c3', 'Cinder', { state: 'stopped' }),
         comp('c4', 'Dune', { listState: 'other_realm' }),
       ]);
       await userEvent.click(trigger());
       const list = await screen.findByRole('dialog', { name: strings['picker.computer.label'] });
-      expect(within(list).getByText('Singapore')).toHaveAttribute('title', 'Singapore · srv-c1');
-      expect(within(list).getByText('srv-c2')).toBeInTheDocument();
+      expect(within(list).getByText('Singapore · Swift Otter')).toHaveAttribute('title', 'Singapore · Swift Otter');
+      expect(within(list).getByText('Server')).toBeInTheDocument();
+      expect(list).not.toHaveTextContent(/srv-c[12]/);
       // More than one realm in the list: the realm is the group's heading, drawn once; its rows still say it to assistive tech.
       const acme = within(list).getByRole('group', { name: 'Acme client' });
       const atlas = within(acme).getByRole('radio', { name: /Atlas/ });

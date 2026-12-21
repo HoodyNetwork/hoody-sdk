@@ -1,8 +1,8 @@
-// Vitest: on the Bots list as a table (List), a note about one computer lives in that computer's group: its
-// first row, under its header, without the computer's name again, and with its action (Try again). Bots paused after a
+// Vitest: the list keeps failed reads together above the rows. Ordinary group metadata stays in the table.
+// Bots paused after a
 // sign-in change are the Paused group's: one line per computer (its count, the reason, its Resume), first in the table; a
 // computer whose Bots are all paused has no group of its own. A computer group keeps its paused count in its header.
-// Only what names no group stays above the table, and a search matching no Bot keeps the paused lines there.
+// A search matching no Bot keeps the paused lines above the table.
 import { act, renderPage as renderPageRaw, screen, userEvent, waitFor, within } from '@app/testing';
 import type * as Fixtures from '@app/fixtures';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -140,18 +140,38 @@ describe('the Bots list: each computer\'s notes in its own group', () => {
     await waitFor(() => expect(W.sent.filter((x) => x.key === 'botAction').map((x) => x.vars)).toEqual([{ action: 'resume', computerId: 'c-boreal', suspended: 1 }]));
   });
 
-  it('a failed read and a starting computer show in their groups too, with Try again on the failed one', async () => {
+  it('keeps loaded rows beside one disclosure for the failed read and the starting computer', async () => {
     await renderPage(page, { state: 'partial', path: '/bots' });
-    await screen.findByText(strings['notice.failedShort']);
-    const texts = rowsText();
-    const failedAt = texts.findIndex((x) => x.includes(strings['notice.failedShort']));
-    expect(texts[failedAt - 1]).toMatch(/cinder/);
-    expect(texts[failedAt]).toContain(strings['action.tryAgain']);
-    // Its Try again names the computer it reads again (the visible text stays "Try again").
+    const summary = await screen.findByRole('button', { name: /1 computer is starting.*1 computer didn’t answer in time/ });
+    expect(rowsText().some((text) => text.includes('Chief'))).toBe(true);
+    expect(rowsText().join(' ')).not.toMatch(/cinder|boreal/);
+    await userEvent.click(summary);
+    expect(screen.getByText('cinder: ' + K['read.timeout'])).toBeInTheDocument();
+    expect(screen.getByText('boreal: ' + K['read.starting'])).toBeInTheDocument();
     expect(screen.getByRole('button', { name: K['groupNotes.actionOn'].replace('{{action}}', strings['action.tryAgain']).replace('{{name}}', 'cinder') })).toHaveTextContent(strings['action.tryAgain']);
-    const startingAt = texts.findIndex((x) => x.includes(strings['notice.starting']));
-    expect(texts[startingAt - 1]).toMatch(/boreal/);
-    expect(document.body.textContent).not.toMatch(/(atlas|boreal|cinder): /);
+  });
+
+  it('does not drop the sixth stop action or offer a bulk Start', async () => {
+    await renderPageRaw(page, { state: 'readStoppedMany' });
+    const summary = await screen.findByRole('button', { name: /6 computers are stopped/ });
+    await userEvent.click(summary);
+    expect(screen.getAllByRole('button', { name: /^Start this computer on / })).toHaveLength(6);
+    expect(screen.queryByRole('button', { name: K['read.retryAll'] })).toBeNull();
+  });
+
+  it('ten unavailable computers have one notice for the reads that failed, a truthful empty list, and a retry per computer', async () => {
+    await renderPageRaw(page, { state: 'readOutage' });
+    // Seven running computers did not answer; the three stopped ones are not listed beside them (no read of theirs failed).
+    const summary = await screen.findByRole('button', { name: /^7 computers didn’t answer/ });
+    expect(screen.queryByText(/computers are stopped/)).toBeNull();
+    expect(screen.getByText(strings['list.unavailable'])).toBeInTheDocument();
+    expect(screen.queryByText(strings['empty.title'])).toBeNull();
+    expect(document.querySelector('[data-skeleton]')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Try again on / })).toBeNull();
+    await userEvent.click(summary);
+    expect(screen.getAllByRole('button', { name: /^Try again on / })).toHaveLength(7);
+    expect(screen.queryAllByRole('button', { name: /^Start this computer on / })).toHaveLength(0);
+    expect(screen.getByRole('button', { name: K['read.retryAll'] })).toBeInTheDocument();
   });
 
 });
@@ -196,9 +216,10 @@ describe('the Bots list grouped by computer reads as computer, then its Bots', (
     for (const g of pausedOnly) expect(g.btn.textContent).not.toContain(strings['group.countNone']);
   });
 
-  it('a computer whose Bots could not be read says so in its header, never "No Bots"', async () => {
+  it('a computer whose Bots could not be read gets one notice, never "No Bots"', async () => {
     await renderPage(page, { state: 'railLong', path: '/bots' });
-    await waitFor(() => expect(groupsDrawn().some((g) => g.btn.textContent?.includes(strings['group.countFailed']))).toBe(true));
+    expect(await screen.findByText('cinder-production-worker-eu-central-01: ' + K['read.unknown'])).toBeInTheDocument();
+    expect(groupsDrawn().some((g) => g.btn.textContent?.includes('cinder-production'))).toBe(false);
     for (const g of groupsDrawn()) expect(g.btn.textContent).not.toContain(strings['group.countNone']);
   });
 

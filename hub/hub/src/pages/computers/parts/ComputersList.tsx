@@ -1,7 +1,7 @@
 // The computers table: search, filter chips, sort, hover actions, one row per computer. With a
 // computer selected the kit narrows this to the list presentation (the columns with a lower priority drop).
 import { AskAgentDrawer, formatDateTime, Meter, Button, DataTable, RowNote, useContainerNarrow, useDataView, StatusPill, Tag, createColumnHelper, useStrings, useListPane, type FilterChip, type RowActionEntry, type ToolbarAction } from '@kit';
-import { hostEnv, useCan } from '@core';
+import { hostEnv, serverFragment, useCan } from '@core';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useMachinesView } from './machinesView';
 import { type Caps, type Op, access as accessOf, handleOf, serverKey, stateGroup, allowedOps, allows, bucket, projectName, sizeParts, sizeText, usageReadings } from '../logic';
@@ -15,7 +15,8 @@ import { MachineMark } from './MachineMark';
 import { DefaultBadge, useDefaultMenu } from './DefaultSwitch';
 import { type ComputerAction, computerMenu, notRunningReason } from './menu';
 import { useOut } from './useOut';
-import { serverNameOf } from './serverShown';
+import { serverOf } from './upgrade';
+import { serverNameOf, sizeBeyondLabel } from './serverShown';
 import { useLastPrograms, useLastUsage, usePlaceServers, useServers } from '../data';
 import type { OpState } from './ops';
 import s from './parts.module.css';
@@ -119,7 +120,8 @@ export function ComputersList(p: ComputersListProps) {
   const listed = useServers();
   const known = place.data ?? listed.data;
   const byId = useMemo(() => new Map((known ?? []).map((x) => [x.id, x])), [known]);
-  const ownName = useCallback((c: Computer) => serverNameOf(c, byId.get(c.server_id || c.server?.id || '')), [byId]);
+  const ownServer = useCallback((c: Computer) => byId.get(c.server_id || c.server?.id || '') ?? serverOf(c, known), [byId, known]);
+  const ownName = useCallback((c: Computer) => serverNameOf(c, ownServer(c)), [ownServer]);
   // The account's default: its badge on the owner's own default, and each row's Make default… entry (DefaultSwitch.tsx).
   const defaults = useDefaultMenu(p.projects, p.onAction);
   // Keep the status track aligned even in the narrow rail, with space left for the realm and server.
@@ -251,8 +253,10 @@ export function ComputersList(p: ComputersListProps) {
         meta: { width: '150px', priority: 2, label: t('col.size') },
         cell: (c) => {
           if (rail) return null;
-          const sz = sizeParts(c.row.original);
-          return sz.cores === null && sz.ramGb === null ? '—' : sizeText(sz, t);
+          // Only what the server label has not said already (an old API's fallback label can carry the size).
+          const { shown, size: sz } = sizeBeyondLabel(c.row.original, ownServer(c.row.original));
+          if (sz.cores === null && sz.ramGb === null) return shown.includesSize ? null : '—';
+          return sizeText(sz, t);
         },
       }),
       col.accessor((r) => accessOf(r).state, {
@@ -301,7 +305,7 @@ export function ComputersList(p: ComputersListProps) {
         : []),
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t, p.projects, p.realms, p.currentId, p.ops, p.caps, showUsage, p.usage, canAccess, asCard, rail, phoneList, ownName, columnLabels],
+    [t, p.projects, p.realms, p.currentId, p.ops, p.caps, showUsage, p.usage, canAccess, asCard, rail, phoneList, ownName, ownServer, columnLabels],
   );
 
   // Group before paging, preserving the chosen sort inside each section.
@@ -318,7 +322,7 @@ export function ComputersList(p: ComputersListProps) {
     pageSize: 50,
     isLoading: p.loading,
     error: p.error,
-    search: (c) => [c.name, projectName(p.projects, c.project_id), ownName(c), c.server?.city],
+    search: (c) => [c.name, projectName(p.projects, c.project_id), ownName(c), serverFragment(c.server?.city)],
     filters: [
       {
         id: 'state',

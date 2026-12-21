@@ -14,6 +14,7 @@
   "rental": "レンタル {{number}}",
   "rentalState": "レンタル · {{state}}",
   "partial": "すべてのサブスクリプションを読み込めませんでした。請求と有料サーバーを確認するには更新してください。",
+  "unresolvedLink": "このリンクに対応するサーバーを1台に特定できませんでした。一覧からサーバーを選択してください。",
   "serversFailed": "サーバー一覧を読み込めませんでした",
   "items_other": "{{count}}件",
   "more_other": "ほか{{count}}件",

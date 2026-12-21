@@ -17,7 +17,7 @@ import { EXIT_LOCK, DOCS_EXIT, DOCS_VPN, SCHEMES, isScheme, proxyLabel, viaOf, v
 export { EXIT_LOCK, SCHEMES, exitStateOf, proxyLabel, viaOf, looksLocal, validHost, validPort, formProblem, formReady, upstreamLine, setProved, clearProved, exitTable, useExitGlance } from './ExitIp.pure';
 export type { Scheme, ExitState, ExitForm, FormProblem, SetVars, ClearVars, ExitGlance } from './ExitIp.pure';
 import type { Scheme, ExitState, ExitForm, SetVars, ClearVars } from './ExitIp.pure';
-import { AnatomySection, Band, ChoiceCards, ComputerPicker, SR_ONLY, ConfirmDialog, Drawer, ErrorState, FormFooter, HeldBand, Icon, Link, Outcome, Notice, PickerField, SecretInput, Select, Skeleton, Stack, Tag, TextField, Why, useComputerChoice, useStrings, useWipeOn, type OutcomeLike } from '@kit';
+import { AnatomySection, Band, ChoiceCards, ComputerPicker, SR_ONLY, ConfirmDialog, Drawer, ComputerReads, FormFooter, HeldBand, Icon, Link, Outcome, Notice, PickerField, SecretInput, Select, Skeleton, Stack, Tag, TextField, Why, useComputerChoice, useStrings, useWipeOn, type OutcomeLike } from '@kit';
 import { useEffect, useState, type ReactNode } from 'react';
 import { subjectOf, useComputers } from '../data';
 import { bucket } from '../logic';
@@ -30,7 +30,6 @@ import pageStrings from '../strings.en.json';
 import strings from './ExitIp.strings.en.json';
 import s from './parts.module.css';
 import n from './Network.module.css';
-import { serverWordsOf } from './serverShown';
 import { QuietNote } from './TabA';
 /** 'off': not an exit but no internet at all, asked of Internet access above; the exit stays as it is. */
 type Choice = 'own' | 'computer' | 'proxy' | 'off';
@@ -218,7 +217,7 @@ export function ExitIp({ c, canWrite, noInternet }: { c: Computer; canWrite: boo
       ) : (
         <div className={s.stack}>
           {!up.isPending && (!st || st.kind === 'unknown' || up.isError) ? (
-            <ErrorState size="compact" title={t('exit.readFailed', { name: c.name })} error={up.error} onRetry={() => void up.refetch()} retrying={up.isFetching} />
+            <ComputerReads failures={[{ id: c.id, context: t('exit.readFailed', { name: c.name }), error: up.error, retry: up.refetch, busy: up.isFetching }]} />
           ) : null}
           <Diagram name={c.name} st={up.isPending ? 'pending' : up.isError ? undefined : st} label={exitName} />
           <div role="status" /* reason: the exit setting in words, announced when it changes */>
@@ -305,7 +304,7 @@ export function ExitIp({ c, canWrite, noInternet }: { c: Computer; canWrite: boo
                     <PickerField label={t('exit.computer.label')} description={t('exit.computer.rules', { name: c.name, other: viaTarget?.name ?? t('exit.computer.that') })}>
                       <ComputerPicker
                         label={t('exit.computer.label')}
-                        computers={others.map((x) => choiceOf({ ...x, server_label: serverWordsOf(x, undefined), city: x.server?.city, country: x.server?.country }))}
+                        computers={others.map((x) => choiceOf({ ...x, city: x.server?.city, country: x.server?.country }))}
                         value={viaPick}
                         onChange={setViaPick}
                       />

@@ -15,6 +15,7 @@ import { expect, test } from 'bun:test';
 import { drawTest } from '../../term/prim/testing';
 import { FocusRoot, Pressable, Text } from '../../term/prim';
 import { OverlayHost } from '../../term/prim/Overlay';
+import { queryAllByRole, semanticsOf } from '../../term/prim/semantics';
 import { INFO_TIP_MAX, InfoLine, InfoTip, plainText } from './InfoTip';
 
 async function esc(t: { mockInput: { pressEscape(): void }; settle(): Promise<string> }): Promise<string> {
@@ -150,4 +151,21 @@ test('placement: at the end when 35 columns fit, else below', async () => {
 test('helpers', () => {
   expect(INFO_TIP_MAX).toBe(200);
   expect(plainText(['Run ', 3, ' times'])).toBe('Run 3 times');
+});
+
+// The web names the term form by `name` (aria-label) when its words say too little alone; the terminal does too.
+test('term form: `name` names the trigger; without it, its words do', async () => {
+  const t = await drawTest(
+    <FocusRoot><OverlayHost>
+      <InfoTip text="Realms in use out of the plan's." subject="Realms" name="1 of 5 realms in use">1/5</InfoTip>
+      <InfoTip text="The command's last answer." subject="">7 tools</InfoTip>
+    </OverlayHost></FocusRoot>,
+    { width: 80, height: 24 },
+  );
+  await t.settle();
+  const names = queryAllByRole(semanticsOf(t.renderer as never), 'button').map((n) => n.name);
+  expect(names).toContain('1 of 5 realms in use');
+  expect(names).not.toContain('1/5');
+  expect(names).toContain('7 tools');
+  t.renderer.destroy();
 });

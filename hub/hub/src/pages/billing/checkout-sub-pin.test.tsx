@@ -30,6 +30,21 @@ beforeEach(() => {
   fx.unknowns = [];
 });
 
+it.each([undefined, null, '   '])('keeps the upgrade location notice for a missing or blank name (%j)', async (server_display_name) => {
+  const id = 'a1b2c3d4e5f60718293a4b01';
+  const sub = {
+    id, state: 'active', server_id: '6612aa0b0c0d0e0f10111213', server_name: 'n12',
+    ...(server_display_name === undefined ? {} : { server_display_name }),
+    plan_id: 'plan-plus-v2', plan: { title: 'Plus', resources: { cpu_cores: 3, ram_gb: 6 } },
+    region: { region: 'sg-sin', country: 'SG', city: 'Singapore' },
+  };
+  fx.swap = { subs: [sub], partial: null };
+  await renderPage(page, { path: `/billing?checkout=upgrade&sub=${id}&plan=plan-pro-v2&exact=true` });
+  const dialog = await screen.findByRole('dialog');
+  const notice = strings['loc.stays'].replace('{{server}}', 'Plus · Singapore · 3 vCPU · 6 GB').replace('{{place}}', 'Singapore');
+  expect(await within(dialog).findByText(notice)).toBeVisible();
+});
+
 describe('an open pay checkout keeps its subscription', () => {
   // Regression pins: the two tests below open with clash-2's whole id, which no earlier
   // code resolved by ending either, so they pin the behaviour and do not tell an ending lookup apart. The tests
@@ -38,26 +53,26 @@ describe('an open pay checkout keeps its subscription', () => {
     await renderPage(page, { state: 'held-clash-gone', path: `/billing?view=wallet&checkout=pay&sub=${C2}` });
     const d = await screen.findByRole('dialog');
     expect(await within(d).findByRole('button', { name: strings['subs.payConfirm'] }, { timeout: 10_000 })).toBeInTheDocument();
-    expect(within(d).getAllByText(/clash-2/).length).toBeGreaterThan(0);
+    expect(within(d).getAllByText(/Build 2/).length).toBeGreaterThan(0);
     // The next read lists clash-1 alone (same ending).
-    fx.swap = { ...fx.first, subs: fx.first.subs.map((s: any) => ({ ...s, id: `${'a'.repeat(16)}deadbeef`, server_name: 'clash-1' })) };
+    fx.swap = { ...fx.first, subs: fx.first.subs.map((s: any) => ({ ...s, id: `${'a'.repeat(16)}deadbeef`, server_name: 'clash-1', server_display_name: 'Build 1' })) };
     await userEvent.click(within(d).getByRole('checkbox'));
     await act(async () => { await new Promise((r) => setTimeout(r, 100)); });
-    expect(within(d).queryByText(/clash-1/)).toBeNull();
+    expect(within(d).queryByText(/Build 1/)).toBeNull();
     expect(within(d).queryByRole('button', { name: strings['subs.payConfirm'] })).toBeNull();
     expect(within(d).getByText(strings.payMissing)).toBeInTheDocument();
   });
 
   it('regression pin: the opened server leaves the list and clash-1, with the same ending, has a kept payment: neither its recovery nor its resend is offered', async () => {
-    fx.unknowns = [{ key: 'kept-pay', title: 'clash-1', target: { kind: 'pay', item: null, sub: 'deadbeef', subId: C1, days: null } }];
+    fx.unknowns = [{ key: 'kept-pay', title: 'Build 1', target: { kind: 'pay', item: null, sub: 'deadbeef', subId: C1, days: null } }];
     await renderPage(page, { state: 'held-clash-gone', path: `/billing?view=wallet&checkout=pay&sub=${C2}` });
     const d = await screen.findByRole('dialog');
     expect(await within(d).findByRole('button', { name: strings['subs.payConfirm'] }, { timeout: 10_000 })).toBeInTheDocument();
-    fx.swap = { ...fx.first, subs: fx.first.subs.map((s: any) => ({ ...s, id: C1, server_name: 'clash-1' })) };
+    fx.swap = { ...fx.first, subs: fx.first.subs.map((s: any) => ({ ...s, id: C1, server_name: 'clash-1', server_display_name: 'Build 1' })) };
     await userEvent.click(within(d).getByRole('checkbox'));
     await act(async () => { await new Promise((r) => setTimeout(r, 100)); });
     expect(within(d).queryByText(strings['held.unknownTitle'])).toBeNull();
-    expect(within(d).queryByText(/clash-1/)).toBeNull();
+    expect(within(d).queryByText(/Build 1/)).toBeNull();
     expect(within(d).queryByRole('button', { name: /send|again/i })).toBeNull();
     expect(within(d).getByText(strings.payMissing)).toBeInTheDocument();
   });
@@ -91,17 +106,17 @@ describe('an open pay checkout keeps its subscription', () => {
     await renderPage(page, { state: 'held-clash-gone', path: '/billing?view=wallet&checkout=pay&sub=deadbeef' });
     const d = await screen.findByRole('dialog');
     expect(await within(d).findByText(strings.payAmbiguous, {}, { timeout: 10_000 })).toBeInTheDocument();
-    expect(within(d).queryByText(/clash-2/)).toBeNull();
+    expect(within(d).queryByText(/Build 2/)).toBeNull();
     expect(within(d).queryByRole('button', { name: strings['subs.payConfirm'] })).toBeNull();
   });
 
   it("an old short link naming no listed server, another server's kept payment with that ending: neither its recovery nor its resend", async () => {
-    fx.unknowns = [{ key: 'kept-pay', title: 'clash-1', target: { kind: 'pay', item: null, sub: 'deadbeef', subId: C1, days: null } }];
+    fx.unknowns = [{ key: 'kept-pay', title: 'Build 1', target: { kind: 'pay', item: null, sub: 'deadbeef', subId: C1, days: null } }];
     await renderPage(page, { path: '/billing?view=wallet&checkout=pay&sub=deadbeef' });
     const d = await screen.findByRole('dialog');
     expect(await within(d).findByText(strings.payAmbiguous, {}, { timeout: 10_000 })).toBeInTheDocument();
     expect(within(d).queryByText(strings['held.unknownTitle'])).toBeNull();
-    expect(within(d).queryByText(/clash-1/)).toBeNull();
+    expect(within(d).queryByText(/Build 1/)).toBeNull();
     expect(within(d).queryByRole('button', { name: /send|again/i })).toBeNull();
   });
 });

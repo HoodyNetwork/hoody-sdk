@@ -12,7 +12,7 @@ const none = { data: [], total: 0 };
 
 describe('Sidebar server offer', () => {
   it('only offers an upgrade when both complete lists rule out live paid servers', () => {
-    expect(noPaidServer(none, none)).toBe(true);
+    expect(noPaidServer(none, none)).toBe(false);
     expect(noPaidServer({ data: [free, { status: 'expired' }] }, { data: [{ state: 'terminated' }], total: 1 })).toBe(true);
     expect(noPaidServer({ data: [free, rented] }, none)).toBe(false);
     for (const state of ['active', 'held', 'provisioning']) {

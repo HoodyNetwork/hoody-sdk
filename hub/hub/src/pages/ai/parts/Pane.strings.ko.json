@@ -38,6 +38,7 @@
   "list.noMatch": "일치하는 채팅 없음",
   "list.count_other": "채팅 {{count}}개",
   "list.partial": "일부 채팅이 표시되지 않을 수 있어요.",
+  "group.openComputer": "컴퓨터 열기",
   "group.notRead.stopped": "컴퓨터가 중지돼 채팅을 읽지 않았어요. 채팅을 보려면 컴퓨터를 시작하세요.",
   "group.notRead.starting": "컴퓨터가 시작 중이라 아직 채팅을 읽지 않았어요.",
   "group.notRead.attention": "컴퓨터 상태를 확인해야 해서 채팅을 읽지 않았어요.",
@@ -78,5 +79,6 @@
   "main.pickBody": "{{computer}}의 내 채팅이 최근 활동순으로 표시돼요. 응답을 기다리는 채팅이 먼저 표시돼요.",
   "main.back": "← 채팅",
   "noComputer.title": "컴퓨터 선택",
+  "noComputer.needs": "AI 채팅은 컴퓨터에서 실행돼요.",
   "noComputer.body": "AI는 내 컴퓨터 중 한 대에서 실행돼요. 상단 바에서 컴퓨터를 선택하세요."
 }

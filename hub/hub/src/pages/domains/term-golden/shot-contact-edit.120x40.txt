@@ -37,4 +37,4 @@ Account                │ Email
  Support             2 │ Street address
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │ No changes yet.                                                       [Cancel]   Save contact
- Typing · Esc leaves the field · Ctrl+K commands
+ Typing · page shortcuts paused

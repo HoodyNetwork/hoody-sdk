@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Plans & Billing                           ! Wallet $42.50  Low · 1 unpaid server   Add funds
- Computers             │  See what’s due, pay for your servers and track Free AI.
+ Computers             │  Manage your servers, check your balance and track AI usage.
  Files                 │
- Bots                  │   Plans   Bare metal   Wallet & usage
+ Bots                  │   Plans   Bare metal   Wallet & usage   Documents
  Email               3 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
- Domains               │  │ ✗ fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)                          [Pay now]
+ Domains               │  │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)                    [Pay now]
  Board                 │
  Demo                  │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐█
- Vault                 │  │                                           │  │ Next renewals                             │█
+ Vault                 │  │                                           │  │ Next renewals and end dates               │█
                        │  │    Available balance                      │  │                                           │█
-On atlas ▾             │  │   $42.50                                  │  │ N n12                                     │█
- Programs              │  │                                           │  │   Renews Nov 22, 2026                     │█
+On atlas ▾             │  │   $42.50                                  │  │ T Tokyo Workshop                          │█
+ Programs              │  │                                           │  │   Rental ends Nov 14, 2026                │█
  Schedules             │  │                                           │  │                                           │█
- Scripts               │  │   Use your balance for servers and        │  │ P Plus server                             │█
- Logs                  │  │   renewals.                               │  │   Renews Dec 11, 2026                     │█
+ Scripts               │  │   Use your balance for servers and        │  │ S Swift Otter                             │█
+ Logs                  │  │   renewals.                               │  │   Renews Nov 22, 2026                     │█
  Tunnels               │  │   Review AI usage Reservation history     │  │                                           │█
- Notes                 │  └───────────────────────────────────────────┘  │ Paid servers 4 · Auto-renew on 2          │█
- AI                    │                                                 │                                           │█
- VMs                   │                                                 │ Manage subscriptions                      │
-                       │                                                 └───────────────────────────────────────────┘
-                       │
+ Notes                 │  └───────────────────────────────────────────┘  │ Manage servers and renewals               │▀
+ AI                    │                                                 └───────────────────────────────────────────┘
+ VMs                   │
                        │  GitHub bonus ● Claimed $10.00 added to your Wallet on Oct 30, 2026.
                        │
                        │
-                       │  Server subscriptions
-Account                │  Pay, upgrade or change when a server renews. What happens when auto-renew is off
-▌Plans & Billing       │
- Referrals             │  / Search                   State ▾                                    4 servers  [↻ Refresh]
+                       │  Your servers
+                       │  Dedicated servers don’t auto-renew. Choose Extend rental before the end date to pay from
+                       │  your wallet. Adding funds alone won’t extend it. Turning on plan auto-renew is free. At
+Account                │  renewal we use referral credit, then your wallet balance. If it’s off or funds run short,
+▌Plans & Billing       │  the server stops.
+ Referrals             │  What happens when auto-renew is off
  Keys and tokens       │
- API                   │    Server                 State                           Price Auto-renew
- Notifications      26 │    Plus server            ● Setting up                $10.00/mo [■ on ] On                  ⋯
- Account               │    SG n12                 ● Active                    $10.00/mo [■ on ] On        [Upgrade] ⋯
-                       │    Singapore
- + Rent servers        │    DE fra-7               ✗ On hold                   $25.00/mo —                   [Pay now]
- Guide                 │    Frankfurt, Germany
- Support             2 │    SG Singapore M         ● Active                    $25.00/mo [□ off] Off       [Upgrade] ⋯
-                       │    Singapore
-hub.example.test       │
+ API                   │  / Search                   Filters ▾                                  6 servers  [↻ Refresh]
+ Notifications      26 │
+ Account               │    DE Bright Lynx                                          ✗ On hold                [Pay now]
+                       │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo
+ + Rent servers        │
+ Guide                 │    Plus · 3 vCPU · 6 GB                                    ● Setting up                     ⋯
+ Support             2 │    Plus plan · Renews Dec 11, 2026 · $10.00/mo · [■ on ] Auto-renew on
+                       │
+hub.example.test       │    SG Swift Otter                                          ● Active               [Upgrade] ⋯
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

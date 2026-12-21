@@ -24,6 +24,7 @@ import { Button } from '../controls/Button';
 import { Tag } from '../data/Display';
 import { TextButton } from '../controls/Link';
 import { useDrawer } from '../overlays/Drawer';
+import { plainText } from '../overlays/InfoTip';
 import { unflagged } from '../format';
 import { isUnknown } from '../outcome';
 import { ErrorDetails, errorSentence, pendingFacts, useErrorInfo } from '../states/ErrorDetails';
@@ -69,7 +70,17 @@ export const NumberField: (props: NumberFieldProps) => JSX.Element = ({ label, d
   useImperativeHandle(inputRef as Ref<HTMLInputElement> | undefined, () => refLike<HTMLInputElement>(() => handle.current?.focus()), []);
   const v = useValidation({
     name: rest.name, value, empty: Number.isNaN(value), isRequired: rest.isRequired, validate: rest.validate,
-    isInvalid: rest.isInvalid, errorMessage, validationBehavior: rest.validationBehavior, focus: () => handle.current?.focus(),
+    // The web field spreads pageErrorProps after the caller's props: a page error validates 'aria' whatever was asked.
+    isInvalid: rest.isInvalid, errorMessage, validationBehavior: (rest.isInvalid ?? errorMessage) ? 'aria' : rest.validationBehavior, isDisabled, focus: () => handle.current?.focus(),
+  });
+  // The number when the focus came, and a leave waiting for the render that holds the committed number.
+  const atFocus = useRef(value);
+  const leaving = useRef(false);
+  const { left } = v;
+  useEffect(() => {
+    if (!leaving.current || focused) return;
+    leaving.current = false;
+    left(!Object.is(atFocus.current, value));
   });
   const atMin = !state.canDecrement;
   const atMax = !state.canIncrement;
@@ -113,7 +124,11 @@ export const NumberField: (props: NumberFieldProps) => JSX.Element = ({ label, d
           }}
           onFocusChange={(f) => {
             setFocused(f);
-            if (!f) { const before = state.numberValue; state.commit(); v.left(!Object.is(before, state.numberValue)); }
+            if (f) { atFocus.current = value; return; }
+            // The number this commit makes is known only in the next render (`state.numberValue` here is this render's),
+            // so the leave is judged there, against the number the field had when the focus came.
+            leaving.current = true;
+            state.commit();
           }}
         />
         {unit ? <Text colour="faint">{unit}</Text> : null}
@@ -265,7 +280,7 @@ export function Select<V extends string>({ label, description, errorMessage, opt
   useEffect(() => { setCursor(firstCursor(rows, value)); }, [rows, value]);
   const picked = options.find((o) => o.value === value);
   const anchor = useAnchor();
-  const v = useValidation({ value, empty: value === undefined, isRequired: rest.isRequired, errorMessage, focus: () => trig.focus() });
+  const v = useValidation({ value, empty: value === undefined, isRequired: rest.isRequired, errorMessage, isDisabled, focus: () => trig.focus() });
   // Typeahead on the closed trigger (React Aria's): letters typed within a second build a prefix.
   const typed = useRef({ text: '', at: 0 });
   const typeahead = (ch: string): void => {
@@ -376,7 +391,7 @@ export function Combobox<V extends string>({ label, description, errorMessage, o
   const handle = useRef<FieldHandle | null>(null);
   useImperativeHandle(inputRef as Ref<HTMLInputElement> | undefined, () => refLike<HTMLInputElement>(() => handle.current?.focus()), []);
   const anchor = useAnchor();
-  const v = useValidation({ value, empty: value === undefined, isRequired: rest.isRequired, errorMessage, focus: () => handle.current?.focus() });
+  const v = useValidation({ value, empty: value === undefined, isRequired: rest.isRequired, errorMessage, isDisabled, focus: () => handle.current?.focus() });
   const form = useTermForm();
   // The pick already chosen puts its label back and closes (React Stately's commit of the selected key); another one
   // reports itself and closes (the text follows when the parent stores it, else returns to the parent's on leaving).
@@ -520,7 +535,7 @@ export function RadioGroup<V extends string>({ label, description, errorMessage,
   // stays the kit's (useValidation), so the state gets no isRequired.
   const state = useRadioGroupState({ value: value ?? null, onChange: (next) => { if (next !== null) onChange(next as V); }, isDisabled });
   const selected = (state.selectedValue ?? undefined) as V | undefined;
-  const v = useValidation({ value: selected, empty: selected === undefined, isRequired: rest.isRequired, errorMessage, focus: () => f.focus() });
+  const v = useValidation({ value: selected, empty: selected === undefined, isRequired: rest.isRequired, errorMessage, isDisabled, focus: () => f.focus() });
   const choose = (o: Option<V>): void => { setCursor(o.value); state.setSelectedValue(o.value); };
   // One Tab stop: arrows move and select, as React Aria's radio group does; Space selects the one under the cursor.
   const step = (dir: 1 | -1): void => {
@@ -652,8 +667,9 @@ export const FormFooter: (props: FormFooterProps) => JSX.Element = ({
 
   let state: ReactNode = null;
   if (o && o.kind !== 'done') {
-    // A page's refusal words show only on a definite refusal: a refusal whose facts say pending keeps the unknown-outcome words.
-    const detail = o.kind === 'pending' ? pendingDetail : pending ? undefined : failedDetail;
+    // A page's refusal words show only on a refusal (kind failed): a refusal whose facts say pending keeps the unknown-outcome words,
+    // and not sent / stale keep their own (a stale answer was dropped after its context ended, not refused).
+    const detail = o.kind === 'pending' ? pendingDetail : o.kind === 'failed' && !pending ? failedDetail : undefined;
     state = <Outcome outcome={o} detail={detail} error={info} errorWords={errorWords} wrap />;
   } else if (doneShown && !dirty) {
     state = <Outcome outcome={o} doneText={doneText ?? t('form.saved')} />;
@@ -668,6 +684,14 @@ export const FormFooter: (props: FormFooterProps) => JSX.Element = ({
     // As the web: an untouched form says why its submit is off (never a locked one: read-only or held).
     state = <Text colour="muted">{t('form.noChanges')}</Text>;
   }
+  // As the web: with `explain`, the off submit says why (the slot's plain-string reason, a formatted reason's words, or
+  // "No changes yet." for an untouched form), so it stays a Tab stop that tells why.
+  const submitOff = Boolean((requireDirty && !dirty) || form.locked || submitDisabled);
+  const reasonWords = typeof reason === 'string' ? reason : reason ? plainText(reason).trim() : '';
+  const offReason = !explain || nativeReason || reasonAtField || !submitOff ? undefined
+    : reasonWords !== '' ? reasonWords
+      : !reason && requireDirty && !dirty && !form.locked ? t('form.noChanges')
+        : undefined;
 
   return (
     // Wraps only when there is a state line to fold under the buttons; an empty state takes no room (a content-sized
@@ -679,8 +703,8 @@ export const FormFooter: (props: FormFooterProps) => JSX.Element = ({
     <Box dir="row" gap={2} wrap={state !== null} align="center" shrink={0} width={state !== null ? '100%' : undefined}>
       {state !== null ? <Box grow={1} shrink={1} basis={0} minWidth={10}>{state}</Box> : null}
       <Box dir="row" gap={1} shrink={0}>
-        {onDiscard && !pending && (
-          <Button variant="ghost" isDisabled={!dirty || busy} onPress={onDiscard}>{t('form.discard')}</Button>
+        {onDiscard && dirty && !pending && (
+          <Button variant="ghost" isDisabled={busy} onPress={onDiscard}>{t('form.discard')}</Button>
         )}
         {(onCancel || drawer) && cancel && (
           <Button variant="secondary" isDisabled={lock} onPress={cancel}>{pending ? t('form.close') : t('form.cancel')}</Button>
@@ -692,7 +716,8 @@ export const FormFooter: (props: FormFooterProps) => JSX.Element = ({
             variant={tone === 'danger' ? 'secondary' : 'primary'}
             tone={tone}
             busy={busy}
-            isDisabled={(requireDirty && !dirty) || form.locked || submitDisabled}
+            isDisabled={submitOff}
+            {...(offReason ? { disabledReason: offReason } : {})}
             type={onSubmit ? 'button' : 'submit'}
             onPress={busy ? undefined : onSubmit}
           >

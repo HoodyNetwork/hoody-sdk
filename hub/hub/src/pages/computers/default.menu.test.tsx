@@ -38,7 +38,7 @@ const menuOf = async (name: string) => {
 const closeMenu = () => userEvent.keyboard('{Escape}');
 const show = (w: Partial<DefaultWorld> = {}, o: { realm?: string; rules?: Parameters<typeof renderPage>[1] extends infer R ? R extends { rules?: infer X } ? X : never : never } = {}) =>
   renderPage(page, { path: '/computers', realm: o.realm ?? 'all', rules: [...(o.rules ?? []), ...defaultRules({ defaultId: CEDAR, ...w })] });
-const why = (code: string) => strings[`mkdef.why.${code}` as keyof typeof strings];
+const why = (code: string) => code === 'NO_BASE_FREE_SERVER' ? strings['mkdef.noBase'] : strings[`mkdef.why.${code}` as keyof typeof strings];
 
 beforeEach(() => {
   resetFixtureServer();

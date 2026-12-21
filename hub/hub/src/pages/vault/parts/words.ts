@@ -43,10 +43,12 @@ export function changeText(t: T, c: Change, secondsLeft?: number): string | null
 
 /** Seconds left of a 429 wait (0 when none): counts down once a second while `until` is set. The value is read from the
  * wall clock at each render, so it is right from the render a deadline is set (even long after the last tick, and
- * after the clock moved back); the hook only re-renders it a second apart. */
+ * after the clock moved back); the hook only re-renders it a second apart, and only while seconds are left: a wait that
+ * has run out keeps no timer (its `until` stays set until the next write replaces it). */
 export function useCountdown(until: number | null): number {
-  useNow(until !== null);
-  return until === null ? 0 : Math.max(0, Math.ceil((until - Date.now()) / 1000));
+  const left = until === null ? 0 : Math.max(0, Math.ceil((until - Date.now()) / 1000));
+  useNow(left > 0);
+  return left;
 }
 
 /** The wait a change asks for, as an end time (null: none). */

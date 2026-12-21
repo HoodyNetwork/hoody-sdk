@@ -4,10 +4,10 @@
  Files                 │  shares the same notes.
  Bots                  │
  Email               3 │
- Domains               │  · Notes live on your computers
- Board                 │    Notes are saved on a computer. Get a computer to start writing notes.
- Demo                  │
- Vault                 │     Get a computer
+ Domains               │  Notes live on your computers
+ Board                 │  Notes are saved on a computer. Get a computer to start writing notes.
+ Demo                  │   Get a computer
+ Vault                 │
                        │
 On this computer       │
  Programs              │

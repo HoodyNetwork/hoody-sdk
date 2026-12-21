@@ -6,11 +6,9 @@ import type strings from './strings.en.json';
 
 type T = Translate<typeof strings>;
 
-export function pageFaq(t: T): {
+export function pageFaq(t: T, legacy = false): {
   items: FaqItem[];
-  /** The Plans view's questions: choosing, Free, what runs, paying, trust; then the plan answers the wallet shares. */
-  plans: FaqItem[];
-  byId: Record<'addFunds' | 'stopTracking' | 'autoRenew' | 'retrySafe' | 'upgrade' | 'freeServer' | 'aiAllowance' | 'walletCredit', FaqItem>;
+  byId: Record<'addFunds' | 'stopTracking' | 'autoRenew' | 'retrySafe' | 'upgrade' | 'freeServer' | 'aiAllowance' | 'walletCredit' | 'planShared' | 'planFree' | 'planRun' | 'planPay' | 'planData', FaqItem>;
 } {
   const items = [
     { id: 'addFunds', q: t('faq.addFunds.q'), a: t('faq.addFunds.a') },
@@ -19,18 +17,16 @@ export function pageFaq(t: T): {
     { id: 'retrySafe', q: t('faq.retrySafe.q'), a: t('faq.retrySafe.a') },
     { id: 'upgrade', q: t('faq.upgrade.q'), a: t('faq.upgrade.a') },
     { id: 'freeServer', q: t('faq.freeServer.q'), a: t('faq.freeServer.a') },
-    { id: 'aiAllowance', q: t('faq.aiAllowance.q'), a: t('faq.aiAllowance.a') },
+    { id: 'aiAllowance', q: t('faq.aiAllowance.q'), a: legacy ? t('faq.aiAllowance.a') : t('faq.aiAllowance.a.shared') },
     { id: 'walletCredit', q: t('faq.walletCredit.q'), a: t('faq.walletCredit.a') },
     { id: 'planShared', q: t('faq.planShared.q'), a: t('faq.planShared.a') },
     { id: 'planFree', q: t('faq.planFree.q'), a: t('faq.planFree.a') },
-    { id: 'planRun', q: t('faq.planRun.q'), a: t('faq.planRun.a') },
-    { id: 'planPay', q: t('faq.planPay.q'), a: t('faq.planPay.a') },
+    { id: 'planRun', q: t('faq.planRun.q'), a: legacy ? t('faq.planRun.a') : t('faq.planRun.a.shared') },
+    { id: 'planPay', q: t('faq.planPay.q'), a: legacy ? t('faq.planPay.a') : t('faq.planPay.a.shared') },
     { id: 'planData', q: t('faq.planData.q'), a: t('faq.planData.a') },
   ];
-  const at = (id: string) => items.find((i) => i.id === id)!;
   return {
     items,
-    plans: ['planShared', 'planFree', 'freeServer', 'planRun', 'upgrade', 'planPay', 'aiAllowance', 'planData'].map(at),
     byId: {
       addFunds: items[0]!,
       stopTracking: items[1]!,
@@ -40,6 +36,11 @@ export function pageFaq(t: T): {
       freeServer: items[5]!,
       aiAllowance: items[6]!,
       walletCredit: items[7]!,
+      planShared: items[8]!,
+      planFree: items[9]!,
+      planRun: items[10]!,
+      planPay: items[11]!,
+      planData: items[12]!,
     },
   };
 }

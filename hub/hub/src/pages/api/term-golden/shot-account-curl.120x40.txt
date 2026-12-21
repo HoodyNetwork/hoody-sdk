@@ -14,7 +14,7 @@ On atlas ▾             │  ── About this endpoint ───────�
  Schedules             │  ─────────────────────────────────────────────────────────────────────────────────────────────
  Scripts               │  Service                                                                           Account API
  Logs                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
- Tunnels               │  Docs                                                  https://docs.hoody.com/api/auth-tokens/
+ Tunnels               │  Docs                                                https://docs.hoody.com/api/auth-tokens/ ⇗
  Notes                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
  AI                    │
  VMs                   │  Authorisation  Set HOODY_TOKEN to a key from Keys and tokens. Grant only the rights this call

@@ -2,7 +2,7 @@
 // tests (the bare-metal listings') carry the six URL-state tags; servers-spec-tags.test.ts keeps them present.
 import { type Page, expect, test } from '@playwright/test';
 import { expectLinkSearchDroppedOnReload, expectSearchStaysOutOfUrl, gotoHub, noSideScroll } from '@app/e2e';
-import { pickFilter } from '@app/e2e-toolbar';
+import { choosePresentation, pickFilter } from '@app/e2e-toolbar';
 import serverStrings from './servers/strings.en.json';
 import strings from './strings.en.json';
 
@@ -13,6 +13,24 @@ test('the page opens on the plans; Wallet & usage lists subscriptions and usage'
   await expect(page).toHaveURL(/view=wallet/);
   await expect(page.getByRole('heading', { name: strings['subs.heading'] })).toBeVisible();
   await expect(page.getByRole('table').first()).toBeVisible(); // reason: subscriptions and usage each draw a table; the first drawn proves rows render
+});
+
+test('a phone shows a dedicated rental and a free server together, with direct access to the extension', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await gotoHub(page, '/billing?view=wallet', { state: 'wallet-dedicated-free' });
+  const servers = page.getByRole('region', { name: strings['subs.heading'] });
+  await expect(servers.getByText(strings['noSubs.title'])).toHaveCount(0);
+  // Rows show the servers' display names; the technical names never show.
+  await expect(servers.getByRole('row').filter({ hasText: 'Neon Jackal' })).toContainText(strings['servers.free']);
+  await expect(servers).not.toContainText(/free-coral-macaw|amber-hound-dee/i);
+  const rental = servers.getByRole('row').filter({ hasText: 'Swift Hound' });
+  await expect(rental).toContainText(strings['servers.manual']);
+  await expect(rental).toContainText('$34.99');
+  await expect(servers.getByRole('switch')).toHaveCount(0);
+  await noSideScroll(page);
+  await rental.getByRole('button', { name: 'Extend rental for Swift Hound' }).click();
+  await expect(page.getByRole('dialog', { name: 'Extend Swift Hound' })).toBeVisible();
+  await noSideScroll(page);
 });
 
 test('at a narrow desktop width the page does not scroll sideways: AI usage turns to cards, the plan columns wrap', async ({ page }) => {
@@ -86,10 +104,10 @@ test('@search the search box narrows the subscriptions and never writes ?q', asy
   await expect(dataRows(page).first()).toBeVisible();
   // The search stays out of the URL, proved by the shared helper (the URL, history state and every link, sampled through a settle window).
   await expectSearchStaysOutOfUrl(page, { param: '', box: page.getByRole('searchbox') }, {
-    text: 'fra-7',
+    text: 'Bright Lynx',
     searched: async () => {
       await expect(dataRows(page)).toHaveCount(1);
-      await expect(dataRows(page).first()).toContainText(/fra-7/i);
+      await expect(dataRows(page).first()).toContainText(/Bright Lynx/i);
     },
   });
 });
@@ -98,45 +116,48 @@ test('@filter a state chip filters the subscriptions and keeps its value in the 
   await gotoHub(page, '/billing?view=wallet');
   await expect(dataRows(page).first()).toBeVisible();
   const before = await dataRows(page).count();
-  await page.getByRole('group', { name: 'Filters' }).getByRole('button', { name: strings['col.state'] }).click();
-  const option = page.getByRole('menuitemradio').nth(1); // reason: option 0 is "All"; option 1 is the first real state
-  const label = ((await option.textContent()) ?? '').replace(/\d+$/, '').trim(); // the menu item ends with its row count
-  await option.click();
+  // The State chip sits inline or in the Filters fold, whichever the toolbar's width draws (pickFilter takes either).
+  const label = strings['subs.chipOnHold'];
+  await pickFilter(page.locator('#hub-main'), strings['col.state'], label);
   await expect(page).toHaveURL(/[?&]state=/);
-  await expect.poll(() => dataRows(page).count()).toBeLessThanOrEqual(before);
+  await expect.poll(() => dataRows(page).count()).toBeLessThan(before);
+  // The fixture's held subscription (Bright Lynx) stays: an empty list would pass the count alone.
+  await expect(dataRows(page).filter({ hasText: /Bright Lynx/i })).toHaveCount(1);
   // Every row left shows that state, not just fewer rows.
-  expect(label).not.toBe('');
   for (const row of await dataRows(page).all()) await expect(row).toContainText(label);
 });
 
-test('@sort the Plan header sorts the subscriptions and keeps ?sort', async ({ page }) => {
-  await gotoHub(page, '/billing?view=wallet');
-  const header = table(page).getByRole('columnheader', { name: strings['col.plan'] });
-  await header.getByRole('button').click();
-  await expect(page).toHaveURL(/[?&]sort=-?plan/);
-  await expect(header).toHaveAttribute('aria-sort', /ascending|descending/);
-  // The rows really are in that order.
-  const plans = async () => (await dataRows(page).locator('td:first-child').allInnerTexts()).map((x) => x.trim());
-  const dir = (await header.getAttribute('aria-sort')) === 'descending' ? -1 : 1;
-  const got = await plans();
-  const want = [...got].sort((a, b) => dir * a.localeCompare(b, 'en', { sensitivity: 'base' }));
-  expect(got).toEqual(want);
+// The plan shown in a list row: "<name> plan", the dedicated rental's words, or Free (the free server shows no plan).
+const planOf = (text: string) =>
+  text.includes(strings['servers.dedicated']) ? strings['servers.dedicated'] : (/(\S+) plan\b/.exec(text)?.[0] ?? strings['plans.free']);
+
+test('@sort the plan sort orders the subscriptions and keeps ?sort', async ({ page }) => {
+  // On the web the subscriptions draw as list rows (no column headers to press), so the sort is the URL's key.
+  for (const [key, dir] of [['plan', 1], ['-plan', -1]] as const) {
+    await gotoHub(page, `/billing?view=wallet&sort=${key}`);
+    await expect(page).toHaveURL(new RegExp(`[?&]sort=${key}(?:&|$)`));
+    await expect(dataRows(page).first()).toBeVisible();
+    // The rows really are in that order.
+    const got = (await dataRows(page).allInnerTexts()).map(planOf);
+    expect(new Set(got).size).toBeGreaterThan(1);
+    expect(got).toEqual([...got].sort((a, b) => dir * a.localeCompare(b, 'en', { sensitivity: 'base' })));
+  }
 });
 
 test('@reload sort survives a reload, the search does not', async ({ page }) => {
   test.slow(); // the proof opens the page three times (preflight, link, reload) and waits out a settle window after each
   // The link brings the search with the sort and page; the helper proves the search is adopted and gone after the
-  // reload while every kept key keeps its value. 'fra-7' is the held subscription's server (the old 'n12' is too short).
+  // reload while every kept key keeps its value. 'Bright Lynx' is the held subscription's server (the old 'n12' is too short).
   await expectLinkSearchDroppedOnReload(page, { param: '', box: page.getByRole('searchbox') }, {
-    text: 'fra-7',
+    text: 'Bright Lynx',
     path: '/billing?view=wallet',
     keep: { sort: '-plan', page: '1' },
     searched: async () => {
       await expect(dataRows(page)).toHaveCount(1);
-      await expect(dataRows(page).first()).toContainText(/fra-7/i);
+      await expect(dataRows(page).first()).toContainText(/Bright Lynx/i);
     },
     unsearched: async () => {
-      await expect(dataRows(page)).toHaveCount(4);
+      await expect(dataRows(page)).toHaveCount(6); // four subscriptions, one dedicated rental and one free server
     },
   });
 });
@@ -206,15 +227,17 @@ test('servers: filter, sort and page survive a reload, the search does not @relo
   });
 });
 
-test('servers: the Kind filter narrows to pre-orders @filter', async ({ page }) => {
+test('servers: the Delivery filter narrows to pre-orders @filter', async ({ page }) => {
   await gotoHub(page, '/billing?view=servers');
-  await pickFilter(page.locator('#hub-main'), serverStrings['filter.kind'], serverStrings['kind.offer']);
+  // The web labels the kind filter Delivery (View.tsx: OVERVIEW_FIRST); the terminal keeps Kind.
+  await pickFilter(page.locator('#hub-main'), serverStrings['col.delivery'], serverStrings['kind.offer']);
   await expect(page).toHaveURL(/kind=offer/);
   await expect(serverRows(page)).toHaveCount(4);
 });
 
 test('servers: sorting by a column header reorders and is kept in the URL @sort', async ({ page }) => {
   await gotoHub(page, '/billing?view=servers');
+  await choosePresentation(page.locator('#hub-main'), 'list'); // the web opens on cards, which draw no column headers
   await expect(serverRows(page).nth(2)).toBeVisible(); // the data rows are drawn before the columns are read
   // The column is found by its header in the same read as the cells, so a changed column set cannot misalign them.
   const cores = async () =>
@@ -248,16 +271,17 @@ test('servers: with a server open at 1440 px, the list keeps its RAM column @ram
   await page.setViewportSize({ width: 1440, height: 900 });
   await gotoHub(page, '/billing?view=servers&sel=l01');
   await expect(page.getByRole('heading', { name: 'AMD Ryzen 9 5950X' })).toBeVisible();
+  await choosePresentation(page.locator('#hub-main'), 'list'); // the web opens on cards, which draw no column headers
   const table = page.getByRole('table', { name: serverStrings['tab.listings'] });
   await expect(table.getByRole('columnheader', { name: serverStrings['col.ram'] })).toBeVisible();
   await expect(table.getByRole('columnheader', { name: serverStrings['col.from'] })).toBeVisible();
 });
 
-// "No servers yet" on Wallet & usage shows the website's Host icon (a machine: a screen bay over a
+// An empty account on Wallet & usage shows the website's Host icon (a machine: a screen bay over a
 // split base) in its unchanged 20 px tile glyph; See plans still opens the plans.
-test('no subscriptions: the empty tile shows the Host icon, and See plans opens the plans', async ({ page }) => {
+test('no servers: the empty tile shows the Host icon, and See plans opens the plans', async ({ page }) => {
   await gotoHub(page, '/billing?view=wallet', { state: 'empty' });
-  const subs = page.locator('#subscriptions');
+  const subs = page.locator('[data-section="subscriptions"]');
   const title = subs.getByText(strings['noSubs.title'], { exact: true });
   await expect(title).toBeVisible();
   const tile = subs.locator('svg[viewBox="0 0 16 16"]').filter({ has: page.locator('path[d="M1 1h14v9H1zm2 2v5h10V3zM1 12h9v3H1zm11 0h3v3h-3z"]') });

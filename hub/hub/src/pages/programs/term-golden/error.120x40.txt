@@ -4,11 +4,11 @@
  Files                 │   Running programs   Apps   Ports & aliases
  Bots                  │  ━━━━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────
  Email                 │
- Domains               │
- Board                 │  ✗ This didn't load
- Demo                  │    Couldn't read the programs on atlas.
+ Domains               │  !  Couldn't read the programs on atlas.                                    Try again  Details
+ Board                 │     The server had a problem. Try again in a moment.
+ Demo                  │
  Vault                 │
-                       │    [Try again]
+                       │
 On this computer       │
 ▌Programs              │
  Schedules             │

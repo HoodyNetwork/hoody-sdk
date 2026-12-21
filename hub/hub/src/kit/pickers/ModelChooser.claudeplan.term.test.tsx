@@ -1,7 +1,8 @@
 // The Claude plan in the terminal's model chooser, the web's own rules (ModelChooser.claudeplan.test.tsx) through the
-// presses a person makes: where the caller says the agent lists Claude Code, Anthropic's words say "Claude plan or API
-// key", its setup step draws both ways as a radio list, the plan way says where a Claude plan works, and its setup leaves
-// for the AI page as every leave does (a route for the CLI, never a URL). Without the offer: the key alone, as before.
+// presses a person makes: where the caller says the agent lists Claude Code, Anthropic's words say "Claude account or
+// API key" (the plan way is worded "Claude account"), its setup step draws both ways as radio cards, the plan
+// way says where a Claude plan works, and its setup leaves for the AI page as every leave does (a route for the CLI, never
+// a URL). Without the offer: the key alone, as before.
 import { handoff, providers, type Handoff } from '@core';
 import { startFixtureMode } from '@core/transport';
 import { afterEach, beforeEach, expect, test } from 'bun:test';
@@ -65,17 +66,17 @@ const draw = async (p: Parameters<typeof Host>[0]) => {
 };
 const radios = () => queryAllByRole(tree(), 'radio').map((n) => n.name);
 
-test('the offer: Anthropic says "Claude plan or API key", and its setup step draws both ways with the key chosen', async () => {
+test('the offer: Anthropic says "Claude account or API key", and its setup step draws both ways with the key chosen', async () => {
   await draw({ hasClaudePlan: true, leave });
   let f = await press('Anthropic');
-  expect(f).toContain('Needs setup · Claude plan or API key');
+  expect(f).toContain('Needs setup · Claude account or API key');
   f = await press('Set up Anthropic');
   expect(f).toContain('How do you want to use Claude on atlas?');
-  expect(radios().some((n) => n.startsWith('Use your Claude plan'))).toBe(true);
+  expect(radios().some((n) => n.startsWith('Use your Claude account'))).toBe(true);
   expect(radios().some((n) => n.startsWith('Use an API key'))).toBe(true);
   // A Bot's list cannot use Claude Code: the key, the way that works here, is the one chosen.
   expect(f).toContain('Anthropic API key');
-  expect(f).not.toContain('Set up your Claude plan');
+  expect(f).not.toContain('Set up your Claude account');
 });
 
 test('choosing the plan says where a Claude plan works; its setup leaves for the AI page\'s connect drawer at Anthropic', async () => {
@@ -87,12 +88,16 @@ test('choosing the plan says where a Claude plan works; its setup leaves for the
     await draw({ hasClaudePlan: true, leave });
     await press('Anthropic');
     await press('Set up Anthropic');
-    const f = await press(/^Use your Claude plan/, 'radio');
-    expect(f).toContain('Its helpers can use your Claude plan');
+    const f = await press(/^Use your Claude account/, 'radio');
+    expect(f).toContain('After signing in on atlas');
+    // Where to choose the account afterwards: Model for the Bot, Helpers for its helpers (the sentence wraps, so the frame's
+    // rows are read as one text).
+    const flat = f.split('\n').map((l) => l.trim()).join(' ').replace(/\s+/g, ' ');
+    expect(flat).toContain('After signing in on atlas, choose your Claude account in Model for the Bot or in Helpers for its helpers.');
     expect(f).not.toContain('Your Claude plan works for chats');
     expect(f).toContain('choose Use an API key above');
     expect(f).not.toContain('Anthropic API key');
-    await press('Set up your Claude plan');
+    await press('Set up your Claude account');
     expect(went).toHaveLength(2);
     expect(went[0]).toEqual(['/bots?drawer=new', { replace: true }]);
     const to = String(went[1]![0]);
@@ -112,7 +117,7 @@ test('a list that takes Claude Code\'s models opens on the plan, its setup the f
   await press('Anthropic');
   const f = await press('Set up Anthropic');
   expect(f).toContain('Chats that Claude Code runs on atlas use your Claude plan.');
-  expect(f).toContain('Set up your Claude plan');
+  expect(f).toContain('Set up your Claude account');
   expect(f).not.toContain('Anthropic API key');
 });
 
@@ -120,9 +125,9 @@ test('no way to the AI page: the place in words, no button', async () => {
   await draw({ hasClaudePlan: true, leave: null, purpose: 'explain', rules: providers.rulesFor('explain') });
   await press('Anthropic');
   await press('Set up Anthropic');
-  const f = await press(/^Use your Claude plan/, 'radio');
+  const f = await press(/^Use your Claude account/, 'radio');
   expect(f).toContain('To set it up, open the AI page and connect Anthropic.');
-  expect(queryAllByRole(tree(), 'button').some((n) => n.name === 'Set up your Claude plan')).toBe(false);
+  expect(queryAllByRole(tree(), 'button').some((n) => n.name === 'Set up your Claude account')).toBe(false);
 });
 
 test('no offer: "Needs setup · API key" and the key alone, no choice', async () => {
@@ -133,4 +138,5 @@ test('no offer: "Needs setup · API key" and the key alone, no choice', async ()
   expect(f).toContain('Anthropic API key');
   expect(radios()).toEqual([]);
   expect(f).not.toContain('Claude plan');
+  expect(f).not.toContain('Claude account');
 });

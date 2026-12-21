@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react';
 import { useCan } from '@core';
 import { lockNow, lockSettings } from '@core/shell';
+import { useRealmCap } from '@core/realms';
 import type { PageManifest } from '@kit/page';
 import { HUB_LOCALE, localeName } from '@kit/locales';
 import { makeT, useStrings } from '@kit/strings';
@@ -37,13 +38,17 @@ export function MenuFrame({ title, rows, open, search, initial, width = 56 }: { 
   const q = edit.value.trim();
   const shown = search && q ? rows.filter((r) => search.filter(r, q)) : rows;
   const list: Row[] = shown.length > 0 || !search ? shown : [{ id: 'none', label: search.none, disabled: true, run: () => {} }];
-  const start = Math.max(0, list.findIndex((r) => r.id === initial));
-  const [active, setActive] = useState(start);
-  // Opening clears the search, so the row to start on is found in the FULL list: an index read in the list a search had
-  // filtered (left from the last time the menu was open) pointed at another row once every row came back.
-  useEffect(() => { if (open) { edit.set(''); setActive(Math.max(0, firstPickable(rows, Math.max(0, rows.findIndex((r) => r.id === initial))))); } }, [open]);
-  useEffect(() => { if (q) setActive(firstPickable(list)); }, [q]);
-  const at = active < list.length && !list[active]?.disabled ? active : firstPickable(list);
+  // The cursor is a ROW (its id), never an index: a refresh that adds, removes or turns off rows (the realm list read again,
+  // New realm off once the limit is reached) leaves it on the row the person chose, so Enter never runs another row.
+  const [activeId, setActiveId] = useState<string | null>(initial ?? null);
+  const idAt = (items: readonly Row[], i: number): string | null => items[i]?.id ?? null;
+  const setActive = (i: number) => setActiveId(idAt(list, i));
+  // Opening clears the search, so the row to start on is found in the FULL list.
+  useEffect(() => { if (open) { edit.set(''); setActiveId(idAt(rows, Math.max(0, firstPickable(rows, Math.max(0, rows.findIndex((r) => r.id === initial)))))); } }, [open]);
+  useEffect(() => { if (q) setActiveId(idAt(list, firstPickable(list))); }, [q]);
+  // The chosen row, or none when it is gone: Enter then does nothing, and the arrows start again from the top. A row that
+  // turned off under the cursor keeps it, and Enter on it does nothing.
+  const at = activeId === null ? -1 : list.findIndex((r) => r.id === activeId);
   const pick = (i: number) => {
     const r = list[i];
     if (!r || r.disabled) return;
@@ -59,7 +64,7 @@ export function MenuFrame({ title, rows, open, search, initial, width = 56 }: { 
   };
   if (!open) return null;
   return (
-    <Modal onKey={onKey} title={title} width={width} onClose={closeMenu} footer={t('menu.hint')} frame="single">
+    <Modal onKey={onKey} title={title} width={width} onClose={closeMenu} footer={t(edit.value ? 'menu.hintClear' : 'menu.hint')} frame="single">
       {search && <LineView edit={edit} placeholder={search.placeholder} />}
       <PickList items={list} active={at} onPick={pick} onHover={setActive} rows={Math.max(3, Math.min(14, height - 8 - MODAL_HEAD_ROWS))} />
     </Modal>
@@ -76,6 +81,7 @@ function RealmMenu({ go }: { go: (to: string) => void }) {
   const keys = useServedPageLink('keys');
   const realmsPage = useServedPageLink('realms');
   const account = useCan('account');
+  const cap = useRealmCap();
   useEffect(() => { if (open) data.refreshRealms?.(); }, [open]);
   const rows: Row[] = [];
   if (data.setRealm && data.realms.length > 0) rows.push({ id: 'all', label: t('top.realmAll'), checked: data.realmId === 'all', run: () => data.setRealm?.('all') });
@@ -86,7 +92,12 @@ function RealmMenu({ go }: { go: (to: string) => void }) {
   const newLink = realmsPage && account && data.setRealm ? realmsPage.href : null;
   const footer: Row[] = [];
   if (share) footer.push({ id: 'hub:share', label: t(current ? 'top.shareRealm' : 'top.shareARealm'), run: () => go(share) });
-  if (newLink) footer.push({ id: 'hub:new', label: '+ ' + t('top.newRealm'), run: () => go(newLink) });
+  // The account's Realm limit, as the web's New realm (Switchers useRealmLimit): the use beside it ("3/5"), and while the API
+  // says the limit is reached the row is off, with its reason.
+  const use = cap.k === 'use' ? t('top.realmUseShort', { used: cap.used, max: cap.max }) : null;
+  const reached = cap.k !== 'none' && cap.reached;
+  const capDetail = reached ? [t('top.realmLimitReached'), use].filter(Boolean).join(' ') : use;
+  if (newLink) footer.push({ id: 'hub:new', label: '+ ' + t('top.newRealm'), ...(capDetail ? { detail: capDetail } : {}), ...(reached ? { disabled: true } : {}), run: () => { if (!reached) go(newLink); } });
   if (footer[0]) footer[0] = { ...footer[0], section: '—' };
   // Rename realms ends the realm list in a section of its own (as the web Switchers do), above the footer.
   const rename = useRenameRealms();
@@ -118,6 +129,9 @@ function ComputerMenu({ go }: { go: (to: string) => void }) {
       // The run state is a mark: ● running, ○ not running.
       // No country flag: its width differs between terminals (see Switchers.term.tsx).
       label: `${c.running ? '●' : '○'} ${c.name}`,
+      // In the semantics tree the computer's name alone, its run state said in words.
+      name: c.name,
+      state: t(c.running ? 'top.computerTipRunning' : 'top.computerTipNotRunning'),
       checked: c.id === data.computerId,
       ...(c.location ? { detail: c.location } : {}),
       run: () => data.setComputer?.(c.id),

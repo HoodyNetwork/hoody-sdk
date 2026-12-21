@@ -25,7 +25,7 @@ vi.mock('@kit/states/Toast', async (orig) => ({ ...(await orig<typeof ToastModul
 
 const T = { timeout: 20000 };
 const PATH = `/billing?view=wallet&extend=${EXT_N12}`;
-const NAME = ext['ext.titleOf'].replace('{{server}}', 'n12');
+const NAME = ext['ext.titleOf'].replace('{{server}}', 'Swift Otter');
 beforeEach(() => {
   resetChanges();
   resetExtendFixture();

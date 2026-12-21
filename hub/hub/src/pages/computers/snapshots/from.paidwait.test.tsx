@@ -55,7 +55,7 @@ describe('new computer from a snapshot: the paid server takes no computer now', 
     render(routed(<QueryClientProvider client={queryClient}><SnapshotsTab computer={C} canWrite /></QueryClientProvider>));
     const d = await openFrom();
     // The reason, then where it is fixed: the reason alone would leave nowhere to go.
-    await waitFor(() => expect(d).toHaveTextContent(`${pageStrings['create.sum.notReady']} ${pageStrings['create.sum.paidPastDue']} ${pageStrings['create.sum.fixPaidPay']}`), { timeout: 20000 });
+    await waitFor(() => expect(d).toHaveTextContent(`${pageStrings['create.paidPastDue']} ${pageStrings['create.sum.fixPaidPay']}`), { timeout: 20000 });
     expect(d).not.toHaveTextContent(strings['field.noRoom']);
   }, 60000);
 });

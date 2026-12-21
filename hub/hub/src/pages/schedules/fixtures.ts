@@ -1,5 +1,5 @@
 // Fake-API states of the schedules page for hub:dev, hub:shots, tests and specs.
-import { defineFixtures } from '@app/fixtures';
+import { defineFixtures, type StateOpen } from '@app/fixtures';
 import { WORLD_NOW, fixtureWorld } from '@core';
 import type { HistoryRun } from './data';
 import { type Caps, type RawCronEntry, type RawCurl, type RawExec, type RawLoop, type RawSchedules, type Source, model } from './logic';
@@ -145,6 +145,9 @@ export default defineFixtures({
     'partial-empty': { computer: { data: computer }, schedules: { data: base({ cron: { ...complete([]), hand: [], caps }, exec: complete([]), curl: missing('stopped'), loop: { ...complete([]), caps } }) }, ...same },
     'history-empty': { computer: { data: computer }, schedules: { data: base() }, ...same, 'history:cron:user/a1': { data: { runs: [] } } },
     'history-error': { computer: { data: computer }, schedules: { data: base() }, ...same, 'history:cron:user/a1': { error: 'server' } },
+    // The newest run timed out and the kit kept its error as output, while the row's own last result (read earlier)
+    // still says Worked: the failed-run line names the run History holds, and its output opens there.
+    'history-timeout': { computer: { data: computer }, schedules: { data: base() }, ...same, 'history:cron:user/a1': { data: { runs: [{ id: 'h-timeout', at: NOW - 15 * HOUR, result: 'timeout', exit: null, tookMs: 30000, output: 'restic: Timed out after 30 s waiting for the repository lock' }, ...runs(24 * HOUR, 39 * HOUR, okRuns(5), 94000)] } } },
     // Changes that do not end well: the row keeps the outcome until the user checks or dismisses it.
     'act-pending': { computer: { data: computer }, schedules: { data: base() }, ...same, act: { outcome: 'pending' } },
     'act-failed': { computer: { data: computer }, schedules: { data: base() }, ...same, act: { outcome: 'failed', code: 'disabled' } },
@@ -158,3 +161,8 @@ export default defineFixtures({
     'preview-error': { computer: { data: computer }, schedules: { data: base({ cron: { ...complete([...entries, { user: 'user', id: 'a8', name: 'night-sweep', command: 'bash ~/bin/sweep.sh', schedule: '0 24 * * *', schedule_human: '', enabled: true, run_reports: true, next_runs: [] }]), hand, caps } }) }, ...same },
   },
 });
+
+/** Where the terminal page gate draws a state that is seen on a schedule's own detail, not on the list (StateOpen). */
+export const stateOpens: Readonly<Record<string, StateOpen>> = {
+  'history-timeout': { path: '?sel=cron%3Auser%2Fa1' },
+};

@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Get a computer                                                                       [× Close]
+▌Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
+ Email               3 │ │ (•) A new computer                         │ │ ( ) A copy of one of yours                 │
+ Domains               │ │     Start with Debian 13.                  │ │     Same files, on the same server.        │
+ Board                 │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘
+ Demo                  │
+ Vault                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │
+On atlas ▾             │ Name                            ┃ plucky-ruby-cobra   [Suggest another name]
+ Programs              │ Leave this blank to use the
+ Schedules             │ suggested name.
+ Scripts               │
+ Logs                  │ Colour                          ( ) ██ Coral  ( ) ██ Turquoise  ( ) ██ Sky blue  ( ) ██ Sage
+ Tunnels               │                                 ( ) ██ Cream  ( ) ██ Plum  ( ) ██ Mint  (•) ██ Sunflower
+ Notes                 │                                 Hex code
+ AI                    │                                 │ #F7DC6F                      ████
+ VMs                   │
+                       │ Where it runs                   ◷ Loading…
+                       │                                 ▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+                       │                                 ▁▁▁▁▁▁▁▁▁▁▁
+                       │                                 ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+                       │                                 [+ Get a new server]
+                       │
+Account                │ Project and realm               │ █ Home base ▾
+ Plans & Billing       │ Project access rules apply.     [+ New project in this realm]
+ Referrals             │                                 Realm  █   Personal
+ Keys and tokens       │                                        Added automatically
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │ ▸ More options  Software, startup, SSH key, realms, note and variables
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │ Loading servers…                                                       [Cancel]  Get computer
+ Typing · page shortcuts paused

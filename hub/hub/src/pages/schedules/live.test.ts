@@ -94,13 +94,11 @@ describe('loadSchedules', () => {
     const r = await loadSchedules(world({ entries: () => fail(500), runs: () => later(20, () => ok({ runs: [] })) }), ver);
     expect(r.cron.state).toBe('down');
   });
-  it('ends the load when the last time-zone read is stale, and keeps the plain fallback for a failure', async () => {
-    const lastInfo = (last: () => Promise<unknown>) => {
-      let n = 0;
-      return () => (++n === 1 ? ok({ features: ['entries_all', 'run_now'], utc_offset_seconds: 28800 }) : last());
-    };
-    await expect(loadSchedules(world({ info: lastInfo(() => Promise.reject({ stale: true })) }), ver)).rejects.toMatchObject({ stale: true });
-    const r = await loadSchedules(world({ info: lastInfo(() => fail(500)) }), ver);
+  // One info read per load gives the features and the time zone (live.info.once.test.ts): a stale one ends the load, a
+  // failed one keeps the plain fallback (no offset, the cron list still read).
+  it('ends the load when the time-zone read is stale, and keeps the plain fallback for a failure', async () => {
+    await expect(loadSchedules(world({ info: () => Promise.reject({ stale: true }) }), ver)).rejects.toMatchObject({ stale: true });
+    const r = await loadSchedules(world({ info: () => fail(500) }), ver);
     expect(r.utcOffset).toBeNull();
     expect(r.cron.state).toBe('ok');
   });

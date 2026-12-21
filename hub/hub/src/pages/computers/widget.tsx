@@ -1,9 +1,9 @@
 // Home widget "Your computer": the selected computer at a glance, with its five programs one click away.
 import { computerLifecycle, computersPage, hostEnv, reachOf, useChangesVersion } from '@core';
-import { Band, Button, EmptyState, ErrorState, errorSentence, Link, OutcomeBanner, PageLinkTo, Row, Skeleton, StatusPill, TextButton, UnreachableState, useErrorInfo, usePageLink, useStrings, type OutcomeKind } from '@kit';
+import { ComputerReads, Button, EmptyState, ErrorState, Link, OutcomeBanner, PageLinkTo, Row, Skeleton, StatusPill, UnreachableState, usePageLink, useStrings, type OutcomeKind } from '@kit';
 import { useEffect, useMemo, useState } from 'react';
 import { subjectOf, useBotsHere, useCurrentComputerId, usePrograms } from './data';
-import { PROGRAM_ATTENTION, bucket, serverLabel, sizeParts, sizeText, uptimeParts } from './logic';
+import { PROGRAM_ATTENTION, bucket, uptimeParts } from './logic';
 import strings from './strings.en.json';
 import { OwnServerLabel, StatePill } from './parts/Bits';
 import { computerKey, forgetComputer } from './parts/desktopSlots';
@@ -31,11 +31,10 @@ export default function YourComputer() {
   }, [page.data]);
   const currentId = useCurrentComputerId();
   const c = computers.data?.find((x) => x.id === currentId);
-  const programs = usePrograms(c, true);
+  // Programs are read only while the computer runs (as the Programs tab does): a stopped one's daemon answers nothing.
+  const programs = usePrograms(c, c ? bucket(c.status) === 'running' : false);
   // The foot's Programs link (null where the Programs page is not shown): its pill stands beside the link, never alone.
   const programsPage = usePageLink('programs');
-  // The mapped reason and next step for an answered programs failure (what ErrorState said), shown in the foot's Band.
-  const programsInfo = useErrorInfo(programs.error);
   // Home mounts this widget: its presses are Home's (core's sender per page), so Computers shows them read-only
   // with a link here, and the widget shows the Computers page's (or Board's, Bots') read-only with a link there.
   const lifecycle = computerLifecycle.use({ page: 'home' });
@@ -72,7 +71,6 @@ export default function YourComputer() {
 
   const b = bucket(c.status);
   const running = b === 'running';
-  const size = sizeParts(c);
   const list = programs.data ?? [];
   const up = list.filter((p) => p.state === 'running').length;
   const attention = list.filter((p) => PROGRAM_ATTENTION.has(p.state)).length;
@@ -88,8 +86,7 @@ export default function YourComputer() {
         <StatePill status={c.status} />
         {/* FactSep draws nothing on the web (the row's gap and the facts' own shapes set them apart) and a middle dot
             in a terminal, where they are plain words in a row. */}
-        {serverLabel(c).name || serverLabel(c).place ? <><FactSep /><OwnServerLabel computer={c} place={false} cityOnly /></> : null}
-        {size.cores !== null || size.ramGb !== null ? <><FactSep /><span className={s.faint}>{sizeText(size, t)}</span></> : null}
+        <FactSep /><OwnServerLabel computer={c} place={false} cityOnly withSize />
         {running && upText ? <><FactSep /><span className={s.faint}>{t('widget.up', { for: upText })}</span></> : null}
         {b === 'stopped' || b === 'paused' ? (
           <Button
@@ -123,7 +120,7 @@ export default function YourComputer() {
             if (await dismissShownLifecycle(c.id, heldChange?.hold, 'home')) settle(c.id, null);
           }}
         />
-      ) : sent.outcome ? <OutcomeBanner kind={sent.outcome} onCheck={() => { const id = c.id; void lifecycle.readBack().then((ok) => ok && settle(id, null)); }} /> : null}
+      ) : sent.outcome ? <OutcomeBanner kind={sent.outcome} onCheck={() => { const id = c.id; void lifecycle.readBack().catch(() => false).then((ok) => ok && settle(id, null)); }} /> : null}
       {/* The five programs as one launch strip: joined cells over one darker actions band. */}
       <ProgramStrip computer={c} running={running} />
       <div className={s.widgetFoot}>
@@ -145,10 +142,7 @@ export default function YourComputer() {
           reachOf(programs.error) === 'unreachable' ? (
             <UnreachableState size="compact" computer={c.name} onRetry={() => void programs.refetch()} retrying={programs.isFetching} error={programs.error} />
           ) : (
-            // A notice in the foot (never a second data state in this card), with its facts and Try again.
-            <Band tone="warn" size="table" error={programs.error} actions={<TextButton onPress={() => void programs.refetch()} isDisabled={programs.isFetching}>{t('widget.tryAgain')}</TextButton>}>
-              {t('widget.programsUnread')}{programsInfo ? `${t('widget.programsUnread').endsWith('.') ? '' : '.'} ${errorSentence(programsInfo)}` : null}
-            </Band>
+            <ComputerReads failures={[{ id: c.id, context: t('widget.programsUnread'), error: programs.error, retry: programs.refetch, busy: programs.isFetching }]} />
           )
         ) : null}
         {bots !== undefined ? <PageLinkTo page="bots" href={botsLinks.list} variant="inline">{t('widget.bots', { count: bots })}</PageLinkTo> : null}

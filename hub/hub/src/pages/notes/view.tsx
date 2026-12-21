@@ -1,9 +1,10 @@
+import { FreePlanAvailability } from '@kit';
 // The notes page: one table of the recent notes of your computers, grouped by computer, with the selected note open beside it
 // (over it on a phone; layout `list-detail`). useDataView owns search, the Computer filter, sort and the URL (?q, ?computer, ?sort,
 // ?sel). Each computer's group row carries what Notes there said (and Try again) and Open Notes; the empty card or the page header owns New note.
 // The Hub reads titles only: the note itself is the Notes program's own page for it, shown in a frame (parts/NoteFrame.tsx) or opened in a new tab.
 import { computerHandle, filterComputer, hostEnv, isFramed, useAgentScopeFacts, useCore, useCurrentComputer } from '@core';
-import { AgentHint, Button, Disclosure, Facts, MarkCell, Monogram, Stack, StatusPill, When, ComputerMark, DataTable, EmptyState, LinkButton, ListDetailPage, Notice, TextButton, createColumnHelper, followPageLink, formatRelative, showErrorToast, showToast, useDataView, useGo, useLiveLocation, usePageLink, useSearchParam, useStrings, type RowActionEntry, type TableGroup, openOutside } from '@kit';
+import { AgentHint, Button, Disclosure, Facts, ComputerReads, type ComputerReadFailure, MarkCell, Monogram, RowNote, Stack, StatusPill, SubSection, When, ComputerMark, DataTable, EmptyState, LinkButton, ListDetailPage, Notice, TextButton, createColumnHelper, followPageLink, formatRelative, showErrorToast, showToast, useDataView, useGo, useLiveLocation, usePageLink, useSearchParam, useStrings, type RowActionEntry, type TableGroup, openOutside } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { links as computersLinks } from '../computers/links';
 import { shownOf, useApi, useComputers, useLinkedComputer, useNotes } from './data';
@@ -152,6 +153,11 @@ function NotesBody() {
     [t],
   );
 
+  const rejected = (c: Computer) => {
+    const load = notes.loads[c.id];
+    return c.state === 'running' && load && load.state !== 'ok' && load.state !== 'loading' && load.readError
+      && (load.state === 'unreachable' || load.state === 'cantTell' || load.state === 'unexpected' || load.state === 'busy') ? load : null;
+  };
   const view = useDataView<Row>({
     rows: computers.data ? rows : undefined,
     columns,
@@ -160,7 +166,7 @@ function NotesBody() {
     filters: [{ id: 'computer', label: t('filter.computer'), value: (r) => r.computerId, options: shown.map((c) => ({ value: c.id, label: c.name, mark: <ComputerMark color={c.color} /> })) }],
     sort: '-at',
     pageSize: 50,
-    isLoading: computers.isPending || (reading && rows.length === 0),
+    isLoading: computers.isPending || (reading && rows.length === 0 && !shown.some(rejected)),
     error: computers.error,
   });
 
@@ -271,29 +277,40 @@ function NotesBody() {
       : unreadComputers.length === 1
         ? t('empty.unreadOne')
         : t('empty.unreadMany', { count: unreadComputers.length || shown.length });
+  const failures: ComputerReadFailure[] = [];
+  for (const c of one ? [one] : shown) {
+    const load = rejected(c);
+    if (load) failures.push({
+      id: c.id, name: c.name, error: load.readError, busy: load.waiting,
+      reason: load.noReply ? load.state === 'unreachable' ? 'timeout' : 'unreachable' : undefined,
+      retry: () => notes.reload(c),
+    });
+  }
   const emptyBody = !shown.length || noneYet || unreadComputers.length === 0 ? (
     emptyLead
   ) : (
     <Stack gap={2}>
       <span>{emptyLead}</span>
-      <Disclosure title={t('empty.details')}>
+      {unreadComputers.some((c) => !rejected(c)) && <Disclosure title={t('empty.details')}>
         <Facts
           layout="spec"
           columns={1}
-          items={shown.map((c) => {
+          items={shown.filter((c) => !rejected(c)).map((c) => {
             const r = reasonOf(c);
             return { label: c.name, value: <StatusPill tone={r.tone}>{r.word}</StatusPill> };
           })}
         />
-      </Disclosure>
+      </Disclosure>}
     </Stack>
   );
   const openable = emptyOpenTarget(kinds, notes.loads, notesUrl);
   const openUrl = openable ? notesUrl(openable) : null;
   const onNew = can && !isFramed() ? () => startNew(target) : null;
-  const ways = shown.length ? emptyWays(kinds, { canNew: onNew !== null, computers: toComputers !== null, open: openUrl !== null }) : [];
+  // Each notice owns the retry for its target, including any server-requested wait.
+  const otherFailures = kinds.failed.filter((c) => !failures.some((f) => f.id === c.id));
+  const ways = shown.length ? emptyWays({ ...kinds, failed: otherFailures }, { canNew: onNew !== null, computers: toComputers !== null, open: openUrl !== null }) : [];
   const retry = () => {
-    for (const c of kinds.failed) notes.reload(c);
+    for (const c of otherFailures) notes.reload(c);
   };
   // The first way takes the first focus where the plan says so (the terminal: Enter then does what the key line says).
   // Open Notes names the computer it opens, as the sentence above it names each computer.
@@ -319,7 +336,7 @@ function NotesBody() {
   const groups = useMemo<TableGroup[]>(
     () =>
       shown
-        .filter((c) => !one || c.id === one.id)
+        .filter((c) => (!one || c.id === one.id) && !rejected(c))
         .map((c) => {
           const l = notes.loads[c.id];
           const count = l?.state === 'ok' ? l.recent.items.length : 0;
@@ -520,7 +537,19 @@ function NotesBody() {
   const chips = useMemo(() => view.chips.map((c) => (c.id === 'computer' ? { ...c, onChange: (raw: string | undefined) => { choose(raw ?? ''); c.onChange(raw); } } : c)), [view.chips, choose]);
   // No running computer's Notes answered: the table's own error state, its sentence naming each computer's answer.
   const tableView = { ...view, chips, error: view.error ?? (failedAll ? kinds.failed : oneFailed ? [oneFailed] : undefined), clearAll: () => { if (pick !== undefined) choose(''); view.clearAll(); } };
-  const list = (
+  // The read notice already owns the individual and combined retries for these errors.
+  const noticeRetries = !view.error && failures.length > 0 && (!!oneFailed || !otherFailures.length);
+  const list = none && !view.error && !view.isFiltered ? (
+    <SubSection title={t('empty.title')}>
+      <FreePlanAvailability compact>
+        {/* An account that can get a computer keeps today's words above its Get a computer. */}
+        <Stack gap={2} align="start">
+          <RowNote>{t('empty.body')}</RowNote>
+          {toComputers ? <Button variant="primary" onPress={toComputers}>{t('action.getComputer')}</Button> : null}
+        </Stack>
+      </FreePlanAvailability>
+    </SubSection>
+  ) : (
     <DataTable
       label={t('table')}
       columns={columns}
@@ -529,7 +558,7 @@ function NotesBody() {
       // A linked computer past the first page is read again by its own page: once that answers, a change of its state
       // is a new set of computers, read then.
       onRefresh={() => { linked.retry(); void notes.refresh(computers.refetch().then((r) => (r.data ? readOf(r.data.list) : undefined), () => undefined)); }}
-      onRetry={() => (view.error ? void computers.refetch() : oneFailed && !failedAll ? notes.reload(oneFailed) : retry())}
+      onRetry={noticeRetries ? undefined : () => (view.error ? void computers.refetch() : oneFailed && !failedAll ? notes.reload(oneFailed) : retry())}
       errorBody={view.error ? undefined : oneFailed && !failedAll ? oneLine(oneFailed) : emptyBody}
       {...(noMatch ? { noMatch } : {})}
       countLabel={(n) => t('count', { count: n })}
@@ -544,16 +573,8 @@ function NotesBody() {
         <EmptyState
           icon="notes"
           title={!shown.length ? t('empty.title') : noneYet ? t('empty.noneTitle') : t('empty.someTitle')}
-          body={emptyBody}
-          action={
-            !shown.length
-              ? toComputers ? (
-                  <Button variant="primary" onPress={toComputers}>
-                    {t('action.getComputer')}
-                  </Button>
-                ) : null
-              : way(ways[0], true)
-          }
+          body={shown.length ? emptyBody : undefined}
+          action={shown.length ? way(ways[0], true) : undefined}
           secondary={way(ways[1], false)}
         />
       }
@@ -564,6 +585,7 @@ function NotesBody() {
     <>
       <ListDetailPage
         storageKey="notes"
+        banner={failures.length ? <ComputerReads failures={failures} /> : undefined}
         header={{
           title: t('title'),
           subtitle: t('subtitle'),

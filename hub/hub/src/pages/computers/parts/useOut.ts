@@ -7,7 +7,6 @@ import { links as guide } from '../../guide/links';
 import { links as home } from '../../home/links';
 import { links as keys } from '../../keys/links';
 import { links as logs } from '../../logs/links';
-import { links as market } from '../../market/links';
 import { links as support } from '../../support/links';
 
 /** The exact place (path and query) inside the Hub; nothing for a page this load does not serve. */
@@ -25,7 +24,7 @@ export function useOut() {
     home: usePageLink('home'),
     keys: usePageLink('keys'),
     logs: usePageLink('logs'),
-    market: usePageLink('market'),
+    market: usePageLink('billing'),
     support: usePageLink('support'),
   };
   // Buying, upgrading, paying and renewing need the purchase permission (a token may lack it; core/routePerms.ts
@@ -40,7 +39,7 @@ export function useOut() {
      *  served AND this session may purchase there (Upgrade, See plans, Pay now, Renew); `extend`: billing is served AND this
      *  session may extend a rental. */
     has: { market: l.market !== null, billing: l.billing !== null, buy: l.billing !== null && purchase, extend: l.billing !== null && extend, guide: l.guide !== null, home: l.home !== null, keys: l.keys !== null, logs: l.logs !== null, support: l.support !== null },
-    market: () => followPagePath(l.market, market.list, go),
+    market: () => followPagePath(l.market, billing.servers(), go),
     guide: () => followPagePath(l.guide, guide.guide, go),
     home: () => followPagePath(l.home, home.setup, go),
     plans: () => followPagePath(l.billing, billing.plans, go),

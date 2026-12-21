@@ -43,5 +43,14 @@
   "chrome.title": "In Chrome auf deinem Computer",
   "chrome.menu": "Öffne in Chrome das Dreipunkt-Menü.",
   "chrome.share": "Wähle „Streamen, speichern und teilen“.",
-  "chrome.install": "Wähle „Seite als App installieren“."
+  "chrome.install": "Wähle „Seite als App installieren“.",
+  "file": "Als eine Datei herunterladen",
+  "file.title": "Der Hub als eine Datei",
+  "file.open": "Der Hub selbst ist vollständig Open Source.",
+  "file.http": "In Hoody läuft alles über einfaches HTTP, deshalb passt der ganze Hub in eine .html-Datei. Behalte sie, öffne sie von deiner Festplatte oder hoste sie auf einer beliebigen HTTPS-Seite.",
+  "file.agent": "Passe sie mit deinem Agenten so weit an, wie du willst.",
+  "file.download": ".html herunterladen",
+  "file.star": "Stern auf GitHub geben",
+  "file.source": "Quellcode ansehen",
+  "file.help": "Der ganze Hub in einer .html-Datei, die du behalten oder auf einer beliebigen HTTPS-Seite hosten kannst."
 }

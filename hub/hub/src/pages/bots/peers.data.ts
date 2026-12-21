@@ -363,6 +363,9 @@ export function peerRowReadPending(key: string, pairId: string): boolean {
   return staleRows.get(key)?.has(pairId) === true;
 }
 const inflight = new Map<string, { p: Promise<void>; seq: number; epoch: number; fresh: boolean }>();
+/** Per Bot, the first read seq whose answer may still show: a read started before a fresh check of the pair (an older,
+ *  slow list) never lands over what that check read after it (fencePeerReads). */
+const fencedBelow = new Map<string, number>();
 
 /** Reads messaging and the pairs of one Bot. A read already running since the last change on this Bot is joined; `fresh`
  *  (after a change, Check again) always starts its own. */
@@ -381,7 +384,7 @@ export function refreshPeers(key: string, fresh = false): Promise<void> {
   const p = (async () => {
     const [m, l] = await Promise.allSettled([getBotMessaging(t, bot), listBotPeers(t, { bot })]);
     const now = reads.get(key);
-    if (!alive(ctx) || epoch !== epochOf(key) || (now && now.seq > seq && now.at > 0)) {
+    if (!alive(ctx) || epoch !== epochOf(key) || (now && now.seq > seq && now.at > 0) || seq < (fencedBelow.get(key) ?? 0)) {
       if (now && inflight.get(key)?.seq === seq) {
         reads.set(key, { ...now, loading: false });
         emit();
@@ -1014,6 +1017,10 @@ export function peerCheckable(a: PeerAttempt, botKey?: string): boolean {
   return 'blocked' in target && (target.blocked === 'unreachable' || target.blocked === 'agentUpdate');
 }
 
+/** Two failures that say the same (a check makes a new one each time for some refusals). */
+const sameFailure = (x: PeerFailure | null, y: PeerFailure | null): boolean =>
+  x === y || (x !== null && y !== null && x.code === y.code && x.reason === y.reason && x.status === y.status);
+
 /**
  * Check again reads the captured pair and Bots. If an unanswered removal gets a GET 404, repeat the idempotent DELETE
  * for the removed record before cleaning either contact. An inconclusive check keeps the notice as it is.
@@ -1054,9 +1061,18 @@ export async function checkPeerAttempt(id: number, botKey?: string, mode?: 'auto
     clearPeerAttempt(id);
     return;
   }
-  if (next.kind === 'resume' || next.end !== a.end || next.hosts !== a.hosts || next.step !== a.step
+  // A Resume is checked again on its own every 10 s while it waits: only an automatic check that moved it (another pair,
+  // Bot or failure besides the end, step and hosts) reads the pages again; one that found it as it was reads the rows
+  // only. A pressed Check again always settles (it fences an older list in flight, even when it repeats the result).
+  const resumeMoved = next.kind === 'resume'
+    && (mode !== 'automatic' || next.pairId !== a.pairId || next.side !== a.side || !sameFailure(next.failure, a.failure));
+  if (resumeMoved || next.end !== a.end || next.hosts !== a.hosts || next.step !== a.step
     || next.cleanup?.asker !== a.cleanup?.asker || next.cleanup?.answerer !== a.cleanup?.answerer) {
     settled(next);
+  } else if (next.kind === 'resume') {
+    // An automatic check that found the Resume as it was: the rows are read again, fresh, and a list started before this
+    // check (it may still show the contact as it was before) is fenced off, without marking the rows stale.
+    for (const k of a.bots) if (reads.has(k)) { fencedBelow.set(k, readSeq + 1); void refreshPeers(k, true); }
   } else {
     for (const k of a.bots) if (reads.has(k)) void refreshPeers(k);
   }
@@ -1299,6 +1315,7 @@ export function resetPeerStore(): void {
   attempts.clear();
   halfEnds.clear();
   inflight.clear();
+  fencedBelow.clear();
   epochs.clear();
   staleRows.clear();
   staleRestart.clear();

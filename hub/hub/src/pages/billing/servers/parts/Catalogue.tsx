@@ -1,14 +1,12 @@
 // Bare metal benefits and the catalogue's machine cards.
 import { type ReactNode } from 'react';
-import { listingRules, PLAN_REALMS } from '@core';
+import { listingRules, PLAN_REALMS, useFreePlanStatus } from '@core';
 import { CutFrame, FeaturePlate, formatNumber, Icon, type IconName, InfoTip, PlateSentence, Row, RowNote, Stack, StatusPill, SR_ONLY, useStrings } from '@kit';
 import { links as mailLinks } from '../../../mail/links';
 import { Rack } from '../../concept/Rack';
 import { useMailPlans, usePlans } from '../../data';
 import { pageFaq } from '../../faq';
-import { planCard, tierOf } from '../../logic';
 import { emailTip, emailValue, ownDomainsIncluded } from '../../mail-plans';
-import { aiMultiple } from '../../plans-compare-logic';
 import billingStrings from '../../strings.en.json';
 import { delivery, factsOf, fromTerm, money, splitTerm, type Listing } from '../logic';
 import strings from '../strings.en.json';
@@ -25,15 +23,14 @@ interface IntroProps {
 
 // Bare metal has its own tier in Compare. A shared plan's multiple says nothing about this tier.
 function AiAllowance() {
+  const { status } = useFreePlanStatus();
   const t = useStrings(strings);
   const bt = useStrings(billingStrings);
   const plans = usePlans();
   if (plans.isError || !plans.data) return t('res.dash');
-  const bare = plans.data.find((plan) => tierOf(plan) === 'bare_metal');
-  const multiple = aiMultiple('bare_metal', bare ? planCard(bare).mult : null);
   return (
-    <InfoTip text={bt('plans.aiTip')} subject={t('show.ai')} faq={{ item: pageFaq(bt).byId.aiAllowance, label: bt('aiu.allowanceMore') }}>
-      {multiple === null ? t('show.aiLargest') : bt('story.ai', { count: multiple })}
+    <InfoTip text={bt('plans.aiTip')} subject={t('show.includedAi')} faq={{ item: pageFaq(bt, status?.policy === 'legacy').byId.aiAllowance, label: bt('aiu.allowanceMore') }}>
+      {t('show.aiShared')}
     </InfoTip>
   );
 }
@@ -80,7 +77,7 @@ export function CatalogueIntro({ compact, instant, notice }: IntroProps) {
         <Benefit icon="server" title={t('show.power')}>{t('show.powerLine')}</Benefit>
         <Benefit icon="hoody-virtual-server" title={t('show.isolation')}>{t('show.isolationLine')}</Benefit>
         <Benefit icon="hoody-kit" title={t('why.managed')}>{t('show.managedLine')}</Benefit>
-        <Benefit icon="sparkle" title={t('show.ai')}><AiAllowance /></Benefit>
+        <Benefit icon="sparkle" title={t('show.includedAi')}><AiAllowance /></Benefit>
         <Benefit icon="mail" title={bt('plans.email')}><RentalEmail /></Benefit>
         <Benefit icon="realm" title={t('show.realms')}>{t('show.realmsLine', { n: formatNumber(PLAN_REALMS.bareMetal) })}</Benefit>
       </dl>

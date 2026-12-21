@@ -230,6 +230,17 @@ describe('utterances', () => {
     expect(r.s.utts[1]).toEqual({ state: 'settled', outcome: { kind: 'sent', messageId: 'm1' } });
   });
 
+  it('a final of an earlier connection\'s utterance (conn named) settles nothing on this one, even under the same number', () => {
+    const r = new Run('vad').live('vad', 'c2');
+    r.frame({ type: 'vad.start', utt: 1 });
+    r.frame({ type: 'vad.end', utt: 1 });
+    r.frame({ type: 'transcript.final', utt: 1, text: 'old', conn: 'c1', message_id: 'm-old' });
+    expect(r.s.utts[1]).toEqual({ state: 'awaiting' });
+    // Its own connection named is the same as none.
+    r.frame({ type: 'transcript.final', utt: 1, text: 'new', conn: 'c2', message_id: 'm1' });
+    expect(r.s.utts[1]).toEqual({ state: 'settled', outcome: { kind: 'sent', messageId: 'm1' } });
+  });
+
   it('no speech settles as no speech; a final naming nothing reads as failed, never sent', () => {
     const r = new Run('vad').live('vad');
     r.frame({ type: 'vad.start', utt: 1 });

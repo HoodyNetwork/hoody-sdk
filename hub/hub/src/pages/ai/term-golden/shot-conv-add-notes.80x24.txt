@@ -21,4 +21,4 @@
  │ Message your agent                                                         │
  └────────────────────────────────────────────────────────────────────────────┘
  [+]  [/ Commands]  [Ask when needed]                             [Send ↵]  [▾]
- Typing · Esc leaves the field · Ctrl+K commands
+ Typing · page shortcuts paused

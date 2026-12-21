@@ -244,6 +244,16 @@ describe('CopyButton', () => {
     expect(btn.querySelector('svg')).not.toBeNull();
   });
 
+  it('secondary is the kit\'s secondary Button with the copy icon and the label, named by the label, and it copies', async () => {
+    render(<CopyButton text="https://chief.example" label="Copy address" variant="secondary" size="md" />);
+    const btn = screen.getByRole('button', { name: 'Copy address' });
+    expect(btn).toHaveAttribute('data-variant', 'secondary');
+    expect(btn).toHaveTextContent(/^Copy address$/);
+    expect(btn.querySelector('svg')).not.toBeNull();
+    await press('Copy address');
+    expect(written).toEqual(['https://chief.example']);
+  });
+
   it('getValue is read at press time, so a secret never sits in the element tree', async () => {
     let secret = 'first';
     const { container } = render(<CopyButton getValue={() => secret} label="Copy token" />);

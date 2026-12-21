@@ -44,7 +44,16 @@ export const DateField: typeof Web.DateField = ({ label, value, onChange, descri
           cur.current = stepDay(cur.current, e.key === 'ArrowUp' ? 1 : -1);
           onChange(cur.current);
         } else {
-          if (e.key === 'Enter') setAsked(true);
+          if (e.key === 'Enter') {
+            setAsked(true);
+            // An unfinished date's first Enter shows its error and submits nothing, as the web's (its native refusal
+            // reads the error the Enter just showed). Here the submit would run in this key, before the error is drawn,
+            // so the field takes the key. A page's own error validates 'aria' on both sides and lets the submit go on.
+            if (!errorMessage && cur.current !== '' && !dayOf(cur.current)) {
+              e.preventDefault();
+              return;
+            }
+          }
           e.continuePropagation();
         }
       }}

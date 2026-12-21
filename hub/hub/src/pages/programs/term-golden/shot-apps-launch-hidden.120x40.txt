@@ -37,4 +37,4 @@ Account                │
  Support             2 │
                        │ [Hide libraries and plugins] Install from GitHub
 hub.example.test       │
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

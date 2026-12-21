@@ -45,10 +45,10 @@ describe('subscriptions notice', () => {
   });
   it('an answer without a list is a failed read: no panel, and a server says its subscription is not known', async () => {
     await renderPage(page, { path: '/computers/servers', state: 'subsMalformed' });
-    const row = (await screen.findByText(PAID.name, { selector: 'strong' }, { timeout: 8000 })).closest('[data-row-id]') as HTMLElement;
+    const row = (await screen.findByText(PAID.display_name, { selector: 'strong' }, { timeout: 8000 })).closest('[data-row-id]') as HTMLElement;
     expect(screen.queryByText(strings['srv.subs'])).toBeNull();
     await userEvent.click(row);
-    const d = await screen.findByRole('dialog', { name: PAID.name });
+    const d = await screen.findByRole('dialog', { name: PAID.display_name });
     expect(await within(d).findByText(detail['sd.subUnknown'], {}, { timeout: 8000 })).toBeInTheDocument();
     expect(within(d).queryByText(detail['sd.noSub'])).toBeNull();
   });

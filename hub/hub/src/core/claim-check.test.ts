@@ -150,6 +150,19 @@ describe('a start refused', () => {
     expect(at).toBeGreaterThanOrEqual(before + 600_000);
     expect(at).toBeLessThan(before + 602_000);
   });
+  it.each([[403, 'FREE_TIER_NOT_ELIGIBLE'], [409, 'FREE_SERVER_REPLACEMENT_PENDING'], [503, 'FREE_TIER_STATUS_UNAVAILABLE']] as const)(
+    'discards the browser link before refreshing on %i %s', async (status, code) => {
+      const read = vi.spyOn(queryClient, 'invalidateQueries');
+      serve({ noPhone: refused(status, code) });
+      await startClaimCheck();
+      await reportNoPhone();
+      expect(openClaimCheck()).toBe(false);
+      expect(claimCheckView()).toEqual({ phase: 'idle' });
+      expect(read).toHaveBeenCalledTimes(1);
+      await tickPoll();
+      expect(calls.filter(isStart)).toHaveLength(1);
+    },
+  );
   it('a claim that moved on (CLAIM_CHECK_STATE) reads the setup state again and shows no line', async () => {
     const spy = vi.spyOn(queryClient, 'invalidateQueries');
     serve({ start: refused(409, 'CLAIM_CHECK_STATE') });
@@ -226,13 +239,16 @@ describe('the poll', () => {
     await flush();
     expect(claimCheckView().phase).toBe('expired');
   });
-  it('an expired check (410, or the 31 minutes) after the phone step was asked keeps the phone step', async () => {
+  it('a 410 refreshes and drops the link while retaining the phone choice, as on a local timeout', async () => {
+    const read = vi.spyOn(queryClient, 'invalidateQueries');
     let n = 0;
     serve({ poll: () => (++n === 1 ? pending({ state: 'issued', phone_required: true }) : refused(410, 'CLAIM_CHECK_EXPIRED')) });
     await startClaimCheck();
     await tickPoll();
     await tickPoll();
     expect(claimCheckView()).toEqual({ phase: 'expired', phone: true });
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(openClaimCheck()).toBe(false);
     resetClaimCheck();
     serve({ poll: pending({ state: 'issued', phone_required: true }) });
     await startClaimCheck();
@@ -266,6 +282,114 @@ describe('no phone', () => {
     serve({ noPhone: refused(503, 'CLAIM_CHECK_UNAVAILABLE') });
     await reportNoPhone();
     expect(claimCheckView()).toEqual({ phase: 'unavailable' });
+  });
+});
+
+describe('a realm switch (a bump that keeps account state) never leaves the check stuck', () => {
+  it('a running check keeps polling in the new context', async () => {
+    serve({});
+    await startClaimCheck();
+    expect(claimCheckView().phase).toBe('running');
+    bump('switch');
+    await tickPoll();
+    await tickPoll();
+    expect(calls.filter(isPoll).length, 'the poll stopped after a realm switch').toBeGreaterThanOrEqual(1);
+    expect(claimCheckView().phase).toBe('running');
+    expect(openClaimCheck()).toBe(true);
+  });
+  it('a start out during the switch settles (unavailable), so Try again works', async () => {
+    serve({ start: { ...started(), delayMs: 50 } });
+    const a = startClaimCheck();
+    await flush();
+    bump('switch');
+    await vi.advanceTimersByTimeAsync(60);
+    await a;
+    expect(claimCheckView().phase, 'the start stayed busy').not.toBe('starting');
+    serve({});
+    await startClaimCheck();
+    expect(claimCheckView().phase).toBe('running');
+  });
+});
+
+describe('the no-phone report is one attempt: its sending flag, its unknown answer, its own run', () => {
+  it('an answer its realm switch left unread keeps it sending: no second report goes', async () => {
+    serve({ noPhone: { ...moved('review'), delayMs: 30 } });
+    const a = reportNoPhone();
+    await flush();
+    bump('switch');
+    await vi.advanceTimersByTimeAsync(40);
+    await a;
+    expect(claimCheckView().noPhoneSending, 'a report whose outcome is unknown stopped showing as sending').toBe(true);
+    await reportNoPhone();
+    expect(calls.filter(isNoPhone)).toHaveLength(1);
+  });
+  it('a reset of the check (an unavailable or replacing setup status) keeps a report out sending, and its answer still ends it', async () => {
+    serve({ noPhone: { ...moved('review'), delayMs: 30 } });
+    const a = reportNoPhone();
+    await flush();
+    resetClaimCheck();
+    expect(claimCheckView().noPhoneSending, 'the reset released the report').toBe(true);
+    await reportNoPhone();
+    expect(calls.filter(isNoPhone)).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(40);
+    await a;
+    expect(claimCheckView()).toEqual({ phase: 'idle' });
+  });
+  it('an account change forgets a report out', async () => {
+    serve({ noPhone: { ...moved('review'), delayMs: 30 } });
+    void reportNoPhone();
+    await flush();
+    bump('account');
+    expect(claimCheckView().noPhoneSending).toBeFalsy();
+  });
+  it('a poll answered while the report is out keeps it sending', async () => {
+    serve({ poll: pending({ state: 'issued', phone_required: true }), noPhone: { ...moved('review'), delayMs: 10_000 } });
+    await startClaimCheck();
+    void reportNoPhone();
+    await flush();
+    await tickPoll();
+    expect(claimCheckView()).toMatchObject({ phase: 'running', phone: true });
+    expect(claimCheckView().noPhoneSending, 'a poll cleared the sending flag').toBe(true);
+  });
+  it('its late answer ends only the run it was sent for, never a check started after it', async () => {
+    let poll: Reply = pending();
+    serve({ poll: () => poll, noPhone: { ...refused(503, 'CLAIM_CHECK_UNAVAILABLE'), delayMs: 10_000 } });
+    await startClaimCheck();
+    void reportNoPhone();
+    await flush();
+    poll = refused(409, 'CLAIM_CHECK_FAILED');
+    await tickPoll();
+    expect(claimCheckView().phase).toBe('failed');
+    poll = pending();
+    await startClaimCheck();
+    expect(claimCheckView().phase).toBe('running');
+    await vi.advanceTimersByTimeAsync(10_000);
+    await flush();
+    expect(claimCheckView().phase, 'the old report\'s answer ended the new check').toBe('running');
+    expect(claimCheckView().noPhoneSending).toBeFalsy();
+  });
+});
+
+describe('only a realm switch or fallback carries a run on', () => {
+  it('a lost session (no switch) stops the poll, also once the same session is back', async () => {
+    serve({});
+    await startClaimCheck();
+    const token = localStorage.getItem('access_token');
+    expect(token).toBeTruthy();
+    localStorage.removeItem('access_token');
+    const before = calls.filter(isPoll).length;
+    await tickPoll(5_000);
+    localStorage.setItem('access_token', token!);
+    await tickPoll(10_000);
+    expect(calls.filter(isPoll).length - before, 'the poll went on after its session was lost').toBe(0);
+  });
+  it('a suspension stops the poll', async () => {
+    serve({});
+    await startClaimCheck();
+    bump('suspended');
+    const before = calls.filter(isPoll).length;
+    await tickPoll(10_000);
+    expect(calls.filter(isPoll).length - before, 'the poll went on after a suspension').toBe(0);
   });
 });
 

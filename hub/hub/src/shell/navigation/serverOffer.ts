@@ -14,7 +14,7 @@ export function noPaidServer(servers: unknown, subscriptions: unknown): boolean 
   if (!record(servers) || !Array.isArray(servers.data) || !record(subscriptions) || !Array.isArray(subscriptions.data)) return false;
   if (subscriptions.total !== subscriptions.data.length || (subscriptions.offset != null && subscriptions.offset !== 0)) return false;
   if (servers.total != null && servers.total !== servers.data.length) return false;
-  return servers.data.every((s) => record(s) && (s.is_free_tier === true || s.status === 'expired' || s.status === 'terminated'))
+  return servers.data.some(s => record(s) && s.is_free_tier === true && s.status === 'active') && servers.data.every((s) => record(s) && (s.is_free_tier === true || s.status === 'expired' || s.status === 'terminated'))
     && subscriptions.data.every((s) => record(s) && (s.state === 'terminated' || s.state === 'host_wiped'));
 }
 

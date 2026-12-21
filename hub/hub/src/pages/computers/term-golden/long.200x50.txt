@@ -9,34 +9,34 @@
  Demo                  │  / Search computers              Filters ▾                                                         60 computers  [ ] Show usage  [Ask the Agent]  [↻ Refresh]  View options ▾█
  Vault                 │                                                                                                                                                                              █
                        │  ▌ █ atlas · Home base  Current                                                                                                                                 ● Running  ⋯██
-On atlas ▾             │     █ Personal  · SG n12 · Singapore · 4 dedicated cores · 8 GB RAM                                                                                                         ██
+On atlas ▾             │     █ Personal  · SG Swift Otter · Singapore · 4 dedicated cores · 8 GB RAM                                                                                                 ██
  Programs              │                                                                                                                                                                             ██
  Schedules             │    █ borealis · Acme storefront                                                                                                                                 ● Running  ⋯██
- Scripts               │     █ Acme client  · DE fra-7 · Frankfurt · 2 vCPU · 4 GB RAM                                                                                                               ██
+ Scripts               │     █ Acme client  · DE Bright Lynx · Frankfurt · 2 vCPU · 4 GB RAM                                                                                                         ██
  Logs                  │                                                                                                                                                                             ██
  Tunnels               │    █ cedar · Home base                                                                                                                                          ● Stopped  ⋯░█
- Notes                 │     █ Personal  · SG n12 · Singapore · 2 dedicated cores · 4 GB RAM                                                                                                         ░█
+ Notes                 │     █ Personal  · SG Swift Otter · Singapore · 2 dedicated cores · 4 GB RAM                                                                                                 ░█
  AI                    │                                                                                                                                                                             ░█
  VMs                   │    █ dune · Experiments                                                                                                                                         ● Starting ⋯░█
-                       │     █ Lab  · US ash-3 · Ashburn · 1 vCPU · 2 GB RAM                                                                                                                         ░█
+                       │     █ Lab  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM                                                                                                                    ░█
                        │                                                                                                                                                                             ░█
                        │    █ ember · Acme storefront                                                                                                                                    ✗ Failed   ⋯░█
-                       │     █ Acme client  · DE fra-7 · Frankfurt · 2 vCPU · 4 GB RAM                                                                                                               ░█
+                       │     █ Acme client  · DE Bright Lynx · Frankfurt · 2 vCPU · 4 GB RAM                                                                                                         ░█
                        │                                                                                                                                                                             ░█
                        │    █ fjord · Home base                                                                                                                                          ● Paused   ⋯░█
-                       │     █ Personal  · US ash-3 · Ashburn · 1 vCPU · 2 GB RAM                                                                                                                    ░█
+                       │     █ Personal  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM                                                                                                               ░█
                        │                                                                                                                                                                             ░█
                        │    █ granite · Acme storefront                                                                                                                                  ● Running  ⋯░█
-                       │     █ Acme client  · SG n12 · Singapore · 4 dedicated cores · 16 GB RAM                                                                                                     ░█
+                       │     █ Acme client  · SG Swift Otter · Singapore · 4 dedicated cores · 16 GB RAM                                                                                             ░█
                        │                                                                                                                                                                             ░█
                        │    █ harbor · Experiments                                                                                                                                       ● Running  ⋯░█
-                       │     █ Lab  · US ash-3 · Ashburn · 1 vCPU · 2 GB RAM                                                                                                                         ░█
+                       │     █ Lab  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM                                                                                                                    ░█
                        │                                                                                                                                                                             ░█
                        │    █ sleek-whale · Home base                                                                                                                                    ● Running  ⋯░█
-                       │     █ Personal  · SG n12 · Singapore · 1 dedicated core · 2 GB RAM                                                                                                          ░█
+                       │     █ Personal  · SG Swift Otter · Singapore · 1 dedicated core · 2 GB RAM                                                                                                  ░█
 Account                │                                                                                                                                                                             ░█
  Plans & Billing       │    █ daring-jaguar · Acme storefront                                                                                                                            ● Running  ⋯░█
- Referrals             │     █ Acme client  · DE fra-7 · Frankfurt · 2 vCPU · 4 GB RAM                                                                                                               ░█
+ Referrals             │     █ Acme client  · DE Bright Lynx · Frankfurt · 2 vCPU · 4 GB RAM                                                                                                         ░█
  Keys and tokens       │                                                                                                                                                                             ░█
  API                   │  1–50 of 60 ‹ ›                                                                                                                                                              █
  Notifications      26 │                                                                                                                                                                              █

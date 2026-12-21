@@ -6,20 +6,19 @@
 // - With no reply box the footer's button is the filled one; at the message cap it says it starts a follow-up.
 // - A close that may have gone through has its own title.
 // - A possible match of a reply is a message of the thread on screen: Show the message, never an Open it link.
-// - A session Support cannot serve offers the shell's Sign out, focused; the unread-count note says what it is about.
-import { act, render, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+// - A session Support cannot serve (the server's member and permission refusals) offers the shell's Sign out, not
+//   focused; the unread-count note says what it is about.
+import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { resetAttempts } from '@core/attempts';
 import { resetChanges } from '@core/changes';
 import { ATTEMPT_PREFIX, readChanges, writeChanges } from '@core/change-store';
 import kit from '@kit/strings.en.json';
-// eslint-disable-next-line no-restricted-imports -- the shell's data provider, a test harness for its sign-out, not page code
-import { ShellDataProvider } from '@shell/context';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearCloseWaits, REREAD_MS } from './data';
 import { T_LONG, T_OPEN, T_WAITING, requestLog } from './fixtures';
 import page from './page';
-import { SignOutAction } from './parts/SignOut';
 import strings from './strings.en.json';
+import kitStates from '@kit/states/strings.en.json';
 
 const T = { timeout: 10000 };
 const MINUTE = 60_000;
@@ -162,18 +161,19 @@ it('a possible match of a reply: Show the message brings it into view, no Open i
   delete HTMLElement.prototype.scrollIntoView;
 });
 
-it('a session Support cannot serve offers Sign out through the shell without an unprompted focus ring', async () => {
-  const signOut = vi.fn();
-  render(
-    <ShellDataProvider value={{ realms: [], realmId: 'all', computers: [], signOut }}>
-      <SignOutAction />
-    </ShellDataProvider>,
-  );
-  const b = screen.getByRole('button', { name: strings['action.signOut'] });
-  expect(document.activeElement).not.toBe(b);
-  await userEvent.click(b);
-  expect(signOut).toHaveBeenCalledTimes(1);
-});
+// Support's own refusals, as the server answers them (fixtures member and noPermission): each says why and offers the
+// shell's Sign out, unfocused, and its press runs the shell's sign-out once.
+for (const [state, body] of [['member', strings['access.member']], ['noPermission', strings['access.token']]] as const) {
+  it(`a session Support cannot serve (${state}) offers Sign out through the shell without an unprompted focus ring`, async () => {
+    const signOut = vi.fn();
+    await renderPage(page, { state, path: '/support', shell: { realms: [], realmId: 'all', computers: [], signOut } });
+    expect(await screen.findByText(body, undefined, T)).toBeInTheDocument();
+    const b = await screen.findByRole('button', { name: kitStates['recipe.noAccess.signOut'] }, T);
+    expect(document.activeElement).not.toBe(b);
+    await userEvent.click(b);
+    expect(signOut).toHaveBeenCalledTimes(1);
+  });
+}
 
 it('a list whose unread count could not be read says which tickets it is about', async () => {
   await renderPage(page, { state: 'badgePartial', path: '/support' });

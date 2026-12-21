@@ -82,6 +82,19 @@ describe('DataTable: loading lines follow the columns', () => {
     expect(document.querySelector('tbody[data-skeleton]')!.getAttribute('aria-hidden')).toBe('true');
   });
 
+  it('the real header stays drawn over the lines (not the reader-only head of a state or of list rows)', async () => {
+    await mount(<DataTable label="Programs" presentation="table" columns={SIX} data={undefined} getRowId={(r) => r.id} isLoading />);
+    expect(document.querySelector('table thead')!.className).not.toMatch(/srOnlyHead/);
+    cleanup();
+    await mount(<DataTable label="Programs" presentation="list" columns={SIX} data={undefined} getRowId={(r) => r.id} isLoading />);
+    expect(document.querySelector('table thead')!.className).toMatch(/srOnlyHead/);
+  });
+
+  it('the drawn header offers no Select all while there is nothing to select yet', async () => {
+    await mount(<DataTable label="Programs" presentation="table" columns={SIX} data={undefined} getRowId={(r) => r.id} isLoading selectable />);
+    expect(screen.getByRole('checkbox', { name: 'Select all rows' })).toBeDisabled();
+  });
+
   it('list rows keep the block skeleton (no columns to follow)', async () => {
     await mount(<DataTable label="Programs" presentation="list" columns={SIX} data={undefined} getRowId={(r) => r.id} isLoading />);
     expect(document.querySelector('tbody[data-skeleton]')).toBeNull();

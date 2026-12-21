@@ -10,7 +10,8 @@ for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
   test(`${cols}x${rows}: a computer that did not answer is not "No computer selected"`, async () => {
     s = await renderPage({ page: 'scripts', fx: 'noAnswer', cols, rows });
     const frame = await s.settle();
-    expect(frame).toContain("atlas didn't answer");
+    expect(frame).toContain('atlas: No reply.');
+    expect(frame).toContain('Details');
     expect(frame).toContain('Try again');
     expect(frame).not.toContain('No computer selected');
     expect(s.failures).toEqual([]);

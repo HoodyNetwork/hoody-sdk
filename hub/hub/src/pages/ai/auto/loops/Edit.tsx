@@ -37,9 +37,9 @@ import s from './Edit.module.css';
 
 type T = Translate<typeof strings>;
 
-/** The loops list read again (each change's done). */
+/** The loops list read again (each change's done): the `all` listing and a realm-pinned agent's plain one (data.ts). */
 function refreshLoops() {
-  void listSource.invalidate(['auto.loops']);
+  void listSource.invalidate(['auto.loops', 'auto.loopsHere']);
 }
 
 const listSource = coreSource('ai', {

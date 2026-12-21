@@ -10,7 +10,6 @@
   "token.title": "Account settings stay with the account",
   "token.body": "Sign in to the account itself to see or change its sign-in and security.",
   "token.section": "Shared-access session",
-  "token.signOut": "Sign out",
   "loadFailed": "This didn't load",
   "p.title": "Profile",
   "p.email": "Email",

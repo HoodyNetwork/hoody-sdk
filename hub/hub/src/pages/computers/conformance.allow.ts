@@ -50,7 +50,6 @@ export const allow: PageAllow = {
     'parts/ConnectProxy.tsx': 3,
     'parts/ConnectProxy.tsx overlay:computers-connect-proxy': 7,
     'parts/CreateDrawer.tsx overlay:computers-create': 1,
-    'parts/CreateDrawer.tsx overlay:computers-create-kit-off': 2,
     'parts/DomainDrawer.tsx overlay:computers-domain': 7,
     'parts/Drawers.tsx overlay:computers-import': 1,
     'parts/Drawers.tsx overlay:computers-realms': 2,
@@ -136,7 +135,6 @@ export const allow: PageAllow = {
     'parts/AccessPeople.tsx overlay:computers-access-people-remove': 1,
     'parts/Dialogs.tsx overlay:computers-dialogs-delete': 1, // anatomy-wrapper-root-check (until=slot-wrapper-platform): a page-local wrapper in a slot is judged by what it renders
     // a debt row: ConfirmDialog.body gets a raw <span>; a real hit (one site left)
-    'parts/Drawers.tsx overlay:computers-copy': 1, // slot-direct-fail-closed (until=slot-direct-platform): 0 -> 1, a value written directly in a slot that takes no text must be one the check can read
     'parts/Held.tsx': 1, // slot-direct-fail-closed (until=slot-direct-platform): 0 -> 1, a value written directly in a slot that takes no text must be one the check can read
     'parts/ProjectDrawers.tsx': 2, // anatomy-wrapper-root-check (until=slot-wrapper-platform): a raw <span> with a Button in ConfirmDialog.body (:227)
     // Bits.tsx 4: Popover.trigger of MoreRealms (Tooltip + Popover on tap, as kit IpInfo) and OutsideTag,
@@ -169,7 +167,7 @@ export const allow: PageAllow = {
     'parts/AccessDrawer.tsx': 3,
     'parts/Desktop.tsx': 2,
     'parts/Env.tsx overlay:computers-env': 2, // the drawer's own Skeleton and ErrorState for the variables read (Env.tsx:162, :164): a drawer holds no Section state
-    'parts/ExitIp.tsx': 2,
+    'parts/ExitIp.tsx': 1,
     'parts/Firewall.tsx': 2,
     'parts/Overview.tsx': 2,
     'parts/Ports.tsx': 1, // a DataTable's own empty state in a Section that takes a state

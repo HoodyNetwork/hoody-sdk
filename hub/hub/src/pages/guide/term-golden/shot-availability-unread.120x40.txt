@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Guide
+ Computers             │  How to use Hoody: ask your agent, connect your own tools, and find every
+ Files                 │  link.
+ Bots                  │
+ Email                 │                            ── Connect ───────────────────────────────────────────────────────
+ Domains               │  │ Ask your agent          Choose how to connect. Your AI tools can use your Hoody computers,█
+ Board                 │  │▌Connect                 terminals, displays, browsers and files.                          █
+ Demo                  │  │ Skills                   AI chats                                                         ▀
+ Vault                 │  │ Build your own           Coding agents   CLI                       Pick a computer first
+                       │  │ Every link              ▌CLI             1. Install
+On this computer       │  │ Bots                     SDK              curl -fsSL https://install.hoody.com   ⧉ copy
+ Programs              │  │ Tools                    HTTP API         | sh
+ Schedules             │  │ Try this                 SSH             2. Or install with npm
+ Scripts               │  │ Realms                   Browser          npm install -g hoody-sdk               ⧉ copy
+ Logs                  │  │ Topics                                   3. Sign in (the CLI remembers this platform)
+ Tunnels               │  │ Keyboard                                  hoody login                            ⧉ copy
+ Notes                 │  │ Look                                     4. See your computers
+ AI                    │                                              hoody computers list                   ⧉ copy
+ VMs                   │   [j] [k] move between                      5. Ask the agent to build something
+                       │   sections                                   hoody agent prompt "Build a sample HTML
+                       │                                              dashboard on this computer." -c ‹computer›
+                       │                                              ⧉ copy (Pick a computer first)
+                       │                                             6. Open the agent
+                       │                                              hoody agent ‹computer›
+                       │                                              ⧉ copy (Pick a computer first)
+Account                │                                             7. Sign in on the computer
+ Plans & Billing       │                                              hoody agent login -c ‹computer›
+ Referrals             │                                              ⧉ copy (Pick a computer first)
+ Keys and tokens       │                                             install.hoody.com  CLI reference
+ API                   │
+ Notifications      26 │                                             Pick a computer
+ Account               │
+                       │
+ + Rent servers        │
+▌Guide                 │                            ── Skills ────────────────────────────────────────────────────────
+ Support             2 │                            A skill is a file that teaches a coding agent how Hoody's HTTP API
+                       │                            works: which calls exist and how to make them. It gives no access
+hub.example.test       │                            by itself; a key or a sign-in does that.
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

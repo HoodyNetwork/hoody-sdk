@@ -230,7 +230,7 @@ describe('rendered: the choice beside the wait', () => {
     ['ready', { state: 'ready' }, 'now.ready'],
     ['making', { state: 'making' }, 'now.making'],
     ['reserved', { state: 'reserved', realm: 'all' }, 'now.reserved'],
-    ['needs an invite (home)', { state: 'invite', realm: 'all' }, 'now.blocked.invite'],
+    ['needs an invite (home)', { state: 'invite', realm: 'all' }, 'now.inviteOptional'],
     ['servers full (home)', { state: 'capacity', realm: 'all' }, 'now.blocked.capacity'],
     ['check required (home)', { state: 'checkRequired', realm: 'all' }, 'now.blocked.checkRequired'],
     ['under review', { state: 'invite', realm: 'all', rules: setupFixtures('review') }, 'now.blocked.review'],

@@ -13,7 +13,6 @@ import {
   useGo,
   useErrorInfo,
   usePageLink,
-  useShellData,
   useStrings,
 } from '@kit';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -127,7 +126,7 @@ function Body({ t, state, read, writes }: { t: T; state: ReturnType<typeof readS
     );
   }
   // A shared-access session: the way to the account is to sign out and sign in with it (as Account settings say).
-  if (state === 'token') return <NoAccessState title={t('token.title')} body={t('token.body')} action={<SignOutAction t={t} />} />;
+  if (state === 'token') return <NoAccessState title={t('token.title')} body={t('token.body')} signOut />;
   if (state === 'error' || !read.me) return <ErrorState title={t('error.title')} error={read.error} onRetry={read.refetch} retrying={read.isFetching} />;
   const me = read.me;
   const rate = me.ratePercent;
@@ -163,17 +162,6 @@ function SupportAction({ t }: { t: T }) {
   return (
     <Button size="sm" onPress={() => followPageLink(support, go)}>
       {t('support.open')}
-    </Button>
-  );
-}
-
-/** The way out of a shared-access session: the shell's own Sign out, or nothing when the shell has none. */
-function SignOutAction({ t }: { t: T }) {
-  const { signOut } = useShellData();
-  if (!signOut) return null;
-  return (
-    <Button icon="logout" onPress={signOut}>
-      {t('token.signOut')}
     </Button>
   );
 }

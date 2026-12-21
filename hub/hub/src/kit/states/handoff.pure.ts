@@ -159,6 +159,12 @@ const mailRoute = (to: string): string => {
  *  verified target, Home's setup=1, Get notified or Email's view (see above); for any other page, or with no `known` list on the
  *  Board, `base` alone. */
 export function pageRoute(to: string, base: string, known?: readonly KnownComputer[]): string {
+  if (base === '/billing') {
+    for (const pair of ['view=plans', 'view=servers', 'view=wallet', 'sheet=funds']) {
+      if (to === '/billing?' + pair) return base + '?' + pair;
+    }
+    return base;
+  }
   if (base === '/home') return isHubRoute(to) && homeSetup(to) ? '/home?setup=1' : base;
   if (base === '/mail') return isHubRoute(to) ? mailRoute(to) : base;
   if (base === '/notifications') {
@@ -207,9 +213,12 @@ export function declaredPaths(router: unknown): string[] {
  *  allowlist: realm, computer). origin null: the path form, read against the Hub's own address. No `declared` list (no
  *  router) = the Hub root. */
 export function hubWebAddress(to: string, origin: string | null, place: HandoffPlace | undefined, declared: readonly string[], known?: readonly KnownComputer[]): string {
-  const route = pageRoute(to, declaredRoute(to, declared), known);
+  const base = declaredRoute(to, declared);
+  const route = pageRoute(to, base, known);
+  // Billing is account-wide. Its hand-off must never carry a computer or realm id.
+  const context = base === '/billing' ? '' : placeQuery(place, known);
   const o = origin && /^https?:\/\/[^/\s]+$/i.test(origin) ? origin : '';
-  return `${o}${HUB_WEB_PATH}${placeQuery(place, known)}#${route}`;
+  return `${o}${HUB_WEB_PATH}${context}#${route}`;
 }
 
 /** A search record as the router writes it ('?a=1'), '' when empty. Not for a hand-off address: hubWebAddress keeps

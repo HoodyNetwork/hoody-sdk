@@ -8,7 +8,7 @@
  Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
  Demo                  │  Service                                                                                 Files
  Vault                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │  Docs                                            https://docs.hoody.com/api/files/directories/
+                       │  Docs                                          https://docs.hoody.com/api/files/directories/ ⇗
 On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────────
  Programs              │
  Schedules             │  Authorisation  A program on your computer. Its proxy permissions decide access; never send it

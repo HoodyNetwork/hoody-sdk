@@ -7,6 +7,7 @@ import { sent } from './fixtures';
 import { resetActionHolds } from './data';
 import page from './page';
 import strings from './strings.en.json';
+import kitStates from '../../kit/states/strings.en.json';
 import './testWaits';
 
 const hidden = vi.hoisted(() => new Set<string>());
@@ -19,6 +20,13 @@ vi.mock('@kit', async (orig) => {
     usePageLink: (id: string) => (hidden.has(id) ? null : { kind: 'hub', href: `/${id}` }),
     usePageVisible: (id: string) => !hidden.has(id),
   };
+});
+
+// The kit's shared paid choices read the page registry directly (not through @kit): hide Billing there too.
+vi.mock('../../shell/pageLinks', async (orig) => {
+  const links = await orig<Record<string, unknown>>();
+  const real = links.usePageLink as (id: string) => unknown;
+  return { ...links, usePageLink: (id: string) => (hidden.has(id) ? null : real(id)) };
 });
 
 beforeEach(() => {
@@ -89,14 +97,16 @@ describe('redeem hold', () => {
     expect(sent.redeem).toBe(1);
   }, 30_000);
 
-  it('keeps the Rent button on the market page link and drops it when market is hidden', async () => {
+  // The mailbox case offers the shared paid choices (as Computers does), never a lone Rent button.
+  it('offers the Bare metal link in the shared choices and drops it when Billing is hidden', async () => {
     const shown = await renderPage(page, { state: 'mailbox', realm: 'all' });
-    expect(await screen.findByRole('button', { name: strings['setup.rentFirst'] })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: kitStates['availability.metal'] })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: strings['setup.rentFirst'] })).toBeNull();
     shown.unmount();
-    hidden.add('market');
+    hidden.add('billing');
     await renderPage(page, { state: 'mailbox', realm: 'all' });
     await screen.findByText(strings['setup.mailbox.title'] ?? /./);
-    expect(screen.queryByRole('button', { name: strings['setup.rentFirst'] })).toBeNull();
+    expect(screen.queryByRole('link', { name: kitStates['availability.metal'] })).toBeNull();
   });
 
   it('shows the load failure once, with a retry', async () => {

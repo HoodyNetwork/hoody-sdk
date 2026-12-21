@@ -79,8 +79,25 @@
   --card-edge: var(--hx-panel-line);
 
   border: var(--bw) solid var(--card-edge);
-  border-radius: var(--r-0);
+  border-radius: var(--r-card);
   background: var(--card-body);
+}
+
+/* A rounded card clips at its border: a square head band, a flush table or a nested card inside never paints past
+   the round corner. Only the cards nothing else clips: one holding a table (it keeps no cut) or one with no corner
+   edge at all; a cut card without a table already clips at its border (CardEdge.module.css), in every look. A square
+   card clips nothing here, as ever (--card-clip: visible in tokens.css). These cards draw their own CSS border (no
+   edge line: CardEdge.module.css), so they clip inside it, in every browser: nothing inside paints over the border's
+   curve. */
+.panel:has(table, [data-table-frame]),
+.panel:not([data-card-cut]),
+.settingsSection:has(table, [data-table-frame]),
+.settingsSection:not([data-card-cut]),
+.settingsSummaryCard:has(table, [data-table-frame]),
+.settingsSummaryCard:not([data-card-cut]),
+.wizardSummary:has(table, [data-table-frame]),
+.wizardSummary:not([data-card-cut]) {
+  overflow: var(--card-clip);
 }
 
 /* Panel: a distinct object with a title. */
@@ -198,6 +215,9 @@
   --dt-first-inset: var(--pad-card);
   --dt-actions-end: var(--pad-card);
 
+  /* The last row's corner of a table ending this body: 0 unless the body ends a card (.panel > .flush:last-child). */
+  --flush-end-r: 0px;
+
   padding: 0;
 }
 
@@ -238,6 +258,13 @@
 .flush > [data-table-frame]:last-child,
 .flush > :last-child > [data-table-frame]:last-child {
   border-block-end: 0;
+}
+
+/* A flush body that ends its card: a table ending it sits in the card's bottom corners, inside the card's border and
+   clip, so its last row's end cells round by this (DataTable.module.css): 0 in a square look, as ever. Every other
+   flush body sets 0 (.flush), so a card nested in one never takes the outer card's corner. */
+.panel > .flush:last-child {
+  --flush-end-r: max(0px, var(--r-card) - var(--bw));
 }
 
 /* Panel notice: after the body, padded like it, so a note never touches a flush table's edge. */
@@ -488,7 +515,12 @@
         position: relative;
       }
 
+      /* Each box that scrolls here (the body, or the tab's panel below) is the containing block of what it holds, as
+         ListDetailPage's .detailScroll is: an absolute box inside (a visually hidden status line, a checkbox's input)
+         would otherwise be placed against .detailScroll at its unscrolled place far down the body, and the pane would
+         scroll past its footer to reach it. */
       [data-detail-scroll] > .inPane > .paneBody {
+        position: relative;
         flex: 1 1 0;
         min-height: 0;
         overflow-y: auto;
@@ -521,6 +553,7 @@
       [data-detail-scroll] > .inPane .paneTabs > .tabPanel {
         --tabs-sticky-position: initial; /* a strip inside the panel sticks again, in the panel's own scroll */
 
+        position: relative;
         flex: 1 1 0;
         min-height: 0;
         overflow-y: auto;

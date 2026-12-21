@@ -3,10 +3,10 @@
 // landing); #faq brings the section. FaqLink: a link-look button; when the question is on the page and in sight it
 // lands there (pushes the anchor), otherwise (in an overlay, in a pane hidden at this size, on another page) it unfolds
 // the answer in place (the web's peek).
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type * as Web from './Faq';
 import { Link } from '../controls/Link';
-import { useFaqPush, useLocationEntry, useLocationHash } from '../nav';
+import { useFaqPush, useLandedMark, useLocationEntry, useLocationHash } from '../nav';
 import { useStrings } from '../strings';
 import strings from '../strings.en.json';
 import { Box, Text, useFocusable, useFocusControl } from '../../term/prim';
@@ -54,21 +54,39 @@ export const Faq: typeof Web.Faq = ({ faq, titleLevel = 2 }) => {
   const entry = useLocationEntry();
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const focus = useFocusControl();
+  // The questions by id: a page that builds its items on every render (account's `pageFaq(t)`) gives a new array each
+  // time, so the landing is keyed on the ids, never on the array.
+  const ids = faq.items.map((x) => x.id).join('\n');
+  // An entry lands once, and a later render, a closed answer or a focus moved elsewhere is left alone. The mark lives on
+  // the history entry itself (nav useLandedMark, as on the web), so going Back to an entry that already landed does
+  // not open its answer again or take the focus; without a history key the section remembers for itself.
+  const { has: landedHere, set: markLanded } = useLandedMark();
+  const landed = useRef<string | null>(null);
   // Landing: each new history entry naming the questions opens its item and reveals it (or the section). The focus
   // moves there too (the web's fragment navigation sets the sequential-focus start): the item's question, or the
-  // first question for the section, so the link that led here is not left focused off screen.
+  // first question for the section, so the link that led here is not left focused off screen. An item not listed yet
+  // (questions that arrive later) waits for them.
   useEffect(() => {
     const target = targetOf(hash);
     if (!target) return;
-    const item = target.kind === 'item' && faq.items.some((x) => x.id === target.id) ? target.id : null;
-    if (item) setOpen((s) => new Set(s).add(item));
+    const key = `${entry}|${hash}`;
+    if (entry ? landedHere(hash) : landed.current === key) return;
+    const list = ids === '' ? [] : ids.split('\n');
+    const item = target.kind === 'item' && list.includes(target.id) ? target.id : null;
+    if (target.kind === 'item' && !item) return;
+    if (item) setOpen((s) => (s.has(item) ? s : new Set(s).add(item)));
     const id = setTimeout(() => {
-      revealAnchor(target.kind === 'item' ? anchorId(target.id) : 'faq');
-      const to = target.kind === 'item' ? item : faq.items[0]?.id;
-      if (to) focus.focusDomId(anchorId(to));
+      // Landed only once it took: the question focused (or, with no question to focus, the section shown). A question
+      // hidden at this size or not drawn yet is tried again on the next change, and Back to this entry still finds it
+      // not landed. (A section outside any page scroll has no owner to reveal it, so the focus is what counts.)
+      const shown = revealAnchor(target.kind === 'item' ? anchorId(target.id) : 'faq');
+      const to = target.kind === 'item' ? item : list[0];
+      if (!(to ? focus.focusDomId(anchorId(to)) : shown)) return;
+      if (entry) markLanded(hash);
+      else landed.current = key;
     }, 0);
     return () => clearTimeout(id);
-  }, [hash, entry, faq.items, focus]);
+  }, [hash, entry, ids, focus, landedHere, markLanded]);
   const toggle = (id: string) => setOpen((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   return (
     <Box dir="column" shrink={0} pad={{ top: 1 }} raw={{ id: 'faq' }} sem={{ role: 'region', name: t('faq.title') }}>

@@ -14,8 +14,16 @@ export const REQUESTED_REVIEW_PREFIX = 'review:';
 export const reviewTaskRoutes = {
   // Stops a review a person asked for: the task that records it (a turn's own review stops with the turn's Stop). The 200 says only
   // that the cancel was forwarded, never that the review stopped: the review's report says how it ended.
-  cancel: defineRoute<unknown, Record<string, never>>({ method: 'POST', path: '/sessions/:id/tasks/:tid/cancel', scope: 'agent', body: [] }),
+  cancel: defineRoute<unknown, Record<string, never>>({ method: 'POST', path: '/sessions/:id/tasks/:tid/cancel', scope: 'agent', body: [], readsStatus: true }),
 } as const;
+
+/** The cancel's answer ({status, body}, readsStatus): forwarded only on the agent's acknowledgement, HTTP 200 with `status: "ok"`.
+ *  Any other success proves nothing either way: the outcome is unknown. */
+export function cancelForwarded(x: unknown): boolean {
+  return typeof x === 'object' && x !== null && (x as { status?: unknown }).status === 200 &&
+    typeof (x as { body?: unknown }).body === 'object' && (x as { body: unknown }).body !== null &&
+    ((x as { body: { status?: unknown } }).body.status === 'ok');
+}
 
 export type ReviewFindingStatus = 'open' | 'fixed' | 'rebutted' | 'not_agreed' | 'unverified' | 'withheld';
 export type ReviewStatus = 'clean' | 'findings_open' | 'incomplete' | 'interrupted' | 'superseded' | 'refused';
@@ -84,6 +92,9 @@ export interface ReviewReport extends ReviewCommon {
   spent: { usd: number; tokens: number; wallMs: number };
   /** On a requested review: the findings went to the agent as a new turn (never "fixed": that turn reports on its own). */
   fixSent: boolean;
+  /** On a requested review whose findings were handed to the agent: that fix turn's id (its echo and its end name it), or null
+   *  when the report does not say (also on a report rebuilt after a restart, without fixSent: whether that turn ran is unknown). */
+  fixTurnId: string | null;
   /** A correction was recorded as sent: the agent may have acted on findings, whatever `status` says. */
   effectsMayHaveOccurred: boolean;
   /** When it ended, Unix ms. */
@@ -123,7 +134,7 @@ function oneOf<T extends string>(v: unknown, set: readonly T[]): v is T {
 
 /** The report members: a progress event that carries one of them is a contradiction. */
 const REPORT_ONLY = ['answer_revised', 'status', 'reason', 'message', 'headline', 'trigger', 'partial_coverage', 'verifier', 'verified',
-  'corrections', 'counts', 'findings', 'summary', 'notes', 'spent', 'fix_sent', 'effects_may_have_occurred', 'ended_at'] as const;
+  'corrections', 'counts', 'findings', 'summary', 'notes', 'spent', 'fix_sent', 'fix_turn_id', 'effects_may_have_occurred', 'ended_at'] as const;
 
 function common(b: Rec): ReviewCommon | null {
   const turnId = b.turn_id;
@@ -136,6 +147,8 @@ function common(b: Rec): ReviewCommon | null {
   // The identity: a requested review's id is its own, `review:…`; a turn's own review names the turn.
   if (requested !== turnId.startsWith(REQUESTED_REVIEW_PREFIX)) return null;
   if (requested && turnId.length === REQUESTED_REVIEW_PREFIX.length) return null;
+  // A requested review is one round (round 0 only on a report that never started one).
+  if (requested && b.round > 1) return null;
   let maxRounds: number | null = null;
   if (b.max_rounds !== undefined) {
     if (!pos(b.max_rounds) || b.round > b.max_rounds) return null;
@@ -192,6 +205,10 @@ function reportOf(b: Rec, c: ReviewCommon): ReviewReport | null {
   }
   // Only a requested review sends its findings, as a new turn, and only open ones it confirmed; sending them is an effect.
   if (fixSent && (!c.requested || !effects || b.status !== 'findings_open')) return null;
+  // The fix turn's id: a turn's own (never a requested review's `review:` id), only on a requested review, only when the findings
+  // were handed over (an effect).
+  const fixTurnId = optStr(b, 'fix_turn_id', MAX_NAME);
+  if (fixTurnId === false || (fixTurnId !== null && (!SEG.test(fixTurnId) || fixTurnId.startsWith(REQUESTED_REVIEW_PREFIX) || !c.requested || !effects))) return null;
   if (corrections > 0 && !effects) return null;
   // A requested review never corrects the turn it reviewed: its findings go as a new turn, or not at all.
   if (c.requested && corrections > 0) return null;
@@ -229,7 +246,7 @@ function reportOf(b: Rec, c: ReviewCommon): ReviewReport | null {
   findings = findings.slice();
   return {
     ...c, state: 'done', answer, answerRevised, status: b.status, reason, partialCoverage, verifier, verified, corrections, counts,
-    findings, summary, spent: { usd, tokens, wallMs }, fixSent, effectsMayHaveOccurred: effects, endedAt,
+    findings, summary, spent: { usd, tokens, wallMs }, fixSent, fixTurnId, effectsMayHaveOccurred: effects, endedAt,
   };
 }
 

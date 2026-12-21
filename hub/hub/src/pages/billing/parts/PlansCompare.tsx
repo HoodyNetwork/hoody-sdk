@@ -9,7 +9,7 @@ import { useMemo } from 'react';
 import { useMailPlans, usePlans } from '../data';
 import { comparison, refusedHere } from '../logic';
 import { type MailPlanLimits, emailTip, emailValue, ownDomainsIncluded } from '../mail-plans';
-import { CMP_COLUMN_MIN, CMP_LABEL_MIN, aiMultiple, compareMinWidth, compareTable, type CmpCell, type CmpColumn, type CmpRow, type CmpTip } from '../plans-compare-logic';
+import { CMP_COLUMN_MIN, CMP_LABEL_MIN, compareMinWidth, compareTable, type CmpCell, type CmpColumn, type CmpRow, type CmpTip } from '../plans-compare-logic';
 import type { BareFacts } from '../plans-next';
 import type { PlanRegion, PlanRegions } from '../plans-regions';
 import { say, type T } from './Bits';
@@ -119,10 +119,9 @@ export function PlansCompare({ t, bare, regions, term = null }: PlansCompareProp
         );
       }
       case 'ai': {
-        // The tier and its multiple in plain words ("Plus 2×"). Never a limit. The tip carries the availability caveat.
+        // Show the tier without a comparison to Free. The tip carries the availability caveat.
         const tierName = c.tier ? t(`aiu.tier.${c.tier}`) : null;
-        const n = aiMultiple(c.tier, c.mult);
-        const line = tierName && n !== null ? t('plans.aiTierMult', { tier: tierName, n }) : tierName ?? (n !== null ? t('plans.aiMult', { n }) : '');
+        const line = tierName ?? '';
         if (!line) return dash('notListed');
         return <CellLines tip={{ subject, text: t('plans.aiTip') }}>{line}</CellLines>;
       }
@@ -137,7 +136,7 @@ export function PlansCompare({ t, bare, regions, term = null }: PlansCompareProp
       meta: { pinned: true, list: 'primary', minWidth: CMP_LABEL_MIN, label: t('plans.cmp.what'), wraps: true },
       cell: (c) => {
         const row = c.row.original;
-        const hint = row.id === 'cores' ? t('fit.vcpu') : row.id === 'ai' ? t('fit.mult')
+        const hint = row.id === 'cores' ? t('fit.vcpu') : row.id === 'ai' ? t('ai.shared')
           : row.id === 'price' || row.id === 'hardware' || row.id === 'regions' || row.id === 'email' || row.id === 'realms' || row.id === 'vms'
             ? null : t(`plans.hint.${row.id}`);
         return hint ? <CellLines tip={{ subject: t(row.label), text: hint }}>{t(row.label)}</CellLines> : t(row.label);

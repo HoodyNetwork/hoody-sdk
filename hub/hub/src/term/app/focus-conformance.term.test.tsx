@@ -123,7 +123,7 @@ test('schedules: / from a top-bar button goes to the table search', async () => 
   seen.push(look(p, 'slash', 80, 24));
   const last = seen[seen.length - 1]!;
   // Shift-F6 put the focus on a top-bar control (not a field), and / from there reached the table search.
-  const ok = seen[0]!.focused && !seen[0]!.editor && /^(≡|◆|●|Account menu)/.test(seen[0]!.name) && last.editor && /Search/.test(last.name);
+  const ok = seen[0]!.focused && !seen[0]!.editor && /^(Pages|◆|●|Account menu)/.test(seen[0]!.name) && last.editor && /Search/.test(last.name);
   report('schedules-slash-from-topbar', seen, ok ? 'PASS' : 'FAIL');
   expect(ok).toBe(true);
 });

@@ -1,6 +1,8 @@
 // Vitest: a read that failed on the Bots page keeps its rejection (the Details fold, "Copy details for support"), and an
-// open Bot's pane is the one region with a primary: the page header's New Bot steps aside while it is open.
-import { renderPage, screen, within } from '@app/testing';
+// open Bot's pane is the one region with a primary: the page header's New Bot stays while it is open, quiet (one accent
+// per screen), whether the list shows or not and with Details open. One New Bot either way; railNew.spec.ts checks it on
+// screen in a browser.
+import { renderPage, screen, userEvent, within } from '@app/testing';
 import { beforeAll, describe, expect, it } from 'vitest';
 import page from './page';
 import strings from './strings.en.json';
@@ -18,16 +20,47 @@ describe('the Bots list that could not be read', () => {
   });
 });
 
-describe('New Bot in the page header', () => {
-  it('is there with no Bot open', async () => {
+describe('New Bot: one way to it, with or without a Bot open', () => {
+  /** The one New Bot on the page: in the page header, never in the list's or the Bot's pane. */
+  const theNewBot = async () => {
+    const all = await screen.findAllByRole('button', { name: strings['action.new'] });
+    expect(all).toHaveLength(1);
+    const button = all[0]!;
+    expect(button.closest('header'), 'in the page header').not.toBeNull();
+    expect(button.closest('section'), 'not inside the list\'s or the Bot\'s pane').toBeNull();
+    return button;
+  };
+
+  // With no Bot open its accent follows the page's own rule (quiet while a Bot waits for the person, as here: the waiting
+  // card's answer is the accent); only where it is matters to this file.
+  it('is the page header\'s, and the only one, with no Bot open', async () => {
     await renderPage(page);
-    expect(await screen.findByRole('button', { name: strings['action.new'] })).toBeInTheDocument();
+    await theNewBot();
   });
 
-  it('steps aside while a Bot\'s pane is open', async () => {
+  for (const [what, extra] of [['a Bot open', ''], ['the list hidden (?list=0)', '&list=0'], ['Details open', '&details=1']] as const) {
+    it(`stays in the page header, quiet, with ${what}: the Bot's pane owns the accent`, async () => {
+      await renderPage(page, { path: `/bots?sel=${encodeURIComponent(CHIEF)}${extra}` });
+      await screen.findByRole('tab', { name: strings['tab.activity'] });
+      expect((await theNewBot()).getAttribute('data-variant')).not.toBe('primary');
+    });
+  }
+
+  it('is reached and pressed from the keyboard with a Bot open: it is in the tab order and Enter opens New Bot', async () => {
     await renderPage(page, { path: `/bots?sel=${encodeURIComponent(CHIEF)}` });
     await screen.findByRole('tab', { name: strings['tab.activity'] });
-    expect(screen.queryByRole('button', { name: strings['action.new'] })).toBeNull();
+    const button = await theNewBot();
+    expect(button.tabIndex).toBeGreaterThanOrEqual(0);
+    expect(button).not.toBeDisabled();
+    button.focus();
+    expect(button).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(await screen.findByRole('dialog', { name: strings['newBot.title'] })).toBeInTheDocument();
+  });
+
+  it('is the empty list\'s own while no Bot is listed: never a second one beside it', async () => {
+    await renderPage(page, { state: 'empty' });
+    expect(await screen.findAllByRole('button', { name: strings['action.new'] })).toHaveLength(1);
   });
 });
 

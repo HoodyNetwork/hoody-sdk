@@ -1,14 +1,16 @@
 /* Home's own parts: how it fits together, first steps, Needs you, Start something, realms, shortcuts.
    Tokens only; light and dark come from them. */
 
-/* Ask and the computer summary share the cut widget. */
+/* Ask and the computer summary share the cut widget. The dot field fills the card; --hx-ask-plate (none by default)
+   covers the content box, so a look with strong dots keeps them in the card's edge, off the text. */
 .composer {
   display: grid;
   gap: var(--sp-2);
   padding: var(--sp-4) var(--sp-5);
-  background-color: var(--hx-card);
-  background-image: radial-gradient(var(--hx-line) var(--bw), transparent var(--bw));
-  background-size: var(--sp-4) var(--sp-4);
+  background:
+    linear-gradient(var(--hx-ask-plate), var(--hx-ask-plate)) content-box,
+    radial-gradient(var(--hx-line) var(--bw), transparent var(--bw)) 0 0 / var(--sp-4) var(--sp-4) padding-box border-box
+    var(--hx-card);
   box-shadow: inset 0 var(--sp-1) 0 var(--hx-acc);
   padding-block-start: calc(var(--sp-4) + var(--sp-1));
 }

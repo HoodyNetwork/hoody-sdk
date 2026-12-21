@@ -48,6 +48,9 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = Object.freeze([
   { area: 'local', prefix: 'hub_lock_now:', purge: false, forget: true },
   { area: 'local', key: 'hub_theme_v1', purge: false },
   { area: 'local', key: 'hub_hl_v1', purge: false },
+  // The Hub's look (shell/looks.ts, Style in the account menu; read by public/auth/fouc.js): a device preference like
+  // the theme, so sign-out keeps it.
+  { area: 'local', key: 'hub_look_v1', purge: false },
   // The Hub's language (kit/lang.ts): a tag such as 'fr', chosen in the language menu. A device preference like the
   // theme: it names no account, so sign-out keeps it.
   { area: 'local', key: 'hub.v3.lang', purge: false },

@@ -1,7 +1,7 @@
 // Guide: how to use Hoody. A sticky section index, a reading column, and a rail of the facts that
 // fill the commands and addresses. Sections are anchor links (#connect), Connect remembers its door
 // in the URL, and J / K move between sections. Nothing here changes data.
-import { DetailPage, useAskDock, useGo, useLocationHash, usePageShortcuts, useSearchParam, useStrings } from '@kit';
+import { FreePlanAvailability, DetailPage, useAskDock, useGo, useLocationHash, usePageShortcuts, useSearchParam, useStrings } from '@kit';
 import { useMemo, useRef } from 'react';
 import { useGuideFacts, useGuideTopics } from './data';
 import { BOT_DOORS, CONNECT_DOORS, isDoor, isSection, SECTIONS, stepSection, type DoorId, type SectionId } from './logic';
@@ -79,10 +79,11 @@ export default function GuidePage() {
           <SectionNav sections={visible} current={current} onPick={pick} />
           <div className={s.content}>
             <AskSection onOpenAsk={(text) => dock.open({ text, source: 'guide' })} />
+            {f?.known && !f.computer && <FreePlanAvailability compact />}
             <ConnectSection facts={f} door={door} onDoor={(id) => setDoor(id === 'ai' ? undefined : id, { replace: true })} />
             <SkillsSection />
             <BuildSection />
-            <LinksSection facts={f} failed={Boolean(facts.error)} onRetry={() => void facts.refetch()} />
+            <LinksSection facts={f} error={facts.error} onRetry={facts.refetch} />
             <BotsSection facts={f} door={botDoor} onDoor={(id) => setBotDoor(id === 'boturl' ? undefined : id, { replace: true })} />
             <ToolsSection facts={f} />
             <TrySection />
@@ -91,7 +92,7 @@ export default function GuidePage() {
             <KeysSection />
             <LookSection />
           </div>
-          <FactsRail facts={f} failed={Boolean(facts.error)} onRetry={() => void facts.refetch()} />
+          <FactsRail facts={f} error={facts.error} />
         </div>
       </div>
     </DetailPage>

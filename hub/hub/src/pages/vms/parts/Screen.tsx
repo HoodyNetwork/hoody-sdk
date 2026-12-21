@@ -18,32 +18,42 @@ import { ScreenSection, screenAddress, screenBlock } from './ScreenTab';
 
 export { DISPLAY_MAX, displayOk, screenAddress, screenBlock, type ScreenBlock } from './ScreenTab';
 
+/** How long the frame waits for the owner's answer before it loads without the clipboard grant. */
+const OWNER_WAIT_MS = 4000;
+
 /** Whether the platform says `target` is a computer of the signed-in account's own project: read once per computer
- *  (core agentComputerOwner: the project's owner is this account and the computer is in that project). false until it
- *  answered, and for any other answer (another account's, not readable, the Hub moved on). */
-function useOwnComputer(target: Target | null): boolean {
+ *  (core agentComputerOwner: the project's owner is this account and the computer is in that project). null while the
+ *  read is out (at most OWNER_WAIT_MS), so the frame loads once with its grant; false for any other answer (another
+ *  account's, not readable, the Hub moved on) and once the wait is over. */
+function useOwnComputer(target: Target | null): boolean | null {
   const key = target ? `${target.project.id}/${target.container.id}` : '';
   const at = useRef(target);
   at.current = target;
-  const [mine, setMine] = useState<string | null>(null);
+  const [answer, setAnswer] = useState<{ key: string; mine: boolean } | null>(null);
   useEffect(() => {
     const t = at.current;
     if (!key || !t) return;
     let on = true;
-    agentComputerOwner(capture(t), t).then((r) => { if (on) setMine(r === 'mine' ? key : null); }, () => { if (on) setMine(null); });
-    return () => { on = false; };
+    const settle = (mine: boolean) => { if (on) setAnswer({ key, mine }); };
+    // No answer yet: the frame loads without the grant; a later 'mine' still loads it again with it.
+    const wait = setTimeout(() => setAnswer((a) => (a?.key === key ? a : { key, mine: false })), OWNER_WAIT_MS);
+    agentComputerOwner(capture(t), t).then((r) => { clearTimeout(wait); settle(r === 'mine'); }, () => { clearTimeout(wait); settle(false); });
+    return () => { on = false; clearTimeout(wait); };
   }, [key]);
-  return key !== '' && mine === key;
+  if (key === '') return false;
+  return answer?.key === key ? answer.mine : null;
 }
 
 export function Screen({ vm, host }: { vm: VmReady; host: Host }) {
   const t = useStrings(strings);
   const own = useOwnComputer(host.target);
   const url = screenAddress(host, vm.spec.display);
+  const shown = screenBlock(vm, url, isFramed()) === null;
   return (
     <ScreenSection vm={vm} host={host}>
-      {/* Keyed on the clipboard grant too: a frame's allow list counts only when it loads, so the owner's answer is a new frame. */}
-      {screenBlock(vm, url, isFramed()) === null ? <Frame key={`${url}#${own ? 'own' : 'other'}`} url={url} own={own} title={t('screen.frame', { vm: vm.name })} /> : null}
+      {/* Keyed on the clipboard grant too: a frame's allow list counts only when it loads, so a grant that comes later is a
+          new frame. The frame waits for the owner's answer (its box keeps the place), so an owner's screen loads once. */}
+      {!shown ? null : own === null ? <div className={s.box} data-screen="loading" /> : <Frame key={`${url}#${own ? 'own' : 'other'}`} url={url} own={own} title={t('screen.frame', { vm: vm.name })} />}
     </ScreenSection>
   );
 }

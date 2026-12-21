@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                  ◆ Personal ▾  ● design ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Bright Lynx                                                                          [× Close]
+▌Computers             │ Denver · Shared hardware
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │                                                                                              █
+ Email               3 │ ┌───────────────────────────────────────────────────────────────────────────────────────────┐█
+ Domains               │ │ THIS SERVER                                                                               │█
+ Board                 │ │ Room for 7 more computers.                                                                │█
+ Demo                  │ └────┌──────────────────────────────────────────────────────────┐───────────────────────────┘█
+ Vault                 │      │ Rename server                                      Esc × │                            █
+                       │ ── Ab│ ──────────────────────────────────────────────────────── │────────────────────────────█
+On design ▾            │ [Rena│ Use up to 48 characters. Changing the name leaves        │                            █
+ Programs              │ Techn│ addresses and connections unchanged.                     │       paid-2e0a…1b0c ⧉ copy█
+ Schedules             │ ─────│                                                          │────────────────────────────█
+ Scripts               │ Serve│ ✗ This didn't go through                                 │                 0112…abbc ⧉█
+ Logs                  │ ─────│ You already use that name for another server. Choose a   │────────────────────────────█
+ Tunnels               │ Plan │ different name.                                          │                        Paid█
+ Notes                 │ ─────│                                                          │────────────────────────────█
+ AI                    │ Place│ Details                                                  │                   US Denver█
+ VMs                   │ ─────│                                                          │────────────────────────────█
+                       │ Kind │ Current name                                 Bright Lynx │             Shared hardware█
+                       │ ─────│ ──────────────────────────────────────────────────────── │────────────────────────────█
+                       │ Allow│                                                          │                          No█
+                       │ ─────│ Display name                                             │────────────────────────────█
+                       │      │ │ Denver Lab                                             │
+                       │      │ Choose a unique name for this account with at least one  │
+Account                │ ── Pl│ letter or number.                                        │────────────────────────────
+ Plans & Billing       │ What │                                                          │
+ Referrals             │ vCPU │                                    [Cancel]   Save name  │                           6
+ Keys and tokens       │ ─────└──────────────────────────────────────────────────────────┘────────────────────────────
+ API                   │ Memory                                                                                  16 GB
+ Notifications      26 │ ─────────────────────────────────────────────────────────────────────────────────────────────
+ Account               │ Disk                                                                                    80 GB
+                       │ ─────────────────────────────────────────────────────────────────────────────────────────────
+ + Rent servers        │
+ Guide                 │
+ Support             2 │ ── Usage ────────────────────────────────────────────────────────────────────────────────────
+                       │ This server's CPU, memory and disk space are shared by all the computers
+hub.example.test       │ on it.
+ Page shortcuts paused

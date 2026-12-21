@@ -39,6 +39,16 @@ export function replyNoteOf(f: Extract<ServerFrame, { type: 'reply.final' }>): R
   return f.spoken === 'unknown' ? { family: 'unsure', warn: true } : undefined;
 }
 
+/**
+ * Whether a frame is the current connection's to show. A transcript.final naming another connection (`conn`: an utterance
+ * spoken before a takeover; its utt is that connection's number) is not: it would overwrite the current speaker's caption,
+ * show an outcome that is not theirs and move the activity. With no connection yet, a final naming one is not shown either.
+ * Other frames name no connection and are this one's.
+ */
+export function ofThisConnection(f: ServerFrame, conn: string | undefined): boolean {
+  return !(f.type === 'transcript.final' && f.conn !== undefined && f.conn !== conn);
+}
+
 export function talkViewStep(v: TalkView, f: ServerFrame): TalkView {
   switch (f.type) {
     case 'session':

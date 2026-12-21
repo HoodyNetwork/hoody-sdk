@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Bots                                                                    [Use with your agent]
+ Computers             │  Answer requests, follow tasks and choose who can reach your Bots.
+ Files                 │
+▌Bots                  │  !  ▾ 1 computer keeps the Hub out with its access settings. 1 computer  Retry failed requests
+ Email               3 │       doesn’t let the Hub read it. 1 computer needs a different
+ Domains               │       permission. And 2 other computers.
+ Board                 │       atlas: This computer’s access   Open computer  Try again  Details
+ Demo                  │       settings keep the Hub out.
+ Vault                 │       daring-jaguar: The Hub isn’t    Open computer  Try again  Details
+                       │       allowed to read this. Ask the
+On atlas ▾             │       owner for access.
+ Programs              │       daring-puffin: This shared      Open computer  Try again  Details
+ Schedules             │       link can't use Bot links. Ask
+ Scripts               │       the owner for “Bot links”.
+ Logs                  │       sunny-panda: You don’t have     Open computer  Try again  Details
+ Tunnels               │       access in this realm. Ask the
+ Notes                 │       owner for access.
+ AI                    │       fresh-raven: Choose a realm to  Open computer  Try again  Details
+ VMs                   │       continue.
+                       │
+                       │
+                       │  · No Bot lists available
+                       │    The Hub couldn’t check any of the running computers for Bots.
+                       │
+                       │  Questions
+Account                │  ▸ What is a Bot, and where does it run?
+ Plans & Billing       │  ▸ What is the default Bot of a realm?
+ Referrals             │  ▸ What is a link, and what do keys do?
+ Keys and tokens       │  ▸ What do Other websites (CORS) and the call limits mean?
+ API                   │  ▸ What does Allow everything do, and what does mixed mean?
+ Notifications      26 │  ▸ Who becomes the owner of a chat app, and how do others join?
+ Account               │  ▸ What does the warning that privacy is on mean?
+                       │  ▸ What does the Bot read in a group?
+ + Rent servers        │  ▸ Which model answers me, and which do the Bot's helpers use?
+ Guide                 │  ▸ Can a Bot run on Claude Code instead of a Hoody AI model?
+ Support             2 │  ▸ What is the file that Save as HTML makes?
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

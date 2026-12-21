@@ -12,12 +12,17 @@ import page from './page';
 import { DISPLAY_MAX, displayOk, screenAddress } from './parts/Screen';
 import strings from './strings.en.json';
 
-const mocked = vi.hoisted(() => ({ framed: false, owner: 'other' as 'mine' | 'other' | 'unread' | 'stale' | 'throws', ownerReads: 0 }));
+const mocked = vi.hoisted(() => ({ framed: false, owner: 'other' as 'mine' | 'other' | 'unread' | 'stale' | 'throws' | 'hangs', ownerReads: 0 }));
 vi.mock('@core', async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
   isFramed: () => mocked.framed,
   // Whose computer this is, by the platform: the test decides.
-  agentComputerOwner: async () => { mocked.ownerReads += 1; if (mocked.owner === 'throws') throw new Error('no answer'); return mocked.owner; },
+  agentComputerOwner: async () => {
+    mocked.ownerReads += 1;
+    if (mocked.owner === 'throws') throw new Error('no answer');
+    if (mocked.owner === 'hangs') return new Promise<never>(() => undefined);
+    return mocked.owner;
+  },
 }));
 
 const WAIT = { timeout: 10000 };
@@ -72,6 +77,30 @@ describe('the Screen tab: the frame', () => {
       }
       r.unmount();
     }
+  });
+
+  it('an owner\'s screen loads once: the frame waits for the owner\'s answer and is never drawn again for the grant', async () => {
+    mocked.owner = 'mine';
+    const made: HTMLIFrameElement[] = [];
+    const watch = new MutationObserver(() => { const f = frame(); if (f && !made.includes(f)) made.push(f); });
+    watch.observe(document.body, { childList: true, subtree: true });
+    try {
+      await renderPage(page, { state: 'screen-keys-ok', path: TAB });
+      await waitFor(() => expect(frame()).not.toBeNull(), WAIT);
+      await new Promise((res) => setTimeout(res, 300));
+    } finally {
+      watch.disconnect();
+    }
+    expect(made).toHaveLength(1);
+    expect(made[0]!.getAttribute('allow')).toContain('clipboard-read');
+    expect(frame()).toBe(made[0]);
+  });
+
+  it('an owner read that does not answer still lets the screen load, without the clipboard grant', async () => {
+    mocked.owner = 'hangs';
+    await renderPage(page, { state: 'screen-keys-ok', path: TAB });
+    await waitFor(() => expect(frame()).not.toBeNull(), WAIT);
+    expect(frame()!.getAttribute('allow')).not.toContain('clipboard-read');
   });
 
   it('a VM without a screen says so: no frame, no keys', async () => {

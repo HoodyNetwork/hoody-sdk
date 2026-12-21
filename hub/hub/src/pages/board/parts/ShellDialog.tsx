@@ -8,7 +8,8 @@
 //     and the change reads again.
 //   - A program's own terminal (the read lists it as one) has no shell to change: the dialog says so, no action.
 //   - The change ends terminal-N (everything running in it stops, its screen starts empty), then starts it on the
-//     chosen shell (one of BOARD_SHELLS; the current one is not offered), then reloads the tile's frame and closes.
+//     chosen shell (one of BOARD_SHELLS; the current one is not offered), then reloads the tile's frame and closes. A
+//     start answered after the dialog closed or moved on still reloads the frame and says so (only the close is skipped).
 //   - The ending names the shell of the last read (shellChange endSession: DELETE ?incarnation=). With no shell
 //     known it reads again first: terminal-N not listed → only the start; listed without a running shell, or already
 //     running the chosen shell → nothing is sent; the read failing → nothing is sent. A terminal-N started again
@@ -43,7 +44,7 @@
 //     may already be running the new shell, or have ended).
 //   - Closing while an outcome is unknown moves it to the kit's sticky notice (Dialog), with the same Check again.
 import { BOARD_SHELLS, outcomeOf } from '@core';
-import { Button, ConfirmDialog, Dialog, RadioGroup, Row, showToast, type OutcomeLike } from '@kit';
+import { Button, ConfirmDialog, Dialog, ComputerReads, RadioGroup, Row, showToast, type OutcomeLike } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import { readSessions, type TermSession } from '../termSessions';
 import { afterEnd, afterStart, endSession, replaced, startShell, started, type ShellAt, type ShellTarget } from './shellChange';
@@ -72,7 +73,7 @@ const inFlight = (p: Phase) => p === 'reading' || p === 'ending' || p === 'start
 // What a read found for a key at a read generation: undefined while reading, null when it failed or lists none.
 interface Read { readonly k: string; readonly g: number; readonly before: TermSession | null }
 // A line said about one kept record of one key (none: about no record); it goes when the record changes.
-interface Note { readonly k: string; readonly on: Held | undefined; readonly o: OutcomeLike }
+interface Note { readonly k: string; readonly on: Held | undefined; readonly o: OutcomeLike; readonly readError?: unknown }
 
 export function ShellDialog({ target, onClose, onChanged }: ShellDialogProps) {
   const t = useT();
@@ -173,12 +174,14 @@ export function ShellDialog({ target, onClose, onChanged }: ShellDialogProps) {
       return;
     }
     if (current(k) !== h) return;
-    if (started(answer)) { if (commit(k, h, null, true) && owns(h)) finish(sh, true); return; }
+    // Started: the tile's frame is read again and the toast says so even when the dialog closed meanwhile (as Check
+    // again does); only a dialog still showing this opening closes.
+    if (started(answer)) { if (commit(k, h, null, true)) finish(sh, owns(h)); return; }
     // "Already there": read back under the same record, so nothing else can be sent meanwhile.
     const rows = await readSessions(target.computer).catch(() => null);
     if (current(k) !== h) return;
     const r = rows ? afterStart(n, sh, rows) : null;
-    if (r === 'started') { if (commit(k, h, null, true) && owns(h)) finish(sh, true); return; }
+    if (r === 'started') { if (commit(k, h, null, true)) finish(sh, owns(h)); return; }
     if (r === 'other') { reopened(k, h); return; }
     if (r === 'ended') { if (commit(k, h, null, true)) say(k, undefined, 'failed', 'shell.startEnded', { shell: sh }); return; }
     // Unread, or nothing listed: whose start it was is not known, so it stays unknown (nothing listed: Start again).
@@ -201,9 +204,13 @@ export function ShellDialog({ target, onClose, onChanged }: ShellDialogProps) {
       const look: Held = { phase: 'reading', before: null, shell: sh, owner: me.tok };
       if (reserve(k, look) === null) return;
       setNote(null);
-      const rows = await readSessions(target.computer).catch(() => null);
+      let readError: unknown;
+      const rows = await readSessions(target.computer).catch((error) => { readError = error; return null; });
       if (!commit(k, look, null) || !owns(look)) return;
-      if (!rows) { say(k, undefined, 'not_sent', 'shell.readFailed'); return; }
+      if (!rows) {
+        setNote({ k, on: undefined, o: { kind: 'not_sent', message: t('shell.unread') }, readError });
+        return;
+      }
       b = rows.find((s) => s.n === n) ?? null;
       put({ k, g: generation(k), before: b });
       // Nothing to end: only the start.
@@ -290,6 +297,9 @@ export function ShellDialog({ target, onClose, onChanged }: ShellDialogProps) {
         onCheck={unknown ? check : undefined}
         {...(programs || before === undefined ? {} : { primaryLabel: phase === 'start' ? t('shell.start', { shell: chosen ?? '' }) : t('shell.change'), onPrimary: () => { void change(); }, primaryDisabled: !chosen })}
       >
+        {note && note.k === key && note.on === rec && note.readError != null && (
+          <ComputerReads failures={[{ id: target.computer.id, error: note.readError }]} />
+        )}
         {!programs && before !== undefined && (
           <RadioGroup variant="cards" columns={2}
             label={t('shell.pick')}

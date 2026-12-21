@@ -16,12 +16,13 @@ import { SEND_FAILED, source, useAllPages, useWrite, type ForwardVars, type Repl
 import {
   blockedKey, capScope, capStillHit, catchAllArrival, composeMailbox, encodedSize, forwardSubject, newKey, outsideHoody, plainAddress, replyRecipients, replySubject, sendingMode, sendUnknown, unsubscribeLocked, type Address, type AiFilter, type Domain, type FromVerdict, type MessageDetail, type Send,
   replyKey, sayableAddress, sendRoom, shownFileName, type DailyCapHit, type SendAnswer, type SendFound, type SendState,
+  actorLimitsApply, capAfterRead, freeServerSends, heldEverywhere, heldFor,
 } from '../logic';
 import { routes } from '../routes';
 import strings from '../strings.en.json';
 import { links as supportLinks } from '../../support/links';
 import { manageOff, sendOff } from './access.pure';
-import { HeldWrites, refusalText, roleAllows, sendsFromShared, susText, tell, useMailCtx, when } from './common';
+import { FreeServerButton, HeldWrites, receiveOnlyText, refusalText, roleAllows, sharedToSendFrom, susText, tell, useFreeServerWay, useMailCtx, when } from './common';
 import s from './Compose.module.css';
 import { UpgradeButton, useUpgrade } from './upgrade';
 
@@ -181,12 +182,22 @@ function Compose({ mode, target, writes, onClose, openDraft }: {
   // A reply or forward shows the subject it will carry (the server writes it): it is no edit of the person's.
   const srcSubject = mode === 'reply' && src.data ? replySubject(src.data.subject) : mode === 'forward' && src.data ? forwardSubject(src.data.subject) : '';
   const box = (ctx.mailboxes ?? []).find((m) => m.id === mb && m.state === 'active' && roleAllows(m.role, 'edit'));
-  // A mailbox shared with this person sends under its owner's plan, which this person's own usage does not tell: its
-  // sending mode and its recipient and size limits are not checked here (the send itself says when one is not met).
+  // What is checked here, by whose plan (the API checks all of it again, the owner's plan included, and stays the
+  // authority where the person cannot see the owner's plan):
+  //   - the person's own sending mode and holds: on every mailbox, a shared one included;
+  //   - the person's own daily account count and recipient ceiling: on their own mailbox, and on a shared one while
+  //     their own plan is one the API charges as well (actorLimits);
+  //   - the mailbox's own daily count, and the size and storage ceilings: only on the person's own mailbox (the owner's
+  //     plan is not told to an editor).
   const ownPlan = box === undefined || box.role === 'owner';
-  const smode = ownPlan ? sendingMode(usage) : null;
+  const actorLimits = actorLimitsApply(usage, box?.role);
+  const smode = sendingMode(usage);
   const replyOnly = smode === 'reply_only';
-  const planHeld = ownPlan && usage?.sending.held === true;
+  // The person's own hold on this From (heldFor: a shared mailbox is not stopped by their own low-pool pause), and
+  // whether it stops every From they could pick (then From is locked too).
+  const planHeld = heldFor(usage, box?.role);
+  const heldAll = heldEverywhere(usage, sharedToSendFrom(ctx.mailboxes));
+  const freeWay = useFreeServerWay();
   const maxRcpt = usage?.items.get('recipients_per_message')?.max ?? 50;
   const maxMb = usage?.items.get('max_message_size_mb')?.max ?? 25;
   const maxBytes = maxMb * 1024 * 1024;
@@ -239,7 +250,8 @@ function Compose({ mode, target, writes, onClose, openDraft }: {
   const [fromRefresh, setFromRefresh] = useState(false);
   // A send refused for a daily count (the account's or the mailbox's): Send stays off at once for that mailbox, that day
   // and as many recipients or more, before the fresh count is read.
-  const [capFact, setCapFact] = useState<(DailyCapHit & { readonly usageAt: unknown; readonly ownerCount: boolean }) | null>(null);
+  // `owned`: it went from the person's own mailbox; `actorLimits`: their own counts applied to it (capAfterRead).
+  const [capFact, setCapFact] = useState<(DailyCapHit & { readonly usageAt: unknown; readonly owned: boolean; readonly actorLimits: boolean }) | null>(null);
   // Sending is off while the mailbox's new settings reach the mail servers: Send comes back after the wait the answer named.
   const [syncWait, setSyncWait] = useState(false);
   useEffect(() => {
@@ -248,15 +260,15 @@ function Compose({ mode, target, writes, onClose, openDraft }: {
     return () => clearTimeout(h);
   }, [syncWait]);
   const syncWaitMs = useRef(5000);
-  // The owner's fresh usage read is in and its count for the refused limit (the account's or the mailbox's) takes the
-  // refused draft again: that count speaks for itself again. While it still shows the limit reached the refusal stays (a
-  // member's read has no count of the owner's, so the refusal stays for that mailbox and day).
+  // The person's fresh usage read is in. Their own count for the refused limit takes the refused draft again: that count
+  // speaks for itself again ('clear'). Their own account count is used up: the refusal stops every mailbox that count
+  // applies to, until the day resets or a fresh read shows room ('caller'). Otherwise it was another owner's count (or
+  // one the person cannot see): it stays on the refused mailbox for that day, and another mailbox can still send.
   useEffect(() => {
-    if (capFact === null || !capFact.ownerCount || usage === capFact.usageAt) return;
-    const fresh = capFact.scope === 'mailbox'
-      ? sendRoom(undefined, usage?.mailboxes.find((m) => m.id === capFact.mb), capFact.n)
-      : sendRoom(usage?.items.get('sends_per_account_per_day'), undefined, capFact.n);
-    if (fresh.left !== null && !fresh.full && !fresh.short) setCapFact(null);
+    if (capFact === null || usage === capFact.usageAt) return;
+    const v = capAfterRead(capFact, { sends: usage?.items.get('sends_per_account_per_day'), mbUse: usage?.mailboxes.find((m) => m.id === capFact.mb) });
+    if (v === 'clear') setCapFact(null);
+    else if (v === 'caller' && capFact.caller !== true) setCapFact({ ...capFact, caller: true });
   }, [usage, capFact]);
   // Presses of Send: each one's notice at the top counts as new (Drawer topNote).
   const [presses, setPresses] = useState(0);
@@ -436,6 +448,9 @@ function Compose({ mode, target, writes, onClose, openDraft }: {
     } catch (e) {
       const code = (e as { code?: string })?.code;
       setFileNote(refusalText(t, code) ?? t('compose.uploadFailed'));
+      // Sending not in the plan (changed since the read): the plan is read again, as after a refused Send, so the draft
+      // says receive only.
+      if (code === 'MAIL_FEATURE_NOT_INCLUDED') ctx.refetch();
     } finally {
       setUploading(false);
     }
@@ -461,16 +476,20 @@ function Compose({ mode, target, writes, onClose, openDraft }: {
   const planOff =
     !usage ? t('compose.noLimits')
     : mode !== 'new' && (!src.data || listWait) ? t('compose.loadingSource')
-    : smode === 'none' ? t('compose.offPlan')
+    : smode === 'none' ? receiveOnlyText(t, usage, freeWay)
     : planHeld ? t('compose.offHeld')
     : undefined;
-  // Today's limit: a send refused for it (any role that sends from this mailbox; the account's count stops every
-  // mailbox, a mailbox's count only its own), or the owner's own counts (the account's and this mailbox's) that cannot
-  // take this draft (a member does not see the owner's counts).
+  // Today's limit: a send refused for it (any role that sends from this mailbox; the person's own account count stops
+  // every mailbox it applies to, another owner's count or a mailbox's count only its own), or the person's own counts
+  // that cannot take this draft: their account's (on their own mailbox, or a shared one their count applies to) and,
+  // on their own mailbox, the mailbox's (an editor does not see the owner's counts).
   const mbUse = usage?.mailboxes.find((m) => m.id === mb);
-  const room = isOwner ? sendRoom(sends, mbUse, nRcpt) : null;
-  const capHit = capStillHit(capFact, { mb, n: nRcpt, day: usage?.resetsAt ?? null });
+  const room = actorLimits ? sendRoom(sends, isOwner ? mbUse : undefined, nRcpt) : null;
+  const capHit = capStillHit(capFact, { mb, n: nRcpt, day: usage?.resetsAt ?? null, actorLimits });
   const capAccount = capHit && capFact?.scope === 'account';
+  // The account count that stops this draft is the person's own (their own mailbox, or their own count found used up):
+  // the band then says when it starts again and offers a bigger plan.
+  const capMine = capAccount ? (capFact?.owned === true || capFact?.caller === true) : room?.scope === 'account';
   const capped = capHit || room?.full === true || room?.short === true;
   // Some sends are left, fewer than this draft's recipients: the way on is fewer recipients, so it says how many are left.
   const capShort = room?.short === true && room.left !== null ? room.left : null;
@@ -492,7 +511,9 @@ function Compose({ mode, target, writes, onClose, openDraft }: {
     : recipientsNeeded && badAddress !== undefined ? t('compose.badAddress', { address: badAddress })
     : recipientsNeeded && nRcpt === 0 ? t('compose.noRecipients')
     : undefined;
-  const rcptOver = ownPlan && nRcpt > maxRcpt;
+  // The person's own recipient ceiling (To, Cc and Bcc together) wherever their own counts apply; the size ceiling is
+  // the owner's, known only on the person's own mailbox.
+  const rcptOver = actorLimits && nRcpt > maxRcpt;
   const sizeOver = ownPlan && size > maxBytes;
   const draftRest =
     rcptOver ? t('compose.tooMany', { max: String(maxRcpt) })
@@ -547,14 +568,14 @@ function Compose({ mode, target, writes, onClose, openDraft }: {
   // While a send of this draft may have gone the draft keeps its bytes: Send again resends exactly what was pressed
   // (same key), so it goes once. With no sending in the plan, the account's sending paused, or the account frozen or
   // being deleted nothing can go, so nothing is editable; a used-up day still lets a draft be written, as the count
-  // starts again at the time the band says.
+  // starts again at the time the band says. The person's own receive-only plan stops every mailbox, a shared one
+  // included; so does their held sending, except a low-pool pause on a shared mailbox (heldFor). From stays pickable
+  // while some mailbox is left free (a pause on the person's own, with a shared one to send from).
   const noSending = ctx.stopped !== undefined || (usage !== undefined && usage !== null && (smode === 'none' || planHeld));
   // A send under way locks the draft too: what is sent is what was pressed.
   const sendLocked = notSent || look !== null || mine.length > 0 || w.running;
   const locked = noSending || sendLocked;
-  // A new email's From stays open while only the person's own plan stops this mailbox and a mailbox shared with them can
-  // send: it goes by its owner's plan, so they can still pick it.
-  const fromLocked = ctx.stopped !== undefined || sendLocked || (noSending && !sendsFromShared(ctx.mailboxes));
+  const fromLocked = ctx.stopped !== undefined || sendLocked || (usage !== undefined && usage !== null && (smode === 'none' || heldAll));
   // Why Send is off, said under it at every width: a send that may have gone comes first.
   const offWhy = mine.length > 0 || look !== null ? t('compose.heldOff') : accountOff ?? draftOff ?? fromOff;
   unsure.current = look !== null || mine.length > 0;
@@ -604,12 +625,17 @@ function Compose({ mode, target, writes, onClose, openDraft }: {
     }
     // A daily count, reached by a send elsewhere: Send goes off now for this mailbox, this day and as many recipients,
     // and the count is read again. The answer names the count (the account's or the mailbox's); one that names none is
-    // taken as the account's (checked first).
+    // taken as the account's (checked first). On the person's own mailbox the account's count is theirs: it stops their
+    // other mailboxes too. From a shared mailbox it may be the owner's or the person's own: the fresh read tells
+    // (capAfterRead), and until it does the refusal stays on this mailbox.
     if (r.code === 'MAIL_SEND_LIMIT_REACHED') {
       const scope = capScope(r.refusalData?.limit);
-      setCapFact({ scope, mb: on, n: nRcpt, day: usage?.resetsAt ?? null, usageAt: usage, ownerCount: isOwner && (scope === 'mailbox' ? (mbUse?.sendsMax ?? 0) > 0 : sends?.used !== undefined) });
+      setCapFact({ scope, mb: on, n: nRcpt, day: usage?.resetsAt ?? null, usageAt: usage, owned: isOwner, actorLimits, caller: isOwner && scope === 'account' });
       ctx.refetch();
     }
+    // Sending is not in the person's own plan or the owner's (a plan changed since the read): the plan is read again, so
+    // the draft says receive only when it is the person's own.
+    if (r.code === 'MAIL_FEATURE_NOT_INCLUDED') ctx.refetch();
     // The mailbox's new settings are still reaching the mail servers: nothing went, the draft stays as it is, and Send
     // comes back after the wait the answer named.
     if (r.code === 'MAIL_SETTINGS_SYNCING') {
@@ -676,7 +702,9 @@ function Compose({ mode, target, writes, onClose, openDraft }: {
     id: u.id,
     title: u.name,
     meta: [formatBytes(u.size)],
-    actions: locked ? undefined : { inline: [{ id: `rm-${u.id}`, label: t('attach.remove', { name: u.name }), icon: 'x' as const, onPress: () => { setUploads((x) => x.filter((y) => y.id !== u.id)); void removeUpload.run({ mb: u.mb, upload: u.id }); } }] },
+    // Removing a staged file stays possible while nothing can be sent (receive only, held): it sends nothing. Only a send
+    // under way keeps its files, as it may use them.
+    actions: sendLocked ? undefined : { inline: [{ id: `rm-${u.id}`, label: t('attach.remove', { name: u.name }), icon: 'x' as const, onPress: () => { setUploads((x) => x.filter((y) => y.id !== u.id)); void removeUpload.run({ mb: u.mb, upload: u.id }); } }] },
   }));
   // Anything the person typed or picked counts: a close then asks before it goes (recipients in Cc or Bcc, a From name,
   // and the choices that are not text: another sending mailbox than the default, a From other than the mailbox's own,
@@ -697,6 +725,8 @@ function Compose({ mode, target, writes, onClose, openDraft }: {
   // decides which typed addresses count, so counting them would flip it back and forth). The typed ones still count
   // for Send, the summary, the unsubscribe link and the limit check (nRcpt).
   const committed = new Set([...to, ...cc, ...bcc].map((a) => a.toLowerCase())).size;
+  // A mailbox shared with the person: what it sends counts toward its owner's limits, and the person's own may apply too.
+  const ownerLimitsNote = box !== undefined && !isOwner ? t('share.ownerLimits') : undefined;
   const shared = { used: committed, max: maxRcpt };
   // One band for the account's sending state: frozen or being deleted first, then paused, else not in the plan, else
   // today's limit used up (the owner's own mailbox says when the count starts again and offers a bigger plan; a member
@@ -744,8 +774,13 @@ function Compose({ mode, target, writes, onClose, openDraft }: {
     ? { tone: 'warn' as const, text: t(`account.stopped.${ctx.stopped}`), act: 'support' as const, off: t(`account.stopped.why.${ctx.stopped}`) }
     : planHeld
     ? { tone: 'danger' as const, text: heldCode === 'ban' || heldCode === 'deletion' ? susText(t, heldCode) : `${susText(t, heldCode)} ${t('sus.next')}`, act: 'support' as const, off: undefined }
+    // Receive only, and the API names the free server as what unlocks sending: said so, with the way to the free server
+    // (never a paid plan); any other plan without sending keeps the plan's words and its upgrade.
+    // An account that can't get a free server falls to the plan's words and its upgrade below (no free promise).
+    : smode === 'none' && freeServerSends(usage) && freeWay !== false ? { tone: 'warn' as const, text: receiveOnlyText(t, usage, freeWay), act: 'freeServer' as const, off: receiveOnlyText(t, usage, freeWay) }
     : smode === 'none' ? { tone: 'warn' as const, text: offPlanText, act: 'upgrade' as const, off: t('compose.offPlan') }
-    : capBand ? { tone: 'warn' as const, text: t('compose.capFull') + (isOwner ? resets : ''), act: isOwner ? ('upgrade' as const) : null, off: capText }
+    // The person's own count used up: when it starts again, and a bigger plan; another owner's: only that it is used up.
+    : capBand ? { tone: 'warn' as const, text: t('compose.capFull') + (capMine ? resets : ''), act: capMine ? ('upgrade' as const) : null, off: capText }
     : aiQuota ? { tone: 'warn' as const, text: t(isOwner ? 'send.blocked.ai_filter_quota' : 'compose.aiQuotaMember'), act: 'quota' as const, off: undefined }
     // Blocked for another reason: who stopped it, in words (never the API's code); the footer points here.
     // (Once its read is in: no other band shows first.) Hoody's own checks, or a reason not known: support can help.
@@ -759,10 +794,10 @@ function Compose({ mode, target, writes, onClose, openDraft }: {
   // back to its top, so a person who scrolled down to press Send sees it; each press counts as new.
   const pressTop = aiQuota ? 'quota' : gone === 'blocked' ? 'blocked' : capAccount ? 'cap' : mine.length > 0 ? 'held' : apiAudience !== null || rcptUnshown || replyRefused?.other === true ? 'rcpt' : fromChanged > 0 ? 'from' : null;
   const said = mine.length > 0 || look !== null || (stateBand !== null && (offWhy === stateBand.text || offWhy === stateBand.off));
-  // A day the last press found used up counts as full on the owner's own count, whatever the usage read still says (a
-  // member's summary shows no count of the owner's to raise).
+  // A day the last press found used up counts as full on the person's own count, whatever the usage read still says
+  // (another owner's count is not the person's to raise).
   const sendMax = sends?.effectiveMax ?? sends?.max;
-  const sendUsed = sends?.used === undefined ? undefined : capAccount && isOwner && sendMax !== undefined ? Math.max(sends.used, sendMax) : sends.used;
+  const sendUsed = sends?.used === undefined ? undefined : capAccount && capMine && sendMax !== undefined ? Math.max(sends.used, sendMax) : sends.used;
   return (
     <Drawer
       resizeKey="mail-compose"
@@ -800,7 +835,7 @@ function Compose({ mode, target, writes, onClose, openDraft }: {
       <HeldWrites write={w as never} text={t('held.send')} overlay="mail-compose-held" />
       <HeldWrites write={filterSet as never} text={t('held.setting')} />
       {stateBand ? (
-        <Band tone={stateBand.tone} icon="warn" actions={stateBand.act === 'upgrade' ? <UpgradeButton /> : stateBand.act === 'support' ? support : stateBand.act === 'quota' ? quotaFix : stateBand.act === 'replySender' ? replySender : undefined} /* noDetails: a state of the account or plan, or the refusal's own sentence with its way on */>
+        <Band tone={stateBand.tone} icon="warn" actions={stateBand.act === 'upgrade' ? <UpgradeButton /> : stateBand.act === 'freeServer' ? <FreeServerButton /> : stateBand.act === 'support' ? support : stateBand.act === 'quota' ? quotaFix : stateBand.act === 'replySender' ? replySender : undefined} /* noDetails: a state of the account or plan, or the refusal's own sentence with its way on */>
           {stateBand.text}
         </Band>
       ) : null}
@@ -817,9 +852,9 @@ function Compose({ mode, target, writes, onClose, openDraft }: {
         ) : (
           <>
             {senderOptions.length > 1 ? (
-              <Select label={t('compose.from')} value={from === 'mailbox' ? `mb:${mb ?? ''}` : from} onChange={pickSender} isDisabled={uploading || fromLocked} options={senderOptions} />
+              <Select label={t('compose.from')} value={from === 'mailbox' ? `mb:${mb ?? ''}` : from} onChange={pickSender} isDisabled={uploading || fromLocked} options={senderOptions} description={ownerLimitsNote} />
             ) : (
-              <TextField label={t('compose.from')} value={senderOptions[0]?.label ?? ''} isReadOnly />
+              <TextField label={t('compose.from')} value={senderOptions[0]?.label ?? ''} isReadOnly description={ownerLimitsNote} />
             )}
             {anyOn && anySuffix && (
               <TextField
@@ -836,9 +871,9 @@ function Compose({ mode, target, writes, onClose, openDraft }: {
         )}
         {mode !== 'reply' && (
           <>
-            <Band tone="warn" /* noDetails: why the marked addresses are marked, a fact of the plan; nothing failed */ attach={<AddressListField label={t('compose.to')} value={to} onChange={(v) => { setTo(v); changedRcpt('to'); }} errorMessage={rcptRefused === 'to' ? t('compose.rcptRefused') : undefined} isDisabled={locked} count={ownPlan ? shared : undefined} mark={mark} onPendingChange={(p) => setPend((s) => ({ ...s, to: p }))} onPendingAddresses={(a) => setTyped((s) => ({ ...s, to: a }))} onPendingInvalid={(a) => setTypedBad((s) => ({ ...s, to: a }))} />}>{outsideWhy(toAll)}</Band>
-            {ccOpen || cc.length > 0 ? <Band tone="warn" /* noDetails: why the marked addresses are marked, a fact of the plan; nothing failed */ attach={<AddressListField label={t('compose.cc')} value={cc} onChange={(v) => { setCc(v); changedRcpt('cc'); }} errorMessage={rcptRefused === 'cc' ? t('compose.rcptRefused') : undefined} isDisabled={locked} count={ownPlan ? shared : undefined} mark={mark} onPendingChange={(p) => setPend((s) => ({ ...s, cc: p }))} onPendingAddresses={(a) => setTyped((s) => ({ ...s, cc: a }))} onPendingInvalid={(a) => setTypedBad((s) => ({ ...s, cc: a }))} />}>{outsideWhy(ccAll)}</Band> : null}
-            {bccOpen || bcc.length > 0 ? <Band tone="warn" /* noDetails: why the marked addresses are marked, a fact of the plan; nothing failed */ attach={<AddressListField label={t('compose.bcc')} value={bcc} onChange={(v) => { setBcc(v); changedRcpt('bcc'); }} errorMessage={rcptRefused === 'bcc' ? t('compose.rcptRefused') : undefined} isDisabled={locked} count={ownPlan ? shared : undefined} mark={mark} onPendingChange={(p) => setPend((s) => ({ ...s, bcc: p }))} onPendingAddresses={(a) => setTyped((s) => ({ ...s, bcc: a }))} onPendingInvalid={(a) => setTypedBad((s) => ({ ...s, bcc: a }))} />}>{outsideWhy(bccAll)}</Band> : null}
+            <Band tone="warn" /* noDetails: why the marked addresses are marked, a fact of the plan; nothing failed */ attach={<AddressListField label={t('compose.to')} value={to} onChange={(v) => { setTo(v); changedRcpt('to'); }} errorMessage={rcptRefused === 'to' ? t('compose.rcptRefused') : undefined} isDisabled={locked} count={actorLimits ? shared : undefined} mark={mark} onPendingChange={(p) => setPend((s) => ({ ...s, to: p }))} onPendingAddresses={(a) => setTyped((s) => ({ ...s, to: a }))} onPendingInvalid={(a) => setTypedBad((s) => ({ ...s, to: a }))} />}>{outsideWhy(toAll)}</Band>
+            {ccOpen || cc.length > 0 ? <Band tone="warn" /* noDetails: why the marked addresses are marked, a fact of the plan; nothing failed */ attach={<AddressListField label={t('compose.cc')} value={cc} onChange={(v) => { setCc(v); changedRcpt('cc'); }} errorMessage={rcptRefused === 'cc' ? t('compose.rcptRefused') : undefined} isDisabled={locked} count={actorLimits ? shared : undefined} mark={mark} onPendingChange={(p) => setPend((s) => ({ ...s, cc: p }))} onPendingAddresses={(a) => setTyped((s) => ({ ...s, cc: a }))} onPendingInvalid={(a) => setTypedBad((s) => ({ ...s, cc: a }))} />}>{outsideWhy(ccAll)}</Band> : null}
+            {bccOpen || bcc.length > 0 ? <Band tone="warn" /* noDetails: why the marked addresses are marked, a fact of the plan; nothing failed */ attach={<AddressListField label={t('compose.bcc')} value={bcc} onChange={(v) => { setBcc(v); changedRcpt('bcc'); }} errorMessage={rcptRefused === 'bcc' ? t('compose.rcptRefused') : undefined} isDisabled={locked} count={actorLimits ? shared : undefined} mark={mark} onPendingChange={(p) => setPend((s) => ({ ...s, bcc: p }))} onPendingAddresses={(a) => setTyped((s) => ({ ...s, bcc: a }))} onPendingInvalid={(a) => setTypedBad((s) => ({ ...s, bcc: a }))} />}>{outsideWhy(bccAll)}</Band> : null}
             {/* Cc and Bcc come on a press and go again while they are empty (one with addresses stays: its chips remove them). */}
             {cc.length > 0 && bcc.length > 0 ? null : (
               <Row gap={2}>
@@ -902,20 +937,22 @@ function Compose({ mode, target, writes, onClose, openDraft }: {
         <Facts
           layout="line"
           label={t('compose.sumLabel')}
-          // A mailbox shared with the person goes by its owner's plan: the person's own limits are not shown beside it.
-          items={ownPlan ? [
-            {
+          // The person's own counts (sends today, recipients) beside a mailbox they apply to; the size ceiling is the
+          // owner's, shown only on the person's own mailbox. An editor on another plan sees the counts alone.
+          items={[
+            ...(actorLimits ? [{
               label: t('compose.sumSends'),
               value: smode === 'none' ? t('usage.notIncluded')
                 : sendUsed !== undefined ? t('usage.of', { used: String(sendUsed), max: String(sendMax ?? 0) })
                 : (sends?.effectiveMax ?? sends?.max) ? t('usage.upTo', { max: String(sends?.effectiveMax ?? sends?.max) })
                 : '—',
+            }] : []),
+            { label: t('compose.sumRcpt'), value: actorLimits ? t('usage.of', { used: String(nRcpt), max: String(maxRcpt) }) : String(nRcpt) },
+            {
+              label: t('compose.sumSize'),
+              value: ownPlan ? t('usage.of', { used: formatBytes(text.length === 0 && files.length === 0 && original === 0 ? 0 : size), max: t('usage.mb', { max: String(maxMb) }) })
+                : formatBytes(text.length === 0 && files.length === 0 && original === 0 ? 0 : size),
             },
-            { label: t('compose.sumRcpt'), value: t('usage.of', { used: String(nRcpt), max: String(maxRcpt) }) },
-            { label: t('compose.sumSize'), value: t('usage.of', { used: formatBytes(text.length === 0 && files.length === 0 && original === 0 ? 0 : size), max: t('usage.mb', { max: String(maxMb) }) }) },
-          ] : [
-            { label: t('compose.sumRcpt'), value: String(nRcpt) },
-            { label: t('compose.sumSize'), value: formatBytes(text.length === 0 && files.length === 0 && original === 0 ? 0 : size) },
           ]}
         />
       </FormSection>

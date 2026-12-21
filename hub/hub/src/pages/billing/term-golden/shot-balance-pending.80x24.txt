@@ -2,13 +2,13 @@
  Plans & Billing                   ◷ Wallet $42.50  Top-up pending  [Add funds]
  Your computers run on a server. A larger plan lets you run more of them
  or give each one more power.
-  Plans   Bare metal   Wallet & usage
+  Plans   Bare metal   Wallet & usage   Documents
  ━━━━━━━───────────────────────────────────────────────────────────────────────
  │ ◷ A $20.00 top-up may have gone through.
  │   Check again refreshes your wallet without resending your card payment
  │   request.
  │   [↻ Check again]  [Send the same request again]  [Stop tracking]
- (•) Buy a new server  ( ) Upgrade a server 1                                 █
+ (•) Buy a new server  ( ) Upgrade a server 1  Manage servers and renewals    █
 
  ┌───────────────────────────────────────────────────────────────────────────┐
  │ ✦ Recommended · 1 on this plan                                            │

@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                  ◆ Personal ▾  ● design ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Bright Lynx                                                                          [× Close]
+▌Computers             │ Denver · Shared hardware
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │                                                                                              █
+ Email               3 │ ┌───────────────────────────────────────────────────────────────────────────────────────────┐█
+ Domains               │ │ THIS SERVER                                                                               │█
+ Board                 │ │ Room for 7 more computers.                                                                │█
+ Demo                  │ └────┌──────────────────────────────────────────────────────────┐───────────────────────────┘█
+ Vault                 │      │ Rename server                                      Esc × │                            █
+                       │ ── Ab│ ──────────────────────────────────────────────────────── │────────────────────────────█
+On design ▾            │ [Rena│ Use up to 48 characters. Changing the name leaves        │                            █
+ Programs              │ Techn│ addresses and connections unchanged.                     │       paid-2e0a…1b0c ⧉ copy█
+ Schedules             │ ─────│                                                          │────────────────────────────█
+ Scripts               │ Serve│ Current name                                 Bright Lynx │                 0112…abbc ⧉█
+ Logs                  │ ─────│ ──────────────────────────────────────────────────────── │────────────────────────────█
+ Tunnels               │ Plan │                                                          │                        Paid█
+ Notes                 │ ─────│ Display name                                             │────────────────────────────█
+ AI                    │ Place│ ┃ Denver Lab                                             │                   US Denver█
+ VMs                   │ ─────│ Choose a unique name for this account with at least one  │────────────────────────────█
+                       │ Kind │ letter or number.                                        │             Shared hardware█
+                       │ ─────│                                                          │────────────────────────────█
+                       │ Allow│                                    [Cancel]   Save name  │                          No█
+                       │ ─────└──────────────────────────────────────────────────────────┘────────────────────────────█
+                       │
+                       │
+Account                │ ── Plan limits ──────────────────────────────────────────────────────────────────────────────
+ Plans & Billing       │ What the Large plan gives this server.
+ Referrals             │ vCPU                                                                                        6
+ Keys and tokens       │ ─────────────────────────────────────────────────────────────────────────────────────────────
+ API                   │ Memory                                                                                  16 GB
+ Notifications      26 │ ─────────────────────────────────────────────────────────────────────────────────────────────
+ Account               │ Disk                                                                                    80 GB
+                       │ ─────────────────────────────────────────────────────────────────────────────────────────────
+ + Rent servers        │
+ Guide                 │
+ Support             2 │ ── Usage ────────────────────────────────────────────────────────────────────────────────────
+                       │ This server's CPU, memory and disk space are shared by all the computers
+hub.example.test       │ on it.
+ Typing · page shortcuts paused

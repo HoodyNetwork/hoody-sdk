@@ -283,7 +283,8 @@ export const DEMO_ANSWERS: readonly DemoAnswer[] = Object.freeze([
   A('/offers', () => []),
   A('/rentals', () => []),
   A('/reservations', () => [], { total: 0, limit: 200, offset: 0 }),
-  A('/users/me/free-tier-status', () => ({ gate_enabled: false, unlocked: true, has_free_server: true, can_claim: false, claim_blocked_reason: 'already_claimed', signup_code_failed: false, hold: null })),
+  A('/pools', () => []),
+  A('/users/me/free-tier-status', () => ({ free_eligible: true, free_ineligibility_reason: null, free_server_waiting: false, claim_check: null, gate_enabled: false, unlocked: true, has_free_server: true, can_claim: false, claim_blocked_reason: 'already_claimed', signup_code_failed: false, hold: null })),
   A('/users/me/free-ai-usage', (now) => ({ servers: [{ server: { id: ASH3, name: 'ash-3' }, status: 'ok', as_of: iso(now - 2 * MIN), lanes: { chat: lane(34, now), decisions: lane(12, now), search: lane(8, now), speech: lane(0, now), transcription: lane(0, now) } }], truncated: false })),
   // The account itself: the recorded answer holds only id, user name, email and the ban flag, so the Account page
   // (pages/account/data.ts profileOf) showed the address unverified, no display name and no joining date. Same

@@ -1,7 +1,6 @@
 {
   "token.title": "Bildirimler hesabınızda saklanır",
   "token.body": "Bildirimlerinize hesabınızla oturum açtığınızda erişebilirsiniz. Erişim anahtarıyla bildirimleri açamazsınız.",
-  "token.signOut": "Oturumu kapat",
   "lead": "Bilgisayarlarınız, kiralamalarınız, oturum açma ve anahtarlar hakkında hesap bildirimleri.",
   "which": "Bildirim seçimi",
   "unread": "Okunmadı",
@@ -283,7 +282,7 @@
   "action.computers": "Bilgisayarları aç",
   "action.projects": "Projeleri aç",
   "action.servers": "Sunucuları aç",
-  "action.setup": "Kuruluma devam et",
+  "action.viewStatus": "Durumu görüntüle",
   "action.reservations": "Rezervasyonları gör",
   "action.subscriptions": "Faturalandırmayı aç",
   "action.wallet": "Cüzdanı aç",

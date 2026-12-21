@@ -110,7 +110,9 @@ export function Logs({ vm }: { vm: VmReady }) {
           mono
           errorMessage={problem === 'tooLong' ? t('logs.send.tooLong', { max: CONSOLE_WRITE_MAX_BYTES, n: lineBytes(text) }) : undefined}
           isDisabled={block === 'framed' || block === 'noInput'}
-          onKeyDown={(e) => { if (e.key === 'Enter') void send(); }}
+          // An Enter that ends an input method's composition (Chinese, Japanese, Korean) is the IME's, not a send
+          // (Safari reports it as keyCode 229 instead).
+          onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229) void send(); }}
           action={text.trim() !== '' ? { id: 'logs-send', label: t('logs.send.go'), onPress: () => void send(), busy: line.running, ...(why ? { disabledReason: why } : {}) } : undefined}
         />
       ) : null}

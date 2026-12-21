@@ -1,4 +1,5 @@
 {
+  "ask.computerNeeded": "Scegli un computer per iniziare una chat.",
   "ask.retrySuperseded": "Dopo questo messaggio è già stata eseguita un’altra operazione. Controlla i messaggi più recenti.",
   "ask.retryBusy": "Questa chat è occupata. Controlla i messaggi più recenti.",
   "ask.retryUnavailable": "Non è stato possibile verificare se sia sicuro inviare di nuovo questo messaggio. Controlla i messaggi più recenti.",
@@ -133,7 +134,6 @@
   "ask.noComputers": "Non ci sono ancora computer in {{realm}}",
   "ask.computersNotLoaded": "Impossibile caricare i computer in {{realm}}",
   "ask.computersNotLoadedBody": "Riprova tra poco.",
-  "ask.noComputersBody": "Il primo è gratis.",
   "ask.getComputer": "Crea un computer",
   "ask.thisRealm": "Quest'area",
   "ask.provisioning": "Configurazione di {{computer}} · di solito da 1 a 2 minuti",
@@ -446,5 +446,15 @@
   "ask.skipQuestion": "Se invii un messaggio, salti questa domanda.",
   "ask.skipTurnEnd": "Se invii un messaggio, salti questa domanda. Claude Code leggerà il messaggio al termine di questa risposta.",
   "ask.queuedTurnEnd": "Il messaggio resta in attesa fino alla fine di questa risposta.",
-  "ask.questionChanged": "La domanda è cambiata prima dell’invio della tua risposta."
+  "ask.questionChanged": "La domanda è cambiata prima dell’invio della tua risposta.",
+  "ask.reviewCorrected": "La revisione automatica ha inviato i suoi rilievi all'agente. La risposta qui sotto è quella dell'agente dopo i rilievi; la sua prima risposta è con i passaggi.",
+  "ask.reviewFix": "Una revisione che hai richiesto ha inviato i suoi rilievi all'agente da correggere.",
+  "ask.reviewChecked": "All'agente è stato chiesto di controllare qui il proprio lavoro. La risposta qui sotto è la sua risposta dopo il controllo; la risposta precedente è con i passaggi.",
+  "ask.reviewRefused": "La revisione automatica non può partire con le impostazioni che userebbe su questo computer. Disattivala in Opzioni per iniziare senza.",
+  "ask.maybeReviewFix": "Potrebbero essere i rilievi della revisione che hai richiesto, inviati all'agente da correggere, e non un tuo messaggio.",
+  "ask.reviewSentFindings": "La revisione automatica ha inviato qui i suoi rilievi all'agente. La sua risposta precedente è con i passaggi.",
+  "ask.reviewNoAnswer": "La revisione automatica ha inviato i suoi rilievi all'agente e il turno è finito prima che l'agente rispondesse di nuovo. La sua risposta precedente è con i passaggi.",
+  "ask.reviewAnswerMissing": "La revisione automatica ha sostituito questa risposta e la risposta corretta non è arrivata a questa pagina. Ciò che l'agente ha scritto è con i passaggi.",
+  "ask.rejectedWithheld": "Il provider ha rifiutato o filtrato una risposta in questo turno e questa pagina non è riuscita a capire quale testo fosse. L'ultima risposta ricevuta è con i passaggi, non mostrata come risposta.",
+  "ask.uncheckedWithheld": "Questa pagina ha perso parte di questo turno, quindi non ha potuto controllarne l'ultima risposta. Quella risposta è con i passaggi, non mostrata come risposta."
 }

@@ -37,4 +37,4 @@ Account                │ path=/download/backup.tar.gz request_id=e3f55d29e3f55
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                [Close]   ✦ Ask your AI helper
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

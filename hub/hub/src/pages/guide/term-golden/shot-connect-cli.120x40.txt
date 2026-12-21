@@ -17,8 +17,8 @@ On atlas ▾             │  │ Bots                     SDK              curl
  Tunnels               │  │ Keyboard                                  hoody login                            ⧉ copy
  Notes                 │  │ Look                                     4. See your computers
  AI                    │                                              hoody computers list                   ⧉ copy
- VMs                   │                                             5. Ask the agent to build something
-                       │                                              hoody agent prompt "Build a sample     ⧉ copy
+ VMs                   │   [j] [k] move between                      5. Ask the agent to build something
+                       │   sections                                   hoody agent prompt "Build a sample     ⧉ copy
                        │                                              HTML dashboard on this computer." -c
                        │                                              c0a7…00a1
                        │                                             6. Open the agent

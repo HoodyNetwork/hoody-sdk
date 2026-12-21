@@ -1,4 +1,5 @@
 /* stylelint-disable selector-attribute-quotes -- Pure kit selectors use unquoted identifiers. */
+
 /* SessionView: the conversation column and the rows pinned under it. Kit tokens only.
    One rhythm, set once on the root: --conv-gap-row inside a group (a label to its block, an outcome to what it is about),
    --conv-gap-group between the groups of a turn (steps, reply, outcome), --conv-gap-turn above the hairline that sets two turns apart. --conv-col and --conv-inset are the column's width and side inset; the thread and the pinned rows read the
@@ -156,9 +157,10 @@ p.bad { color: var(--hx-danger); }
 
 .root[data-size=xs] .user { max-inline-size: 100%; }
 
+/* A new message's entrance, once (SessionView's data-arrive: not when the chat first shows, nor when a turn is drawn anew). */
 @media (prefers-reduced-motion: no-preference) {
-  .turn[data-latest] .user,
-  .turn[data-latest] .blk[data-k=author] { animation: arrive var(--dur-enter) var(--ease-out); }
+  .turn[data-arrive] .user,
+  .turn[data-arrive] .blk[data-k=author] { animation: arrive var(--dur-enter) var(--ease-out); }
 }
 
 @keyframes arrive {
@@ -242,7 +244,9 @@ p.bad { color: var(--hx-danger); }
   min-inline-size: 0;
 }
 
-/* The working bar: pinned under the transcript, in the column's flow (never an overlay), as wide as the column. */
+/* The working bar: pinned under the transcript, in the column's flow (never an overlay), as wide as the column. One element for
+   the whole run (SessionView's useSteadyPhase), in a StatusSlot that opens and closes: the log above it follows its end through
+   the change, so the text glides instead of jumping by the bar's height. */
 .work {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;

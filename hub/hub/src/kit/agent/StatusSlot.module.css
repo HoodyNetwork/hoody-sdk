@@ -1,0 +1,31 @@
+/* StatusSlot: a status row's slot. It opens when it mounts (an animation, played once) and closes while it leaves (a transition),
+   so what sits around it glides instead of jumping by the row's height. Work that resumes during the leave turns the transition
+   back from where it is: the slot reopens from its height then, never from nothing, and the opening is not played again.
+   Reduced motion (and Performance mode, which ends every animation and stops every transition): no slide, the row comes and
+   goes. Kit tokens only. */
+.slot {
+  display: grid;
+  flex: none;
+  grid-template-rows: 1fr;
+}
+
+.clip {
+  min-block-size: 0;
+  overflow: hidden;
+}
+
+.slot[data-leaving] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .slot {
+    animation: open var(--dur-enter) var(--ease-out);
+    transition: grid-template-rows var(--dur-2) var(--ease-in-out), opacity var(--dur-2) var(--ease-in-out);
+  }
+}
+
+@keyframes open {
+  from { grid-template-rows: 0fr; opacity: 0; }
+}

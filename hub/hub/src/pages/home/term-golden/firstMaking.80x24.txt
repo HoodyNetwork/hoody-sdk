@@ -1,6 +1,6 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ○ atlas ▾  [A]  ^K · ?
  Good morning, Ada                              [i What is Hoody?]  [Customize]
- ■ Personal · i atlas (Starting) · SG n12
+ ■ Personal · i atlas (Starting) · SG Swift Otter
 
  ─────────────────────────────────────────────────────────────────────────────█
  │ Ask atlas to…                                                         [Ask]█
@@ -8,7 +8,7 @@
  [Install the popular coding agents] [↻ Keep my app running after restarts]   █
  [◷ Back up my files daily] [Create a bot that…]                              █
  ── Your computer ─────────────────────────────────────────────── View all › ─█
- atlas ● Starting · SG Singapore                                              ▀
+ atlas ● Starting · SG Swift Otter                                            ▀
 
  Terminal ⇗
  Desktop ⇗

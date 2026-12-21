@@ -7,12 +7,48 @@ const EXTEND = '?view=wallet&extend=7e0000000000000000000012';
 const RESERVE = '?checkout=reserve&item=mkt_sin_m&days=30';
 // Ticks the consent box, then tabs to Confirm purchase and presses it.
 const SEND = [{ click: 'text=I understand' }, { press: 'Tab' }, { press: 'Tab' }, { press: 'Enter' }] as const;
+// Ticks a reservation's auto-renew box.
+const RENEW = { click: 'text=Renew automatically from my wallet' } as const;
 
 // The pricing grid, the listings filter bar and checkout are also taken at 1350 (light, dark) and 390 dark.
 export default [
+  { name: 'buyer', state: 'buyer', realm: 'all', computer: false, path: '?view=plans' },
+  { name: 'buyer-servers', state: 'buyer', realm: 'all', computer: false, path: '?view=servers' },
+  { name: 'eligible-servers', state: 'eligible', realm: 'all', computer: false, path: '?view=servers' },
+  { name: 'availability-unread-servers', state: 'availabilityUnread', realm: 'all', computer: false, path: '?view=servers' },
+  { name: 'buyer-subscriptions', state: 'buyer', realm: 'all', computer: false, path: '?view=wallet#subscriptions', scrolled: true },
+  { name: 'eligible-subscriptions', state: 'eligible', realm: 'all', computer: false, path: '?view=wallet#subscriptions', scrolled: true },
+  { name: 'availability-unread-subscriptions', state: 'availabilityUnread', realm: 'all', computer: false, path: '?view=wallet#subscriptions', scrolled: true },
+  { name: 'buyer-usage', state: 'buyer', realm: 'all', computer: false, path: '?view=wallet#usage', scrolled: true },
+  { name: 'eligible-usage', state: 'eligible', realm: 'all', computer: false, path: '?view=wallet#usage', scrolled: true },
+  { name: 'availability-unread-usage', state: 'availabilityUnread', realm: 'all', computer: false, path: '?view=wallet#usage', scrolled: true },
+  { name: 'buyer-funds', state: 'buyer', realm: 'all', computer: false, path: '?sheet=funds' },
+  { name: 'eligible-funds', state: 'eligible', realm: 'all', computer: false, path: '?sheet=funds' },
+  { name: 'availability-unread-funds', state: 'availabilityUnread', realm: 'all', computer: false, path: '?sheet=funds' },
+  { name: 'buyer-buy', state: 'buyer', realm: 'all', computer: false, path: '?checkout=buy&plan=fam-plus' },
+  { name: 'eligible-buy', state: 'eligible', realm: 'all', computer: false, path: '?checkout=buy&plan=fam-plus' },
+  { name: 'availability-unread-buy', state: 'availabilityUnread', realm: 'all', computer: false, path: '?checkout=buy&plan=fam-plus' },
+  { name: 'eligible', state: 'eligible', realm: 'all', computer: false, path: '?view=plans' },
+  { name: 'availability-unread', state: 'availabilityUnread', realm: 'all', computer: false, path: '?view=plans' },
   // The page as it opens: the header starts at the title, with no trail above it.
   { name: 'opens', extra: ['390-dark'] },
   { name: 'many', path: '?view=wallet' },
+  { name: 'wallet-free', path: '?view=wallet', state: 'plans-free-only' },
+  { name: 'wallet-dedicated', path: '?view=wallet', state: 'wallet-dedicated' },
+  { name: 'wallet-dedicated-free', path: '?view=wallet', state: 'wallet-dedicated-free', extra: ['390-dark'] },
+  { name: 'wallet-plan', path: '?view=wallet', state: 'wallet-plan' },
+  { name: 'wallet-off-short', path: '?view=wallet', state: 'wallet-off-short', extra: ['390-dark'] },
+  { name: 'wallet-due', path: '?view=wallet', state: 'wallet-due' },
+  { name: 'wallet-unpaid', path: '?view=wallet', state: 'wallet-unpaid' },
+  { name: 'wallet-rentals-error', path: '?view=wallet', state: 'wallet-rentals-error' },
+  // A dedicated rental whose API reports auto-renew: off (the switch and Extend rental), on (the wallet date and price),
+  // and a new price to accept.
+  { name: 'wallet-renew-off', path: '?view=wallet', state: 'wallet-renew-off' },
+  { name: 'wallet-renew-on', path: '?view=wallet', state: 'wallet-renew-on', extra: ['390-dark'] },
+  { name: 'wallet-renew-confirm', path: '?view=wallet', state: 'wallet-renew-confirm' },
+  { name: 'wallet-renew-paused', path: '?view=wallet', state: 'wallet-renew-paused' },
+  // Turning on asks with the term and price the API reports (here its 90-day preview).
+  { name: 'wallet-renew-on-ask', path: '?view=wallet', state: 'wallet-renew-off-90', act: [{ click: 'role=switch[name="Auto-renew for Tokyo Workshop"s]' }] },
   { name: 'empty', path: '?view=wallet', state: 'empty' },
   { name: 'loading', path: '?view=wallet', state: 'loading' },
   { name: 'error', path: '?view=wallet', state: 'error' },
@@ -20,6 +56,33 @@ export default [
   { name: 'busy-tones', path: '?view=wallet', state: 'busy-tones' },
   { name: 'long', path: '?view=wallet', state: 'long' },
   { name: 'many-rows', path: '?view=wallet', state: 'many26' },
+  // Documents: billing details, the documents and Past purchases, and their recovery states.
+  { name: 'documents', path: '?view=documents', extra: ['390-dark'] },
+  { name: 'documents-none', path: '?view=documents', state: 'documents-none' },
+  { name: 'documents-denied', path: '?view=documents', state: 'documents-denied' },
+  { name: 'documents-error', path: '?view=documents', state: 'documents-error' },
+  { name: 'documents-empty', path: '?view=documents', state: 'documents-empty' },
+  // A conflict shows only after a save meets a revision that moved: edit the city, save, wait for the comparison.
+  {
+    name: 'documents-conflict',
+    path: '?view=documents',
+    state: 'documents-conflict',
+    act: [
+      { click: 'role=button[name="Edit"s]' },
+      { fill: 'role=dialog >> role=textbox[name=/^City/]', text: 'Porto' },
+      { click: 'role=dialog >> role=button[name="Save"s]' },
+      { waitFor: 'text=These details were changed somewhere else' },
+    ],
+  },
+  // The render-unavailable band shows only after a download is asked for.
+  {
+    name: 'documents-pdf-unavailable',
+    path: '?view=documents&docsel=dc0000000000000000000001',
+    state: 'documents-pdf-unavailable',
+    act: [{ click: 'role=dialog >> role=button[name="Download PDF"s]' }, { waitFor: 'text=The PDF cannot be made right now' }],
+  },
+  { name: 'documents-replaced', path: '?view=documents&docsel=dc0000000000000000000003' },
+  { name: 'documents-details', path: '?view=documents&details=1', extra: ['390-dark'] },
   { name: 'banned', path: '?view=wallet', state: 'banned' },
   // The notice sits below the fold on a phone: clicking the text scrolls it into the shot. The click does nothing else:
   // in a terminal of 24 rows it scrolls the page, in one of 40 rows the notice is already in view and the page stays
@@ -124,23 +187,28 @@ export default [
   { name: 'checkout-requote', state: 'send-requote', path: BUY, act: SEND },
   { name: 'checkout-notsent', state: 'send-notsent', path: BUY, act: SEND },
   { name: 'checkout-reserve-unknown', state: 'send-unknown', path: RESERVE, act: SEND },
+  // Auto-renew on a reservation: the box ticked (the renewal price after the first term), and the server asking to
+  // confirm a renewal price that differs.
+  { name: 'checkout-reserve-renew', path: RESERVE, act: [RENEW] },
+  { name: 'checkout-reserve-renew-ask', state: 'send-renew-ask', path: RESERVE, act: [RENEW, ...SEND] },
   // The Bare metal view (the market list inside Billing): one shot per state of the list, the inspector and the reservations.
   { name: 'servers-many', path: '?view=servers', extra: ['1350-light', '1350-dark', '390-dark'] },
   { name: 'servers-detail-stock', path: '?view=servers&sel=l01' },
   { name: 'servers-detail-term', path: '?view=servers&sel=l01&days=365', act: [{ hover: 'css=[role=radiogroup]' }] },
   { name: 'servers-detail-offer', path: '?view=servers&sel=o01' },
-  { name: 'servers-detail-unbuyable', path: '?view=servers&sel=u01' },
+  { name: 'servers-detail-unbuyable', path: '?view=servers&sel=u01', extra: ['390-dark'] },
+  { name: 'servers-detail-missing', path: '?view=servers&sel=missing', extra: ['390-dark'] },
   // A long place: the line under the inspector title fits one terminal line and the total stays on the first screen.
   { name: 'servers-detail-long-place', state: 'servers-long-place', path: '?view=servers&sel=o01' },
   { name: 'servers-detail-short', state: 'servers-balance-short', path: '?view=servers&sel=l03', extra: ['1350-light', '1350-dark', '390-dark'] },
   { name: 'servers-balance-failed', state: 'servers-balance-failed', noOutcome: 'a read-only page: the state is a failed read, shown by its own band or state, not a saved change', path: '?view=servers' },
   { name: 'servers-filter-country', path: '?view=servers&country=DE', act: [{ hover: 'css=[class*="tableArea"]' }] },
   { name: 'servers-filter-sort', path: '?view=servers&kind=stock&price=..100&sort=from', act: [{ hover: 'css=[class*="tableArea"]' }] },
-  { name: 'servers-no-match', path: '?view=servers&cores=32..&price=..25', act: [{ hover: 'css=[class*="tableArea"]' }] },
+  { name: 'servers-no-match', path: '?view=servers&cores=32..&price=..25', waitForText: 'No servers match', extra: ['390-dark'] },
   { name: 'servers-loading', state: 'servers-loading', path: '?view=servers' },
   { name: 'servers-one-failed', state: 'servers-one-failed', noOutcome: 'a read-only page: the state is a failed read, shown by its own band or state, not a saved change', path: '?view=servers' },
   { name: 'servers-both-failed', state: 'servers-both-failed', act: [{ hover: 'css=[class*="tableArea"]' }], noOutcome: 'a read-only page: the state is a failed read, shown by its own band or state, not a saved change', path: '?view=servers' },
-  { name: 'servers-empty', state: 'servers-empty', act: [{ hover: 'css=[class*="tableArea"]' }], path: '?view=servers' },
+  { name: 'servers-empty', state: 'servers-empty', path: '?view=servers', waitForText: 'Nothing on sale right now', extra: ['390-dark'] },
   { name: 'servers-banned', state: 'servers-banned', path: '?view=servers' },
   { name: 'servers-balance-loading', state: 'servers-balance-loading', path: '?view=servers' },
   { name: 'servers-reservations', path: '?view=servers&tab=reservations' },
@@ -162,7 +230,7 @@ export default [
   // (Upgrade off; its reason shows on hover).
   { name: 'plans-upgrade-one', state: 'plans-one-server', path: '?sub=a1b2c3d4e5f60718293a4b01', waitForText: 'brief restart in place', extra: ['768-dark', '390-dark'] },
   { name: 'plans-upgrade-many', state: 'plans-terms', path: '?sub=a1b2c3d4e5f60718293a4b01', waitForText: 'brief restart in place', extra: ['768-dark', '390-dark'] },
-  { name: 'plans-upgrade-many-open', state: 'plans-terms', path: '?sub=a1b2c3d4e5f60718293a4b01', act: [{ waitFor: 'role=button[name=/server to upgrade/i]' }, { click: 'role=button[name=/server to upgrade/i]' }, { waitFor: 'role=option[name=/Singapore M/]' }] },
+  { name: 'plans-upgrade-many-open', state: 'plans-terms', path: '?sub=a1b2c3d4e5f60718293a4b01', act: [{ waitFor: 'role=button[name=/server to upgrade/i]' }, { click: 'role=button[name=/server to upgrade/i]' }, { waitFor: 'role=option[name=/Calm Falcon/]' }] },
   { name: 'plans-upgrade-blocked', state: 'plans-sub-held', path: '?sub=a1b2c3d4e5f60718293a4b01', waitForText: "can't be upgraded right now", extra: ['768-dark', '390-dark'] },
   { name: 'plans-free-only', state: 'plans-free-only', waitForText: 'Bare metal', extra: ['768-dark', '390-dark'] },
   { name: 'plans-free-only-why', state: 'plans-free-only', act: [{ waitFor: 'role=radio[name="Upgrade a server"]' }, { hover: 'role=radio[name="Upgrade a server"]' }, { waitFor: 'role=tooltip' }] },
@@ -226,3 +294,25 @@ export default [
   { name: 'term-switch-de', state: 'subs-terms', path: '?view=wallet&termSwitch=a1b2c3d4e5f60718293a4b01', lang: 'de' },
   { name: 'subs-terms-ar', state: 'subs-terms', path: '?view=wallet#subscriptions', scrolled: true, lang: 'ar', act: [{ hover: 'css=#subscriptions' }] },
 ];
+
+// A billing-only server deliberately hides Support. server-request.spec.ts drives these shots in
+// the whole Hub, using the same paths and the named Support fixtures for answers to a real press.
+export const serverRequestShots = {
+  widths: [1440, 390],
+  themes: ['light', 'dark'],
+  catalogue: [
+    { name: 'servers-request-cards', path: '?view=servers', fx: 'servers-many' },
+    { name: 'servers-request-table', path: '?view=servers&sort=from', fx: 'servers-many' },
+    { name: 'servers-request-no-match', path: '?view=servers&cores=32..&price=..25', fx: 'servers-many' },
+    { name: 'servers-request-empty', path: '?view=servers', fx: 'servers-empty' },
+  ],
+  unavailable: { name: 'servers-request-unavailable', path: '?view=servers&sel=u01' },
+  drawer: { name: 'servers-request-drawer', path: '?view=servers&country=DE' },
+  filled: 'servers-request-filled',
+  sent: { name: 'servers-request-sent', click: 'Send request' },
+  outcomes: [
+    { name: 'servers-request-refusal', fx: 'quotaReached', click: 'Send request', words: 'most new tickets allowed today' },
+    { name: 'servers-request-duplicate', fx: 'duplicate', click: 'Send request', words: 'You already sent this' },
+    { name: 'servers-request-pending', fx: 'sendUnknown', click: 'Send request', words: 'Your message may have been sent' },
+  ],
+} as const;

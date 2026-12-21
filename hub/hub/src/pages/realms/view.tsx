@@ -1,3 +1,4 @@
+import { FreePlanAvailability } from '@kit';
 // New realm: a flow wizard (WizardPage variant flow: a step strip over the page) in three steps kept in the URL (?step=), with a summary aside.
 //   1. Name and colour. The name is checked against every realm's name, read fresh from the vault on open.
 //   2. Computers, optional: every computer of the account; each picked one keeps its other realms.
@@ -244,6 +245,7 @@ export default function NewRealmPage() {
       }
     : READY;
   const computersStep = (
+    <>
     <AnatomySection
       id="new-realm-computers"
       state={computersState}
@@ -278,6 +280,8 @@ export default function NewRealmPage() {
         />
       )}
     </AnatomySection>
+    {emptyComputers && <FreePlanAvailability compact />}
+    </>
   );
 
   // Nothing was sent at all (the name was refused here): back to step 1 with the names read again.

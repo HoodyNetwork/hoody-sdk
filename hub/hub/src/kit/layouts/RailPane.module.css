@@ -182,6 +182,7 @@
   block-size: var(--sp-2);
   border-radius: var(--r-1);
   background: var(--hx-acc);
+  box-shadow: inset 0 0 0 var(--bw) var(--hx-mark-needs-edge); /* the needs-you edge where the accent is pale on its ground */
 }
 
 /* The section menu's rail stands so its text lands on the text edge: rail at 18, item margin -2, bar 3, padding 16 (SectionMenu.module.css).

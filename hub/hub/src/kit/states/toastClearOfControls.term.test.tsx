@@ -1,6 +1,7 @@
 // The Toaster's place among the lifted ones: the one that covers no control of the
 // open drawer (static text such as numbered steps may be covered), else the web's place. The case: the model chooser's
-// sign-in step at 120x40, where the web's place covered "[← Back to models]", the step's heading and both radios.
+// sign-in step at 120x40, where the web's place covered "[← Back to models]", the step's heading and both radios (now two
+// cards side by side on one line).
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { closeToast, toastQueue } from './Toast.store';
@@ -23,11 +24,18 @@ test('sign-in step at 120x40: after Open the toast leaves Back, the heading and 
   // What must stay readable: each such line of the drawer, as drawn before the toast (right-trimmed).
   const back = lines.find((l) => l.includes('[← Back to models]'));
   const heading = lines.filter((l) => l.includes('Set up OpenRouter')).at(-1);
-  // The step's two ways to connect (the chooser's Show choice above them is radios too, and is not the step's).
-  const radios = lines.filter((l) => /\((•| )\) (Sign in with|Use an API key)/.test(l));
+  // The step's two ways to connect (the chooser's Show choice above them is radios too, and is not the step's). They are
+  // cards in two columns (ProviderSetup's RadioGroup variant="cards" columns={2}): at 120x40 both sit on one line, so
+  // each way is looked for on its own, and the line(s) holding them must stay whole.
+  const ways = [/\((•| )\) Sign in with OpenRouter/, /\((•| )\) Use an API key/].map((re) => lines.find((l) => re.test(l)));
   expect(back).toBeDefined();
   expect(heading).toBeDefined();
-  expect(radios.length).toBe(2);
+  for (const w of ways) expect(w).toBeDefined();
+  const radios = [...new Set(ways as string[])];
+  // Each card's description, the row(s) under the labels, must stay whole too.
+  const notes = [/Use your OpenRouter account\./, /Paid by your OpenRouter account\./].map((re) => lines.find((l) => re.test(l)));
+  for (const n of notes) expect(n).toBeDefined();
+  radios.push(...new Set(notes as string[]));
   const open = sem.queryAllByRole(tree(), 'link').concat(sem.queryAllByRole(tree(), 'button')).find((n) => /^Open OpenRouter/.test(n.name))!;
   sem.act(open, 'press');
   await new Promise((r) => setTimeout(r, 300));

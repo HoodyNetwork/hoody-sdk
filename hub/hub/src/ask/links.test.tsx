@@ -4,11 +4,14 @@ import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } fr
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import type * as Core from '@core';
 import type { PageManifest } from '@kit/page';
 import { ShellDataProvider, type ShellData } from '../shell/context';
 import { PagesProvider } from '../shell/pageLinks';
 import { NoComputer, PickComputer } from './AskPanel';
 import { useToPage, type AskPage } from './links';
+
+vi.mock('@core', async (orig) => ({ ...(await orig<typeof Core>()), useSetupState: () => ({ data: { kind: 'empty' } }) }));
 
 const pg = (id: string) => ({ id, path: `/${id}`, title: id, strings: {}, status: 'ready' }) as unknown as PageManifest;
 const shell = (o: Partial<ShellData> = {}): ShellData => ({ realms: [], realmId: 'r1', computers: [], ...o });

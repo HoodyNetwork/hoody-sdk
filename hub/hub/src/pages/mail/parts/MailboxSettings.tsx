@@ -11,11 +11,11 @@ import {
 import { downloadApi, hostEnv, realmLabel, useRealms } from '@core';
 import { useState } from 'react';
 import { source, useAllPages, useWrite, type AutoReplyVars } from '../data';
-import { armorPublicKey, exportMoving, maskUrlQuery, exportsPoll, keyFileKind, pgpPasteState, mailboxDomainIds, retentionShortens, rulesForMailbox, trashDaysCap, trashShortens, wkdOffered, wkdRefusalKey, type AiFilter, type AiTest, type AutoReply, type Address, type Domain, type FwdRule, type Hook, type Mailbox, type MailExport, type MessageRow, type Paged, type PgpKey } from '../logic';
+import { armorPublicKey, exportMoving, maskUrlQuery, exportsPoll, keyFileKind, pgpPasteState, mailboxDomainIds, receiveOnly, retentionShortens, rulesForMailbox, trashDaysCap, trashShortens, wkdOffered, wkdRefusalKey, type AiFilter, type AiTest, type AutoReply, type Address, type Domain, type FwdRule, type Hook, type Mailbox, type MailExport, type MessageRow, type Paged, type PgpKey } from '../logic';
 import { routes } from '../routes';
 import strings from '../strings.en.json';
 import { manageOff, sendOff } from './access.pure';
-import { HeldWrites, StoppedBand, roleAllows, tell, useMailCtx, when } from './common';
+import { HeldWrites, StoppedBand, receiveOnlyText, roleAllows, tell, useFreeServerWay, useMailCtx, when } from './common';
 import { SharingBody, SharingHeld, useSharing } from './Sharing';
 
 /** The largest public key file the page reads. */
@@ -299,7 +299,10 @@ function useAutoReply(t: T, mb: string, owner: boolean, off: string | undefined)
   const fullSending = ctx.usage?.sending.mode === 'full';
   // A paused account says so before the key's words (the shared sendOff).
   const noSendWhy = sendOff(t, ctx);
-  const onWhy = !allowed ? t('ent.auto_reply_allowed.off') : noSendWhy ?? (!fullSending ? t('ar.needsFull') : undefined);
+  // Receive only says so (with the free server where the API names it), even where the plan's auto-reply setting says
+  // allowed: an auto-reply is an email sent. Turning a saved one off stays possible (below).
+  const freeGo = useFreeServerWay();
+  const onWhy = !allowed ? t('ent.auto_reply_allowed.off') : noSendWhy ?? (receiveOnly(ctx.usage) ? receiveOnlyText(t, ctx.usage, freeGo) : !fullSending ? t('ar.needsFull') : undefined);
   const words = !!a && a.subject.trim() !== '' && a.body.trim() !== '';
   const badRange = !!a && a.startsAt !== null && a.endsAt !== null && a.endsAt <= a.startsAt;
   // Words the API would refuse as too long: turning off then runs the plain off call (always taken) instead.
@@ -355,14 +358,14 @@ function useAutoReply(t: T, mb: string, owner: boolean, off: string | undefined)
 
 function AutoReplyBody({ v, owner, disabled }: { v: ReturnType<typeof useAutoReply>; owner: boolean; disabled: boolean }) {
   const t = useStrings(strings);
-  const ctx = useMailCtx();
   const a = v.a;
   if (!owner) return <Notice level="calm">{t('role.owner')}</Notice>;
   if (!a) return null;
   // Off on a plan without auto-reply: nothing to set up. On already: it can still be turned off.
   if (!v.allowed && !v.savedOn) return <Notice level="calm">{t('ent.auto_reply_allowed.off')}</Notice>;
   const badRange = a.startsAt !== null && a.endsAt !== null && a.endsAt <= a.startsAt;
-  const onWhy = v.offPlan ? t('ent.auto_reply_allowed.off') : (sendOff(t, ctx) ?? (v.notFull ? t('ar.needsFull') : undefined));
+  // The same reason the save gives (the plan, a paused account or key, receive only, sending not full).
+  const onWhy = v.onWhy;
   return (
     <>
       <SettingSwitch label={t('ar.on')} help={(!a.enabled && onWhy) || t('ar.onHelp')} isSelected={a.enabled} isDisabled={disabled || (!a.enabled && onWhy !== undefined)} onChange={(on) => v.set({ enabled: on })} />

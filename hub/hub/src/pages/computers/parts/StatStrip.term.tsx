@@ -24,8 +24,9 @@ function Stat({ label, value, detail }: { label: string; value: string | number;
 
 export const StatStrip: typeof Web.StatStrip = ({ computers, servers }) => {
   const t = useStrings(strings);
-  // Servers counted by id: a row's server name is the machine's, which every paid plan's server on it shares.
-  const names = new Set(computers.map(serverKey));
+  // Servers counted by id: a row's server name is the machine's, which every paid plan's server on it shares. A row
+  // that names no server of its own (serverKey '') is not a server.
+  const names = new Set(computers.map(serverKey).filter((k) => k !== ''));
   // The rows given plus each live paid plan's server (the servers list never holds one), so its slots count too.
   const rows = useStripServers(servers);
   const up = slotsUpgrade(rows);

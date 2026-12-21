@@ -4,11 +4,12 @@
 // Payment status takes precedence in the summary. Keep any failed read visible (detail unreadable, not listed,
 // full, or the room left); every block is the one Section kind (AnatomySection, as Server control is); the loose
 // fallback lines became Facts rows, a Section note or a Section state.
-import { commerceRules, listingRules, useCan } from '@core';
-import { hubLocale, usePageLink, AnatomySection, Button, Drawer, Facts, InfoTip, Link, Meter, NotifyHint, Stack, formatMemory, formatStorage, StatusPill, UpgradeLink, useStrings, PanelSummary, Verdict, VerdictMark, type Fact, type SectionState } from '@kit';
+import { RenameServer } from './RenameServer';
+import { serverDisplay, useCore, commerceRules, listingRules, useCan } from '@core';
+import { CopyButton, IdChip, maskId, Row, hubLocale, usePageLink, AnatomySection, Button, Drawer, Facts, InfoTip, Link, Meter, NotifyHint, Stack, formatMemory, formatStorage, StatusPill, UpgradeLink, useStrings, PanelSummary, Verdict, VerdictMark, type Fact, type SectionState } from '@kit';
 import { links as billingLinks } from '../../billing/links';
 import { links as support, putPrefill } from '../../support/links';
-import { coresText, cpuKind, handleOf, nextRenewalFact, pctText, scheduledTerm, serverFull, subOf, subView, unpaidSince } from '../logic';
+import { serverPresentation, coresText, cpuKind, handleOf, nextRenewalFact, pctText, scheduledTerm, serverFull, subOf, subView, unpaidSince } from '../logic';
 import { links } from '../links';
 import pageStrings from '../strings.en.json';
 import type { Computer, Server, Subscription } from '../types';
@@ -57,6 +58,13 @@ export interface ServerDetailProps {
   onOpenChange: (open: boolean) => void;
 }
 
+function detailName(server: Server, f: ServerFacts | null, sub: Subscription | null, fresh: ServerFacts | null) {
+  const display = fresh?.displayName || f?.displayName || server.displayName || sub?.server_display_name || '';
+  if (!display && server.shown && !server.shown.named) return server.shown;
+  return serverDisplay({ ...serverPresentation(server), display, plan: sub?.plan?.title || server.planTitle,
+    city: f?.city || server.place, cpu: f?.cores ?? server.cpu, ram: f?.ramGb ?? server.ram });
+}
+
 export function ServerDetailDrawer({ server, rentalId, computers, subs, isOpen, onOpenChange }: ServerDetailProps) {
   const t = useStrings(strings);
   const out = useOut();
@@ -64,7 +72,8 @@ export function ServerDetailDrawer({ server, rentalId, computers, subs, isOpen, 
   const facts = useServerFacts({ serverId: server.id, ...(rentalId ? { rentalId } : {}) }, isOpen);
   const f: ServerFacts | null = facts.isError ? null : (facts.data ?? null);
   const stKey = statusKey(f?.status || server.status);
-  const sub = subOf(server, subs);
+  const sub = ['expired', 'terminated'].includes(f?.status || server.status) ? null : subOf(server, subs);
+  const shown = detailName(server, f, sub, facts.fresh);
   // A subscription that owes a payment says so wherever the server's state is named (the header line, About's Status):
   // a fact, whatever this session may do about it.
   const owes = commerceRules.owesPayment(sub);
@@ -75,7 +84,7 @@ export function ServerDetailDrawer({ server, rentalId, computers, subs, isOpen, 
   // Since when it is unpaid, only with a date to say (a held subscription may have none): never "Unpaid since " alone.
   const pt = date(sub?.paid_through);
   const unpaid = pay && sub && pt ? unpaidSince(sub, pt) : null;
-  const place = f?.city || server.place;
+  const place = shown.includesCity ? '' : f?.city || server.place;
   // The kind from the facts once read, else from the list row (a slice or a whole machine); unknown says nothing.
   // A free server is on shared hardware whatever else its answer says or leaves out.
   const isVm = (f?.free ?? server.free) ? true : f && f.isVm !== null ? f.isVm : server.kind === 'subserver' ? true : server.kind === 'metal' ? false : null;
@@ -104,13 +113,13 @@ export function ServerDetailDrawer({ server, rentalId, computers, subs, isOpen, 
       resizeKey="computers-server-detail"
       isOpen={isOpen}
       onOpenChange={onOpenChange}
-      title={server.name}
+      title={shown.label}
       {...(line ? { subtitle: line } : {})}
       cancel={false}
       {...(pay && sub
         ? {
             primary: (
-              <Button variant="primary" onPress={() => out.pay(sub.id, links.server(server.id || server.name))}>
+              <Button variant="primary" onPress={() => out.pay(sub.id, server.id ? links.server(server.id) : links.servers)}>
                 {t('sub.payNow')}
               </Button>
             ),
@@ -160,6 +169,7 @@ export function ServerDetailBody({
   const out = useOut();
   // The commands are for the person's own account (the API refuses an access token): 'account' is never part of a token's access.
   const account = useCan('account');
+  const core = useCore();
   const facts = useServerFacts({ serverId: server.id, ...(rentalId ? { rentalId } : {}) }, true);
   // A failed refresh leaves the older row in the query: it is not shown as if it were current.
   const f: ServerFacts | null = facts.isError ? null : (facts.data ?? null);
@@ -171,7 +181,8 @@ export function ServerDetailBody({
   const full = f ? capFull(f) : serverFull(server);
   const here = (computers ?? []).filter((c) => c.server_id === server.id || (!!f && c.server_id === f.serverId));
   // By the server's id, never its name (logic.ts subOf).
-  const sub = subOf(server, subs);
+  const sub = ['expired', 'terminated'].includes(f?.status || server.status) ? null : subOf(server, subs);
+  const shown = detailName(server, f, sub, facts.fresh);
   const cores = f?.cores ?? server.cpu;
   const ram = f?.ramGb ?? server.ram;
   const disk = f?.diskGb ?? server.disk;
@@ -211,7 +222,11 @@ export function ServerDetailBody({
   const addresses = [f?.ipv4Count != null ? t('sd.ipv4', { count: f.ipv4Count }) : null].filter(Boolean);
 
   const stKey = statusKey(f?.status || server.status);
+  const technical = facts.fresh?.name || f?.name || server.name;
+  const masked = technical.replace(/[a-f0-9]{24}/gi, maskId);
   const about: Fact[] = [
+    ...(technical ? [{ label: t('sd.technical'), value: <Row gap={1} wrap><bdi>{masked}</bdi><CopyButton text={technical} label={t('sd.copyTechnical')} /></Row> }] : []),
+    ...(server.id ? [{ label: t('sd.serverId'), value: <IdChip id={server.id} /> }] : []),
     { label: t('sd.plan'), value: t(free ? 'srv.free' : 'srv.paid') },
     {
       label: t('sd.place'),
@@ -233,7 +248,7 @@ export function ServerDetailBody({
     // it: a shared plan's server says its plan's limits instead (the Plan limits section), never the host's hardware.
     ...(!byPlan && f?.model ? [{ label: t('sd.model'), value: f.model }] : []),
     ...(!byPlan && hardware.length ? [{ label: t('sd.hardware'), value: hardware.join(' · ') }] : []),
-    ...(!byPlan && diskLine ? [{ label: t('sd.disks'), value: layout ? <RaidNote t={t} layout={layout} disks={diskLine} server={server.name} machine={[f?.cpuModel, diskLine, place].filter(Boolean).join(' · ')} /> : diskLine }] : []),
+    ...(!byPlan && diskLine ? [{ label: t('sd.disks'), value: layout ? <RaidNote t={t} layout={layout} disks={diskLine} server={[shown.label, masked, maskId(server.id)].filter(Boolean).join(' · ')} machine={[f?.cpuModel, diskLine, place].filter(Boolean).join(' · ')} /> : diskLine }] : []),
     ...(!byPlan && f?.cpuModel
       ? [
           {
@@ -298,6 +313,8 @@ export function ServerDetailBody({
         <Verdict tone="state" label={t('sd.verdictLabel')}>{verdict}</Verdict>
       )}
       <AnatomySection id="server-about" title={t('sd.about')}>
+        <RenameServer key={JSON.stringify([core.account, core.realm, server.id, rentalId, sub?.id, facts.fresh?.rentalId, account])}
+          id={server.id} detail={account && !facts.isError ? facts.fresh : null} reading={facts.reading} refresh={facts.refreshName} />
         <Facts items={about} label={t('sd.about')} layout="spec" columns={1} />
       </AnatomySection>
 
@@ -356,7 +373,7 @@ export function ServerDetailBody({
       {/* Only a dedicated bare-metal server (not a slice, not a server whose kind the row does not say) with a current
           rental, never a free one; inside, the API's own answer decides what is offered. */}
       {f && account && f.status === 'active' && !f.free && f.isVm === false ? (
-        <ServerControl serverId={f.serverId} rentalId={f.rentalId} serverName={server.name} computerCount={computers === undefined ? undefined : here.length} />
+        <ServerControl serverId={f.serverId} rentalId={f.rentalId} serverName={shown.label} computerCount={computers === undefined ? undefined : here.length} />
       ) : null}
 
       <AnatomySection id="server-billing" title={t('sd.billing')}>
@@ -464,7 +481,7 @@ function Billing({
   const unpaid = sub ? unpaidSince(sub, date(sub.paid_through) ?? '') : null;
   // Where Change billing term closes back to: this server's panel (this page's own link; no router read, so the panel
   // renders outside one too).
-  const back = sub?.server_name ? links.server(sub.server_name) : links.servers;
+  const back = sub?.server_id ? links.server(sub.server_id) : links.servers;
   const end = date(f?.rentalEnd);
   // Extend rental: a whole bare-metal machine of the account's (never free, never a slice), active or on hold, whose list
   // row names its own rental (a row without one has the server's id as its rentalId: nothing to extend by). The dialog
@@ -520,7 +537,7 @@ function Billing({
       <div className={s.row}>
         {extendable && f ? (
           // The one accent of the row, unless Pay now (the panel's footer) holds it.
-          <Button size="sm" variant={payShown ? 'secondary' : 'primary'} onPress={() => out.extend(f.rentalId, f.name ? links.server(f.name) : links.servers)}>
+          <Button size="sm" variant={payShown ? 'secondary' : 'primary'} onPress={() => out.extend(f.rentalId, f.serverId ? links.server(f.serverId) : links.servers)}>
             {t('sd.extend')}
           </Button>
         ) : null}

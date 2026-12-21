@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Plans & Billing                                     Wallet $42.50  [Add funds]
+ Your computers run on a server. A larger plan lets you run more of them
+ or give each one more power.
+  Plans   Bare metal   Wallet & usage   Documents
+ ━━━━━━━───────────────────────────────────────────────────────────────────────
+ (•) Buy a new server  ( ) Upgrade a server  Manage servers and renewals      █
+                                                                              ▀
+ ┌───────────────────────────────────────────────────────────────────────────┐
+ │ ✦ Recommended                                                             │
+ │ Plus                                                                      │
+ │ $10 / month                                                               │
+ │ Paid monthly from your wallet                                             │
+ │                                                                           │
+ │                  │                  │                  │                  │
+ │ 3                │ 6 GB             │ 75 GB            │ up to 50 Mbps    │
+ │ vCPU             │ Memory           │ Disk             │ Network          │
+ │                  │                  │                  │                  │
+ │                                                                           │
+ │ Host a site or keep a bot running.                                        │
+ │ Up to 12 computers                                                        │
+ │ @ 10 mailboxes · 50 emails a day                                          │
+ │ ✓ Email on your own domain: you@yourdomain.com                            │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

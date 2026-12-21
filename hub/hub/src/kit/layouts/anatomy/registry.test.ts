@@ -79,6 +79,9 @@ function slotHits(page: string): string[] {
       'export function PageHeader(p: any) { return <header>{p.actions}</header>; }',
       'export function HeaderReadout(p: any) { return <div role="group">{p.value}{p.note}</div>; }',
       'export function Band(p: any) { return <div>{p.children}{p.actions}</div>; }',
+      'export function ComputerReads(p: any) { return <div />; }',
+      'export function GroupNotes(p: any) { return <div />; }',
+      'export function SessionTab(p: any) { return <div>{p.extra}</div>; }',
     ].join('\n'),
   };
   const r = A.scan({ ...kit, 'pages/x/view.tsx': page }, { registry: A.loadRegistry(join(import.meta.dirname)) });
@@ -86,7 +89,7 @@ function slotHits(page: string): string[] {
 }
 
 describe('kit/layouts/anatomy registries', () => {
-  it('equal the detector default plus AnatomySection notices, ActionBar as actions content, the DetailHeader slots, the banners, PlanCard, the Composer Talk slots, the list-detail panes, the overlay and banner props, the RailPane handle, the menu trigger, the tab strip controls and the pick cards', () => {
+  it('equal the detector default plus AnatomySection notices, ActionBar as actions content, the DetailHeader slots, the banners, PlanCard, the Composer Talk slots, the list-detail panes, the overlay and banner props, the RailPane handle, the menu trigger, the tab strip controls, the pick cards and the Session tab extra pane', () => {
     const loaded = A.loadRegistry(join(import.meta.dirname));
     const base = structuredClone(A.DEFAULT_REGISTRY);
     expect(loaded.slots.AnatomySection).toEqual({ notices: 'notices' });
@@ -101,7 +104,9 @@ describe('kit/layouts/anatomy registries', () => {
     expect(loaded.slots.ListDetailPage).toEqual({ banner: 'notices', list: 'pane', detail: 'pane', detailFooter: 'detail-footer' });
     expect(loaded.slotTypes['detail-footer']).toEqual(['DetailFooter']);
     expect(loaded.slots.DetailFooter).toEqual({ start: 'actions', body: 'detail-footer-body' });
-    expect(loaded.slotTypes['detail-footer-body']).toEqual([...loaded.slotTypes.notices!, 'StatusLine', ...loaded.slotTypes.field!.slice(0, loaded.slotTypes.field!.indexOf('SegmentedControl') + 1)]);
+    // The read-failure notice is a notice root; a list's notes (GroupNotes) are not. The footer keeps its own notice types.
+    expect(loaded.slotTypes.notices).toEqual([...base.slotTypes.notices!, 'ComputerReads']);
+    expect(loaded.slotTypes['detail-footer-body']).toEqual([...base.slotTypes.notices!, 'StatusLine', ...loaded.slotTypes.field!.slice(0, loaded.slotTypes.field!.indexOf('SegmentedControl') + 1)]);
     expect(loaded.slots.RailPane).toEqual({ head: 'actions', nav: 'surface', foot: 'surface', handle: 'handle' });
     expect(loaded.slotTypes.handle).toEqual(['PaneSeparator']);
     expect(loaded.slots.RailFoot).toEqual({ action: 'surface', end: 'actions' });
@@ -146,6 +151,8 @@ describe('kit/layouts/anatomy registries', () => {
     expect(loaded.slotTypes['conv-usage']).toEqual(['UsageTab']);
     expect(loaded.slotTypes['conv-reviews']).toEqual(['ReviewReports']);
     expect(loaded.slotTypes['conv-session']).toEqual(['SessionView', 'SessionTab']);
+    // The Session tab's `extra`: the host's own sections of the chat's settings, a list-detail pane's parts.
+    expect(loaded.slots.SessionTab).toEqual({ extra: 'pane' });
     expect(loaded.slots.FeaturePlate).toEqual({ identity: 'plate-identity', tools: 'plate-tools', footer: 'plate-footer' });
     expect(loaded.slotTypes['plate-identity']).toEqual(['PlateSentence', 'Row', 'Stack']);
     expect(loaded.slotTypes['plate-tools']).toEqual(['ActionBar', 'Button', 'Row']);
@@ -195,6 +202,7 @@ describe('kit/layouts/anatomy registries', () => {
     delete rest.slots.CellLines;
     delete rest.slots.MarkCell;
     delete rest.slots.FeaturePlate;
+    delete rest.slots.SessionTab;
     delete rest.slotTypes['plate-identity'];
     delete rest.slotTypes['plate-tools'];
     delete rest.slotTypes['plate-footer'];
@@ -229,6 +237,7 @@ describe('kit/layouts/anatomy registries', () => {
     delete rest.slotTypes['voice-bar'];
     delete rest.slotTypes['voice-captions'];
     delete rest.slotTypes.pane;
+    rest.slotTypes.notices = base.slotTypes.notices!;
     rest.slotTypes.actions = base.slotTypes.actions!;
     rest.slotTypes.text = base.slotTypes.text!;
     rest.slotTypes.surface = rest.slotTypes.surface!.filter((n: string) => !['RailNav', 'RailFoot', 'PauseControl'].includes(n));
@@ -329,6 +338,26 @@ describe('kit/layouts/anatomy registries', () => {
     expect(slotHits(page('<><StatusLine /><OutcomeBanner kind="failed" /><TextField /></>'))).toEqual([]);
     expect(slotHits(page('<p>x</p>'))).toEqual(['DetailFooter.body: a raw <p> in a detail-footer-body slot']);
     expect(slotHits(page('<Button />'))).toEqual(['DetailFooter.body: <Button> in a detail-footer-body slot']);
+  });
+
+  it('the read-failure notice is a page notice only: ComputerReads passes in the notices slots and nowhere else, and GroupNotes (a list\'s notes) passes in none of them', () => {
+    const imports = "import { ListDetailPage, DetailPage, DetailFooter, ComputerReads, GroupNotes, SessionTab, Button } from '@kit';\n";
+    const page = (el: string) => `${imports}export function V() { return ${el}; }`;
+    const reads = '<ComputerReads failures={[]} />';
+    const notes = '<GroupNotes notes={[]} />';
+    // a notice above rows that still work: the page banners and a DetailPage's notice
+    expect(slotHits(page(`<ListDetailPage banner={${reads}} list={null} detail={null} />`))).toEqual([]);
+    expect(slotHits(page(`<DetailPage banner={${reads}} notice={${reads}} />`))).toEqual([]);
+    // a pane with nothing to show draws it as its readFailed state (StateBody), never as pane content
+    expect(slotHits(page(`<ListDetailPage list={${reads}} detail={null} />`))).toEqual(['ListDetailPage.list: <ComputerReads> in a pane slot']);
+    expect(slotHits(page(`<ListDetailPage list={null} detail={${reads}} />`))).toEqual(['ListDetailPage.detail: <ComputerReads> in a pane slot']);
+    expect(slotHits(page(`<SessionTab extra={${reads}} />`))).toEqual(['SessionTab.extra: <ComputerReads> in a pane slot']);
+    // the footer's lines are what the footer does, not reads that failed
+    expect(slotHits(page(`<DetailPage footer={<DetailFooter body={${reads}}><Button /></DetailFooter>} />`))).toEqual(['DetailFooter.body: <ComputerReads> in a detail-footer-body slot']);
+    // a list's notes belong in their groups (TableGroup.note), not in a notice or pane slot
+    expect(slotHits(page(`<ListDetailPage banner={${notes}} list={null} detail={null} />`))).toEqual(['ListDetailPage.banner: <GroupNotes> in a notices slot']);
+    expect(slotHits(page(`<ListDetailPage list={${notes}} detail={null} />`))).toEqual(['ListDetailPage.list: <GroupNotes> in a pane slot']);
+    expect(slotHits(page(`<DetailPage footer={<DetailFooter body={${notes}}><Button /></DetailFooter>} />`))).toEqual(['DetailFooter.body: <GroupNotes> in a detail-footer-body slot']);
   });
 
   it('PageHeader: a HeaderReadout stands among the actions before a button; it is refused in other action slots', () => {

@@ -1,6 +1,6 @@
  ▐━┓ HOODY HUB                                                                                                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
 ▌Home                  │  Good morning, Ada                                                                                                                             [i What is Hoody?]  [Customize]
- Computers             │  ■ Personal · ✓ atlas (Running) · SG n12
+ Computers             │  ■ Personal · ✓ atlas (Running) · SG Swift Otter
  Files                 │
  Bots                  │  ┌───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
  Email               3 │  │ │ Ask atlas to…                                                                                                                                                      Ask  │
@@ -8,7 +8,7 @@
  Board                 │  └───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
  Demo                  │
  Vault                 │  ┌ Your computer ───────────────────────────────────────────────────────── View all › ┐ ┌ Start something ───────────────────────┐ ┌ Bots ─────────────────────── View all › ┐
-                       │  │ atlas ● Running · SG Singapore · Up 5d 0h                                          │ │                                        │ │   Chief · atlas                [Review] │
+                       │  │ atlas ● Running · SG Swift Otter · Up 5d 0h                                        │ │                                        │ │   Chief · atlas                [Review] │
 On atlas ▾             │  │                                                                                    │ │ New Bot             Open the Board     │ │   ◆ Waiting for you                     │
  Programs              │  │ Terminal ⇗  ⧉ copy [QR] [Put Terminal on Board]                                    │ │ Assistants that     Programs,          │ │   Support · atlas             ✓ Working │
  Schedules             │  │ Desktop ⇗   ⧉ copy [QR] [Put Desktop on Board]                                     │ │ work on your        terminals and      │ │   Digest · atlas   i 2 messages waiting │
@@ -30,10 +30,10 @@ On atlas ▾             │  │                                               
                        │  │ $42.50                                  │ │ ✗ Computer atlas stopped   19 days ago │ │ 3                                       │ │ Each realm is a separate space. Pick   │
                        │  │ Wallet balance                          │ │ ✓ Payment received for borealis        │ │ unread in this realm                    │ │ one to see only its computers.         │
                        │  │                                         │ │   19 days ago                          │ │ 12 of 100                               │ │  □ All realms                          │
-                       │  │ Servers                                 │ │ ! Server cedar rental ends in 3 days   │ │ sent today                              │ │  ■ Personal     Showing · 3 computers  │
-                       │  │   fra-7                       ✗ On hold │ │   19 days ago                          │ │ ! 1 email held for you to look at       │ │  ■ Acme client            3 computers  │
-                       │  │ ✓ n12                 Renews in 11 days │ │ ✓ Computer dune is running 19 days ago │ │ [Write an email]                        │ │  ■ Lab                    2 computers  │
-                       │  │ ✓ Singapore M           Ends in 24 days │ │ Mark all read                          │ │ [New throwaway address]                 │ │                                        │
+                       │  │ Plan subscriptions                      │ │ ! Server cedar rental ends in 3 days   │ │ sent today                              │ │  ■ Personal     Showing · 3 computers  │
+                       │  │   Bright Lynx                 ✗ On hold │ │   19 days ago                          │ │ ! 1 email held for you to look at       │ │  ■ Acme client            3 computers  │
+                       │  │ ✓ Swift Otter         Renews in 11 days │ │ ✓ Computer dune is running 19 days ago │ │ [Write an email]                        │ │  ■ Lab                    2 computers  │
+                       │  │ ✓ Calm Falcon           Ends in 24 days │ │ Mark all read                          │ │ [New throwaway address]                 │ │                                        │
 Account                │  └─────────────────────────────────────────┘ └────────────────────────────────────────┘ └─────────────────────────────────────────┘ └────────────────────────────────────────┘
  Plans & Billing       │
  Referrals             │  ┌ Shortcuts ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── All shortcuts ┐

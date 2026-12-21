@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Plans & Billing                           ! Wallet $42.50  Low · 1 unpaid server   Add funds
- Computers             │  See what’s due, pay for your servers and track Free AI.
+ Computers             │  Manage your servers, check your balance and track AI usage.
  Files                 │
- Bots                  │   Plans   Bare metal   Wallet & usage
+ Bots                  │   Plans   Bare metal   Wallet & usage   Documents
  Email               3 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
- Domains               │  │ ✗ fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)                          [Pay now]
+ Domains               │  │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)                    [Pay now]
  Board                 │
- Demo                  │                                                 │ Manage subscriptions                      │
- Vault                 │                                                 └───────────────────────────────────────────┘
+ Demo                  │  the server stops.
+ Vault                 │  What happens when auto-renew is off
                        │
-On atlas ▾             │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
- Programs              │  │  GitHub bonus                                                                            │
- Schedules             │  │ Claim $10.00 in wallet credit.                                                           │
- Scripts               │  │ [Claim bonus] GitHub account: @octocat                                                   │█
- Logs                  │  │ One bonus per Hoody account and per GitHub account.                                      │█
- Tunnels               │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
- Notes                 │                                                                                              █
- AI                    │                                                                                              █
- VMs                   │  Server subscriptions                                                                        █
-                       │  Pay, upgrade or change when a server renews. What happens when auto-renew is off            █
+On atlas ▾             │  / Search                   Filters ▾                                  6 servers  [↻ Refresh]
+ Programs              │
+ Schedules             │    DE Bright Lynx                                          ✗ On hold                [Pay now]
+ Scripts               │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo
+ Logs                  │
+ Tunnels               │    Plus · 3 vCPU · 6 GB                                    ● Setting up                     ⋯
+ Notes                 │    Plus plan · Renews Dec 11, 2026 · $10.00/mo · [■ on ] Auto-renew on
+ AI                    │                                                                                              ▄
+ VMs                   │    SG Swift Otter                                          ● Active               [Upgrade] ⋯█
+                       │    Plus plan · Singapore · Renews Nov 22, 2026 · $10.00/mo · [■ on ] Auto-renew on           █
                        │                                                                                              █
-                       │  / Search                   State ▾                                    4 servers  [↻ Refresh]█
+                       │    SG Calm Falcon                                          ● Active               [Upgrade] ⋯█
+                       │    Pro plan · Singapore · Runs until Dec 5, 2026, then stops · $25.00/mo                     █
+                       │     · [□ off] Auto-renew off                                                                 █
                        │                                                                                              █
-                       │    Server                 State                           Price Auto-renew                   █
-                       │    Plus server            ● Setting up                $10.00/mo [■ on ] On                  ⋯█
-Account                │    SG n12                 ● Active                    $10.00/mo [■ on ] On        [Upgrade] ⋯█
-▌Plans & Billing       │    Singapore                                                                                 █
- Referrals             │    DE fra-7               ✗ On hold                   $25.00/mo —                   [Pay now]█
- Keys and tokens       │    Frankfurt, Germany                                                                        █
- API                   │    SG Singapore M         ● Active                    $25.00/mo [□ off] Off       [Upgrade] ⋯▀
- Notifications      26 │    Singapore
+Account                │    JP Tokyo Workshop                                       ● Manual renewal   [Extend rental]█
+▌Plans & Billing       │    Dedicated server (bare metal) · Tokyo · Rental ends Nov 14, 2026                          █
+ Referrals             │     · Up to $35.00 for 30 more days                                                          █
+ Keys and tokens       │                                                                                              █
+ API                   │    US Vivid Hawk                                           ● Free                            █
+ Notifications      26 │    Ashburn · $0 · No renewal needed                                                          █
  Account               │
                        │
- + Rent servers        │  AI usage & limits
- Guide                 │  Each server has its own free AI allowance, shared by all its computers.
- Support             2 │  Where the allowance comes from
+ + Rent servers        │
+ Guide                 │  AI usage & limits
+ Support             2 │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from
                        │
 hub.example.test       │  │ i AI usage isn't shown for this sign-in.                                          Details
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -15,9 +15,14 @@
 //      that is unread, under the pointer or selected) is checked as the eye gets it: the wash laid over the ground.
 // Terminal: the terminal Hub draws no logo art (BrandMark.term, icons.glyphs `logo: none`); its cell mark is ink on the
 // accent or the accent on ink by its colour tier (term/prim/tokens.ts), outside this file.
+// Every look (shell/looks.ts: each kit/themes/<name>.css over tokens.css, app/conformance/lookTokens.ts) is held to the
+// same pairs; a look's test names carry its name.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { DEFAULT, LOOK_NAMES, lookLabel, tokenMap } from '../app/conformance/lookTokens';
+import { lum, ratio, type RGBA } from './theme/colour';
+import { BRAND_PAIRS, brandFault, brandProblems } from './theme/rules';
 
 const SRC = join(import.meta.dirname, '..');
 const read = (path: string) => readFileSync(join(SRC, path), 'utf8');
@@ -43,8 +48,10 @@ const THEMES = ['light', 'dark'] as const;
 type Theme = (typeof THEMES)[number];
 type Highlight = (typeof HIGHLIGHTS)[number];
 
-/** The tokens in force under one theme and highlight, in the cascade order tokens.css writes them. */
-function themeMap(theme: Theme, hl: Highlight): Map<string, string> {
+/** The tokens in force under one theme and highlight, in the cascade order tokens.css writes them (a look: its own
+ *  rules after them, by specificity). */
+function themeMap(theme: Theme, hl: Highlight, look = DEFAULT): Map<string, string> {
+  if (look !== DEFAULT) return tokenMap(look, theme, hl);
   const map = new Map(block(':root'));
   const add = (m: Map<string, string>) => m.forEach((v, k) => map.set(k, v));
   if (theme === 'dark') add(block(':root[data-hx-theme="dark"]'));
@@ -115,14 +122,6 @@ function wash(map: Map<string, string>, value: string, depth = 0): { rgb: RGB; a
 /** A wash laid over an opaque ground: what is painted behind the mark. */
 const under = (ground: RGB, w: { rgb: RGB; alpha: number }): RGB => [0, 1, 2].map((i) => w.rgb[i]! * w.alpha + ground[i]! * (1 - w.alpha)) as RGB;
 
-const lum = ([r, g, b]: RGB) => {
-  const f = (c: number) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4);
-  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
-};
-const ratio = (a: RGB, b: RGB) => {
-  const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
-  return (x! + 0.05) / (y! + 0.05);
-};
 const hex = (c: RGB) => `#${c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
 
 // ── The rule ─────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -602,6 +601,22 @@ describe('logo colour pairs: every Hoody and Hub mark the Hub draws', () => {
     expect([...used].sort()).toEqual(Object.keys(PLACES).sort());
   });
 
+  it('the shared judge (kit/theme/rules.ts BRAND_PAIRS) holds every place drawn in theme colours with its mark, ground and washes', () => {
+    const themed = Object.entries(PLACES).filter(([, p]) => !(p.mark.startsWith('#') && p.ground.startsWith('#')));
+    expect(themed.length).toBe(Object.keys(PLACES).length - 1);
+    const mine = Object.fromEntries(themed.map(([k, p]) => [k, { mark: p.mark, ground: p.ground, ...(p.washes ? { washes: [...p.washes] } : {}) }]));
+    const theirs = Object.fromEntries(Object.entries(BRAND_PAIRS).map(([k, p]) => [k, { mark: p.mark, ground: p.ground, ...(p.washes ? { washes: [...p.washes] } : {}) }]));
+    expect(theirs).toEqual(mine);
+  });
+
+  it('the shared judge\'s rule answers as this one on the controls, and finds no place under its floor in any look', () => {
+    const rgba = (v: string): RGBA => [...hexRgb(v)!, 1];
+    for (const [m, g] of [['#eeff22', '#ffffff'], ['#eeff22', '#f0f0f0'], ['#ffffff', '#eeff22'], ['#f2f2f2', '#d3e300'], ['#101010', '#eeff22'], ['#eeff22', '#101010'], ['#272727', '#f0f0f0'], ['#ededed', '#18181a'], ['#3dffb0', '#f0f0f0'], ['#444444', '#202023']] as const)
+      expect(brandFault(rgba(m), rgba(g)) === null, `${m} on ${g}`).toBe(pairFault(hexRgb(m)!, hexRgb(g)!) === null);
+    for (const look of LOOK_NAMES) for (const theme of THEMES) for (const hl of HIGHLIGHTS) expect(brandProblems(themeMap(theme, hl, look)), `${look} ${theme} ${hl}`).toEqual([]);
+    expect(brandProblems(new Map([...themeMap('light', ''), ['--hx-mark-lit', '#eeff22']])).join('\n')).toContain('brand: gridLit: a yellow mark');
+  });
+
   describe.each(Object.entries(PLACES))('%s', (_key, place) => {
     it('is painted by the rules it names (mark and ground)', () => {
       for (const b of place.binds) {
@@ -618,11 +633,12 @@ describe('logo colour pairs: every Hoody and Hub mark the Hub draws', () => {
       }
     });
 
+    for (const look of LOOK_NAMES)
     for (const theme of THEMES)
       for (const hl of HIGHLIGHTS)
         for (const state of place.washes ?? ['bare'])
-          it(`passes in ${theme}, highlight ${hl || 'yellow'}${state === 'bare' ? '' : `, under ${state}`}`, () => {
-            const map = themeMap(theme, hl);
+          it(`passes in ${lookLabel(look, theme)}, highlight ${hl || 'yellow'}${state === 'bare' ? '' : `, under ${state}`}`, () => {
+            const map = themeMap(theme, hl, look);
             const mark = colour(map, place.mark.startsWith('#') ? place.mark : `var(${place.mark})`);
             const bare = colour(map, place.ground.startsWith('#') ? place.ground : `var(${place.ground})`);
             const ground = state === 'bare' ? bare : under(bare, wash(map, `var(${state})`));
@@ -640,13 +656,15 @@ describe('logo colour pairs: every Hoody and Hub mark the Hub draws', () => {
   // The tally's accent tile on its card (.plate, --hx-raised): the tile edge is the square's own edge. Only the light
   // chalk highlight makes the tile the card's own white; there the tile keeps a muted 1 px outline (LoadScreen.module.css).
   const tallyOutline = /:root\[data-hx-hl=chalk\]:not\(\[data-hx-theme=dark\]\) \.mark \{[^}]*outline:\s*var\(--bw\) solid var\(--hx-muted-fill\);/;
+  for (const look of LOOK_NAMES)
   for (const theme of THEMES)
     for (const hl of HIGHLIGHTS)
-      it(`the tally tile stands apart from its card in ${theme}, highlight ${hl || 'yellow'} (light chalk: by its outline)`, () => {
-        const map = themeMap(theme, hl);
+      it(`the tally tile stands apart from its card in ${lookLabel(look, theme)}, highlight ${hl || 'yellow'} (light chalk: by its outline)`, () => {
+        const map = themeMap(theme, hl, look);
         const card = colour(map, 'var(--hx-raised)');
         expect(read('kit/states/LoadScreen.module.css')).toContain('.plate {\n  gap: var(--sp-4);\n  padding: var(--sp-5);\n  color: var(--hx-ink);\n  background: var(--hx-raised);');
-        if (theme === 'light' && hl === 'chalk') {
+        // Another look whose accent stands apart from its card even under light chalk needs no outline there.
+        if (theme === 'light' && hl === 'chalk' && (look === DEFAULT || ratio(colour(map, 'var(--hx-acc)'), card) < 1.05)) {
           expect(ratio(colour(map, 'var(--hx-acc)'), card)).toBeLessThan(1.05);
           expect(strip(read('kit/states/LoadScreen.module.css'))).toMatch(tallyOutline);
           expect(ratio(colour(map, 'var(--hx-muted-fill)'), card)).toBeGreaterThanOrEqual(3);

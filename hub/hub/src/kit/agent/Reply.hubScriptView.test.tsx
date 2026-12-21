@@ -1,7 +1,8 @@
 // Vitest: a Hub link to a script's Board view (`/auth/home#/board/open/<handle>/script…`, which frames the script as soon
 // as it opens, so opening it runs the script) is never drawn as a link when the reply gives it no mark: while the reply
 // streams, without a host, where Prose asks for no marks, a repeated link, past MARKS_MAX. Its words and Copy, as a
-// script's own address. Other Hub pages stay links. One rule for the web and the terminal (unmarkedNeverOpens).
+// script's own address (Copy only once the reply is finished). Other Hub pages stay links. One rule for the web and the terminal
+// (unmarkedNeverOpens).
 import { fireEvent, render, within } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -52,13 +53,15 @@ const nothingOpens = (root: HTMLElement, openHub: ReturnType<typeof vi.fn>) => {
 
 describe('a Hub script view without a mark', () => {
   for (const path of VIEWS) {
-    it(`${path}: words and Copy while streaming, without a host and where Prose asks for no marks`, () => {
+    it(`${path}: words while streaming (Copy once the reply is finished), words and Copy without a host and where Prose asks for no marks`, () => {
       const open = vi.spyOn(window, 'open').mockReturnValue(null);
       for (const [label, text] of [['bare', `See ${hub(path)} now`], ['labelled', `See [the deploy view](${hub(path)}).`]] as const) {
         for (const [h, p] of [[hostOf(), { caret: true }], [null, {}], [hostOf(), { marks: false }]] as const) {
           const openHub = vi.fn();
           const root = draw(text, h ? { ...h, openHub } : null, p);
-          expect(within(root).getByRole('button', { name: /^Copy the address on / }), `${label} ${path}`).toBeTruthy();
+          const copy = within(root).queryByRole('button', { name: /^Copy the address on / });
+          if ('caret' in p) expect(copy, `${label} ${path}: no Copy while the reply streams`).toBeNull();
+          else expect(copy, `${label} ${path}`).toBeTruthy();
           nothingOpens(root, openHub);
           unmount?.();
           unmount = null;

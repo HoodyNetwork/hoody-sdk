@@ -37,4 +37,4 @@ Account                │  A   Anthropic                                       
  Support             2 │
                        │
 hub.example.test       │  X   Xiaomi MiMo                                                                    [Set up]
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

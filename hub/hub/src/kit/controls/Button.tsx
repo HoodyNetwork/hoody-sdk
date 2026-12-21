@@ -15,6 +15,7 @@ import {
   TooltipTriggerStateContext,
 } from 'react-aria-components';
 import { useRouter as useAriaRouter } from 'react-aria/private/utils/openLink';
+import { allowNextNavigation } from '../overlays/shared';
 import { Icon, PxIcon, type IconName, type PxIconName } from '../icons';
 import { chipGlyph } from './chipGlyph';
 import { useKeyshortcuts } from '../keyshortcuts';
@@ -414,6 +415,8 @@ export function Button({
 interface LinkButtonBaseProps extends Omit<AriaLinkProps, 'children' | 'className' | 'style'> {
   /** A hash path inside the Hub or an absolute https URL (opens in a new tab). */
   href: string;
+  /** Following this Hub link deliberately leaves a dirty drawer, without a second discard question. */
+  leaveDrawer?: boolean;
   size?: ButtonSize;
   icon?: IconName;
   iconEnd?: IconName;
@@ -488,7 +491,7 @@ function SecretLinkButton({ href, variant = 'secondary', tone, size, icon, iconE
   );
 }
 
-function AnchorButton({ href, variant = 'secondary', tone, size = 'md', icon, iconEnd, literal, shrink, disabledReason, ref, className, children, chip, chipIcon, ...rest }: Omit<LinkButtonProps, 'secret'>) {
+function AnchorButton({ href, leaveDrawer, variant = 'secondary', tone, size = 'md', icon, iconEnd, literal, shrink, disabledReason, ref, className, children, chip, chipIcon, ...rest }: Omit<LinkButtonProps, 'secret'>) {
   const soft = softDisabled(disabledReason, rest.isDisabled);
   const anchor = anchorProps(href, rest);
   // The href React Aria renders for it: its router's useHref, which in the Hub is hubHref (app/hrefs.ts: a refused href
@@ -504,6 +507,10 @@ function AnchorButton({ href, variant = 'secondary', tone, size = 'md', icon, ic
     <AriaLink
       {...rest}
       {...anchor}
+      onPress={leaveDrawer && !anchor.target ? (event) => {
+        if (!event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) allowNextNavigation();
+        rest.onPress?.(event);
+      } : rest.onPress}
       {...softProps}
       ref={elRef}
       className={cx(buttonClass({ variant: look, size }), lead !== null && !iconEnd && children !== undefined && s.iconStart, shrink && s.shrink, className)}

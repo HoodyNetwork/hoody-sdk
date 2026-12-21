@@ -2,8 +2,7 @@
  Good morning, Ada                                           [i What is Hoody?]
  ■ Personal
 
- │ ! Could not check your account's Check again  Details                      █
- │   setup                                                                    █
+ │ ! Could not check your account's setup                Check again  Details █
                                                                               █
  · Personal has no computers yet                                              █
    Each realm has its own computers. Get one for                              █
@@ -13,12 +12,13 @@
  ── Bots ───────────────── View all › ─ ── Billing ────────────── View all › ─█
    Chief · atlas               [Review] $42.50                                █
    ◆ Waiting for you                    Wallet balance                        █
-   Support · atlas            ✓ Working                                       ▀
-   Digest · atlas  i 2 messages waiting Servers
-   Ledger · cinder             ! Paused   fra-7                      ✗ On hold
-   Scout · cinder                · Idle ✓ n12                Renews in 11 days
-                                        ✓ Singapore M          Ends in 24 days
+   Support · atlas            ✓ Working                                       █
+   Digest · atlas  i 2 messages waiting Plan subscriptions                    █
+   Ledger · cinder             ! Paused   Bright Lynx                ✗ On hold
+   Scout · cinder                · Idle ✓ Swift Otter        Renews in 11 days
+                                        ✓ Calm Falcon          Ends in 24 days
  ── Notifications ──────── View all › ─ ── Email ──────────────── View all › ─
  ✗ Computer atlas stopped   19 days ago 3
  ✓ Payment received for borealis        unread in this realm
+   19 days ago                          12 of 100
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

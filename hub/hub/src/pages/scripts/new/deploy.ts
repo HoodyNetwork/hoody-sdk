@@ -75,6 +75,9 @@ export interface DeployDeps {
 const rnd = (n: number): Uint8Array => crypto.getRandomValues(new Uint8Array(n));
 type Sent = { outcome: string; code?: string };
 type Taken = Extract<Moved, { ok: true }>;
+/** Told once the record is taken into sending, before the send: the op it goes under, and `fresh` when this call made the
+ *  reservation (from open), not a resend of one already stored (didnt: Try again, or another tab's reservation). */
+type OnTaken = (opId: string, fresh: boolean) => void;
 
 /** Why an existing record allows no send now, or null when it is open (a new reservation) or didnt (Try again). */
 function blocked(r: Exclude<RecordRead, 'unreadable'>): DeployAnswer | null {
@@ -148,7 +151,7 @@ async function settleSend(read: (id: string) => RecordRead, draftId: string, opI
  * draft's) is the attempt the bytes are from: it is compared with the record read after the byte check's await, so code of an
  * attempt another tab has moved past is never sent, nor reserved under the newer attempt.
  */
-export async function deployWrite(deps: DeployDeps, v: { draftId: string; snapshot: Snapshot; verdict: SnapshotVerdict; path: string; attempt?: number; expectRoute?: { route: string | null; answeredBy: string | null } }): Promise<DeployAnswer> {
+export async function deployWrite(deps: DeployDeps, v: { draftId: string; snapshot: Snapshot; verdict: SnapshotVerdict; path: string; attempt?: number; expectRoute?: { route: string | null; answeredBy: string | null }; taken?: OnTaken }): Promise<DeployAnswer> {
   const read = deps.read ?? readDraftRecord;
   const bytes = await bytesToSend(v.verdict, v.snapshot);
   if (bytes === null) return { outcome: 'not_sent', code: 'NOT_CHECKED' };
@@ -167,6 +170,7 @@ export async function deployWrite(deps: DeployDeps, v: { draftId: string; snapsh
     return { kind: 'write', path: v.path, opId: newOpId(deps.rand ?? rnd), sentAfter, attempt: rec.current };
   });
   if (!('ok' in taken)) return taken;
+  v.taken?.((taken.record.deploy as DraftDeploy).opId, first);
   // Try again sends under the reservation's own op id and clock: its earlier send never left, so that clock still bounds this one.
   const { r } = await sendOnce(taken, (d) => deps.sends.write({ path: d.path, content: bytes, ifRevision: null, opId: d.opId, ...(v.expectRoute ? { expectRoute: v.expectRoute } : {}) }));
   return settleSend(read, v.draftId, (taken.record.deploy as DraftDeploy).opId, r, 'WRITE_UNKNOWN', first);
@@ -174,7 +178,7 @@ export async function deployWrite(deps: DeployDeps, v: { draftId: string; snapsh
 
 /** One Make it live of an idea draft (or its Try again): the template made at `path`, with the request's Idempotency-Key stored
  *  before it is sent (Try again sends under the same key: its earlier request never left). */
-export async function deployInstantiate(deps: DeployDeps, v: { draftId: string; project: string; compId: string; exec: number; name: string; path: string; vars: Record<string, string>; callerKey?: string; sent?: (idem: string) => void }): Promise<DeployAnswer> {
+export async function deployInstantiate(deps: DeployDeps, v: { draftId: string; project: string; compId: string; exec: number; name: string; path: string; vars: Record<string, string>; callerKey?: string; sent?: (idem: string) => void; taken?: OnTaken }): Promise<DeployAnswer> {
   const read = deps.read ?? readDraftRecord;
   const instantiate = deps.sends.instantiate;
   if (!instantiate) return { outcome: 'not_sent', code: 'NOT_WIRED' };
@@ -188,6 +192,7 @@ export async function deployInstantiate(deps: DeployDeps, v: { draftId: string; 
   const vars = { ...v.vars };
   const taken = await take(rec, 'instantiate', v.path, async () => ({ kind: 'instantiate', path: v.path, opId: newIdemKey(deps.rand ?? rnd), sentAfter: null, attempt: rec.current }));
   if (!('ok' in taken)) return taken;
+  v.taken?.((taken.record.deploy as DraftDeploy).opId, rec.state === 'open');
   // `sent`: the key this request goes under, told before it goes (StepLive keeps the request for a Deploy again under it).
   const { r } = await sendOnce(taken, (d) => { v.sent?.(d.opId); return instantiate({ name: v.name, path: d.path, vars, ...(v.callerKey ? { callerKey: v.callerKey } : {}), idem: d.opId }); });
   return settleSend(read, v.draftId, (taken.record.deploy as DraftDeploy).opId, r, 'INSTANTIATE_UNKNOWN', false, true);

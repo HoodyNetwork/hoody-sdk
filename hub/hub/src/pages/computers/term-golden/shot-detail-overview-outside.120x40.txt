@@ -4,7 +4,7 @@
  Files                 │
  Bots                  │  ‹ Computers  Esc
  Email               3 │  borealis  ● Running                                      [Open terminal ⇗] [Make current] [⋯]
- Domains               │  DE fra-7 · Frankfurt · Acme storefront · █  Acme client
+ Domains               │  DE Bright Lynx · Frankfurt · Acme storefront · █  Acme client
  Board                 │
  Demo                  │   Overview   Connect   Permissions   Ports & addresses   Desktop   Network   Run    3 ›
  Vault                 │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
@@ -17,24 +17,24 @@ On atlas ▾             │  │ Status and usage                              
  Tunnels               │  │ Disk 80 GB                                                                               │█
  Notes                 │  │ Turn on Show usage to read CPU, memory and disk.                                         │█
  AI                    │  │ SSH address  borealis.ssh.cloud.example  ⧉ copy                                          │█
- VMs                   │  │ CPU and memory are shared with the other computers on fra-7; none is reserved for this   │█
-                       │  │ one. Disk space comes from the same server, and a computer can have its own disk limit.  │▀
+ VMs                   │  │ CPU and memory are shared with the other computers on Bright Lynx; none is reserved for  │█
+                       │  │ this one. Disk space comes from the same server, and a computer can have its own disk    │▀
+                       │  │ limit.                                                                                   │
                        │  └──────────────────────────────────────────────────────────────────────────────────────────┘
                        │
                        │  ── Open on borealis ────────────────────────────────────────────────────────────────────────
                        │          Terminal                                       Desktop
-                       │          Outside the Hub ⇗                              Outside the Hub ⇗
-Account                │            ⧉ copy [QR] [Put Terminal on Board]            ⧉ copy [QR] [Put Desktop on Board]
- Plans & Billing       │          Files                                          Browser
- Referrals             │          Outside the Hub ⇗                              Outside the Hub ⇗
- Keys and tokens       │               ⧉ copy [QR] [Put Files on Board]            ⧉ copy [QR] [Put Browser on Board]
- API                   │          Agent                                          Website
- Notifications      26 │          New conversation ›                             Set up ›
- Account               │          SSH
-                       │          Add a key ›
- + Rent servers        │
+Account                │          Outside the Hub ⇗                              Outside the Hub ⇗
+ Plans & Billing       │            ⧉ copy [QR] [Put Terminal on Board]            ⧉ copy [QR] [Put Desktop on Board]
+ Referrals             │          Files                                          Browser
+ Keys and tokens       │          Outside the Hub ⇗                              Outside the Hub ⇗
+ API                   │               ⧉ copy [QR] [Put Files on Board]            ⧉ copy [QR] [Put Browser on Board]
+ Notifications      26 │          Agent                                          Website
+ Account               │          New conversation ›                             Set up ›
+                       │          SSH
+ + Rent servers        │          Add a key ›
  Guide                 │
- Support             2 │  ── On borealis ──────────────────────────────  ── Access ───────────────────────────────────
-                       │  Opening Schedules, Board, and SSH keys makes   [Access of borealis: Has access rules]
-hub.example.test       │  borealis your current computer.                Who can open its programs
+ Support             2 │
+                       │  ── On borealis ──────────────────────────────  ── Access ───────────────────────────────────
+hub.example.test       │  Opening Schedules, Board, and SSH keys makes   [Access of borealis: Has access rules]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

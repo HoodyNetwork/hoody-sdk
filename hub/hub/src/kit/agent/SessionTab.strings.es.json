@@ -29,6 +29,7 @@
   "st.deferred": "Una aprobación pendiente impidió que el agente hiciera el cambio. Hazlo cuando termine la respuesta.",
   "st.agent": "Agente",
   "st.agentUnknown": "Sin informar",
+  "st.newAgent": "Nuevo agente",
   "st.agentsFailed": "No se pudieron leer los agentes de esta computadora, así que ahora no puedes cambiar el agente aquí.",
   "st.thatAgent": "el agente de este chat",
   "st.effort": "Esfuerzo de razonamiento",

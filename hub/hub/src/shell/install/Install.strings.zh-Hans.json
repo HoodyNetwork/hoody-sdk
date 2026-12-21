@@ -43,5 +43,14 @@
   "chrome.title": "在电脑上使用 Chrome",
   "chrome.menu": "打开 Chrome 的三点菜单。",
   "chrome.share": "选择“投放、保存和分享”。",
-  "chrome.install": "选择“将网页安装为应用”。"
+  "chrome.install": "选择“将网页安装为应用”。",
+  "file": "下载为单个文件",
+  "file.title": "单文件版 Hub",
+  "file.open": "Hub 本身完全开源。",
+  "file.http": "Hoody 中的一切都是普通 HTTP，所以整个 Hub 可以装进一个 .html 文件。你可以保存它、从磁盘打开它，或托管在任意 HTTPS 网站上。",
+  "file.agent": "用你的智能体随心修改它。",
+  "file.download": "下载 .html",
+  "file.star": "在 GitHub 上点亮星标",
+  "file.source": "查看源码",
+  "file.help": "整个 Hub 装在一个 .html 文件里，可以保存，也可以托管在任意 HTTPS 网站上。"
 }

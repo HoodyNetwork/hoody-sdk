@@ -1,7 +1,6 @@
 {
   "token.title": "As notificações ficam na conta",
   "token.body": "Entre com sua conta para abrir as notificações. Elas não estão disponíveis com uma chave de acesso.",
-  "token.signOut": "Sair",
   "lead": "Mensagens sobre sua conta: computadores, aluguéis, acesso à conta e chaves.",
   "which": "Quais notificações",
   "unread": "Não lidas",
@@ -287,7 +286,7 @@
   "action.computers": "Abrir Computadores",
   "action.projects": "Abrir Projetos",
   "action.servers": "Abrir Servidores",
-  "action.setup": "Continuar configuração",
+  "action.viewStatus": "Ver status",
   "action.reservations": "Ver reservas",
   "action.subscriptions": "Abrir Cobrança",
   "action.wallet": "Abrir carteira",

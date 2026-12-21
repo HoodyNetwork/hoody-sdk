@@ -6,35 +6,35 @@
  Email               3 │                            ── Keyboard ──────────────────────────────────────────────────────
  Domains               │  │ Ask your agent          Shortcuts worth knowing.
  Board                 │  │ Connect                 Everywhere
- Demo                  │  │ Skills                  [Ctrl+K]                      Search or jump to anything
- Vault                 │  │ Build your own          [?]                           Show this list
-                       │  │ Every link              [[]                           Expand or collapse the sidebar
-On atlas ▾             │  │ Bots                    [Alt+J]                       Open or close Agent
- Programs              │  │ Tools                   [Alt+R]                       Switch realm
- Schedules             │  │ Try this                [Alt+C]                       Switch computer
+ Demo                  │  │ Skills                  Ctrl+K                      Search or jump to anything
+ Vault                 │  │ Build your own          ?                           Show this list
+                       │  │ Every link              [                           Expand or collapse the sidebar
+On atlas ▾             │  │ Bots                    Alt+J                       Open or close Agent
+ Programs              │  │ Tools                   Alt+R                       Switch realm
+ Schedules             │  │ Try this                Alt+C                       Switch computer
  Scripts               │  │ Realms
  Logs                  │  │ Topics                  Go to
- Tunnels               │  │▌Keyboard                [g] then [h]                  Home
- Notes                 │  │ Look                    [g] then [c]                  Computers
- AI                    │                            [g] then [b]                  Bots
- VMs                   │                            [g] then [a]                  Apps
-                       │                            [g] then [p]                  Programs
-                       │                            [g] then [s]                  Schedules
-                       │                            [g] then [l]                  Logs
-                       │                            [g] then [n]                  Notifications
-                       │                            [g] then [t]                  Scripts
-                       │                            [g] then [m]                  Email
+ Tunnels               │  │▌Keyboard                g then h                    Home
+ Notes                 │  │ Look                    g then c                    Computers
+ AI                    │                            g then b                    Bots
+ VMs                   │   [j] [k] move between     g then a                    Apps
+                       │   sections                 g then p                    Programs
+                       │                            g then s                    Schedules
+                       │                            g then l                    Logs
+                       │                            g then n                    Notifications
+                       │                            g then t                    Scripts
+                       │                            g then m                    Email
 Account                │
  Plans & Billing       │                            Lists and tables
- Referrals             │                            [j] or [k]                    Move down or up
- Keys and tokens       │                            [Enter]                       Open the row
- API                   │                            [Space]                       Select the row
- Notifications      26 │                            [.]                           Open the row's menu
- Account               │                            [\]                           Hide or show the list beside a
-                       │                                                          detail
- + Rent servers        │                            [Esc]                         Close the detail or overlay
-▌Guide                 │                                                                                              █
- Support             2 │                            Terminal                                                          █
-                       │                            [q]                           Leave the Hub (not while typing)    ▀
-hub.example.test       │                            [Ctrl+C]                      Leave the Hub; twice: leave without
+ Referrals             │                            j or k                      Move down or up
+ Keys and tokens       │                            Enter                       Open the row
+ API                   │                            Space                       Select the row
+ Notifications      26 │                            .                           Open the row's menu
+ Account               │                            \                           Hide or show the list beside a detail
+                       │                            Esc                         Close the detail or overlay
+ + Rent servers        │
+▌Guide                 │                            Terminal                                                          █
+ Support             2 │                            q                           Leave the Hub (not while typing)      █
+                       │                            Ctrl+C                      Leave the Hub; twice: leave without   ▀
+hub.example.test       │                                                        asking
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

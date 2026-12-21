@@ -44,5 +44,13 @@
   "det.helper": "“{{name}}” adlı yardımcı sordu",
   "det.helperAnon": "bir yardımcı sordu",
   "det.show": "Göster",
-  "det.files": "Dosya değişiklikleri"
+  "det.files": "Dosya değişiklikleri",
+  "det.tab.reviews": "İncelemeler",
+  "det.reviews.reading": "Bu sohbetin incelemeleri okunuyor…",
+  "det.reviews.failed": "Bu sohbetin incelemeleri okunamadı",
+  "det.reviews.none": "Henüz inceleme yok",
+  "det.reviews.kept": "Bilgisayar, bu sohbetin son 16 incelemesinin raporlarını saklar.",
+  "det.reviews.asked": "Bu incelemeyi siz istediniz · {{when}} bitti",
+  "det.reviews.auto": "Otomatik inceleme · {{when}} bitti",
+  "det.reviews.again": "Yeniden oku"
 }

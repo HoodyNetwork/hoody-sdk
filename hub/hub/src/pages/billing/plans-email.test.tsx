@@ -1,5 +1,5 @@
 // The Plans offers say what email each plan includes, from GET /mail/plans (the fixture answers the API's own example):
-// an email line (the mail glyph, mailboxes and sending) on every offer just before its Free AI line (Free = a free
+// an email line (the mail glyph, mailboxes and sending) on every offer just before its included AI line (Free = a free
 // server's plan, the paid offers = a subserver plan's, the Bare metal band = a rented server's), its tip with the rest
 // and a way to the account's own limits, and one quiet line under the offers for an account with no server. While the
 // read is on its way or when it failed, the line is a dash and the offers are drawn as ever, with no error. A plan whose
@@ -32,13 +32,13 @@ const ownDomain = (el: HTMLElement) => el.querySelector<HTMLElement>('[data-fact
 const OWN = /^Email on your own domain: you@yourdomain\.com$/;
 /** The email line's value: the words, or a dash. */
 const fact = (el: HTMLElement) => line(el).querySelector<HTMLElement>('[data-fact-value]')!;
-/** An offer's Free AI line ("2× the Free AI allowance"). */
-const aiLine = (el: HTMLElement) => within(el).getByText(/× the Free AI allowance$/).closest('div')!;
+/** An offer's included AI line. */
+const aiLine = (el: HTMLElement) => within(el).getByText('Included Hoody AI').closest('div')!;
 /** The texts of every alert on the screen, sorted. */
 const alertTexts = () => screen.queryAllByRole('alert').map((a) => a.textContent ?? '').sort();
 
 describe('the email line on the plan offers', () => {
-  it('every offer says its plan\'s email, just before Free AI, in the API\'s numbers', async () => {
+  it('every offer says its plan\'s email, just before included AI, in the API\'s numbers', async () => {
     await renderPage(page, { path: '/billing' });
     const free = await card(strings['plans.free']);
     const plus = await card('Plus');
@@ -51,10 +51,10 @@ describe('the email line on the plan offers', () => {
     expect(fact(bare)).toHaveTextContent(/^100 mailboxes · 2,000 emails a day$/);
     // Named "Email" for a screen reader: the mail glyph carries the name.
     for (const c of [free, plus, bare]) expect(within(line(c)).getByRole('img', { name: strings['plans.email'] })).toBeTruthy();
-    // A paid offer: the email line, its own-domain line, then its Free AI line.
+    // A paid offer: the email line, its own-domain line, then its included AI line.
     expect(line(plus).nextElementSibling).toBe(ownDomain(plus));
     expect(ownDomain(plus)!.nextElementSibling).toBe(aiLine(plus));
-    // The Bare metal band has no Free AI line: its email line comes right after Instant delivery.
+    // The Bare metal band has no included AI line: its email line comes right after Instant delivery.
     expect(line(bare).previousElementSibling).toHaveTextContent(strings['bare.instant']);
   });
 
@@ -144,10 +144,20 @@ describe('the email line on the plan offers', () => {
     expect(fact(pro)).toHaveTextContent(/^10 mailboxes · 250 emails a day$/);
   });
 
-  it('one quiet line under the offers says the email with no server', async () => {
+  it('the receiving no-server plan (the API\'s default answer) reads one mailbox, receive only, in the quiet line', async () => {
     await renderPage(page, { path: '/billing' });
     await card(strings['plans.free']);
     expect(await screen.findByText(/^Without a server: 1 mailbox · receive only$/)).toBeVisible();
+    expect(screen.queryByText(/^Without a server: no email$/)).toBeNull();
+  });
+
+  it('a no-server plan staff set to no mailbox still says no email in that line', async () => {
+    const NONE = MAIL_PLANS.no_server as MailPlanLimits;
+    fx.mail = { data: { ...MAIL_PLANS, no_server: { ...NONE, max_mailboxes: 0 } } satisfies MailPlans };
+    await renderPage(page, { path: '/billing' });
+    await card(strings['plans.free']);
+    expect(await screen.findByText(/^Without a server: no email$/)).toBeVisible();
+    expect(screen.queryByText(/^Without a server: 0 mailboxes/)).toBeNull();
   });
 
   for (const state of ['plans-email-pending', 'plans-email-error']) {

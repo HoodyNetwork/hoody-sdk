@@ -644,7 +644,6 @@
   "list.search": "도메인 검색",
   "empty.currentTitle": "현재 도메인이 없어요",
   "empty.currentBody": "종료된 도메인은 “전체”에서 볼 수 있어요.",
-  "token.signOut": "로그아웃",
   "close": "닫기",
   "price.lateTip": "도메인이 만료된 직후, 아직 갱신할 수 있는 기간에 갱신하는 요금이에요.",
   "price.restoreTip": "갱신 기간이 끝난 뒤 도메인이 해제되기 전에 되찾기 위한 1회성 수수료예요.",

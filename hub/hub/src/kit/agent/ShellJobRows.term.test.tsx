@@ -123,6 +123,16 @@ test('mono: the marks and words carry every state', async () => {
   expect(f).toContain('! This may have gone through.');
 }, 60_000);
 
+test('a key in a job\'s command or last line is hidden, as the web rows hide it', async () => {
+  const KEY = 'sk-live0123456789abcdef';
+  const { stops } = fake([job('j1', `curl -H "x: ${KEY}" https://example.com`, { lastLine: `token=${KEY} done` })]);
+  const t = await draw(stops, 100);
+  const f = await t.settle();
+  expect(f).toContain('curl -H "x:');
+  expect(f).toContain('done');
+  expect(f).not.toContain(KEY);
+}, 60_000);
+
 test('nothing to show draws nothing; shownShellJobs is the shared rule', async () => {
   const { stops } = fake([job('j1', 'npm run dev', { state: 'ended' })]);
   expect(shownShellJobs(stops.snapshot())).toEqual([]);

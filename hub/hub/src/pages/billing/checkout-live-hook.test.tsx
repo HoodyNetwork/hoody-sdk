@@ -339,7 +339,7 @@ async function openMarket(kind: 'rent' | 'reserve') {
 async function send(dialog: HTMLElement, confirm: HTMLElement) {
   // Confirm is drawn, disabled, before the review: the box comes with the review. While the box is unticked Confirm is
   // the reasoned one (no action); ticking it draws the real Confirm in its place, so the button is read again by name.
-  const box = await within(dialog).findByRole('checkbox');
+  const box = await within(dialog).findByRole('checkbox', { name: /^I understand/ });
   await userEvent.click(box);
   await userEvent.click(confirm.isConnected ? confirm : within(dialog).getByRole('button', { name: strings['mkt.confirmCta'] }));
 }
@@ -509,7 +509,7 @@ describe.each([
     await within(dialog).findByRole('button', { name });
     await waitFor(() => expect(fx.att.quote).toHaveBeenCalled());
     const before = fx.att.quote.mock.calls.length;
-    await userEvent.click(within(dialog).getByRole('checkbox'));
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: /^I understand/ }));
     // Read Confirm after the tick: Buy a plan's closed-gate Confirm is a different (action-less) element.
     await userEvent.click(within(dialog).getByRole('button', { name }));
     await waitFor(() => expect(fx.att.confirm).toHaveBeenCalledTimes(1));
@@ -938,7 +938,7 @@ describe('upgrade held behind another plan\'s unresolved upgrade', () => {
     const name = strings['up.confirm'];
     await within(dialog).findByRole('button', { name });
     await waitFor(() => expect(fx.att.quote).toHaveBeenCalled());
-    await userEvent.click(within(dialog).getByRole('checkbox'));
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: /^I understand/ }));
     await userEvent.click(within(dialog).getByRole('button', { name }));
     await within(dialog).findByText(strings['up.heldOther']);
     expect(fx.api.state.phase).toBe('review');
@@ -1066,9 +1066,12 @@ describe('a refused rent or reserve', () => {
     expect(within(dialog).getAllByText(/10\.00/).length).toBeGreaterThan(0);
     await send(dialog, confirm);
     await push({ state: 'posting' });
-    await push({ state: 'failed', failure: { code: 'CHARGE_EXCEEDS_MAX', requote: true, requoteCents: 1250 } });
+    await push({ state: 'failed', failure: { code: 'CHARGE_EXCEEDS_MAX', requote: true, requoteCents: 1250, requoteRentalCents: 1250, requoteFeeCents: 0 } });
     await waitFor(() => expect(within(dialog).getAllByText(/12\.50/).length).toBeGreaterThan(0));
+    // The old price is gone everywhere, the auto-renew box included: off a sale the re-quoted rental is what a renewal
+    // costs, so the box names $12.50, and ticked, that is the ceiling the next order sends.
     expect(within(dialog).queryAllByText(/\$10\.00/)).toHaveLength(0);
+    expect(within(dialog).getByRole('checkbox', { name: new RegExp('^' + strings['mkt.renewLabel']) }).closest('label')).toHaveTextContent('Renews at $12.50 every 30 days');
   });
 
   it('an admission refused after the confirm (nothing sent) unlocks the drawer instead of sticking in posting', async () => {
@@ -1921,7 +1924,7 @@ describe('a reserve this tab remembers as unresolved, whose key may be gone', ()
     await waitFor(() => expect(fx.forgetUnknown).toHaveBeenCalledTimes(1));
     expect(fx.forgetUnknown.mock.calls[0]![1]).toBe('mkt_sin_m');
     expect(fx.forgetUnknown.mock.calls[0]![2]).toBe('30');
-    expect(await within(dialog).findByRole('checkbox')).toBeInTheDocument();
+    expect(await within(dialog).findByRole('checkbox', { name: /^I understand/ })).toBeInTheDocument();
     expect(within(dialog).queryByRole('button', { name: /^check again$/i })).toBeNull();
     expect(fx.created.reduce((n: number, m: any) => n + m.confirm.mock.calls.length, 0)).toBe(0);
   });
@@ -1956,7 +1959,7 @@ describe('a reserve this tab remembers as unresolved, whose key may be gone', ()
     expect(fx.forgetKept.mock.calls[0]![1]).toBe('mkt_sin_m');
     expect(fx.forgetKept.mock.calls[0]![2]).toBe('30');
     expect(fx.forgetKept.mock.calls[0]![3]).toBe('q'.repeat(20));
-    expect(await within(dialog).findByRole('checkbox')).toBeInTheDocument();
+    expect(await within(dialog).findByRole('checkbox', { name: /^I understand/ })).toBeInTheDocument();
     expect(within(dialog).queryByRole('button', { name: /^check again$/i })).toBeNull();
   });
   // The forget after a keyed abandon names the abandoned key and runs under the context the
@@ -2026,7 +2029,7 @@ describe('a reserve this tab remembers as unresolved, whose key may be gone', ()
     await waitFor(() => expect(fx.forgetUnknown).toHaveBeenCalledTimes(1));
     expect(fx.forgetUnknown.mock.calls[0]![1]).toBe('mkt_sin_m');
     expect(fx.forgetUnknown.mock.calls[0]![2]).toBe('7');
-    expect(await within(dialog).findByRole('checkbox')).toBeInTheDocument();
+    expect(await within(dialog).findByRole('checkbox', { name: /^I understand/ })).toBeInTheDocument();
     expect(fx.created.reduce((n: number, m: any) => n + m.confirm.mock.calls.length, 0)).toBe(0);
   });
   it('no kept key, two remembered reserves of different terms: only the shown one goes; the drawer reopens on the other', async () => {
@@ -2739,7 +2742,7 @@ describe('two Confirms before a render send once', () => {
 
   it('rent: the machine is asked once and the drawer follows its unknown answer', async () => {
     const { dialog } = await openMarket('rent');
-    await within(dialog).findByRole('checkbox');
+    await within(dialog).findByRole('checkbox', { name: /^I understand/ });
     await act(async () => { fx.api.setConsent(true); });
     await waitFor(() => expect(fx.api.state.consent).toBe(true));
     fx.pm.confirm.mockImplementationOnce(() => ({ ok: true })).mockImplementation(() => ({ ok: false, reason: 'busy' }));
@@ -2778,7 +2781,7 @@ describe.each([
 describe('reserve: two Confirms before a render send once', () => {
   it('the machine is asked once and its confirmed snapshot settles the drawer', async () => {
     const { dialog } = await openMarket('reserve');
-    await userEvent.click(await within(dialog).findByRole('checkbox'));
+    await userEvent.click(await within(dialog).findByRole('checkbox', { name: /^I understand/ }));
     fx.pm.confirm.mockImplementationOnce(() => ({ ok: true })).mockImplementation(() => ({ ok: false, reason: 'busy' }));
     act(() => { fx.api.confirm(); fx.api.confirm(); });
     await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
@@ -3262,7 +3265,7 @@ describe('the kept request\'s title through its answer, and only for an adopted 
       await renderPage(page, { path: '/billing?checkout=buy&plan=fam-plus' });
       const dialog = await screen.findByRole('dialog');
       await within(dialog).findByRole('button', { name: strings['buy.confirm'] });
-      await userEvent.click(within(dialog).getByRole('checkbox'));
+      await userEvent.click(within(dialog).getByRole('checkbox', { name: /^I understand/ }));
       await userEvent.click(within(dialog).getByRole('button', { name: strings['buy.confirm'] }));
       await waitFor(() => expect(fx.att.confirm).toHaveBeenCalledTimes(1));
       await waitFor(() => expect(within(dialog).getAllByText('Legacy Plan').length).toBeGreaterThan(0));
@@ -3281,7 +3284,7 @@ describe('the kept request\'s title through its answer, and only for an adopted 
       await renderPage(page, { path: '/billing?checkout=buy&plan=fam-plus' });
       const dialog = await screen.findByRole('dialog');
       await within(dialog).findByRole('button', { name: strings['buy.confirm'] });
-      await userEvent.click(within(dialog).getByRole('checkbox'));
+      await userEvent.click(within(dialog).getByRole('checkbox', { name: /^I understand/ }));
       await userEvent.click(within(dialog).getByRole('button', { name: strings['buy.confirm'] }));
       await waitFor(() => expect(fx.att.confirm).toHaveBeenCalledTimes(1));
       expect(await within(dialog).findByText(strings['co.unknownTitle'].replace('{{subject}}', 'Plus'))).toBeInTheDocument();
@@ -3336,5 +3339,52 @@ describe('a failed quote, retried', () => {
     await waitFor(() => expect(busy(within(dialog).getByRole('button', { name: /try again|retry/i }))).toBe(true));
     await act(async () => { answer({ action: 'purchase', charge_cents: 1200, price_cents_per_month: 1200, term_months: 1, billed_months: 1, free_months: 0, discount_percent: 0, list_cents: 1200, savings_cents: 0, effective_cents_per_month: 1200 }); });
     await within(dialog).findByRole('button', { name: strings['buy.confirm'] });
+  });
+});
+
+// A reservation's auto-renew box against core's purchase machine: what the machine is made with (createPurchase's
+// `renew`) is what the next Confirm sends. The shown renewal price is always the ceiling; a re-quote's rental and the price
+// a refusal asked to confirm replace it; unticked sends no choice.
+describe('a reservation with auto-renew: what the machine sends', () => {
+  const renewBox = (dialog: HTMLElement) => within(dialog).getByRole('checkbox', { name: new RegExp('^' + strings['mkt.renewLabel']) });
+
+  it('unticked: no choice; ticked: the shown renewal price as the ceiling', async () => {
+    const { dialog, confirm } = await openMarket('reserve');
+    expect(fx.opts.renew ?? null).toBeNull();
+    await userEvent.click(renewBox(dialog));
+    await waitFor(() => expect(fx.opts.renew).toEqual({ maxCents: 1000 }));
+    await send(dialog, confirm);
+    expect(fx.pm.confirm).toHaveBeenCalled();
+    expect(fx.opts.renew).toEqual({ maxCents: 1000 });
+  });
+
+  it('after a re-quote the next machine carries the re-quoted rental as the renewal ceiling, never the old price', async () => {
+    const { dialog, confirm } = await openMarket('reserve');
+    await userEvent.click(renewBox(dialog));
+    await send(dialog, confirm);
+    await push({ state: 'posting' });
+    await push({ state: 'failed', failure: { code: 'CHARGE_EXCEEDS_MAX', requote: true, requoteCents: 1250, requoteRentalCents: 1250, requoteFeeCents: 0 } });
+    await waitFor(() => expect(fx.opts.renew).toEqual({ maxCents: 1250 }));
+  });
+
+  it('AUTO_RENEW_CONFIRMATION_REQUIRED: the next machine carries the price the server asked to confirm', async () => {
+    const { dialog, confirm } = await openMarket('reserve');
+    await userEvent.click(renewBox(dialog));
+    await send(dialog, confirm);
+    await push({ state: 'posting' });
+    await push({ state: 'failed', failure: { code: 'AUTO_RENEW_CONFIRMATION_REQUIRED', renewCents: 1500 } });
+    await waitFor(() => expect(fx.opts.renew).toEqual({ maxCents: 1500 }));
+    expect(renewBox(dialog).closest('label')).toHaveTextContent('Renews at $15.00 every 30 days');
+    expect(renewBox(dialog)).toBeChecked();
+  });
+
+  it('AUTO_RENEW_CONFIRMATION_REQUIRED with no price: the box is cleared, nothing renews on a guess', async () => {
+    const { dialog, confirm } = await openMarket('reserve');
+    await userEvent.click(renewBox(dialog));
+    await send(dialog, confirm);
+    await push({ state: 'posting' });
+    await push({ state: 'failed', failure: { code: 'AUTO_RENEW_CONFIRMATION_REQUIRED', renewCents: null } });
+    await waitFor(() => expect(fx.opts.renew ?? null).toBeNull());
+    expect(renewBox(dialog)).not.toBeChecked();
   });
 });

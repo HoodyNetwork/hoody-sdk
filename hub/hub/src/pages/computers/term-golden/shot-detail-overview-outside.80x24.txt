@@ -3,7 +3,7 @@
  ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
  ‹ Computers  Esc
  borealis  ● Running                       [Open terminal ⇗] [Make current] [⋯]
- DE fra-7 · Frankfurt · Acme storefront · █  Acme client
+ DE Bright Lynx · Frankfurt · Acme storefront · █  Acme client
 
   Overview   Connect   Permissions   Ports & addresses   Desktop    5 ›
  ━━━━━━━━━━────────────────────────────────────────────────────────────────────
@@ -16,8 +16,8 @@
  │ Disk 80 GB                                                                │
  │ Turn on Show usage to read CPU, memory and disk.                          │
  │ SSH address  borealis.ssh.cloud.example  ⧉ copy                           │
- │ CPU and memory are shared with the other computers on fra-7; none is      │
- │ reserved for this one. Disk space comes from the same server, and a       │
+ │ CPU and memory are shared with the other computers on Bright Lynx; none   │
+ │ is reserved for this one. Disk space comes from the same server, and a    │
  │ computer can have its own disk limit.                                     │
  └───────────────────────────────────────────────────────────────────────────┘
 

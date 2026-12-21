@@ -42,7 +42,8 @@ import shellStrings from '../../shell/strings.en.json';
 import { PaneEdges } from '../prim/paneRect';
 import { Box, FocusRegion, Mark, Pressable, SIDEBAR_MIN_COLS, Text, useKeys, useTerminalSize, PaneSize, usePaneSize, useFocusControl, useFocusable, useFocusedNode, type FocusId, type Focusable } from '../prim';
 import { useRenderer, type KeyEvent } from '../prim/engine';
-import { Above, opaqueRaw, TOP_Z, useGlobalKey, useLayerCount } from '../prim/Overlay';
+import { Above, opaqueRaw, TOP_Z, topKeySource, useGlobalKey, useLayerCount } from '../prim/Overlay';
+import { hintFor, hintWords, joinHint, useHintVersion, useKeySource } from '../prim/hintScope';
 import { focusMark } from '../prim/FocusInk';
 import { focusSearch } from '../prim/searchPresence';
 import { demoMounted } from '../app/demo-flag';
@@ -207,7 +208,7 @@ function TopBar({ title, narrow, compact, onNav, onShortcuts }: { title: string;
   return (
     <Box dir="row" height={1} shrink={0} bg="card" padX={1} gap={2} raw={{ id: SHELL_TOPBAR_ID }}>
       {compact && (
-        <Pressable onPress={onNav}>
+        <Pressable onPress={onNav} sem={{ name: tt('nav.title') }}>
           {({ focused }) => <Text colour={focused ? 'blueInk' : 'ink'} bg={focused ? 'blue' : undefined} {...focusMark(focused)}>{tt('top.nav')}</Text>}
         </Pressable>
       )}
@@ -242,6 +243,12 @@ function StatusLine({ waiting }: { waiting: boolean }) {
   // Ctrl-C and Ctrl-Z still reach the keymap there: while a note is up ("again to leave") it is also drawn above every
   // layer, on this row.
   const covered = useLayerCount({ trapping: true }) > 0;
+  // The keys' words come from whatever gets the keys now (hintScope.ts): the top trapping layer while one covers the
+  // page (none registered: the neutral modal line, which names no key the layer takes for itself), else the page's
+  // focused surface in front of the shell's own keys.
+  useHintVersion();
+  const renderer = useRenderer();
+  const pageSource = useKeySource();
   let text: string;
   let colour: 'muted' | 'warn' | 'blueText' = 'muted';
   if (going) {
@@ -256,8 +263,16 @@ function StatusLine({ waiting }: { waiting: boolean }) {
   } else if (pending) {
     text = tt('status.pending', { key: pending });
     colour = 'blueText';
+  } else if (covered) {
+    const top = renderer ? topKeySource(renderer) : null;
+    const hint = top ? hintFor(top) : null;
+    text = hint ? joinHint(hintWords(hint, typingNow)) : tt(typingNow ? 'status.modalTyping' : 'status.modal');
   } else {
-    text = typingNow ? tt('status.keysTyping') : tt('status.keys');
+    const hint = hintFor(pageSource);
+    // While typing, `?` and `q` are text: only Ctrl+K is named after a surface's typing words.
+    if (typingNow && !hint?.typing) text = tt('status.keysTyping');
+    else if (hint) text = joinHint([...hintWords(hint, typingNow), tt(typingNow ? 'status.keysShellTyping' : 'status.keysShell')]);
+    else text = tt('status.keys');
   }
   return (
     // On the bars' ground, as the top bar: the row was left unpainted (the terminal's own background showed, a strip of

@@ -1,7 +1,8 @@
 // Vitest: a script never opens (runs) from a reply in one click. A Hub link to a script's Board view
 // (`/auth/home#/board/open/<handle>/script/<route>`, which frames the script at once) opens the Scripts page, as a script's own
 // address does; every route of one computer gets its own mark (the key holds the path); and a script or local address the reply
-// leaves without a mark (streaming, no host, past MARKS_MAX) is its words and Copy, never a link.
+// leaves without a mark (streaming, no host, past MARKS_MAX) is its words and Copy (Copy only once the reply is finished), never a
+// link.
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -99,12 +100,14 @@ describe('a script or local address without a mark', () => {
     ['labelled local', 'See [my app](http://127.0.0.1:8080/x).'],
   ];
   for (const [name, text] of cases) {
-    it(`${name}: words and Copy while streaming, without a host and where Prose asks for no marks`, () => {
+    it(`${name}: words while streaming (Copy once the reply is finished), words and Copy without a host and where Prose asks for no marks`, () => {
       const open = vi.spyOn(window, 'open').mockReturnValue(null);
       for (const [host, p] of [[hostOf(list('running')), { caret: true }], [null, {}], [hostOf(list('running')), { marks: false }]] as const) {
         const root = draw(text, host, p);
         expect(root.textContent, name).not.toContain(C);
-        expect(within(root).getByRole('button', { name: /^Copy the address on / })).toBeTruthy();
+        const copy = within(root).queryByRole('button', { name: /^Copy the address on / });
+        if ('caret' in p) expect(copy, `${name}: no Copy while the reply streams`).toBeNull();
+        else expect(copy, name).toBeTruthy();
         pressAll(root);
         unmount?.();
         unmount = null;

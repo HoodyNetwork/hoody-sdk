@@ -4,7 +4,7 @@
 // ranges). Create alias is offered only on the person's own programs (aliasOffered) and when onAlias is provided.
 import type { AliasRow } from '@core';
 import {
-  AddressField, AnatomySection, Band, Button, Dialog, Form, ItemList, Link, Outcome, Row, RowNote, TextButton, TextField, formatNumber, openOutside, useStrings, type Fact, type ItemProps, type MenuEntry,
+  AddressField, AnatomySection, Band, Button, Dialog, Form, ItemList, Link, ComputerReads, Row, RowNote, TextButton, TextField, formatNumber, openOutside, useStrings, type Fact, type ItemProps, type MenuEntry,
 } from '@kit';
 import { useState } from 'react';
 import { type Action, type Part, type Row as ProgramRow, parsePort, portText, tone } from '../logic';
@@ -21,10 +21,10 @@ export interface AliasesFailedProps {
   retry: () => void;
 }
 
-/** The alias read failed: one outcome line (its reason, Details, Try again), so a failure never reads as "no aliases". */
+/** The alias read failed: one read notice (its reason, Details, Try again), so a failure never reads as "no aliases". */
 export function AliasesFailed({ failed }: { failed: AliasesFailedProps }) {
   const t = useStrings(strings);
-  return <Outcome outcome="failed" title={t('address.aliasesFailed')} error={failed.error} onRetry={failed.retry} wrap />;
+  return <ComputerReads failures={[{ id: 'aliases', context: t('address.aliasesFailed'), error: failed.error, retry: failed.retry }]} />;
 }
 
 /**

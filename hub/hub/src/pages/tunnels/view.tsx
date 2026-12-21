@@ -11,13 +11,12 @@ import {
   ComputerRequired,
   ConfirmDialog,
   DataTable,
+  ComputerReads,
   EmptyState,
-  ErrorState,
   FaqLink,
   Icon,
   ListDetailPage,
   MarkCell,
-  NoAccessState,
   Stack,
   StatusPill,
   Tag,
@@ -33,7 +32,9 @@ import {
   usePageLink,
   useSearchParam,
   useStrings,
+  type ComputerReadFailure,
   type PageLink,
+  type ReadWords,
   type RowActionEntry,
   type TableGroup,
 } from '@kit';
@@ -387,6 +388,9 @@ export default function TunnelsPage() {
   const page = (
     list: ReactNode,
     opts?: { withSummary?: boolean; detail?: ReactNode; ownPrimary?: boolean; banner?: ReactNode; emptyAsFrame?: boolean },
+    // A read that left nothing to list: the list pane's read-failure state, with the page's own words for its reasons.
+    failure?: ComputerReadFailure,
+    words?: ReadWords,
   ) => {
     const showPrimary = canPrimarySetup && !opts?.ownPrimary;
     return withSetup(
@@ -402,6 +406,7 @@ export default function TunnelsPage() {
           ...(showPrimary ? { primary: { label: t('setup.open'), icon: 'plus' as const, onPress: () => openSetup('new') } } : {}),
         }}
         banner={opts?.banner}
+        state={failure ? { kind: 'readFailed', failures: [failure], words } : undefined}
         list={list}
         detail={opts?.detail ?? null}
       />,
@@ -414,12 +419,17 @@ export default function TunnelsPage() {
   const frameNotes = heldBands(disc.held, true);
   const frameBanner = frameNotes.length ? <>{frameNotes}</> : undefined;
   const frame = (body: ReactNode) => page(body, { banner: frameBanner, emptyAsFrame: true });
+  const failedFrame = (failure: ComputerReadFailure, words: ReadWords) => page(null, { banner: frameBanner, emptyAsFrame: true }, failure, words);
 
+  // The page's own diagnosis words: a 401/403 here is the computer's access settings (never the Hoody sign-in), and a
+  // reply the Hub could not read says what it could not tell. The page names the computer above, so the notice does not.
+  const accessWords = (w: string) => ({ locked: w, password: w, access: w, signIn: w });
+  const accessAction = openAccess ? { label: t('st.openAccess'), onPress: openAccess } : undefined;
   if (overviewForbidden) {
-    return frame(<NoAccessState title={t('st.title.forbidden')} body={t('st.forbiddenDaemon')} action={openAccess ? <Button onPress={openAccess}>{t('st.openAccess')}</Button> : undefined} />);
+    return failedFrame({ id: cid, context: t('st.title.forbidden'), error: r.overview.error, action: accessAction }, accessWords(t('st.forbiddenDaemon')));
   }
   if (overviewFailed) {
-    return frame(<ErrorState title={t('st.title.daemon')} body={t('st.daemon')} error={r.overview.error} onRetry={() => void r.refresh()} />);
+    return failedFrame({ id: cid, context: t('st.title.daemon'), error: r.overview.error, retry: r.refresh }, { unknown: t('st.daemon'), service: t('st.daemon') });
   }
   if (r.overview.data === 'none') {
     // No Connect here (Setup needs the program): what it needs, the way to the computer's programs, and the question.
@@ -448,10 +458,10 @@ export default function TunnelsPage() {
 
   // Running. Nothing kept and the read failed: the failure, never "nothing connected".
   if (tunnelsForbidden) {
-    return frame(<NoAccessState title={t('st.title.forbidden')} body={t('st.forbidden')} action={openAccess ? <Button onPress={openAccess}>{t('st.openAccess')}</Button> : undefined} />);
+    return failedFrame({ id: cid, context: t('st.title.forbidden'), error: readError, action: accessAction }, accessWords(t('st.forbidden')));
   }
   if (tunnelsFailed) {
-    return frame(<ErrorState title={t('st.title.failed')} body={t('st.failed')} error={readError} onRetry={() => void r.refresh()} />);
+    return failedFrame({ id: cid, context: t('st.title.failed'), error: readError, retry: r.refresh }, { unknown: t('st.failed'), service: t('st.failed') });
   }
 
   // Session header: readable device label (peer IP masked, or generic label in token sessions), raw session id on hover,
@@ -516,21 +526,12 @@ export default function TunnelsPage() {
   });
   const heldNotes = heldBands(disc.held.filter(outsideDetail), true);
   // Stale warning sits once in the page banner (visible above both list and inspector at every viewport width).
-  const staleBand =
-    stale !== null ? (
-      <Band
-        tone="warn"
-        size="table"
-        error={readError}
-        actions={
-          <Button size="sm" icon="reload" onPress={() => void r.refresh()}>
-            {t('st.retry')}
-          </Button>
-        }
-      >
-        {t(fail === 'forbidden' ? 'st.staleForbiddenHead' : 'st.staleHead')} <When at={stale} />{t('sentenceEnd')}
-      </Band>
-    ) : null;
+  const staleBand = stale !== null ? (
+    <ComputerReads failures={[{
+      id: cid, context: t('st.title.failed'), error: readError, retry: r.refresh, previous: stale,
+      action: fail === 'forbidden' ? accessAction : undefined,
+    }]} />
+  ) : null;
   const orphanBand =
     stale === null && joined && joined.rows.length > 0 && joined.orphanNote > 0 ? (
       <Band tone="neutral" size="table">

@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Computers                                           [Use with your agent]   + Get a computer
-▌Computers             │  Your computers: start them, open a terminal, and manage access.
- Files                 │   Computers   Servers   Projects
- Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
- Email               3 │
- Domains               │  Computers 8 · 4 running · 2 stopped · 1 failed · 1 starting    Servers 3                    █
- Board                 │                                                                                              █
- Demo                  │  / Search computers         Filters ▾                                                        █
- Vault                 │  8 computers  [ ] Show usage  [Ask the Agent]  [↻ Refresh]  View options ▾                   █
+ Home                  │ Get a computer                                                                       [× Close]
+▌Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │                                                                                              █
+ Bots                  │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐█
+ Email               3 │ │ (•) A new computer                         │ │ ( ) A copy of one of yours                 │█
+ Domains               │ │     Start with Debian 13.                  │ │     Same files, on the same server.        │█
+ Board                 │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘█
+ Demo                  │                                                                                              █
+ Vault                 │ ─────────────────────────────────────────────────────────────────────────────────────────────█
                        │                                                                                              █
-On atlas ▾             │  ▌ █ atlas · Home base  Current                                                  ● Running  ⋯█
- Programs              │     █ Personal  · SG n12 · Singapore · 4 dedicated cores · 8 GB RAM                          █
- Schedules             │                                                                                              █
- Scripts               │    █ borealis · Acme storefront                                                  ● Running  ⋯█
- Logs                  │     █ Acme client  · DE Frankfurt · 2 vCPU · 4 GB RAM                                        █
- Tunnels               │                                                                                              █
- Notes                 │    █ cedar · Home base                                                           ● Stopped  ⋯█
- AI                    │     █ Personal  · SG n12 · Singapore · 2 dedicated cores · 4 GB RAM                          █
- VMs                   │                                                                                              █
-                       │    █ dune · Experiments                                                          ● Starting ⋯█
-                       │     █ Lab  · US ash-3 · Ashburn · 1 vCPU · 2 GB RAM                                          █
+On atlas ▾             │ Name                            ┃ plucky-ruby-cobra   [Suggest another name]                 █
+ Programs              │ Leave this blank to use the                                                                  █
+ Schedules             │ suggested name.                                                                              █
+ Scripts               │                                                                                              █
+ Logs                  │ Colour                          ( ) ██ Coral  ( ) ██ Turquoise  ( ) ██ Sky blue              █
+ Tunnels               │                                 ( ) ██ Sage  ( ) ██ Cream  ( ) ██ Plum  ( ) ██ Mint          █
+ Notes                 │                                 (•) ██ Sunflower                                             █
+ AI                    │                                 Hex code                                                     █
+ VMs                   │                                 │ #F7DC6F                      ████                          █
                        │                                                                                              █
-                       │    █ ember · Acme storefront                                                     ✗ Failed   ⋯█
-                       │     █ Acme client  · DE Frankfurt · 2 vCPU · 4 GB RAM                                        █
+                       │ Where it runs                    (•) US Ashburn · 4 vCPU · 8 GB RAM · 160 GB disk            █
+                       │ Computers on a server share          Vivid Hawk                                              █
+                       │ its cores, memory and disk.     [+ Get a new server]                                         █
                        │                                                                                              █
-Account                │    █ fjord · Home base                                                           ● Paused   ⋯█
- Plans & Billing       │     █ Personal  · US ash-3 · Ashburn · 1 vCPU · 2 GB RAM                                     █
- Referrals             │                                                                                              █
- Keys and tokens       │    █ granite · Acme storefront                                                   ● Running  ⋯█
- API                   │     █ Acme client  · SG n12 · Singapore · 4 dedicated cores · 16 GB RAM                      ▀
+                       │ Project and realm               │ █ Home base ▾                                              █
+Account                │ Project access rules apply.     [+ New project in this realm]                                █
+ Plans & Billing       │                                 Realm  █   Personal                                          █
+ Referrals             │                                        Added automatically                                   ▀
+ Keys and tokens       │
+ API                   │
  Notifications      26 │
- Account               │    █ harbor · Experiments                                                        ● Running  ⋯
-                       │     █ Lab  · US ash-3 · Ashburn · 1 vCPU · 2 GB RAM
- + Rent servers        │
- Guide                 │
+ Account               │ ▸ More options  Software, startup, SSH key, realms, note and variables
+                       │
+ + Rent servers        │ ─────────────────────────────────────────────────────────────────────────────────────────────
+ Guide                 │ You get
  Support             2 │
-                       │  Questions
-hub.example.test       │  ▸ What does a new computer come with?
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │                                                                        [Cancel]  Get computer
+ Typing · page shortcuts paused

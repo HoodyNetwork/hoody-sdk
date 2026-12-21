@@ -4,7 +4,7 @@
  Files                 │
  Bots                  │  ‹ Computers  Esc
  Email               3 │  atlas  ● Running  Current computer                                      [Open terminal ⇗] [⋯]
- Domains               │  SG n12 · Singapore · Home base · █  Personal
+ Domains               │  SG Swift Otter · Singapore · Home base · █  Personal
  Board                 │
  Demo                  │   Overview   Connect   Permissions   Ports & addresses   Desktop   Network   Run    3 ›
  Vault                 │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
@@ -17,24 +17,24 @@ On atlas ▾             │  │ Status and usage                              
  Tunnels               │  │ Disk 200 GB                                                                              │█
  Notes                 │  │ Turn on Show usage to read CPU, memory and disk.                                         │█
  AI                    │  │ SSH address  atlas.ssh.cloud.example  ⧉ copy                                             │█
- VMs                   │  │ CPU and memory are shared with the other computers on n12; none is reserved for this     │█
-                       │  │ one. Disk space comes from the same server, and a computer can have its own disk limit.  │▀
+ VMs                   │  │ CPU and memory are shared with the other computers on Swift Otter; none is reserved for  │█
+                       │  │ this one. Disk space comes from the same server, and a computer can have its own disk    │▀
+                       │  │ limit.                                                                                   │
                        │  └──────────────────────────────────────────────────────────────────────────────────────────┘
                        │
                        │  ── Open on atlas ───────────────────────────────────────────────────────────────────────────
                        │          Terminal                                       Desktop
-                       │          Outside the Hub ⇗                              Outside the Hub ⇗
-Account                │            ⧉ copy [QR] [Put Terminal on Board]            ⧉ copy [QR] [Put Desktop on Board]
- Plans & Billing       │          Files                                          Browser
- Referrals             │          Outside the Hub ⇗               ┌─ Access ─────────────────────────────┐
- Keys and tokens       │               ⧉ copy [QR] [Put Files on B│ Couldn't check                       │r on Board]
- API                   │          Agent                           │ We couldn't check who can reach      │
- Notifications      26 │          New conversation ›              │ atlas just now. Open the page again  │
- Account               │          SSH                             │ to try again.                        │
-                       │          Connect ›                       │ How access works                     │
- + Rent servers        │                                          │ [View access rules]                  │
- Guide                 │                                          │ [Learn more ⇗]                       │
- Support             2 │  ── On atlas ────────────────────────────└──────────────────────────────────────┘────────────
-                       │   Programs                    1 of 3 running ›  [Access of atlas: Couldn't check]
-hub.example.test       │  ◷ Backups                      See the list ›  Who can open its programs
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+Account                │          Outside the Hub ⇗                              Outside the Hub ⇗
+ Plans & Billing       │            ⧉ copy [QR] [Put Terminal on Board]            ⧉ copy [QR] [Put Desktop on Board]
+ Referrals             │          Files                                          Browser
+ Keys and tokens       │          Outside the Hub ⇗               ┌─ Access ─────────────────────────────┐
+ API                   │               ⧉ copy [QR] [Put Files on B│ Couldn't check                       │r on Board]
+ Notifications      26 │          Agent                           │ We couldn't check who can reach      │
+ Account               │          New conversation ›              │ atlas just now. Open the page again  │
+                       │          SSH                             │ to try again.                        │
+ + Rent servers        │          Connect ›                       │ How access works                     │
+ Guide                 │                                          │ [View access rules]                  │
+ Support             2 │                                          │ [Learn more ⇗]                       │
+                       │  ── On atlas ────────────────────────────└──────────────────────────────────────┘────────────
+hub.example.test       │   Programs                    1 of 3 running ›  [Access of atlas: Couldn't check]
+ Page shortcuts paused

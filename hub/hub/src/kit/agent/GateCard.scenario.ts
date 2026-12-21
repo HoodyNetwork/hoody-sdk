@@ -8,6 +8,7 @@ import { scenarios } from '../scenario-types';
 import { CardBody, CardFrame, CardHead, DecidedLine, GateCard, type CardProps } from './GateCard';
 import { GATE_ARM } from './gateArm';
 import strings from './Conversation.strings.en.json';
+import kitStrings from '../strings.en.json';
 
 const GATE = { kind: 'confirm' as const, risk: 'restarts a service', tool: 'bash', params: { command: 'systemctl --user restart web' }, offerSession: true };
 const base = (s: { fn(n: string): (...a: unknown[]) => void }): CardProps => ({
@@ -22,10 +23,11 @@ const card = scenarios('GateCard', GateCard, {
     gone: 'look only: the lost-answer words (terminal tests pin them)',
     sent: 'look only: which choice is on its way (terminal tests pin them)',
     checkUnavailable: 'look only: why Check again is off',
-    onDismiss: 'Stop tracking on a lost answer (terminal tests pin it)',
     onAnswer: 'questions: pinned by the terminal tests and the question scenario of the web',
   },
-  unsupported: {},
+  unsupported: {
+    dismissAttempt: 'binds the Stop tracking warning to the attempt it was asked for; a case cannot change props midway, so GateCard.test.tsx pins it (a new attempt closes the warning)',
+  },
   cases: [
     {
       name: 'Deny decides deny',
@@ -79,6 +81,29 @@ const card = scenarios('GateCard', GateCard, {
       mount: armed(0),
       steps: [{ expect: { nodes: [{ target: { role: 'button', name: strings['agent.allowOnce'] }, absent: true }] } }, { press: { role: 'button', name: strings['agent.checkAgain'] } }],
       expect: { calls: { onCheck: 1, onDecide: 0 } },
+    },
+    {
+      name: 'outcome unknown: Stop tracking asks first, and only its warning stops tracking',
+      covers: ['onDismiss'],
+      props: (s) => ({ ...base(s), unknown: true, onDismiss: s.fn('onDismiss') }),
+      mount: armed(0),
+      steps: [
+        { press: { role: 'button', name: strings['agent.dismissDecision'] } },
+        { expect: { calls: { onDismiss: 0 } } },
+        { press: { role: 'button', name: kitStrings['held.dismissGo'] } },
+      ],
+      expect: { calls: { onDismiss: 1, onDecide: 0 } },
+    },
+    {
+      name: 'a question: Cancel, then Decline to answer, declines with the plain message',
+      covers: ['onDecline'],
+      props: (s) => ({ ...base(s), gate: { kind: 'question' as const, question: 'Which port?', options: ['3000', '8080'] }, onDecline: s.fn('onDecline') }),
+      mount: armed(0),
+      steps: [
+        { press: { role: 'button', name: kitStrings['action.cancel'] } },
+        { press: { role: 'button', name: strings['agent.decline'] } },
+      ],
+      expect: { calls: { onDecline: [[strings['agent.declineMessage']]], onAnswer: 0 } },
     },
     {
       name: 'terminal: focus arrives on Deny, so Enter denies',

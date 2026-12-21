@@ -37,4 +37,4 @@ Account                │                                                      
  Support             2 │ Sent today  12 of 100                           Size        8.3 KB of 25 MB
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │ Add at least one recipient.                                                   [Cancel]   Send
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

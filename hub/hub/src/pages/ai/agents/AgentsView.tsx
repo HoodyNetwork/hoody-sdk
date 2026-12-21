@@ -2,9 +2,10 @@
 // (its model changes there), its tools (AgentTools: ticks and one Save), its file-only settings (AgentFileSettings) and the
 // agent's file below them (AgentSource: edit, Reset to shipped, Delete). The detail's header offers "New chat
 // with this agent" (New chat's `?agent=`) for every agent New chat may start, never a product-owned one. The parent may
-// own the chosen agent (URL state); without it the view keeps its own.
+// own the chosen agent (URL state); without it the view keeps its own. `?new=1` (links.newAgent) opens New agent once, where the
+// page offers it.
 import { useEffect, useRef, useState } from 'react';
-import { Band, Button, DetailPage, ErrorState, LeaveGuard, LinkButton, ListDetailPage, RowNote, Skeleton, Stack, TextButton, useGo, useShellData, useStrings } from '@kit';
+import { Band, Button, DetailPage, LeaveGuard, LinkButton, ListDetailPage, RowNote, Skeleton, Stack, TextButton, useGo, useSearchParam, useShellData, useStrings } from '@kit';
 import { isRealmOrGlobal, registerSwitchGuard, useCurrentComputer } from '@core';
 import { useAiRealm } from '../aiRealm';
 import { agentsSource, useAgents } from './data';
@@ -158,6 +159,15 @@ function AgentsIn({ p, realm }: { p: AgentsViewProps; realm: string | undefined 
   // not clear what the editors hold until they unmount). Without a host the view clears its own choice behind its check.
   const canCreate = computer && realm && !p.paused;
   const openCreate = canCreate ? () => setNewAt(readKey) : undefined;
+  // New agent from a link (?new=1: a chat's agent picker, links.newAgent), taken once and cleared. Where the page offers no
+  // create (no computer or realm, the computer's agents paused) nothing opens and the page shows as it is.
+  const [newParam, setNewParam] = useSearchParam('new');
+  useEffect(() => {
+    // The router reads `?new=1` as the number 1: compared as text.
+    if (newParam === undefined || String(newParam) !== '1') return;
+    if (canCreate) setNewAt(readKey);
+    setNewParam(undefined, { replace: true });
+  }, [newParam, canCreate, readKey, setNewParam]);
   const createAction = openCreate ? <Button variant="primary" icon="plus" onPress={openCreate}>{t('create.open')}</Button> : undefined;
   const close = () => (p.onSelect ? go(links.agents) : askLeave(() => setOwnSel(null)));
   return (
@@ -185,22 +195,19 @@ function AgentsIn({ p, realm }: { p: AgentsViewProps; realm: string | undefined 
         header={{ title: t('title'), subtitle: computerName ? t('subtitle', { computer: computerName }) : t('subtitleBare'), actions: rows?.length === 0 && !failed ? undefined : createAction }}
         selected={selected ?? undefined}
         onClose={close}
+        // Nothing to show and the read failed: the list pane's read-failure state (its words and details), never "no agents".
+        state={failed ? { kind: 'readFailed', failures: [{ id: computer?.container.id ?? 'agents', name: computerName, context: t('state.failed'), error: read.error, retry: read.retry, busy: read.retrying }] } : undefined}
         list={
-          // Nothing to show and the read failed: the page's own error (its words and details), never "no agents".
-          failed ? (
-            <ErrorState title={t('state.failed')} error={read.error} onRetry={read.retry} retrying={read.retrying} />
-          ) : (
-            <AgentList
-              view={listView.view}
-              columns={listView.columns}
-              rows={rows ?? []}
-              selected={listed ? listed.name : null}
-              onSelect={select}
-              onRetry={read.retry}
-              onRefresh={read.retry}
-              onCreate={openCreate}
-            />
-          )
+          <AgentList
+            view={listView.view}
+            columns={listView.columns}
+            rows={rows ?? []}
+            selected={listed ? listed.name : null}
+            onSelect={select}
+            onRetry={read.retry}
+            onRefresh={read.retry}
+            onCreate={openCreate}
+          />
         }
         detail={
           agent ? (

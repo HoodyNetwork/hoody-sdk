@@ -12,10 +12,10 @@
    Chief · atlas               [Review] $42.50                                █
    ◆ Waiting for you                    Wallet balance                        █
    Support · atlas            ✓ Working                                       █
-   Digest · atlas  i 2 messages waiting Servers                               █
-   Ledger · cinder             ! Paused   fra-7                      ✗ On hold█
-   Scout · cinder                · Idle ✓ n12                Renews in 11 days
-                                        ✓ Singapore M          Ends in 24 days
+   Digest · atlas  i 2 messages waiting Plan subscriptions                    █
+   Ledger · cinder             ! Paused   Bright Lynx                ✗ On hold█
+   Scout · cinder                · Idle ✓ Swift Otter        Renews in 11 days
+                                        ✓ Calm Falcon          Ends in 24 days
  ── Notifications ──────── View all › ─ ── Email ──────────────── View all › ─
  ✗ Computer atlas stopped   19 days ago 3
  ✓ Payment received for borealis        unread in this realm

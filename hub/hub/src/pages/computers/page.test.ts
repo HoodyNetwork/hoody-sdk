@@ -182,7 +182,7 @@ describe('computers page', () => {
 
   it('shows the servers view', async () => {
     await renderPage(page, { path: '/computers/servers' });
-    expect(await screen.findByText('n12')).toBeInTheDocument();
+    expect(await screen.findByText('Swift Otter')).toBeInTheDocument();
   });
 });
 

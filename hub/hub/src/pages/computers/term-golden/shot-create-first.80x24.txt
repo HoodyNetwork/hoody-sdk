@@ -1,24 +1,24 @@
  Get a computer                                                       [× Close]
- It's ready to go. Press Get computer, or make it yours first.
  ──────────────────────────────────────────────────────────────────────────────
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ You get                                                                   │█
- │ Debian 13                                                                 │█
- │ P                                                                       █ │█
- │ plucky-ruby-cobra                                                         │█
- │ SG A new computer on n12, Singapore.                                      │█
- │ dedicated cores 16                                                        │█
- │ RAM 64 GB                                                                 │█
- │ disk 1 TB                                                                 │█
- │ The server's size. Your computers on it share its cores, memory and disk. │
- │ Comes with Terminal Desktop Files Browser AI agent                        │
- │ Programs with their own links Developer tools Hoody AI                    │
- │ Project █ Home base  Realm █   Personal                                   │
- └───────────────────────────────────────────────────────────────────────────┘
+ ─────────────────────────────────────────────────────────────────────────────█
+                                                                              █
+ Name                            ┃ plucky-ruby-cobra   [Suggest another name] █
+ Leave this blank to use the                                                  █
+ suggested name.                                                              █
+                                                                              █
+ Colour                          ( ) ██ Coral  ( ) ██ Turquoise               █
+                                 ( ) ██ Sky blue  ( ) ██ Sage  ( ) ██ Cream   █
+                                 ( ) ██ Plum  ( ) ██ Mint  (•) ██ Sunflower   █
+                                 Hex code
+                                 │ #F7DC6F                      ████
 
- ── Make it yours ────────────────────────────────────────────────────────────
-
- Name and colour                 ┃ plucky-ruby-cobra    [Suggest another name]
- Both are suggested for you.
+ Where it runs                       SG Singapore · 16 dedicated cores · 64 G…
+ Your computers on this server   (•)
+ share its cores, memory and          Swift Otter
+ disk.                            ( ) DE Frankfurt · 4 vCPU · 8 GB RAM · 80 G…
+                                      Bright Lynx
+                                  ( ) US Ashburn · 4 vCPU · 8 GB RAM · 160 GB…
+                                      Vivid Hawk
+                                 [+ Get a new server]
  ──────────────────────────────────────────────────────────────────────────────
                                                         [Cancel]  Get computer

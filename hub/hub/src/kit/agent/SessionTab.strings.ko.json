@@ -29,6 +29,7 @@
   "st.deferred": "대기 중인 승인 요청 때문에 에이전트가 전환하지 못했어요. 답변이 끝나면 변경하세요.",
   "st.agent": "에이전트",
   "st.agentUnknown": "보고되지 않음",
+  "st.newAgent": "새 에이전트",
   "st.agentsFailed": "이 컴퓨터의 에이전트 목록을 읽지 못했어요. 지금은 여기에서 에이전트를 바꿀 수 없어요.",
   "st.thatAgent": "이 채팅의 에이전트",
   "st.effort": "추론 수준",

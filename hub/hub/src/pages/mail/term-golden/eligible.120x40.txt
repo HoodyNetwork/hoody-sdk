@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  [✎ Compose]            │ Mail
+ Computers             │  ▌  Mail                │
+ Files                 │   @ Addresses           │ │ i Receive only. Get your free server to    [Get your free server]
+ Bots                  │     Domains             │ │   send email.
+▌Email                 │     Forwarding          │
+ Domains               │     Webhooks            │ · Get your first address
+ Board                 │     Senders             │   Create a mailbox to get your first address and start receiving
+ Demo                  │     Usage               │   email right away.
+ Vault                 │                         │
+                       │                         │    Create mailbox
+On this computer       │                         │
+ Programs              │                         │
+ Schedules             │                         │
+ Scripts               │                         │
+ Logs                  │                         │
+ Tunnels               │                         │
+ Notes                 │                         │
+ AI                    │                         │
+ VMs                   │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+Account                │                         │
+ Plans & Billing       │                         │
+ Referrals             │                         │
+ Keys and tokens       │                         │
+ API                   │                         │
+ Notifications      26 │                         │
+ Account               │                         │
+                       │                         │
+ + Rent servers        │                         │
+ Guide                 │                         │
+ Support             2 │                         │
+                       │                         │
+hub.example.test       │                         │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

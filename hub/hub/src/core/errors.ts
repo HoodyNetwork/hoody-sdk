@@ -67,8 +67,8 @@ function currentPage(): string | null {
 }
 
 // Core's own codes (its refusals before a send, its transports', the kit legs' and run-open's kinds and results;
-// STANDALONE_HANDOFF and STANDALONE_SETTINGS_HANDOFF are shared.js's unsent refusals of a payment route and of a
-// billing settings switch in the one-file Hub):
+// STANDALONE_HANDOFF, STANDALONE_SETTINGS_HANDOFF and STANDALONE_READ_HANDOFF are shared.js's unsent refusals of a
+// payment route, of a billing settings switch and of a billing-identity read in the one-file Hub):
 // fixed words, never a value.
 // Whoever adds a code core emits adds it here; errors.test.ts checks the code sites its scan can see and every
 // run-open MESSAGES key.
@@ -82,7 +82,7 @@ const CORE_CODES: ReadonlySet<string> = new Set([
   'OUT_OF_RANGE', 'PATH_INVALID', 'READ_BACK_FIRST', 'RECORD_FAILED', 'REFRESH_OWNER_REQUIRED', 'REFRESH_UNAVAILABLE', 'ROUTE_BODY',
   'ROUTE_INVALID', 'ROUTE_NOT_ALLOWED', 'ROUTE_NOT_DECLARED', 'ROUTE_PARAMS', 'ROUTE_QUERY', 'ROUTE_REFUSED',
   'ROUTE_UNKNOWN',
-  'SCOPE_UNSUPPORTED', 'SCRUB_FAILED', 'SCRUB_INVALID', 'SCRUB_OWN', 'SECRET_ROUTE', 'SOCKET_REFUSED', 'STALE', 'STALE_CONTEXT', 'STANDALONE_HANDOFF', 'STANDALONE_SETTINGS_HANDOFF',
+  'SCOPE_UNSUPPORTED', 'SCRUB_FAILED', 'SCRUB_INVALID', 'SCRUB_OWN', 'SECRET_ROUTE', 'SOCKET_REFUSED', 'STALE', 'STALE_CONTEXT', 'STANDALONE_HANDOFF', 'STANDALONE_READ_HANDOFF', 'STANDALONE_SETTINGS_HANDOFF',
   'STORE_UNAVAILABLE', 'STORE_UNREGISTERED', 'TICKET_REFUSED', 'TICKET_REQUIRED', 'TIMEOUT', 'TOKEN_LACKS', 'TOOL_ERROR', 'TOKEN_SESSION_REFUSED', 'TOO_LARGE', 'UNAVAILABLE', 'WORKER_FAILED', 'aborted',
   'access_refused', 'args_unsupported', 'bad_ip', 'bad_prefix', 'bad_request', 'busy', 'cancelled', 'couldnt_start',
   'daemon_paused', 'done', 'exited_error', 'fee_changed', 'folder_refused', 'gate_decision_pending', 'host_bits', 'in_progress', 'invalid_handle',

@@ -36,5 +36,5 @@ Account                │  You need it to install a                            
  Guide                 │  Disk operations per second      │ [−] No limit             [+]                              █
  Support             2 │  Empty: no limit.                                                                            █
                        │                                                                                              █
-hub.example.test       │  ✓ Saved                                                            [Discard] [Save settings]
+hub.example.test       │  ✓ Saved                                                                      [Save settings]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -10,7 +10,7 @@
  Vault                 │                                                                                              █
                        │  Main code                                                                                   █
 On atlas ▾             │  Given when you joined. It stays with your account, can't be retired, and doesn't count      █
- Programs              │  toward your own codes.                                                                      ▀
+ Programs              │  toward your own codes.                                                                      █
  Schedules             │
  Scripts               │  k7m2q9xa  Main          https://api.hoody.com/auth/signup?ref=k7m2q9xa ⇗  ⧉ Copy link
  Logs                  │

@@ -3,7 +3,7 @@
  ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
  ‹ Computers  Esc
  atlas  ● Running  Current computer                       [Open terminal ⇗] [⋯]
- SG n12 · Singapore · Home base
+ SG Swift Otter · Singapore · Home base
 
   Overview   Connect   Permissions   Ports & addresses   Desktop    5 ›
  ━━━━━━━━━━────────────────────────────────────────────────────────────────────
@@ -21,4 +21,4 @@
  Colour                  │ can't see or manage it.              │     █#3B82F6▀
  ────────────────────────└──────────────────────────────────────┘─────────────
  Realms                  [What no realm means] Not in a realm · Add to a realm
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

@@ -672,7 +672,6 @@
   "list.search": "Search domains",
   "empty.currentTitle": "No current domains",
   "empty.currentBody": "Domains that ended are under All.",
-  "token.signOut": "Sign out",
   "close": "Close",
   "price.lateTip": "Renewing a domain soon after it expired, while it can still be renewed.",
   "price.restoreTip": "A one-time fee to get a domain back once the renewal window has closed, before it's released.",

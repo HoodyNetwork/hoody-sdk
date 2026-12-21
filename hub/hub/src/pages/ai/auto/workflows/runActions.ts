@@ -36,6 +36,11 @@
 //     taken as refusals only with core's proof that the agent changed nothing (notApplied); without it a 5xx stays unsure.
 //     The page's own listing checks above (`resumed`, runs.ts `resumable`) look at direct resumes only and are a
 //     courtesy that saves a refused send; no walk of the chain is made here, so the rule lives in one place.
+//   - A run that ended on a step whose outcome is unknown (runs.ts unknownOutcome) is refused a plain Resume (409
+//     workflow_resume_outcome_unknown: `unknownOutcome`, not fenced; the store keeps it, ackNeeded, for its life, as the
+//     listing may not say it). acknowledge_unknown_outcome is sent only when the
+//     caller passes ResumeOpts.acknowledge, which only a person's confirmation sets (Runs.tsx); a resume runs that step
+//     again.
 //   - Once an action was accepted or may have run, the store keeps it fenced for the page's life: dismissing its message
 //     does not offer it again (the listing may still show the old row). Only Stop tracking lifts the fence of an unsure one.
 //   - core's outcomes (core/api.ts): a change whose answer is lost, late or arrives after its context died is
@@ -47,9 +52,9 @@ import { runRoutes } from './runsData';
 
 export const actionRoutes = {
   cancel: defineRoute({ method: 'POST', path: '/workflows/runs/:runId/cancel', scope: 'agent', realm: 'realm', refuses: ['not_found'] }),
-  resume: defineRoute<unknown, { session_id: string }>({
-    method: 'POST', path: '/workflows/runs/:runId/resume', scope: 'agent', realm: 'realm', body: ['session_id'],
-    refuses: ['session_busy', 'approval_policy_unsatisfiable', 'spend_cap', 'not_found', 'bad_request', 'resume_superseded', 'resume_lineage_unknown'],
+  resume: defineRoute<unknown, { session_id: string; acknowledge_unknown_outcome?: true }>({
+    method: 'POST', path: '/workflows/runs/:runId/resume', scope: 'agent', realm: 'realm', body: ['session_id', 'acknowledge_unknown_outcome'],
+    refuses: ['session_busy', 'approval_policy_unsatisfiable', 'spend_cap', 'not_found', 'bad_request', 'resume_superseded', 'resume_lineage_unknown', 'workflow_resume_outcome_unknown'],
   }),
   get: defineRoute({ method: 'GET', path: '/workflows/runs/:runId', scope: 'agent', realm: 'realm' }),
 } as const;
@@ -61,7 +66,8 @@ export type ActionSettled = { ok: true; body: unknown } | { ok: false; err: Acti
 
 export interface ActionApi {
   cancel(runId: string, ctx: Ctx | null): Promise<ActionSettled>;
-  resume(runId: string, sessionId: string, ctx: Ctx | null): Promise<ActionSettled>;
+  /** `acknowledge`: send acknowledge_unknown_outcome (a person confirmed it); otherwise the body has session_id only. */
+  resume(runId: string, sessionId: string, ctx: Ctx | null, acknowledge?: boolean): Promise<ActionSettled>;
   /** The realm's runs; null when the read failed or nothing could be read here, or when a row that
    *  could not be read may be run `about` or a run resumed from it (every unreadable row counts when `about` is absent). */
   list(ctx: Ctx | null, about?: string): Promise<Run[] | null>;
@@ -94,7 +100,8 @@ export function runActionApi(realm: string): ActionApi {
   };
   return {
     cancel: (runId, ctx) => send(actionRoutes.cancel as Route, runId, {} as CallInput, ctx),
-    resume: (runId, session_id, ctx) => send(actionRoutes.resume as Route, runId, { body: { session_id } } as CallInput, ctx),
+    resume: (runId, session_id, ctx, acknowledge) =>
+      send(actionRoutes.resume as Route, runId, { body: acknowledge === true ? { session_id, acknowledge_unknown_outcome: true } : { session_id } } as CallInput, ctx),
     get: async (runId, ctx) => {
       if (!ctx) return null;
       try {
@@ -144,7 +151,7 @@ export function resumeOf(runs: readonly Run[], id: string): Run | null {
 }
 
 export type ActionKind = 'cancel' | 'resume';
-export type RefusedWhy = 'busy' | 'gone' | 'spendCap' | 'policy' | 'notSent' | 'refused' | 'unheld' | 'unread' | 'resumed' | 'dropped' | 'superseded' | 'lineage';
+export type RefusedWhy = 'busy' | 'gone' | 'spendCap' | 'policy' | 'notSent' | 'refused' | 'unheld' | 'unread' | 'resumed' | 'dropped' | 'superseded' | 'lineage' | 'unknownOutcome';
 export type ActionView =
   | { phase: 'idle' }
   | { phase: 'running'; kind: ActionKind }
@@ -168,6 +175,9 @@ export interface ResumeOpts {
   sending?: (known: readonly string[]) => void;
   /** The chat to resume in, when not the run's own: a new chat whose create was proven (newChat.ts). */
   chat?: string;
+  /** Send acknowledge_unknown_outcome: set only from a person's confirmation that they checked what the run's last step
+   *  did (Runs.tsx), never by the page itself. */
+  acknowledge?: true;
 }
 
 export interface ActionStore {
@@ -180,6 +190,9 @@ export interface ActionStore {
   /** The action was accepted or may have run, or the agent said the run is superseded: it is not offered again (until
    *  Stop tracking of an unsure one). */
   fenced(kind: ActionKind): boolean;
+  /** The agent refused a Resume of this run because its last step's outcome is unknown: from then on, for the store's
+   *  life, a Resume of it is sent only with a person's acknowledgement (dismissing the message does not forget it). */
+  ackNeeded(): boolean;
   /** The runs resumed from this store's run that never stand for its current Resume: those its read right before the send
    *  listed, and those earlier Resumes of this store named. Moves with later Resumes and Stop tracking, so it is read
    *  only by tests: an attempt takes its own copy from ResumeOpts.sending, never from here at handoff. */
@@ -204,6 +217,7 @@ function whyOf(err: ActionErr): RefusedWhy {
   if (err.code === 'not_found') return 'gone';
   if (err.code === 'spend_cap') return 'spendCap';
   if (err.code === 'approval_policy_unsatisfiable') return 'policy';
+  if (err.code === 'workflow_resume_outcome_unknown') return 'unknownOutcome';
   return 'refused';
 }
 
@@ -227,6 +241,7 @@ export function createActionStore(a: ActionApi, clock: () => number = Date.now):
   // Runs named by earlier Resumes of this store: never this Resume's run.
   const earlier = new Set<string>();
   const fence = new Set<ActionKind>();
+  let mustAck = false;
   const subs = new Set<() => void>();
   const set = (n: ActionView) => { v = n; for (const f of [...subs]) f(); };
   const read = async (ctx: CtxIn) => {
@@ -298,6 +313,7 @@ export function createActionStore(a: ActionApi, clock: () => number = Date.now):
       const why = whyOf(r.err);
       // Superseded for good (a newer run of its lineage started a step): this run is never offered again from here.
       if (why === 'superseded') fence.add(kind);
+      if (why === 'unknownOutcome') mustAck = true;
       set({ phase: 'refused', kind, why, ...(why === 'superseded' && r.err.instead ? { instead: r.err.instead } : {}) });
     }
   };
@@ -305,10 +321,11 @@ export function createActionStore(a: ActionApi, clock: () => number = Date.now):
     view: () => v,
     subscribe: (fn) => { subs.add(fn); return () => { subs.delete(fn); }; },
     cancel: (run, ctx) => act('cancel', run, ctx, (c) => a.cancel(run.id, c)),
-    resume: (run, ctx, opts = {}) => act('resume', run, ctx, (c) => a.resume(run.id, opts.chat ?? run.sid, c), opts.ready, opts.sending, opts.chat),
+    resume: (run, ctx, opts = {}) => act('resume', run, ctx, (c) => a.resume(run.id, opts.chat ?? run.sid, c, opts.acknowledge === true), opts.ready, opts.sending, opts.chat),
     check: read,
     fenced: (kind) => fence.has(kind),
-    known: () => [...before, ...earlier],
+    ackNeeded: () => mustAck,
+    known:() => [...before, ...earlier],
     forget() {
       if (v.phase !== 'unsure') return;
       if (v.kind === 'resume' && child !== null) earlier.add(child);

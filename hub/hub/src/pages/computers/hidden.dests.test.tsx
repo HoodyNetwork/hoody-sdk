@@ -1,6 +1,6 @@
 // A place Computers sends people to that this load does not serve gets no control at all:
 // with no classic Hub to fall back to, a shown control with no link would do nothing. Billing hidden: no
-// Upgrade, no Pay now; Market hidden: no Browse market (header) or Browse servers (empty list); Keys hidden: no
+// Upgrade, no Pay now; Billing hidden: no Browse market (header) or Browse servers (empty list); Keys hidden: no
 // Manage key; Guide hidden: no Learn; Logs hidden: no See logs in a failed computer's menu. Served, each one shows.
 // eslint-disable-next-line no-restricted-imports -- a test harness for the Servers view, not page code
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -36,7 +36,7 @@ const button = (name: string) => screen.queryByRole('button', { name });
 const upgrade = () => screen.queryByRole('link', { name: new RegExp(strings['srv.upgrade']) });
 
 const SID = 'bbbbbbbbbbbbbbbbbbbbbbbb';
-const full: Server = { id: SID, name: 'node-7', place: 'Singapore', cc: 'SG', cpu: null, ram: null, disk: null, free: false, days: 38, status: 'active', cap: { used: 3, max: 3 } };
+const full: Server = { id: SID, name: 'node-7', displayName: 'Swift Otter', place: 'Singapore', cc: 'SG', cpu: null, ram: null, disk: null, free: false, days: 38, status: 'active', cap: { used: 3, max: 3 } };
 const owed: Subscription = { id: 's1', state: 'past_due', server_name: 'node-7', paid_through: '2026-10-20T00:00:00.000Z', auto_renew: true };
 
 async function servers(rows: Server[], subs: Subscription[]) {
@@ -62,7 +62,7 @@ describe('Computers: places this load hides get no control', () => {
   it('Billing hidden: a full server offers no Upgrade and an overdue subscription no Pay now', async () => {
     hidden.add('billing');
     await servers([full], [owed]);
-    await screen.findAllByText('node-7');
+    await screen.findAllByText('Swift Otter');
     expect(upgrade()).toBeNull();
     expect(button(strings['sub.payNow'])).toBeNull();
   });
@@ -73,26 +73,26 @@ describe('Computers: places this load hides get no control', () => {
     expect(screen.getByRole('button', { name: strings['sub.payNow'] })).toBeInTheDocument();
   });
 
-  it('Market hidden: an empty server list offers no Browse servers; served, it does', async () => {
-    hidden.add('market');
+  it('Billing hidden: an empty server list offers no Browse servers; served, it does', async () => {
+    hidden.add('billing');
     await servers([], []);
     await screen.findByText(strings['srv.empty']);
     expect(button(strings['srv.browse'])).toBeNull();
   });
 
-  it('Market served: an empty server list offers Browse servers', async () => {
+  it('Billing served: an empty server list offers Browse servers', async () => {
     await servers([], []);
     expect(await screen.findByRole('button', { name: strings['srv.browse'] })).toBeInTheDocument();
   });
 
-  it('Market hidden: the Servers header has no Browse market; served, it has', async () => {
-    hidden.add('market');
+  it('Billing hidden: the Servers header has no Browse market; served, it has', async () => {
+    hidden.add('billing');
     await renderPage(page, { path: '/computers/servers' });
     await screen.findByRole('heading', { level: 1 });
     expect(button(strings['srv.market'])).toBeNull();
   });
 
-  it('Market served: the Servers header offers Browse market', async () => {
+  it('Billing served: the Servers header offers Browse market', async () => {
     await renderPage(page, { path: '/computers/servers' });
     expect(await screen.findByRole('button', { name: strings['srv.market'] }, { timeout: 8000 })).toBeInTheDocument();
   });

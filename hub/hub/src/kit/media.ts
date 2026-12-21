@@ -1,19 +1,21 @@
 // Media and measured-size hooks for the kit and the shell: one media-query hook (no component keeps its own matchMedia
 // listener), the toolbar fold steps, and the content-width readers.
-import { type RefObject, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+
+const serverFalse = (): boolean => false;
 
 /** Matches a media query and follows it; false where there is no window (tests without one). */
 export function useMedia(query: string): boolean {
-  return useSyncExternalStore(
-    (onChange) => {
-      if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => {};
-      const m = window.matchMedia(query);
-      m.addEventListener('change', onChange);
-      return () => m.removeEventListener('change', onChange);
-    },
-    () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(query).matches,
-    () => false,
-  );
+  // One subscription per query: React subscribes again whenever `subscribe` is a new function, so it is kept per query
+  // (an inline one would make a matchMedia and a listener on every render).
+  const subscribe = useCallback((onChange: () => void) => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => {};
+    const m = window.matchMedia(query);
+    m.addEventListener('change', onChange);
+    return () => m.removeEventListener('change', onChange);
+  }, [query]);
+  const read = useCallback(() => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(query).matches, [query]);
+  return useSyncExternalStore(subscribe, read, serverFalse);
 }
 
 /** The theme the page is drawn in. */
@@ -22,6 +24,15 @@ export type DocumentTheme = 'light' | 'dark';
 const drawnTheme = (): DocumentTheme =>
   typeof document !== 'undefined' && document.documentElement.getAttribute('data-hx-theme') === 'dark' ? 'dark' : 'light';
 
+// At module level: a subscribe made in the render would be a new MutationObserver on every render.
+const subscribeTheme = (onChange: () => void): (() => void) => {
+  if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return () => {};
+  const mo = new MutationObserver(onChange);
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-hx-theme'] });
+  return () => mo.disconnect();
+};
+const serverLight = (): DocumentTheme => 'light';
+
 /**
  * The theme the page is drawn in, from `<html data-hx-theme>` (kit/tokens.css), followed as it changes: a theme the
  * person pinned against the device's, and the device's own switch, both end there. Not the device's preference (a
@@ -29,16 +40,7 @@ const drawnTheme = (): DocumentTheme =>
  * that has a dark variant: one picture is drawn, so only one is fetched.
  */
 export function useDocumentTheme(): DocumentTheme {
-  return useSyncExternalStore(
-    (onChange) => {
-      if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return () => {};
-      const mo = new MutationObserver(onChange);
-      mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-hx-theme'] });
-      return () => mo.disconnect();
-    },
-    drawnTheme,
-    () => 'light',
-  );
+  return useSyncExternalStore(subscribeTheme, drawnTheme, serverLight);
 }
 
 /** The width a row needs to draw its current step whole. */

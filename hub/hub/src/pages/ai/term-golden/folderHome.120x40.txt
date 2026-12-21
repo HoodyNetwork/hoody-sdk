@@ -37,4 +37,4 @@ Account                │
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                           [Cancel]   Add TODO
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

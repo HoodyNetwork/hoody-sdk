@@ -2,9 +2,9 @@
  Tunnels                            [Use with your agent]   + Connect a device
  Publish an app from your device through atlas, or give atlas access to a
  service on your device. 2 sessions connected to atlas
- ! Could not read this computer's tunnels. Showing what  [↻ Try again]  Details
-   was read
-   now.
+ !  Could not read this computer's tunnels                   Try again  Details
+    The service is unavailable right now.
+    Showing what was read now
  / Search by address…   Filters ▾                                             █
  6 entries  [Sort by port (highest first)]  [↻ Refresh]                       █
  ▾ Device at 203.0.113.x · 3                                                  █

@@ -21,4 +21,4 @@
  Questions
  ▸ Can I see a key's secret again?
  ▸ What is an API key for?
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

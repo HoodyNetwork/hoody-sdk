@@ -1,8 +1,9 @@
 // The inspector uses the order snapshot, including its original quote and delivery promise.
 import {
-  Button, DetailBody, DetailFooter, Facts, Ledger, NotifyHint, RowNote, Stack, SubSection, Track, TrackStep, When,
+  Button, DetailBody, DetailFooter, Facts, Ledger, Link, NotifyHint, RowNote, Stack, SubSection, Track, TrackStep, When,
   followPageLink, formatDateTime, formatNumber, useGo, usePageLink, useStrings, type Fact,
 } from '@kit';
+import { links as billing } from '../../links';
 import billingStrings from '../../strings.en.json';
 import { type Reservation, delivery, overdue, reservationMoney } from '../logic';
 import strings from '../strings.en.json';
@@ -71,6 +72,7 @@ export function ReservationDetail({ reservation: r, now }: ReservationDetailProp
           ) : r.state === 'refunded' ? (
             <RowNote>{t('res.returnHint')}</RowNote>
           ) : computers && !r.serverId && <RowNote>{t('res.doneHint')}</RowNote>}
+          {r.state === 'fulfilled' && <Link href={billing.subscriptions} variant="nav">{bt('overview.manage')}</Link>}
         </Stack>
         <SubSection title={t('res.detail.paid')}>
           {hasMoney

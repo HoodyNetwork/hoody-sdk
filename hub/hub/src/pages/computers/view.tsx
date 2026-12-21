@@ -5,7 +5,7 @@ import { AgentHint, Band, Button, EmptyState, ErrorDetails, ErrorState, ListDeta
 import { chooseComputer, hostEnv, useAgentScopeFacts, useCan, useComputersAll } from '@core';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { pressBefore, useAllUsage, useCaps, useComputers, useCurrentComputerId, useProjects, useProjectsById, useRealms, usePlaceServers, useServers, useShownRealm, useSubscriptions } from './data';
-import { allowedOps, allows, findByHandle, handleOf, missingProjectIds, projectsInView, serverKey, serverLabel, type Op } from './logic';
+import { allowedOps, allows, findByHandle, handleOf, missingProjectIds, projectsInView, type Op } from './logic';
 import { useOut } from './parts/useOut';
 import strings from './strings.en.json';
 import type { Computer, Project } from './types';
@@ -167,14 +167,9 @@ export default function ComputersPage() {
   // Each server by its own name, else its place (a paid plan's server is never named by the machine it runs on).
   const serverOptions = useMemo(() => serverFilterOptions(list, place.data, t('fact.server')), [list, place.data, t]);
   // Free or paid: the computer's server among the servers (by id, else by name); unknown until they load.
-  const planOf = useMemo(() => {
-    const by = new Map<string, 'free' | 'paid'>();
-    for (const x of place.data ?? []) {
-      by.set(x.id, x.free ? 'free' : 'paid');
-      // Only a row that has a name is found by it (a plan that names no server yet has none).
-      if (x.name && !by.has(x.name)) by.set(x.name, x.free ? 'free' : 'paid');
-    }
-    return (c: Computer) => by.get(serverKey(c)) ?? by.get(serverLabel(c).name);
+  const planOf = useMemo(() => (c: Computer) => {
+    const row = serverOf(c, place.data);
+    return row ? row.free ? 'free' : 'paid' : undefined;
   }, [place.data]);
 
   const openOverlay = (o: Overlay) => setOverlay(o);
@@ -357,6 +352,8 @@ export default function ComputersPage() {
         isOpen={overlay?.kind === 'create'}
         servers={placeShown}
         serversError={place.isError}
+        serverError={place.error}
+        onServersRetry={() => void placeRefetch()}
         projects={projects.data}
         realms={realms.data}
         computers={list}

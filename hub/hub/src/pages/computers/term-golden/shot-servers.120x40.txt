@@ -6,7 +6,7 @@
  Email               3 │
  Domains               │  / Search servers           Filters ▾                  3 servers  [↻ Refresh]  More actions ▾█
  Board                 │                                                                                              █
- Demo                  │  ▌ F fra-7 › · Medium · Paid plan                                                   [Pay now]█
+ Demo                  │  ▌ B Bright Lynx › · Medium · Paid plan                                             [Pay now]█
  Vault                 │    DE Frankfurt                                                                              █
                        │    4 vCPU · 8 GB RAM · 80 GB disk                                                            █
 On atlas ▾             │    2 computers ›                                                                             █
@@ -14,20 +14,20 @@ On atlas ▾             │    2 computers ›                                 
  Schedules             │    ● Payment overdue                                                                         █
  Scripts               │    Unpaid since Oct 20, 2026 · $12.00/mo                                                     █
  Logs                  │                                                                                              █
- Tunnels               │    A ash-3 › · Free                                                                          █
- Notes                 │    US Ashburn                                                                                █
- AI                    │    4 vCPU · 8 GB RAM · 160 GB disk                                                           █
+ Tunnels               │    S Swift Otter › · Large · Bare metal                                                      █
+ Notes                 │    SG Singapore                                                                              █
+ AI                    │    16 dedicated cores · 64 GB RAM · 1 TB disk                                                █
  VMs                   │    3 computers ›                                                                             █
-                       │    Get more room                                                                             █
                        │    ● Active                                                                                  █
-                       │    Nothing to renew                                                                          █
+                       │    Renews Dec 10, 2026                                                                       █
                        │                                                                                              █
-                       │    N n12 › · Large · Bare metal                                                              █
-                       │    SG Singapore                                                                              █
-Account                │    16 dedicated cores · 64 GB RAM · 1 TB disk                                                █
- Plans & Billing       │    3 computers ›                                                                             █
+                       │    V Vivid Hawk › · Free                                                                     █
+                       │    US Ashburn                                                                                █
+                       │    4 vCPU · 8 GB RAM · 160 GB disk                                                           █
+Account                │    3 computers ›                                                                             █
+ Plans & Billing       │    Get more room                                                                             █
  Referrals             │    ● Active                                                                                  █
- Keys and tokens       │    Renews Dec 10, 2026                                                                       █
+ Keys and tokens       │    Nothing to renew                                                                          █
  API                   │                                                                                              █
  Notifications      26 │                                                                                              █
  Account               │                                                                                              █

@@ -12,7 +12,7 @@ afterEach(() => { s?.close(); s = null; });
 const TITLE = strings['plans.cmp.title'];
 /** Every row the fixture's table has, top to bottom. */
 const ROWS = [
-  strings['col.price'], strings['buy.resComputers'], strings['plans.aiLabel'], strings['plans.email'],
+  strings['col.price'], strings['buy.resComputers'], strings['plans.includedAi'], strings['plans.email'],
   strings['buy.resSnapshots'], strings['buy.resBotUrls'], strings['buy.resAliases'], strings['plans.cmp.realms'],
   strings['plans.hardware'], strings['plans.cmp.cores'], strings['buy.resRam'], strings['buy.resDisk'], strings['buy.resNetwork'],
   strings['plans.cmp.vms'], strings['plans.regions'],

@@ -110,7 +110,7 @@ describe('computers: the computer card', () => {
     await screen.findByRole('article', { name: 'atlas' }, { timeout: T });
     const c = card('atlas');
     const where = within(c).getByText(strings['card.location']).parentElement as HTMLElement;
-    expect(where.getAttribute('title')).toBe(strings['card.server'].replace('{{name}}', 'n12'));
+    expect(where.getAttribute('title')).toBe(strings['card.server'].replace('{{name}}', 'Swift Otter'));
     const w = fixtureWorld.computers.find((x) => x.name === 'atlas')!;
     expect(within(c).getByText(String(w.size.cpu))).toBeInTheDocument();
     const ramTile = within(c).getByText((_, e) => e?.tagName === 'SPAN' && /RAM$/.test(e.textContent ?? '')).parentElement as HTMLElement;

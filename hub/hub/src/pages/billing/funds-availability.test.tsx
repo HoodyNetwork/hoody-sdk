@@ -179,10 +179,12 @@ describe('one read decides what the form offers', () => {
   it('one provider enabled: only that provider is offered', async () => {
     onFetch((c) => (get(c) ? { status: 200, body: cardOnly(5) } : c.method === 'GET' ? { status: 200, body: { data: {} } } : post));
     await mount();
-    // Nothing to choose: one clean summary card names the provider, its marks and how you pay, with no radios.
+    // Nothing to choose: one clean summary card names the provider, its marks, how you pay and where the wallets appear,
+    // with no radios.
     expect(await screen.findByText(fundsStrings.cards)).toBeInTheDocument();
     expect(screen.getByText(fundsStrings.cardPage)).toBeInTheDocument();
     expect(screen.getByText(fundsStrings.cardOptions)).toBeInTheDocument();
+    expect(screen.getByText(fundsStrings.walletNote)).toBeInTheDocument();
     expect(screen.queryByRole('radio')).toBeNull();
     expect(screen.queryByText(strings['top.crypto'])).toBeNull();
   });

@@ -4,6 +4,8 @@
   "off": "Enlace desactivado",
   "gettingReady": "Preparando",
   "problem": "Problema",
+  "working": "En línea",
+  "notWorking": "No funciona",
   "preview": "Dirección sugerida",
   "copy": "Copiar dirección",
   "unavailable": "Dirección no disponible",

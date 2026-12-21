@@ -1,6 +1,7 @@
 {
   "code.copyAll": "すべてコピー",
   "copy.value": "{{label}}をコピー",
+  "copy.failedShort": "コピー失敗",
   "code.copyLine": "{{caption}}をコピー",
   "code.copyLinePlain": "この行をコピー",
   "code.placeholderReason": "先に未入力の項目を埋めてください",

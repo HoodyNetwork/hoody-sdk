@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Plans & Billing                           ! Wallet $42.50  Low · 1 unpaid server   Add funds
+ Computers             │  Your billing details, invoices and receipts.
+ Files                 │
+ Bots                  │   Plans   Bare metal   Wallet & usage   Documents
+ Email               3 │  ──────────────────────────────────────━━━━━━━━━━━────────────────────────────────────────────
+ Domains               │  │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)                    [Pay now]
+ Board                 │
+ Demo                  │  ⇗ Billing details, document details and PDFs, new invoices and replacements are in the web
+ Vault                 │  Hub: open Plans & Billing there and select Documents.
+                       │  [c Copy link] [r QR code]
+On atlas ▾             │  https://hub.example.test/auth/home#/billing
+ Programs              │
+ Schedules             │
+ Scripts               │  Documents
+ Logs                  │  Invoices for purchases, receipts for top-ups and credit notes.
+ Tunnels               │
+ Notes                 │  / Search by number         Type ▾  Status ▾                                       [↻ Refresh]
+ AI                    │
+ VMs                   │
+                       │  ✗ Documents
+                       │    The server had a problem. Try again in a moment.
+                       │    [Try again]
+                       │    ▸ Details
+                       │
+                       │
+Account                │
+▌Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

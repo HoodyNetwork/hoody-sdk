@@ -179,17 +179,32 @@ test('money: every declared money route is refused at the wire', () => {
   for (const r of changes.filter((x) => x.scope === 'kit' || x.scope === 'agent')) expect(isMoneyRoute(r), String(r.path)).toBe(false);
   // Every money change the Hub declares today is among those refused, by the real route objects.
   const money = Object.entries(commerceRoutes).filter(([, r]) => isChangeCall(r, (r as { method: string }).method));
-  expect(money.map(([n]) => n).sort()).toEqual(['autoRenewRoute', 'billingTermRoute', 'buyRoute', 'checkoutRoute', 'claimRoute', 'extendRoute', 'invoiceRoute', 'payRoute', 'rentRoute', 'reserveRoute', 'transferRoute', 'upgradeRoute']);
+  // rentalAutoRenewRoute: a dedicated rental's wallet renewal switch (PUT /rentals/:id/auto-renew).
+  expect(money.map(([n]) => n).sort()).toEqual(['autoRenewRoute', 'billingTermRoute', 'buyRoute', 'checkoutRoute', 'claimRoute', 'extendRoute', 'invoiceRoute', 'payRoute', 'rentRoute', 'rentalAutoRenewRoute', 'reserveRoute', 'transferRoute', 'upgradeRoute']);
   for (const [n, r] of money) expect(isMoneyRoute(r), n).toBe(true);
   // ...and exactly those: a new Hoody change the rule refuses (a project "transfer", an "order" of items) turns this red,
   // so every new refusal is a deliberate edit here, never a page change that silently stops working.
   const keyOf = (r: { method?: unknown; path?: unknown }): string => `${String(r.method)} ${String(r.path)}`;
   const refusedKeys = [...new Set(hoody.filter((r) => isMoneyRoute(r)).map(keyOf))].sort();
   // The Domains page's own money (pages/domains/routes.ts): buying a name (its body carries max_charge_cents), renewing
-  // one and its auto-renew switch, refused by the same words and keys as commerce's. And its transfer lock: not money, but
-  // its path says "transfer", so the terminal hands it to the web Hub too (the page draws the hand-off, money.term.tsx).
-  const DOMAIN_MONEY = ['POST /domains', 'POST /domains/:domain/renew', 'PUT /domains/:domain/auto-renew', 'PUT /domains/:domain/transfer-lock'];
-  expect(refusedKeys).toEqual([...new Set([...money.map(([, r]) => keyOf(r as { method: string; path: string })), ...DOMAIN_MONEY])].sort());
+  // one and its auto-renew switch, refused by the same words and keys as commerce's. And its transfer lock and the
+  // transfer-code request (asking for it and withdrawing it): not money (the API charges nothing for either), but their
+  // path says "transfer", so the terminal hands them to the web Hub too (the page draws the hand-off, money.term.tsx
+  // LockElsewhere, `what` 'code' for the request).
+  const DOMAIN_MONEY = [
+    'POST /domains', 'POST /domains/:domain/renew', 'PUT /domains/:domain/auto-renew', 'PUT /domains/:domain/transfer-lock',
+    'POST /domains/:domain/transfer-code-request', 'DELETE /domains/:domain/transfer-code-request',
+  ];
+  // The Billing page's document changes (pages/billing, Documents view): saving or clearing the billing details,
+  // creating an invoice for a past purchase and replacing one. Not payments, but their paths say "wallet" and
+  // "invoices", and the terminal hands billing identity and every billing change to the web Hub (the view draws the
+  // hand-off). The reads (the document list, the purchase history) stay native.
+  const BILLING_DOCUMENT_CHANGES = ['PATCH /wallet/billing-profile', 'POST /wallet/invoices/:id/reissue', 'POST /wallet/invoices/generate/:id'];
+  for (const k of BILLING_DOCUMENT_CHANGES) {
+    const [method, p] = k.split(' ') as [string, string];
+    expect(isMoneyRoute({ method, scope: 'base', path: p, body: [] }), k).toBe(true);
+  }
+  expect(refusedKeys).toEqual([...new Set([...money.map(([, r]) => keyOf(r as { method: string; path: string })), ...DOMAIN_MONEY, ...BILLING_DOCUMENT_CHANGES])].sort());
   // A money route declared later is refused by the same words and keys (no list to extend).
   for (const r of [
     { method: 'POST', scope: 'base', path: '/rentals/:id/extend', body: ['days'] },

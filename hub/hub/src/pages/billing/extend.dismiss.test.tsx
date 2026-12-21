@@ -15,7 +15,7 @@ import ext from './parts/ExtendDialog.strings.en.json';
 const T = { timeout: 20000 };
 const PATH = `/billing?view=wallet&extend=${EXT_N12}`;
 const fill = (s: string, v: Record<string, string>) => s.replace(/\{\{(\w+)\}\}/g, (_, k: string) => v[k] ?? '');
-const NAME = fill(ext['ext.titleOf'], { server: 'n12' });
+const NAME = fill(ext['ext.titleOf'], { server: 'Swift Otter' });
 const DAY = 86_400_000;
 const iso = (d: number) => new Date(Date.now() + d * DAY).toISOString();
 const plus = (isoEnd: string, days: number) => {
@@ -70,7 +70,7 @@ const row = () => ({
   server_id: '5e0000000000000000000012',
   is_free_tier: false,
   renewal_pricing_frozen: { '30': 3500, '90': 9900 },
-  server: { id: '5e0000000000000000000012', name: 'n12', city: 'Singapore', country: 'SG', is_vm: false },
+  server: { id: '5e0000000000000000000012', name: 'n12', display_name: 'Swift Otter', city: 'Singapore', country: 'SG', is_vm: false },
 });
 const apiRules = () => {
   const { rentalsRoute, extendRoute } = commerce.commerceRoutes;

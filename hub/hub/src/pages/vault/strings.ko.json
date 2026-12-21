@@ -18,7 +18,6 @@
   "token.body": "내 계정으로 로그인하면 금고를 열 수 있어요. 액세스 키로는 열 수 없어요.",
   "forbidden.title": "현재 로그인한 계정으로는 금고를 열 수 없어요",
   "forbidden.body": "현재 로그인 상태에서는 {{name}} 금고에 액세스할 권한이 없어요. 계정 소유자에게 요청하거나 로그아웃한 뒤 권한이 있는 계정으로 로그인하세요.",
-  "access.signOut": "로그아웃",
   "stats.label": "금고 사용량",
   "stats.entries": "현재 항목 수",
   "stats.size": "현재 크기",

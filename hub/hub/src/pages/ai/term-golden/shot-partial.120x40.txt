@@ -18,23 +18,23 @@ On atlas ▾             │  ✗ Could not read Claude Code · [Try again]
  Notes                 │                                                                                           █
 ▌AI                    │                                                                                           █
  VMs                   │  ── Hoody AI allowance ───────────────────────────────────────────────────────────────────█
-                       │  Each server you own has its own free AI allowance, shared by every                       █
+                       │  Each server you own has its own Hoody AI allowance, shared by every                      █
                        │  computer on it.                                                                          █
                        │                                                                                           █
                        │  Your servers                                                                             █
                        │  / Search                                        3 servers  [Usage and plans]  [↻ Refresh]█
                        │                                                                                           █
 Account                │    Server                Chat           Quick decisions    Web search     Speech
- Plans & Billing       │    atlas                  30% ███░░░░░…  10% █░░░░░░░░░      0% ░░░░░░░░… Not on this
+ Plans & Billing       │    Vivid Hawk             30% ███░░░░░…  10% █░░░░░░░░░      0% ░░░░░░░░… Not on this
  Referrals             │                                                                           server
- Keys and tokens       │    build-box             100% ████████…  80% ████████░░ !   50% █████░░░…   0% ░░░░░░░░…
- API                   │    spare
+ Keys and tokens       │    Bright Lynx           100% ████████…  80% ████████░░ !   50% █████░░░…   0% ░░░░░░░░…
+ API                   │    Swift Otter
  Notifications      26 │    Can't read it now.
  Account               │    Try again
                        │
  + Rent servers        │  AI credit
- Guide                 │  Not available yet. AI credit is planned; for more AI today, take a bigger server plan.
- Support               │  See server plans
-                       │
+ Guide                 │  $4.20 credit left
+ Support               │  Paid AI uses your AI credit. Adding funds tops up your wallet separately.
+                       │  See server plans
 hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

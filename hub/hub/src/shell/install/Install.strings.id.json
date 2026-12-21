@@ -43,5 +43,14 @@
   "chrome.title": "Di Chrome pada komputer Anda",
   "chrome.menu": "Buka menu tiga titik di Chrome.",
   "chrome.share": "Pilih Transmisikan, simpan, dan bagikan.",
-  "chrome.install": "Pilih Instal halaman sebagai aplikasi."
+  "chrome.install": "Pilih Instal halaman sebagai aplikasi.",
+  "file": "Unduh sebagai satu file",
+  "file.title": "Hub dalam satu file",
+  "file.open": "Hub itu sendiri sepenuhnya open source.",
+  "file.http": "Semua di Hoody adalah HTTP biasa, jadi seluruh Hub muat dalam satu file .html. Simpan, buka dari disk Anda, atau hosting di situs HTTPS mana pun.",
+  "file.agent": "Ubah sesuka hati dengan agen Anda.",
+  "file.download": "Unduh .html",
+  "file.star": "Beri bintang di GitHub",
+  "file.source": "Lihat kode sumber",
+  "file.help": "Seluruh Hub dalam satu file .html yang dapat Anda simpan atau hosting di situs HTTPS mana pun."
 }

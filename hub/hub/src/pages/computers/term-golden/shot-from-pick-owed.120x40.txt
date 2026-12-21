@@ -9,7 +9,7 @@
  Demo                  │ 3 to 100 letters, digits, - or _.
  Vault                 │
                        │ Server
-On atlas ▾             │ │ DE fra-7 ▾
+On atlas ▾             │ │ DE Bright Lynx ▾
  Programs              │
  Schedules             │ Project
  Scripts               │ ┃ Pick a project ▾
@@ -37,4 +37,4 @@ Account                │
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                   [Cancel]  Make the computer
- Typing · Esc leaves the field · Ctrl+K commands
+ Typing · page shortcuts paused

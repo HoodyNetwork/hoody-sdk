@@ -1031,12 +1031,14 @@ export function groups(rights: readonly string[]): RightGroup[] {
 // Rights that only show. From the API's read_only template plus the
 // rights that only read by their own words. Left out on purpose, as Write: projects.read (it also accepts or rejects
 // a pool invitation) and financial.billing.download_invoices (it also generates an invoice).
+// financial.billing.read_details only shows (the saved billing details and the documents that carry them).
 // A right that changes anything is never marked Read.
 const READ_RIGHTS = new Set([
   "computers.read",
   "computers.actions.logs",
   "financial.wallet.read",
   "financial.billing.read",
+  "financial.billing.read_details",
   "resources.events",
   "resources.realms",
   "computers.features.env_values",

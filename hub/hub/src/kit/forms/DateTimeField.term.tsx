@@ -24,6 +24,17 @@ const arrows = (go: (dir: 1 | -1) => void) => (e: Arrows) => {
     go(e.key === 'ArrowUp' ? 1 : -1);
   } else e.continuePropagation();
 };
+/** Enter on a part that does not read yet shows that part's error now and submits nothing, as the web's (its native
+ *  refusal reads the error the Enter just showed); here the submit would run in this key, before the error is drawn.
+ *  `bad` is asked at the key; a page's own error validates 'aria' and lets the submit go on (the caller passes false). */
+const holdEnter = (bad: () => boolean, show: () => void, next: (e: Arrows) => void) => (e: Arrows) => {
+  if (e.key === 'Enter' && bad()) {
+    show();
+    e.preventDefault();
+    return;
+  }
+  next(e);
+};
 
 /** Terminal DateTimeField — edit a date and time as a single value. */
 export const DateTimeField: typeof Web.DateTimeField = ({ label, value, onChange, description, errorMessage, step = 15, isDisabled, isRequired }) => {
@@ -60,7 +71,7 @@ export const DateTimeField: typeof Web.DateTimeField = ({ label, value, onChange
           <TextField
             aria-label={t('dt.date')}
             value={dateText}
-            onChange={(v) => { set(v.replace(/[^\d-]/g, '').slice(0, 10), cur.current[1]); }}
+            onChange={(v) => { if (v !== cur.current[0]) setEditing('date'); set(v.replace(/[^\d-]/g, '').slice(0, 10), cur.current[1]); }}
             {...whole}
             onFocus={() => setEditing('date')}
             onBlur={() => {
@@ -69,7 +80,11 @@ export const DateTimeField: typeof Web.DateTimeField = ({ label, value, onChange
               const n = normalizeDate(d);
               if (n !== d) set(n, tm);
             }}
-            onKeyDown={arrows((dir) => set(stepDay(cur.current[0], dir), cur.current[1]))}
+            onKeyDown={holdEnter(
+              () => !errorMessage && cur.current[0] !== '' && !dayOf(cur.current[0]),
+              () => setEditing(null),
+              arrows((dir) => set(stepDay(cur.current[0], dir), cur.current[1])),
+            )}
             inputMode="numeric"
             placeholder={t('dt.datePlaceholder')}
             mono
@@ -84,7 +99,7 @@ export const DateTimeField: typeof Web.DateTimeField = ({ label, value, onChange
           <TextField
             aria-label={t('dt.time')}
             value={timeText}
-            onChange={(v) => { set(cur.current[0], v.replace(/[^\d:]/g, '').slice(0, 5)); }}
+            onChange={(v) => { if (v !== cur.current[1]) setEditing('time'); set(cur.current[0], v.replace(/[^\d:]/g, '').slice(0, 5)); }}
             {...whole}
             onFocus={() => setEditing('time')}
             onBlur={() => {
@@ -93,7 +108,12 @@ export const DateTimeField: typeof Web.DateTimeField = ({ label, value, onChange
               const n = normalizeTime(tm);
               if (n !== tm) set(d, n);
             }}
-            onKeyDown={arrows((dir) => set(cur.current[0], stepTimeGrid(cur.current[1], step, dir)))}
+            onKeyDown={holdEnter(
+              // A time the clock skips that day (daylight saving) makes no value either: held the same way.
+              () => !errorMessage && cur.current[1] !== '' && (!TIME_24.test(cur.current[1]) || skippedTime(cur.current[0], cur.current[1])),
+              () => setEditing(null),
+              arrows((dir) => set(cur.current[0], stepTimeGrid(cur.current[1], step, dir))),
+            )}
             inputMode="numeric"
             placeholder={t('dt.timePlaceholder')}
             mono

@@ -8,7 +8,7 @@
  ──────────────────────────────────────────────────────────────────────────────
  Service                                                            Account API
  ──────────────────────────────────────────────────────────────────────────────
- Docs                                https://docs.hoody.com/api/authentication/
+ Docs                              https://docs.hoody.com/api/authentication/ ⇗
  ──────────────────────────────────────────────────────────────────────────────
 
  Authorisation  Set HOODY_TOKEN to a key from Keys and tokens. Grant only the

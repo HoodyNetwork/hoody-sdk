@@ -16,25 +16,25 @@ On this computer       │  https://hub.example.test/auth/home?realm=all#/home?s
  Logs                  │    number needed.                                                                            █
  Tunnels               │    Learn more                                                                                █
  Notes                 │                                                                                              █
- AI                    │  ────────────────────────────────────────────────────────────────────────────────────────────█
- VMs                   │  Your own computers in the cloud, each with an                                       [× Hide]█
+ AI                    │  Choose a shared plan to get started, or rent a whole server with bare                       █
+ VMs                   │  metal.                                                                                      █
+                       │  [View shared plans] [Bare metal] [Add funds]                                                █
+                       │  Adding funds tops up your wallet. Choose a server separately.                               █
+                       │                                                                                              █
+                       │  ────────────────────────────────────────────────────────────────────────────────────────────█
+                       │  Your own computers in the cloud, each with an                                       [× Hide]█
                        │  AI agent. Reach them from anywhere.                                                         █
-                       │                                                                                              █
-                       │  ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]                             █
-                       │  https://hub.example.test/auth/home?realm=all#/onboarding                                    █
-                       │                                                                                              █
-                       │  Open-source SDK and CLI                                                                     █
 Account                │                                                                                              █
- Plans & Billing       │  [Star on GitHub]                                                                            █
- Referrals             │                                                                                              █
- Keys and tokens       │  ────────────────────────────────────────────────────────────────────────────────────────────▀
- API                   │  HOW HOODY FITS TOGETHER
+ Plans & Billing       │  ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]
+ Referrals             │  https://hub.example.test/auth/home?realm=all#/onboarding
+ Keys and tokens       │
+ API                   │  Open-source SDK and CLI
  Notifications      26 │
- Account               │  1. Realms
-                       │     Separate spaces for work, a client or a project. The menu at the top picks one.
- + Rent servers        │
- Guide                 │  2. Computers
- Support             2 │     Real Linux machines that you own, each with its own address.
+ Account               │  [Star on GitHub]
                        │
-hub.example.test       │  3. On each computer
+ + Rent servers        │  ────────────────────────────────────────────────────────────────────────────────────────────
+ Guide                 │  HOW HOODY FITS TOGETHER
+ Support             2 │
+                       │  1. Realms
+hub.example.test       │     Separate spaces for work, a client or a project. The menu at the top picks one.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

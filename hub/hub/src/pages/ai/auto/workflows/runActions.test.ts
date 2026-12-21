@@ -34,10 +34,10 @@ function fake(o: { cancel?: ActionSettled[]; resume?: ActionSettled[]; list?: Ar
 }
 
 describe('the routes', () => {
-  it('cancel and resume are the agent routes; resume sends only session_id and declares its refusals', () => {
+  it('cancel and resume are the agent routes; resume sends session_id (and a confirmed acknowledgement) and declares its refusals', () => {
     expect(actionRoutes.cancel).toMatchObject({ method: 'POST', path: '/workflows/runs/:runId/cancel' });
     expect(actionRoutes.resume).toMatchObject({ method: 'POST', path: '/workflows/runs/:runId/resume' });
-    expect(actionRoutes.resume.body).toEqual(['session_id']);
+    expect(actionRoutes.resume.body).toEqual(['session_id', 'acknowledge_unknown_outcome']);
     expect(actionRoutes.resume.refuses).toEqual(expect.arrayContaining(['session_busy', 'spend_cap', 'not_found']));
     expect(actionRoutes.get).toMatchObject({ method: 'GET', path: '/workflows/runs/:runId' });
   });

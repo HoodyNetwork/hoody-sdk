@@ -98,11 +98,12 @@ export interface Listed {
 
 /** One fresh, whole read of the computer's program list; null when it failed or was not the daemon's answer. Names
  *  are the wire's own, whole: the page model shortens long ones for display, which would break the comparison. */
-async function readListed(t: Target): Promise<Listed | null> {
+async function readListed(t: Target, failed?: (error: unknown) => void): Promise<Listed | null> {
   let raw: unknown;
   try {
     raw = await readOverview(t);
-  } catch {
+  } catch (error) {
+    failed?.(error);
     return null;
   }
   const o = raw as Partial<RawOverview> | null;
@@ -171,7 +172,7 @@ export type AddOutcome =
   | { kind: 'refused'; text: string; tooLarge: boolean; withheld?: boolean }
   | { kind: 'pending'; hold: string; name: string; mode: AddMode }
   /** Nothing sent: the list read before it failed, a hold for the name is already out, storage cannot keep one… */
-  | { kind: 'notSent'; why: 'read' | 'taken' | 'held' | 'storage' | 'full' | 'account' | 'core'; heldId?: string }
+  | { kind: 'notSent'; why: 'read' | 'taken' | 'held' | 'storage' | 'full' | 'account' | 'core'; heldId?: string; error?: unknown }
   | { kind: 'stale' };
 
 const SAVED_THEN = /^program (\d+) (?:saved but NOT applied|persisted but its configuration was NOT applied)/;
@@ -190,8 +191,9 @@ export async function sendAdd(form: AddForm, target: Target, extra: AddExtra = N
   const typed = form.name.trim();
   const generated = mode === 'once' && !typed;
   const name = generated ? onceName() : typed;
-  const before = await readListed(target);
-  if (!before) return { kind: 'notSent', why: 'read' };
+  let error: unknown;
+  const before = await readListed(target, (e) => { error = e; });
+  if (!before) return { kind: 'notSent', why: 'read', error: error ?? { code: 'BAD_ANSWER' } };
   const names = namesOf(mode, before);
   if (names.includes(name)) return { kind: 'notSent', why: 'taken' };
   const meta: AddMeta = { mode, name, computer: computerOf(target), before: names, generated };

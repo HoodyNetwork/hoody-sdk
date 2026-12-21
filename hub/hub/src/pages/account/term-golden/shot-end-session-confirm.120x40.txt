@@ -37,4 +37,4 @@ Account                │  Account deletion goes through
  Support             2 │
                        │  ── Two-step sign-in ─────────────────────────────────────────────────────────────────────
 hub.example.test       │
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

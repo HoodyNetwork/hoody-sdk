@@ -24,7 +24,7 @@ describe('the compare table groups', () => {
     expect(groups.map((g) => g.rows.map((r) => r.id))).toEqual([['ai'], ['cores', 'ram', 'disk', 'io', 'computers', 'snapshots'], ['net', 'aliases', 'boturls']]);
     for (const r of groups.flatMap((g) => g.rows)) {
       expect(T[r.label]).toBeTruthy();
-      expect(r.hint).toBe(`plans.hint.${r.id}`);
+      expect(r.hint).toBe(r.id === 'ai' ? 'plans.hint.includedAi' : `plans.hint.${r.id}`);
       expect(T[r.hint]).toBeTruthy();
     }
   });
@@ -89,7 +89,7 @@ describe('the AI row: for every plan', () => {
     expect(cellOf([plan({ ai_tier: undefined }, { ai_multiplier: 1 })], 'ai')).toEqual({ kind: 'none', why: 'notListed' });
     expect(cellOf([plan({}, { ai_multiplier: 2 })], 'ai')).toEqual({ kind: 'ai', tier: 'plus', mult: 2 });
     expect(cellOf([plan()], 'ai')).toEqual({ kind: 'ai', tier: 'plus', mult: 4 });
-    expect(T['plans.aiMult']).toBe('{{n}}×');
+    expect(T['plans.aiMultStandard']).toBe('{{n}}× the standard AI allowance');
   });
   it('one side missing shows the other; both missing is not listed', () => {
     expect(cellOf([plan({ ai_tier: undefined })], 'ai')).toEqual({ kind: 'ai', tier: null, mult: 4 });
@@ -102,7 +102,7 @@ describe('the AI row: for every plan', () => {
     expect(planRows(one).some((r) => r.id === 'ai')).toBe(false);
   });
   it('the grey lines claim no exact limit, no bigger allowance, and no speed beyond a ceiling', () => {
-    expect(T['plans.hint.ai']).not.toMatch(/\d|bigger|more/i);
+    expect(T['plans.hint.includedAi']).not.toMatch(/\d|bigger|more/i);
     expect(T['plans.hint.io']).toMatch(/^Up to/);
     expect(T['plans.hint.net']).toMatch(/^Up to.*each direction/);
     expect(T['plans.hint.cores']).toMatch(/vCPU/);
@@ -141,14 +141,15 @@ describe('the plan column helpers', () => {
     expect(plansForSubs([ok, sub({ state: 'held' }), sub({ active_operation_id: 'op-1' }), sub({ paid_through: new Date(Date.now() - 1000).toISOString() })])).toEqual([ok]);
     expect(plansForSubs(undefined)).toEqual([]);
   });
-  it('the server choice\'s labels never read the same: a shared name adds the id ending, a shared ending the whole id', () => {
-    const a = { id: 'aaaaaaaaaaaaaaaa11112222', server_name: 'web' };
-    const b = { id: 'bbbbbbbbbbbbbbbb11112222', server_name: 'web' };
-    const c = { id: 'cccccccccccccccc33334444', server_name: 'web' };
-    const d = { id: 'dddddddddddddddd55556666', server_name: 'db' };
-    expect(subLabels([d])).toEqual(['db']);
-    expect(subLabels([c, d, { ...c, id: 'eeeeeeeeeeeeeeee77778888' }])).toEqual(['web #33334444', 'db', 'web #77778888']);
-    expect(subLabels([a, b, d])).toEqual(['web #aaaaaaaaaaaaaaaa11112222', 'web #bbbbbbbbbbbbbbbb11112222', 'db']);
+  it('uses saved names or the shortest distinct masked server suffix, never the subscription id', () => {
+    const a = { id: 'sub-a', server_id: 'aaaaaaaaaaaaaaaa11112222', server_name: 'web' };
+    const b = { id: 'sub-b', server_id: 'bbbbbbbbbbbbbbbb11112222', server_name: 'web' };
+    const c = { id: 'sub-c', server_id: 'cccccccccccccccc33334444', server_name: 'web' };
+    const d = { id: 'sub-d', server_id: 'dddddddddddddddd55556666', server_name: 'db', server_display_name: 'Swift Otter' };
+    expect(subLabels([d])).toEqual(['Swift Otter']);
+    expect(subLabels([a, c, d])).toEqual(['Paid · …2222', 'Paid · …4444', 'Swift Otter']);
+    expect(subLabels([a, b, d])).toEqual(['Paid · …a11112222', 'Paid · …b11112222', 'Swift Otter']);
+    expect(subLabels([{ id: a.server_id }, { id: b.server_id }])).toEqual(['Paid', 'Paid']);
   });
   it('a column offers Get with no server picked, Upgrade to a candidate, nothing on the server\'s own plan or a plan it cannot move to', () => {
     const ups = new Set(['p-mid']);

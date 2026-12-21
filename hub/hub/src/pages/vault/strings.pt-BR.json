@@ -18,7 +18,6 @@
   "token.body": "O cofre abre quando você entra na sua conta. Uma chave de acesso não permite abrir o cofre.",
   "forbidden.title": "Este login não permite abrir o cofre",
   "forbidden.body": "Este login não dá acesso ao cofre de {{name}}. Peça acesso ao proprietário da conta ou saia e entre em uma conta com acesso.",
-  "access.signOut": "Sair",
   "stats.label": "Uso do cofre",
   "stats.entries": "Entradas neste cofre",
   "stats.size": "Tamanho deste cofre",

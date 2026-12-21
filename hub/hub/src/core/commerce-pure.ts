@@ -41,6 +41,7 @@
 //     the English fallback.
 
 // Storage goes through the host env (web: localStorage; terminal: the mount's session), never the global itself.
+import { serverDisplay, serverFragment, subscriptionPresentation } from './server-display';
 import { hubLanguage } from '../kit/lang';
 import { hostEnv, localStore, sessionStore } from './host-env';
 
@@ -160,6 +161,10 @@ export interface Maps {
   hold?: Rec | null;
   fees?: Rec | null;
   feeCents?: number;
+  /** The undiscounted tiers while a sale runs (list_pricing_rules), else null: what a renewal costs. */
+  list?: Rec | null;
+  /** A sale runs now (the row carries a discount): pricing is the sale price, never the renewal price. */
+  sale?: boolean;
   // stock rail
   tiers?: Rec | null;
   // the charge path's own verdict on a tier (denyRowTiers)
@@ -297,6 +302,17 @@ export function quoteFor(row: RowLike | null | undefined, d: unknown): Quote | n
     totalCents: centsFromUsdString(tier.total_first_payment),
     holdDays: (typeof tier.hold_days === 'number' && isFinite(tier.hold_days)) ? tier.hold_days : null,
   };
+}
+
+/** What one renewal of an offer reserved for `d` days costs (whole cents): the list tier while a sale runs
+ *  (list_pricing_rules), else the tier itself; never the setup fee. Null when it cannot be known (a stock row, an
+ *  unpriced term, a sale whose list price is not sent): no renewal price is shown on a guess. */
+export function renewalCentsFor(row: RowLike | null | undefined, d: unknown): number | null {
+  if (!row || row.kind !== 'offer' || !quoteFor(row, d)) return null;
+  const key = d as string;
+  const list = row.maps.list;
+  const v = list && has(list, key) ? list[key] : row.maps.sale ? undefined : (row.maps.pricing as Rec)[key];
+  return typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : null;
 }
 
 function numOrNull(v: unknown): number | null { return (typeof v === 'number' && isFinite(v)) ? v : null; }
@@ -466,6 +482,8 @@ export function normalizeOfferRow(rawIn: unknown, seq: number): MarketRow {
       // NaN, not 0, when the scalar is off-contract: an absent default fee must
       // fail tierValidity's safe-int check, never silently read as "free".
       feeCents: (typeof raw.setup_fee_cents === 'number') ? raw.setup_fee_cents : NaN,
+      list: normRuleMap(raw.list_pricing_rules),
+      sale: raw.discount != null,
     },
     days: [], fromCents: null, fromDays: null, buyable: false,
     searchText: '',
@@ -924,7 +942,7 @@ export function parseResume(raw: string, now: number): BuyResume | PayResume | D
   if (m.kind === 'subserver-pay') {                 // Pay now → Add funds: back to that subscription's Pay dialog
     if (typeof m.sub !== 'string' || !SUB_ID_RE.test(m.sub)) return null;
     return {
-      user: m.user, pay: m.sub, title, name: (typeof m.name === 'string') ? m.name.slice(0, 80) : '',
+      user: m.user, pay: m.sub, title: serverFragment(title), name: [...serverFragment(m.name)].slice(0, 80).join('') || serverDisplay({ kind: 'paid', plan: title }).label,
       paid_through: (typeof m.paid_through === 'string') ? m.paid_through.slice(0, 40) : null,
       holdDays: isCount(m.hold_days) ? m.hold_days : null,
     };
@@ -1441,6 +1459,7 @@ export interface SubLike {
   active_operation_id?: unknown;
   auto_renew?: unknown;
   server_name?: unknown;
+  server_display_name?: unknown;
   server_id?: unknown;
   [k: string]: unknown;
 }
@@ -1534,15 +1553,8 @@ export function validSub(s: unknown): boolean {
   return !!(r && typeof r.id === 'string' && r.id && typeof r.state === 'string');
 }
 
-const PAID_NAME_RE = /^paid-[0-9a-f]{24}$/;
-
-/** Formats the host label for a subscription. */
 export function hostLabel(sub: SubLike): string {
-  if (typeof sub.server_name === 'string' && sub.server_name) {
-    return PAID_NAME_RE.test(sub.server_name) ? '#' + sub.server_name.slice(-8) : sub.server_name.slice(0, 80);
-  }
-  const id = (typeof sub.server_id === 'string' && sub.server_id) || sub.id;
-  return '#' + String(id).slice(-8);
+  return serverDisplay(subscriptionPresentation(sub)).label;
 }
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -1611,10 +1623,11 @@ export function payEvidence(sub: unknown): HoldEvidence | null {
 
 /** The request a kept record would send, as one comparable string: owner, key, ceiling and every body field (never its
  *  phase, time or title). A resend goes only while the record still has exactly the signature it was confirmed for. */
-export function heldRequestSig(e: { kind?: string; user_id: string; key: string; max_charge_cents?: number; ceiling?: number; sub_id?: string; plan_id?: string; family_id?: string; offer_id?: string; days?: string; region?: string; term_months?: number }): string {
+export function heldRequestSig(e: { kind?: string; user_id: string; key: string; max_charge_cents?: number; ceiling?: number; sub_id?: string; plan_id?: string; family_id?: string; offer_id?: string; days?: string; region?: string; term_months?: number; auto_renew?: true; auto_renew_max?: number }): string {
   // A buy's chosen location and billing term are body fields too; a request without them keeps the signature it always had.
-  // The term is its own tagged entry, so it can never read as a location.
-  return JSON.stringify([e.kind ?? null, e.user_id, e.key, e.max_charge_cents ?? e.ceiling ?? null, e.sub_id ?? null, e.plan_id ?? null, e.family_id ?? null, e.offer_id ?? null, e.days ?? null, ...(e.region ? [e.region] : []), ...(e.term_months && e.term_months > 1 ? [['term', e.term_months]] : [])]);
+  // The term is its own tagged entry, so it can never read as a location. So is a reserve's auto-renew choice (with its
+  // confirmed renewal price): a kept request whose choice changed is another request.
+  return JSON.stringify([e.kind ?? null, e.user_id, e.key, e.max_charge_cents ?? e.ceiling ?? null, e.sub_id ?? null, e.plan_id ?? null, e.family_id ?? null, e.offer_id ?? null, e.days ?? null, ...(e.region ? [e.region] : []), ...(e.term_months && e.term_months > 1 ? [['term', e.term_months]] : []), ...(e.auto_renew === true ? [['renew', e.auto_renew_max ?? null]] : [])]);
 }
 
 // ---- billing terms of paid plans ----

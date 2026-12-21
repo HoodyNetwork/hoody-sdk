@@ -196,7 +196,7 @@ function Aside({ c, underRealm }: { c: ComputerChoice; underRealm?: boolean }) {
   return (
     <>
       {kindOf(c) === 'running' && c.state ? <span className={s.srOnly}>{c.state}</span> : null}
-      {c.place ? <span title={c.city ? c.place : undefined}>{c.city || c.place}</span> : null}
+      {c.place ? <bdi title={c.place}>{c.place}</bdi> : null}
       {c.realm ? (underRealm ? <span className={s.srOnly}>{c.realm.name}</span> : <RealmChip realm={c.realm} />) : null}
     </>
   );

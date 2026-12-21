@@ -1,5 +1,6 @@
 // Whether a Bot link's address answers yet, from the API's own check of the link (useLinkAddress): "getting ready"
-// while the name spreads, "live" for a short while after (someone who opened it early may need to try again), and
+// while the name spreads, "live" for a short while after (someone who opened it early may need to try again), then
+// "ready" for as long as the API says it answers (the Link tab's lasting "Online" status; no line of its own), and
 // "blocked" when it needs Hoody support. When the API cannot say (unknown, or no address to publish), or the link is
 // off, private or not serving, the caller's own fallback shows instead (the note from the link's created time). Once
 // the API says the address answers, no guess from the created time is shown.
@@ -9,9 +10,10 @@ import { useAddressLine, type BotLink, type LinkAddress } from '../data';
 import { JUST_LIVE_MS, justLive } from '../logic';
 import strings from '../strings.en.json';
 
-/** Unified address readiness state consumed inside the Link setup card. */
+/** Unified address readiness state consumed inside the Link setup card. 'ready': the address answers and the link's
+ *  publication is done, past the "live" window (no text: only the lasting status says it). */
 export interface LinkReadyState {
-  kind: 'pending' | 'stalled' | 'failed' | 'live' | 'fresh' | null;
+  kind: 'pending' | 'stalled' | 'failed' | 'live' | 'ready' | 'fresh' | null;
   text: string | null;
 }
 
@@ -42,7 +44,9 @@ export function useLinkReadyState(link: BotLink | null, botKey = '', botUid?: st
   }
   if (address.state === 'failed') return { kind: 'failed', text: t('link.address.failed') };
   if (live && applied && fresh) return { kind: 'live', text: t('link.address.live') };
-  if (address.state === 'ready') return { kind: null, text: null };
+  // Answers, and the change that opened the link has reached its server: working, for as long as the newest read says so.
+  // Ready while the publication is still on its way or failed is no evidence that visitors get through: no claim.
+  if (address.state === 'ready') return applied && !failed ? { kind: 'ready', text: null } : { kind: null, text: null };
   return fallback;
 }
 

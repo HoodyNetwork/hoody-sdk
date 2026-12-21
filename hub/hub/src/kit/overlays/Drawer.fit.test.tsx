@@ -253,6 +253,21 @@ describe('Drawer footer, measured: stacks, recovers, and forgets', () => {
     expect(narrow()).toBe(false);
   });
 
+  it('a footer that first appears after opening (a primary passed once data loads) is measured then', () => {
+    // 48 + (80 + 8) + (177 + 8) + 160 = 481 > 480: stacks once measured.
+    GEOM = { Cancel: 80, 'Download!': 177 };
+    const late = (foot: boolean) => (
+      <Drawer resizeKey="t-measured-late" isOpen onOpenChange={() => undefined} title="T" size="sm" {...(foot ? { reason: 'Note.', primary: <Button variant="primary">Download!</Button> } : {})}>
+        body
+      </Drawer>
+    );
+    const { rerender } = render(late(false));
+    expect(document.querySelector('footer')).toBeNull();
+    rerender(late(true));
+    expect(shown()).toBe(480);
+    expect(narrow()).toBe(true);
+  });
+
   it('a drawer kept mounted forgets its last stack: reopened with buttons only, it is one row', () => {
     GEOM = { Cancel: 80, 'Use this agent for every chat': 260, Save: 60 };
     const { rerender } = render(open('t-m-f', 'Use this agent for every chat', 'Already in use.'));

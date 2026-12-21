@@ -4,8 +4,8 @@
 
  ── Pick a computer ──────────────────────────────────────── All computers › ─█
  Choose the computer this dashboard should show.                              █
- · atlas                                                         Singapore, SG█
- · orion                                                         Singapore, SG█
+ · atlas                                                           Swift Otter█
+ · orion                                                           Swift Otter█
  ── Start something ─────────────────── ── Bots ───────────────── View all › ─█
                                           Chief · atlas               [Review]█
  New Bot             Open the Board       ◆ Waiting for you                   █

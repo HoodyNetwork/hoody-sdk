@@ -284,7 +284,7 @@ export function KeyInspector({
     if (!onCheck) return;
     const btn = checkRef.current;
     pressed.current = { pane: typeof btn?.closest === "function" ? btn.closest("section") : null, btn: btn ?? null };
-    void onCheck().then((proved) => setAnswer({ proved }));
+    void onCheck().then((proved) => setAnswer({ proved })).catch(() => undefined);
   };
   const rightsGroups = listed && listed.length > 0 && cat ? heldGroups(cat.rights, listed) : [];
 

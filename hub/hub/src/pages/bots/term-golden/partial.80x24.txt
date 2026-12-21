@@ -5,13 +5,11 @@
  11               1             1              2
  on 1 computer    Show          Show           Show
  / Search               Filters ▾         11 Bots  [↻ Refresh]  View options ▾█
- i boreal: Starting. Its Bots show here when it runs.                         █
- ─────────────────────────────────────────────────────────────────────────────█
- ! cinder: Couldn't read this computer's Bots.                       Try again█
- ─────────────────────────────────────────────────────────────────────────────█
+ !  ▸ 1 computer is starting. 1 computer didn’t answer   Retry failed requests█
+      in time.                                                                █
  ▌ C Chief                                       ● Waiting for you [Answer] ⋯██
-     Waiting for an answer or approval                                       █
-      · Runs the team day: triage, approvals and summaries                   █
+     Waiting for an answer or approval                                       ██
+      · Runs the team day: triage, approvals and summaries                   ██
       · atlas · Acme client · Model Hoody Free                               █
      Telegram Slack Discord                                                  █
       Public link                                                            █
@@ -21,4 +19,6 @@
       · atlas · Acme client · Model Hoody Free                               █
      Discord                                                                 █
    D Digest                                   ● 2 messages waiting          ⋯█
+     2 messages to read next · Writes the daily summary of what changed      █
+      · atlas · Acme client · Model Hoody Free                               █
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

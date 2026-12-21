@@ -74,8 +74,8 @@ describe('upgrade cards', () => {
     expect(within(plus).getByText(strings['plans.currentPlan'])).toBeInTheDocument();
     expect(within(plus).queryByRole('button', { name: /^(Choose|Upgrade) / })).toBeNull();
     const pro = card('Pro');
-    expect(within(pro).getByText('Changes n12 in place')).toBeInTheDocument();
-    expect(within(pro).getByRole('button', { name: 'Upgrade to Pro: n12' })).toBeEnabled();
+    expect(within(pro).getByText('Changes Swift Otter in place')).toBeInTheDocument();
+    expect(within(pro).getByRole('button', { name: 'Upgrade to Pro: Swift Otter' })).toBeEnabled();
     expect(pro.querySelector('del')).toBeNull();
   });
 });

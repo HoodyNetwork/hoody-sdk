@@ -1,24 +1,24 @@
  Get a computer                                                       [× Close]
- Pick one of your computers. The copy starts with the same files.
  ──────────────────────────────────────────────────────────────────────────────
  ┌────────────────────────────────────┐ ┌────────────────────────────────────┐█
  │ ( ) A new computer                 │ │ (•) A copy of one of yours         │█
- │     Debian 13, set up below.       │ │     Same files as the computer you │█
- │                                    │ │     pick.                          │█
+ │     Start with Debian 13.          │ │     Same files, on the same        │█
+ │                                    │ │     server.                        │█
  └────────────────────────────────────┘ └────────────────────────────────────┘█
                                                                               █
- ─────────────────────────────────────────────────────────────────────────────
+ ─────────────────────────────────────────────────────────────────────────────█
 
  Copy from                       │ / Search
                                   ( ) █ atlas Running
-                                                                     Singapore
+                                                                   Swift Otter
                                   ( ) █ borealis Running
-                                                                     Frankfurt
+                                                                   Bright Lynx
                                  ▌(•) █ cedar Stopped
-                                                                     Singapore
+                                                                   Swift Otter
                                   ( ) █ dune Starting
-                                                                       Ashburn
+                                                                    Vivid Hawk
                                   ( ) █ ember Failed
-                                                                     Frankfurt
+                                                                   Bright Lynx
+                                  ( ) █ fjord Paused
  ──────────────────────────────────────────────────────────────────────────────
- ● Unsaved changes                                         [Cancel]  Make copy
+                                                           [Cancel]  Make copy

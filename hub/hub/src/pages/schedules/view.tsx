@@ -83,7 +83,8 @@ export default function SchedulesPage() {
   const { askedAgain, retry: retryList } = useListRetry(computer.read);
   const scriptsLink = usePageLink('scripts');
   const programsLink = usePageLink('programs');
-  const data = useSchedules();
+  // A stopped computer shows its stopped state below: its sources are neither read nor polled meanwhile.
+  const data = useSchedules(!computer.data || computer.data.status.toLowerCase() === 'running');
   const act = useAct();
   const save = useSave();
   const ops = useOps();
@@ -612,15 +613,25 @@ export default function SchedulesPage() {
 
   const errCode = (data.error as { kind?: string } | null | undefined)?.kind;
   if (data.error && !m) {
-    return framedState(
-      <ComputerRequired
-        inline
-        state="failed"
-        title={errCode === 'forbidden' ? t('st.title.private') : t('st.title.failed')}
-        body={errCode === 'forbidden' ? t('st.private', { name }) : t('st.failed')}
-        error={data.error}
-        onRetry={() => void data.refetch()}
-      />,
+    // A refusal keeps the page's own words ("doesn't let the Hub in"), whoever refused: never "sign in again".
+    // The list pane's read-failure state, in the same full-width card frame as the other whole-page states.
+    const refused = t('st.private', { name });
+    return (
+      <ListDetailPage
+        emptyAsFrame
+        header={{ title: t('title') }}
+        state={{
+          kind: 'readFailed',
+          failures: [{
+            id: computerKey, error: data.error, retry: data.refetch,
+            reason: errCode === 'forbidden' && !(data.error as { status?: number }).status ? 'access' : undefined,
+            context: t(errCode === 'forbidden' ? 'st.title.private' : 'st.title.failed'),
+          }],
+          words: { locked: refused, password: refused, access: refused, signIn: refused },
+        }}
+        list={null}
+        detail={null}
+      />
     );
   }
 

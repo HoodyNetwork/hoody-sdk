@@ -1,3 +1,4 @@
+import { buyerFixtures } from '@core';
 // Fake-API states of the ai page for hub:dev, hub:shots, tests and specs.
 // The key, the fingerprint and every id here are fake. States:
 //   default (Hoody Free + a connected OpenAI key), empty (Hoody AI only), loading, error, partial
@@ -217,17 +218,17 @@ const writesDone = {
 const at = (h: number) => new Date(Date.UTC(2026, 10, 11, h, 0, 0)).toISOString();
 const allowance = {
   servers: [
-    { id: '64f0a1b2c3d4e5f6a7b8c9d0', name: 'atlas', ok: true, lanes: [
+    { id: fixtureWorld.serverNames.helsinki.id, name: fixtureWorld.serverNames.helsinki.displayName, ok: true, lanes: [
       { lane: 'chat', off: false, pct: 30, resets: at(18) }, { lane: 'decisions', off: false, pct: 10, resets: null },
       { lane: 'search', off: false, pct: 0, resets: null }, { lane: 'speech', off: true, pct: null, resets: null },
       { lane: 'transcription', off: false, pct: null, resets: null },
     ] },
-    { id: '64f0a1b2c3d4e5f6a7b8c9d1', name: 'build-box', ok: true, lanes: [
+    { id: fixtureWorld.serverNames.denver.id, name: fixtureWorld.serverNames.denver.displayName, ok: true, lanes: [
       { lane: 'chat', off: false, pct: 100, resets: at(20) }, { lane: 'decisions', off: false, pct: 80, resets: at(19) },
       { lane: 'search', off: false, pct: 50, resets: null }, { lane: 'speech', off: false, pct: 0, resets: null },
       { lane: 'transcription', off: false, pct: 20, resets: null },
     ] },
-    { id: '64f0a1b2c3d4e5f6a7b8c9d2', name: 'spare', ok: false, lanes: [] },
+    { id: fixtureWorld.serverNames.falkenstein.id, name: fixtureWorld.serverNames.falkenstein.displayName, ok: false, lanes: [] },
   ],
   truncated: false,
 };
@@ -399,6 +400,9 @@ const manyModels = [...modelsBase, ...modelNames.map((n, i) => mod(`${slugs[i % 
 export default defineFixtures({
   default: 'default',
   states: {
+    buyer: { ...base, computer: ok(null), allowance: ok({ servers: [], truncated: false }), credit: ok({ aiLive: true, aiRemaining: 0 }), rules: [...buyerFixtures('buyer'), ...tabRules()] },
+    eligible: { ...base, computer: ok(null), allowance: ok({ servers: [], truncated: false }), credit: ok({ aiLive: true, aiRemaining: 0 }), rules: [...buyerFixtures('eligible'), ...tabRules()] },
+    availabilityUnread: { ...base, computer: ok(null), allowance: ok({ servers: [], truncated: false }), credit: ok({ aiLive: true, aiRemaining: 0 }), rules: [...buyerFixtures('availabilityUnread'), ...tabRules()] },
     emptyAgents: { ...base, rules: [...agentRules({ empty: true }), ...tabRules()] },
     agentCreateUnavailable: { ...base, rules: [...agentRules({ empty: true, createUnavailable: true }), ...tabRules()] },
     default: base,

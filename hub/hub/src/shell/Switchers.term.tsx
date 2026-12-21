@@ -83,8 +83,9 @@ export const ComputerSwitcher: typeof Web.ComputerSwitcher = () => {
   const name = current?.name
     ?? t(read === 'loading' ? 'top.computerLoading' : read === 'unknown' ? 'top.computerNotLoaded' : !any ? 'top.computerNoneYet' : data.computerId ? 'top.computerUnlisted' : 'top.computerAll');
   // The run state is a mark, never colour alone: ● running, ○ not running. The country flag is left out: terminals
-  // disagree on a flag's width (two cells, or two letters), which would shift the rest of the bar.
-  const mark = current ? (current.running ? '● ' : '○ ') : read === 'loading' ? '… ' : '';
+  // disagree on a flag's width (two cells, or two letters), which would shift the rest of the bar. While the list
+  // loads the words say so themselves ("Loading computers…"): no mark of its own (it drew "… Loading computers…").
+  const mark = current ? (current.running ? '● ' : '○ ') : '';
   return <Trigger label={`${mark}${name}`} caret=" ▾" open={open} onPress={() => toggleMenu('computer')} />;
 };
 

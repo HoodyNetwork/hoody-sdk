@@ -1,3 +1,4 @@
+import { serverDisplay } from '@core';
 // One Bot's page: a header with its facts as links, the waiting card pinned above the tabs, and
 // four tabs (Activity, Link and keys, Chat apps, Work). Settings and the other forms are drawers
 // that live in the URL (?settings=, ?drawer=), so Back closes them. Every fact is a link to where
@@ -617,15 +618,16 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
     ) : null;
 
   // The hosting popover names the server and realm, each a link to where it lives, then the computer in a sentence.
-  const metaMore = [computer?.server || null, realm ? realm.name : null].filter((x): x is string => x !== null);
+  const hostLabel = computer?.placement ? serverDisplay(computer.placement).label : null;
+  const metaMore = [hostLabel, realm ? realm.name : null].filter((x): x is string => x !== null);
   const metaMoreBody = (
     <>
       {metaMore.length > 0 && (
         <span className={s.metaGroup}>
-          {computer?.server ? (
+          {hostLabel ? (
             <PageLinkTo href={computerLinks.servers} variant="plain" plain>
               <Tag>
-                <Icon name="server" size="sm" /> {computer.server}
+                <Icon name="server" size="sm" /> <bdi>{hostLabel}</bdi>
               </Tag>
             </PageLinkTo>
           ) : null}
@@ -846,7 +848,7 @@ export function BotPane({ row, botKey, computers, realms, models, listLoaded }: 
             detailsSheet={sheet}
             onDetails={(open) => setDetails(open, open ? 'panel' : 'toggle')}
             revealRef={revealDetails}
-            composer={<Say key={`${botKey}:${bot.uid}`} bot={bot} botKey={botKey} fileCap={fileCap} leadFiles={leadFiles} rows={logPage?.rows} viewAt={viewQ.dataUpdatedAt} onOpenVoiceSettings={() => setSettings('voice')} />}
+            composer={<Say key={`${botKey}:${bot.uid}`} bot={bot} botKey={botKey} fileCap={fileCap} leadFiles={leadFiles} rows={logPage?.rows} viewAt={viewQ.dataUpdatedAt} onReadView={() => void viewQ.refetch()} onOpenVoiceSettings={() => setSettings('voice')} />}
           />
         )}
         {tab === 'link' && (

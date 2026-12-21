@@ -80,7 +80,9 @@ export function TestTab({ item, comp, focusSend = 0, onSendFocused }: { item: Sc
   // How the body field's text is sent: a saved test's kind while its body is shown unedited; undefined once typed (typedBodyKind).
   const [bodyAs, setBodyAs] = useState<BodyKind | undefined>(undefined);
   const [name, setName] = useState('');
-  const [answer, setAnswer] = useState<{ status: number; ms: number; body: string; headers?: ReadonlyArray<readonly [string, string]>; size?: number; at: string; unknown?: boolean; withheld: boolean } | null>(null);
+  // `sent`: the request that produced it (as the banner keeps it, `last`), so the verdict by Send shows only while the form
+  // still holds that request.
+  const [answer, setAnswer] = useState<{ status: number; ms: number; body: string; headers?: ReadonlyArray<readonly [string, string]>; size?: number; at: string; unknown?: boolean; withheld: boolean; sent: Shown } | null>(null);
   // The body shows only on the person's Show body; each new answer starts hidden. For a withheld answer
   // (sentTypedValue) the same toggle, named Show answer, also holds back its content type and headers.
   const [bodyShown, setBodyShown] = useState(false);
@@ -121,6 +123,9 @@ export function TestTab({ item, comp, focusSend = 0, onSendFocused }: { item: Sc
     setMethod(m);
     setRoute(held.route);
     last.current = { m, r: held.route, b: m === 'GET' ? '' : null, hold: held.hold };
+    // The answer shown was another request's (this mount's earlier send): the held one has none to show.
+    setAnswer(null);
+    setBodyShown(false);
     send.hold();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [heldToken, send.busy]);
@@ -152,7 +157,7 @@ export function TestTab({ item, comp, focusSend = 0, onSendFocused }: { item: Sc
     // Scrubbed once, here, against the request that produced it (not the form, which may change while it shows): only
     // the scrubbed text is kept.
     // Withheld is decided from that same request, never from the form.
-    if ((res?.outcome === 'done' || res?.outcome === 'pending') && res.data) setAnswer({ ...scrubAnswer(res.data, m === 'POST' && b ? [b] : []), at: new Date().toISOString(), withheld: sentTypedValue(m, r, b), ...(res.outcome === 'pending' ? { unknown: true } : {}) });
+    if ((res?.outcome === 'done' || res?.outcome === 'pending') && res.data) setAnswer({ ...scrubAnswer(res.data, m === 'POST' && b ? [b] : []), at: new Date().toISOString(), withheld: sentTypedValue(m, r, b), sent: q, ...(res.outcome === 'pending' ? { unknown: true } : {}) });
   };
 
   // The unlock after "may have gone through": a test send has no read that proves whether it ran, so the way out is this choice.
@@ -247,6 +252,19 @@ export function TestTab({ item, comp, focusSend = 0, onSendFocused }: { item: Sc
                 {t('test.send')}
               </Button>
               <InlineOutcome out={send.out} what="tests" onDismiss={send.settle} />
+              {/* The terminal stacks the Answer under the request and the save form, out of view on a short screen: the
+                  answer's verdict also shows by Send, so a pass and a failure never look alike there. The web shows the
+                  Answer beside the request (or right under it), so it is not repeated. An unknown outcome says itself above.
+                  Only for the request the form still holds, and never while a send is held: a changed address, method,
+                  body or body encoding, or a held request the form now shows, is not what that verdict answered. */}
+              {answer && !answer.unknown && !send.busy && !run.held && send.out?.kind !== 'pending' && answer.sent.m === method && answer.sent.r === route && (method === 'GET' || (answer.sent.b === body && answer.sent.as === bodyAs)) && hostEnv().browserPage !== true ? (
+                <>
+                  <StatusPill tone={answer.status < 400 ? 'ok' : 'danger'} dot>
+                    {answer.status < 400 ? t('test.ok') : t('test.failed')} · {answer.status}
+                  </StatusPill>
+                  <RowNote>{t('test.took', { ms: answer.ms })}</RowNote>
+                </>
+              ) : null}
               {send.out?.kind === 'pending' ? <Button size="sm" icon="reload" onPress={onSendAgain}>{t(again.button)}</Button> : null}
             </Row>
             <ConfirmDialog

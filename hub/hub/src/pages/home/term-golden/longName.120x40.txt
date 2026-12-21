@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                    ◆ Personal ▾  ● production-build-runner-singapore-01 ▾  [A]  Ctrl+K commands · ? keys
 ▌Home                  │  Good morning, Ada                                             [i What is Hoody?]  [Customize]
- Computers             │  ■ Personal · ✓ production-build-runner-singapore-01 (Running) · SG n12
- Files                 │
- Bots                  │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Email               3 │  │ Ask production-build-runner-singapore-01 to…                                          Ask █
- Domains               │  [Install the popular coding agents] [↻ Keep my app running after restarts]                  █
- Board                 │  [What is running on production-build-…?] [◷ Back up my files daily] [Create a bot that…]    █
- Demo                  │                                                                                              █
- Vault                 │  ── Your computer ────────────────────────────────────────────────────────────── View all › ─█
-                       │  production-build-runner-singapore-01 ● Running · SG Singapore · Up 5d 0h                    █
-On production-build-ru…│                                                                                              █
- Programs              │  Terminal ⇗  ⧉ copy [QR] [Put Terminal on Board]                                             █
- Schedules             │  Desktop ⇗   ⧉ copy [QR] [Put Desktop on Board]                                              █
- Scripts               │  Files ⇗     ⧉ copy [QR] [Put Files on Board]                                                █
- Logs                  │  Browser ⇗   ⧉ copy [QR] [Put Browser on Board]                                              █
- Tunnels               │                                                                                              █
- Notes                 │  Programs: 10 running ! 4 need a look                                                        █
- AI                    │                                                                                              █
- VMs                   │  ── First steps ───────────────────────── [⋯] ─ ── Start something ──────────────────────────█
+ Computers             │  ■ Personal · ✓ production-build-runner-singapore-01 (Running)
+ Files                 │   · SG Swift Otter
+ Bots                  │
+ Email               3 │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Domains               │  │ Ask production-build-runner-singapore-01 to…                                          Ask █
+ Board                 │  [Install the popular coding agents] [↻ Keep my app running after restarts]                  █
+ Demo                  │  [What is running on production-build-…?] [◷ Back up my files daily] [Create a bot that…]    █
+ Vault                 │                                                                                              █
+                       │  ── Your computer ────────────────────────────────────────────────────────────── View all › ─█
+On production-build-ru…│  production-build-runner-singapore-01 ● Running · SG Swift Otter · Up 5d 0h                  █
+ Programs              │                                                                                              █
+ Schedules             │  Terminal ⇗  ⧉ copy [QR] [Put Terminal on Board]                                             █
+ Scripts               │  Desktop ⇗   ⧉ copy [QR] [Put Desktop on Board]                                              █
+ Logs                  │  Files ⇗     ⧉ copy [QR] [Put Files on Board]                                                █
+ Tunnels               │  Browser ⇗   ⧉ copy [QR] [Put Browser on Board]                                              █
+ Notes                 │                                                                                              █
+ AI                    │  Programs: 10 running ! 4 need a look                                                        █
+ VMs                   │                                                                                              █
+                       │  ── First steps ───────────────────────── [⋯] ─ ── Start something ──────────────────────────█
                        │  █████░░░░░ 1 of 2                                                                           █
                        │    You have a computer                   ✓ Done New Bot                Open the Board        █
                        │  · Make an API key                              Assistants that work   Programs, terminals   █
                        │                                                 on your computers      and displays side by  █
                        │  TRY NEXT                                                              side                  █
-                       │  · Open production-build-runner-singapore-01                                                 █
-Account                │  · Make a Bot                                   New script             New schedule
- Plans & Billing       │                                                 Saved commands you     Run something every
- Referrals             │  New to Hoody? See how it fits together         can run again          hour, day or week
- Keys and tokens       │
- API                   │                                                 MORE
- Notifications      26 │                                                 Open Keys and tokens  Open Vault
- Account               │                                                 Connect an AI model  Get another computer
-                       │
- + Rent servers        │  ── Bots ───────────────────────── View all › ─ ── Billing ───────────────────── View all › ─
- Guide                 │    Chief · atlas     ◆ Waiting for you [Review] $42.50
- Support             2 │    Support · atlas                    ✓ Working Wallet balance
-                       │    Digest · atlas          i 2 messages waiting
-hub.example.test       │    Ledger · cinder                     ! Paused Servers
+Account                │  · Open production-build-runner-singapore-01
+ Plans & Billing       │  · Make a Bot                                   New script             New schedule
+ Referrals             │                                                 Saved commands you     Run something every
+ Keys and tokens       │  New to Hoody? See how it fits together         can run again          hour, day or week
+ API                   │
+ Notifications      26 │                                                 MORE
+ Account               │                                                 Open Keys and tokens  Open Vault
+                       │                                                 Connect an AI model  Get another computer
+ + Rent servers        │
+ Guide                 │  ── Bots ───────────────────────── View all › ─ ── Billing ───────────────────── View all › ─
+ Support             2 │    Chief · atlas     ◆ Waiting for you [Review] $42.50
+                       │    Support · atlas                    ✓ Working Wallet balance
+hub.example.test       │    Digest · atlas          i 2 messages waiting
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

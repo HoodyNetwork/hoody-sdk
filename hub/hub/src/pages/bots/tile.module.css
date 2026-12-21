@@ -9,7 +9,11 @@
   min-block-size: 0;
 }
 
+/* Both scroll boxes are the containing block of what they hold (as the Bot pane's are, pane.module.css): an absolute box
+   in the log (a visually hidden status line, the Hide task updates checkbox's input) then scrolls with it, instead of
+   staying at its unscrolled place against the Board's tile body. */
 .tile {
+  position: relative;
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
@@ -23,6 +27,7 @@
    thread never scrolls the tile past them. It keeps a few rows' height in a tile shorter than its card;
    the tile then scrolls to it. */
 .tileLog {
+  position: relative;
   flex: 1 1 0;
   min-block-size: 8rem;
   overflow: auto;

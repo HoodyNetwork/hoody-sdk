@@ -3,31 +3,31 @@
  Computers             │  How to use Hoody: ask your agent, connect your own tools, and find every
  Files                 │  link.
  Bots                  │
- Email               3 │                            Lists and tables
- Domains               │  │ Ask your agent          [j] or [k]                    Move down or up
- Board                 │  │ Connect                 [Enter]                       Open the row
- Demo                  │  │ Skills                  [Space]                       Select the row
- Vault                 │  │ Build your own          [.]                           Open the row's menu
-                       │  │ Every link              [\]                           Hide or show the list beside a
-On atlas ▾             │  │ Bots                                                  detail
- Programs              │  │ Tools                   [Esc]                         Close the detail or overlay
- Schedules             │  │ Try this
- Scripts               │  │ Realms                  Terminal
- Logs                  │  │ Topics                  [q]                           Leave the Hub (not while typing)
- Tunnels               │  │ Keyboard                [Ctrl+C]                      Leave the Hub; twice: leave without
- Notes                 │  │▌Look                                                  asking
- AI                    │                            [Ctrl+Z]                      Suspend to the shell (fg to come
- VMs                   │                                                          back)
-                       │                            [Tab] or [Shift+Tab]          Move between controls: the sidebar,
-                       │                                                          then the top bar, then the page
-                       │                            [F6] or [Shift+F6]            Jump to the next or previous area
-                       │                                                          (sidebar, top bar, page)
-                       │                            [Ctrl+M] or [Ctrl+I] or       Ctrl+M, Ctrl+I, Ctrl+[ arrive as
-                       │                            [Ctrl+[]                      Enter, Tab, Esc: run those page keys
-Account                │                                                          from the palette (Ctrl+K)
- Plans & Billing       │                            [Ctrl+S] or [Ctrl+Q]          Ctrl+S / Ctrl+Q may be held by the
- Referrals             │                                                          terminal's flow control: use the
- Keys and tokens       │                                                          palette
+ Email               3 │                            g then m                    Email
+ Domains               │  │ Ask your agent
+ Board                 │  │ Connect                 Lists and tables
+ Demo                  │  │ Skills                  j or k                      Move down or up
+ Vault                 │  │ Build your own          Enter                       Open the row
+                       │  │ Every link              Space                       Select the row
+On atlas ▾             │  │ Bots                    .                           Open the row's menu
+ Programs              │  │ Tools                   \                           Hide or show the list beside a detail
+ Schedules             │  │ Try this                Esc                         Close the detail or overlay
+ Scripts               │  │ Realms
+ Logs                  │  │ Topics                  Terminal
+ Tunnels               │  │ Keyboard                q                           Leave the Hub (not while typing)
+ Notes                 │  │▌Look                    Ctrl+C                      Leave the Hub; twice: leave without
+ AI                    │                                                        asking
+ VMs                   │   [j] [k] move between     Ctrl+Z                      Suspend to the shell (fg to come back)
+                       │   sections                 Tab or Shift+Tab            Move between controls: the sidebar,
+                       │                                                        then the top bar, then the page
+                       │                            F6 or Shift+F6              Jump to the next or previous area
+                       │                                                        (sidebar, top bar, page)
+                       │                            Ctrl+M or Ctrl+I or Ctrl+[  Ctrl+M, Ctrl+I, Ctrl+[ arrive as
+                       │                                                        Enter, Tab, Esc: run those page keys
+Account                │                                                        from the palette (Ctrl+K)
+ Plans & Billing       │                            Ctrl+S or Ctrl+Q            Ctrl+S / Ctrl+Q may be held by the
+ Referrals             │                                                        terminal's flow control: use the
+ Keys and tokens       │                                                        palette
  API                   │
  Notifications      26 │
  Account               │                            ── Look ──────────────────────────────────────────────────────────

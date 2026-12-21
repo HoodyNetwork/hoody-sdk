@@ -1,4 +1,11 @@
 {
+  "server.paid": "Berbayar",
+  "server.free": "Free",
+  "server.dedicated": "Khusus",
+  "server.server": "Server",
+  "server.vcpu": "{{count}} vCPU",
+  "server.cores_other": "{{count}} core",
+  "server.dedicatedCores_other": "{{count}} core khusus",
   "fact.cpu": "Prosesor",
   "fact.cores": "Core",
   "fact.score": "Skor CPU",

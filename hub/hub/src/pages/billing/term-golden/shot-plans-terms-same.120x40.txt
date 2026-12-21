@@ -3,38 +3,38 @@
  Computers             │  Your computers run on a server. A larger plan lets you run more of them
  Files                 │  or give each one more power.
  Bots                  │
- Email               3 │   Plans   Bare metal   Wallet & usage
+ Email               3 │   Plans   Bare metal   Wallet & usage   Documents
  Domains               │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
- Board                 │  │ ✗ fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)                          [Pay now]
+ Board                 │  │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)                    [Pay now]
  Demo                  │
- Vault                 │  (•) Buy a new server  ( ) Upgrade a server 2         ( ) Monthly  (•) Yearly (2 months free)█
-                       │                                                                                              █
+ Vault                 │  (•) Buy a new server  ( ) Upgrade a server 2  Manage servers and renewals                   █
+                       │  ( ) Monthly  (•) Yearly (2 months free)                                                     █
 On this computer       │                                                                                              █
  Programs              │                                                                                              █
- Schedules             │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- Scripts               │  │ ✦ Recommended · 2 on this plan                                                           │█
- Logs                  │  │ Plus                                                                                     │
- Tunnels               │  │ $8.33 / month                                                                            │
- Notes                 │  │ $100.00 billed yearly                                                                    │
- AI                    │  │ $10.00 2 months free Save $20.00                                                         │
- VMs                   │  │                                                                                          │
+ Schedules             │                                                                                              █
+ Scripts               │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+ Logs                  │  │ ✦ Recommended · 2 on this plan                                                           │
+ Tunnels               │  │ Plus                                                                                     │
+ Notes                 │  │ $8.33 / month                                                                            │
+ AI                    │  │ $100.00 billed yearly                                                                    │
+ VMs                   │  │ $10.00 2 months free Save $20.00                                                         │
+                       │  │                                                                                          │
                        │  │                      │                      │                     │                      │
                        │  │ 3                    │ 6 GB                 │ 75 GB               │ up to 50 Mbps        │
                        │  │ vCPU                 │ Memory               │ Disk                │ Network              │
                        │  │                      │                      │                     │                      │
                        │  │                                                                                          │
-                       │  │ Host a site or keep a bot running.                                                       │
-Account                │  │ Up to 12 computers                                                                       │
-▌Plans & Billing       │  │ @ 10 mailboxes · 50 emails a day                                                         │
- Referrals             │  │ ✓ Email on your own domain: you@yourdomain.com                                           │
- Keys and tokens       │  │ ✦ 2× the Free AI allowance                                                               │
- API                   │  │ 25 Bot URLs to share your Bots                                                           │
- Notifications      26 │  │ 50 custom URLs for sites and domains                                                     │
- Account               │  │ 25 snapshots per computer                                                                │
-                       │  │ DE FI SG 3 locations                                                                     │
- + Rent servers        │  │                                                                                          │
- Guide                 │  │ Best rate per computer if you use all the slots.                                         │
- Support             2 │  │                                                                                          │
-                       │  │                                                                           Choose Plus →  │
-hub.example.test       │  └──────────────────────────────────────────────────────────────────────────────────────────┘
+Account                │  │ Host a site or keep a bot running.                                                       │
+▌Plans & Billing       │  │ Up to 12 computers                                                                       │
+ Referrals             │  │ @ 10 mailboxes · 50 emails a day                                                         │
+ Keys and tokens       │  │ ✓ Email on your own domain: you@yourdomain.com                                           │
+ API                   │  │ ✦ Included Hoody AI                                                                      │
+ Notifications      26 │  │ 25 Bot URLs to share your Bots                                                           │
+ Account               │  │ 50 custom URLs for sites and domains                                                     │
+                       │  │ 25 snapshots per computer                                                                │
+ + Rent servers        │  │ DE FI SG 3 locations                                                                     │
+ Guide                 │  │                                                                                          │
+ Support             2 │  │ Best rate per computer if you use all the slots.                                         │
+                       │  │                                                                                          │
+hub.example.test       │  │                                                                           Choose Plus →  │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

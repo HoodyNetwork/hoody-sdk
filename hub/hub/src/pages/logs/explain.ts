@@ -290,7 +290,8 @@ export function session(o: SessionOptions) {
     const done = (rows: ModelRow[], pick: string | null, via: ModelsResult['via'], listed: boolean | null, failed?: boolean): ModelsResult | { state: 'stale' } =>
       alive() && my === gen ? { state: 'ok', rows, pick, via, listed, failed: !!failed } : { state: 'stale' };
     let rows: ModelRow[] | null = null;
-    try { const a = await o.call('GET', '/models', null, {}); rows = isRecord(a) && Array.isArray(a.items) ? rowsOf(a.items) : null; } catch { rows = null; }
+    // Core's list reader (providers.rows): the kit's {items} or an agent's {models}; a body with neither is no list.
+    try { const a = await o.call('GET', '/models', null, {}); rows = isRecord(a) && (Array.isArray(a.items) || Array.isArray(a.models)) ? rowsOf(providers.rows(a, 'models')) : null; } catch { rows = null; }
     if (saved && rows && find(rows, saved)) return done(rows, saved, 'saved', true);
     const m = await configured(realm);
     return done(rows || [], m || FREE, m ? 'default' : 'free', rows ? !!find(rows, m || FREE) : null, !rows);

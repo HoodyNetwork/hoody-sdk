@@ -1,4 +1,6 @@
 {
+  "tag.hoody": "Hoody AI",
+  "empty.computer": "Un computer esegue le tue app, i tuoi agenti e i tuoi Bot.",
   "tab.text": "Testo e tasti",
   "tab.feedback": "Stati compatti e notifiche temporanee",
   "sec.keys": "Indicazioni da tastiera",
@@ -80,7 +82,6 @@
   "stats.alertsDetail": "da gestire",
   "sec.tags": "Tag, indicatori e righe di elenco",
   "sec.tagsDesc": "Un tag identifica una riga e non cambia da solo. Uno stato in tempo reale usa un'etichetta arrotondata. Un monogramma sostituisce il logo del fornitore. Ogni riga è un pulsante, come negli elenchi dei fornitori del selettore di modelli. Ha un indicatore in un riquadro fisso, il nome originale, dati attenuati in coda e lo stesso sfondo al passaggio e al focus.",
-  "tag.provider": "OpenRouter",
   "tag.included": "Incluso",
   "tag.current": "Attuale",
   "tag.needsKey": "Serve una chiave",
@@ -130,7 +131,6 @@
   "compact.errorDefault": "Testo predefinito",
   "sec.emptyPage": "Pagina vuota",
   "empty.title": "Qui trovi i tuoi computer",
-  "empty.body": "Un computer esegue app, agenti e Bot. Il primo è gratis.",
   "empty.action": "Crea un computer",
   "empty.guide": "Come funzionano i computer",
   "empty.hint": "per crearne uno",

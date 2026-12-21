@@ -1,4 +1,5 @@
 {
+  "ask.computerNeeded": "选择一台电脑以开始聊天。",
   "ask.retrySuperseded": "这条消息之后已运行过其他任务。请查看最新消息。",
   "ask.retryBusy": "此对话正在处理任务。请查看最新消息。",
   "ask.retryUnavailable": "无法确认能否安全地重新发送这条消息。请查看最新消息。",
@@ -125,7 +126,6 @@
   "ask.noComputers": "{{realm}} 中暂无电脑",
   "ask.computersNotLoaded": "无法加载 {{realm}} 中的电脑",
   "ask.computersNotLoadedBody": "稍后重试。",
-  "ask.noComputersBody": "第一台免费。",
   "ask.getComputer": "获取电脑",
   "ask.thisRealm": "此领域",
   "ask.provisioning": "{{computer}} 正在设置 · 通常需要 1 至 2 分钟",
@@ -434,5 +434,15 @@
   "ask.skipQuestion": "发送消息会跳过这个问题。",
   "ask.skipTurnEnd": "发送消息会跳过这个问题。这次回复结束后，Claude Code 会读取你的消息。",
   "ask.queuedTurnEnd": "消息已排队，等待这次回复结束。",
-  "ask.questionChanged": "发送回答前，问题已更改。"
+  "ask.questionChanged": "发送回答前，问题已更改。",
+  "ask.reviewCorrected": "自动审查已把发现的问题发送给智能体。下面的回答是智能体收到这些问题后的回答，它的第一次回答在步骤中。",
+  "ask.reviewFix": "你请求的审查已把发现的问题发送给智能体，让它修复。",
+  "ask.reviewChecked": "已请智能体在这里检查自己的工作。下面的回答是它检查之后的回答，它之前的回答在步骤中。",
+  "ask.reviewRefused": "自动审查无法使用它在这台电脑上会用到的设置运行。在选项中将其关闭，即可在不使用它的情况下开始。",
+  "ask.maybeReviewFix": "这可能不是你的消息，而是你请求的审查发给智能体、让它修复的发现的问题。",
+  "ask.reviewSentFindings": "自动审查在这里把发现的问题发送给了智能体。它在此之前的回答在步骤中。",
+  "ask.reviewNoAnswer": "自动审查已把发现的问题发送给智能体，但在智能体再次回答前本轮已结束。它之前的回答在步骤中。",
+  "ask.reviewAnswerMissing": "自动审查替换了这条回答，但修正后的回答没有到达本页。智能体写的内容在步骤中。",
+  "ask.rejectedWithheld": "本轮中提供方拒绝或过滤了一条回复，本页无法判断是哪段文字。收到的最后一条回复在步骤中，不作为回答显示。",
+  "ask.uncheckedWithheld": "本页漏掉了这一轮次的部分内容，因此无法检查其最后一条回复。该回复在步骤中，不作为回答显示。"
 }

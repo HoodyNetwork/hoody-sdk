@@ -1,24 +1,24 @@
- ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Computers                            [Use with your agent]   + Get a computer
- Your computers: start them, open a terminal, and manage access.
-  Computers   Servers   Projects
- ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
- Computers 8 · 4 running · 2 stopped · 1 failed · 1 starting    Servers 3     █
- / Search computers     Filters ▾                                             █
- 8 computers  [ ] Show usage  [Ask the Agent]  [↻ Refresh]  View options ▾    █
- ▌ █ atlas · Home base  Current                                   ● Running  ⋯█
-    █ Personal  · SG n12 · Singapore · 4 dedicated cores · 8 GB RAM           █
-   █ borealis · Acme storefront                                   ● Running  ⋯█
-    █ Acme client  · DE Frankfurt · 2 vCPU · 4 GB RAM                         █
-   █ cedar · Home base                                            ● Stopped  ⋯█
-    █ Personal  · SG n12 · Singapore · 2 dedicated cores · 4 GB RAM           █
-   █ dune · Experiments                                           ● Starting ⋯▀
-    █ Lab  · US ash-3 · Ashburn · 1 vCPU · 2 GB RAM
-   █ ember · Acme storefront                                      ✗ Failed   ⋯
-    █ Acme client  · DE Frankfurt · 2 vCPU · 4 GB RAM
-   █ fjord · Home base                                            ● Paused   ⋯
-    █ Personal  · US ash-3 · Ashburn · 1 vCPU · 2 GB RAM
-   █ granite · Acme storefront                                    ● Running  ⋯
-    █ Acme client  · SG n12 · Singapore · 4 dedicated cores · 16 GB RAM
-   █ harbor · Experiments                                         ● Running  ⋯
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Get a computer                                                       [× Close]
+ ──────────────────────────────────────────────────────────────────────────────
+ ┌────────────────────────────────────┐ ┌────────────────────────────────────┐█
+ │ (•) A new computer                 │ │ ( ) A copy of one of yours         │█
+ │     Start with Debian 13.          │ │     Same files, on the same        │█
+ │                                    │ │     server.                        │█
+ └────────────────────────────────────┘ └────────────────────────────────────┘█
+                                                                              █
+ ─────────────────────────────────────────────────────────────────────────────█
+                                                                              █
+ Name                            ┃ plucky-ruby-cobra   [Suggest another name] ▀
+ Leave this blank to use the
+ suggested name.
+
+ Colour                          ( ) ██ Coral  ( ) ██ Turquoise
+                                 ( ) ██ Sky blue  ( ) ██ Sage  ( ) ██ Cream
+                                 ( ) ██ Plum  ( ) ██ Mint  (•) ██ Sunflower
+                                 Hex code
+                                 │ #F7DC6F                      ████
+
+ Where it runs                       SG Singapore · 16 dedicated cores · 64 G…
+ Your computers on this server   (•)
+ ──────────────────────────────────────────────────────────────────────────────
+                                                        [Cancel]  Get computer

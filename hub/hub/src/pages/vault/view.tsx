@@ -29,7 +29,6 @@ import {
   useDataView,
   useDrawerParam,
   useSearchParam,
-  useShellData,
   useStrings,
 } from '@kit';
 import { hostEnv, realmLabel, useAgentScopeFacts, useRealms } from '@core';
@@ -53,18 +52,6 @@ const ImportDialog = lazyPanel(() => import('./parts/ImportDialog'), 'ImportDial
 const col = createColumnHelper<VaultRow>();
 const REPLACE = 'replace:';
 
-/** The way out of a blocked state: the shell's own Sign out (the account menu's), or nothing when the shell has none. */
-function SignOutAction() {
-  const t = useStrings(strings);
-  const { signOut } = useShellData();
-  if (!signOut) return null;
-  return (
-    <Button icon="logout" onPress={signOut}>
-      {t('access.signOut')}
-    </Button>
-  );
-}
-
 /** A partition's name as people see it: "Global", or the realm's nickname (else its short id). */
 function useNameOf(): (p: Partition) => string {
   const t = useStrings(strings);
@@ -85,7 +72,7 @@ export default function VaultPage() {
       <ListDetailPage
         emptyAsFrame
         header={{ title: t('title'), subtitle: t('subtitle'), actions: <AgentHint page="vault" facts={agentFacts} /> }}
-        list={<NoAccessState title={t('token.title')} body={t('token.body')} action={<SignOutAction />} />}
+        list={<NoAccessState title={t('token.title')} body={t('token.body')} signOut />}
         detail={null}
       />
     );
@@ -298,7 +285,7 @@ function AccountVault() {
                 {t('forbidden.body', { name: partitionName })} <span>{t('partition.pickOther')}</span>
               </>
             }
-            action={<SignOutAction />}
+            signOut
           />
         }
         detail={null}

@@ -8,7 +8,7 @@
   "showing.first": "共 {{total}} 项，显示 {{shown}} 项",
   "select.start": "选择",
   "select.stop": "完成",
-  "select.clearHint": "清除选择 (Esc)",
+  "select.clearHint": "清除选择（Esc）",
   "sort.label": "按 {{name}} 排序",
   "expand.show": "显示",
   "expand.hide": "隐藏",

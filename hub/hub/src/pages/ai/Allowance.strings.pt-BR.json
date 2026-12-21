@@ -1,4 +1,8 @@
 {
+  "credit.loading": "Lendo o crédito de IA…",
+  "credit.separate": "A IA paga usa seu crédito de IA. Adicionar saldo recarrega sua carteira separadamente.",
+  "empty.reading": "Nenhuma cota de servidor para mostrar ainda.",
+  "empty.owned": "A cota de IA aparece para cada servidor seu.",
   "servers": "Seus servidores",
   "label": "Cota do Hoody AI nos seus servidores",
   "col.server": "Servidor",
@@ -6,7 +10,6 @@
   "count_many": "{{count}} servidores",
   "count_other": "{{count}} servidores",
   "empty.title": "Ainda sem servidor",
-  "empty.body": "Você ainda não tem um servidor, por isso não há cota para mostrar. Cada plano de servidor inclui uma cota de IA grátis.",
   "empty.plans": "Ver planos de servidor",
   "truncated": "Aqui aparecem só alguns dos seus servidores. Carteira e uso lista todos.",
   "wallet": "Uso e planos",

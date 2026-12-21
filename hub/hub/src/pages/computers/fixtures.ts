@@ -1,8 +1,10 @@
+import { buyerFixtures } from '@core';
 // Fake-API states of the computers page for hub:dev, hub:shots, tests and specs. Every name comes
 // from core's fixtureWorld (ONE FIXTURE WORLD): atlas is the current computer, the top bar's.
 import { accountContainersRoute, answers, commerce, realmsFixture, routingNode, computerLifecycleRoute, portAddress, containersRoute, defineFixtures, freeTierRoute, fixtureSession, fixtureWorld, manyComputers, probeRoute, programRoutes, redeemRoute, reply, retrySetupRoute, setupFixtures, subsListRoute, type FixtureAnswer, type FixtureRequest, type FixtureRule, type WorldComputer } from '@core';
 import { routes } from './routes';
 import { serverDetailRoutes } from './parts/ServerDetail.data';
+import { canonical } from './parts/ServerDetail.rename';
 import { accessRoutes, egressRoutes } from './data';
 import { resetSnapshotTakes, snapshotReceipts, snapshotRules } from './snapshots/fixtures';
 import { filesRules } from './snapshots/files-fixtures';
@@ -61,6 +63,7 @@ function fromWorld(w: WorldComputer, i: number): Computer {
     project_id: w.project_id,
     server_id: w.server_id,
     server_name: w.server_name,
+    server_display_name: w.server_display_name,
     server: { ...w.server, ...place, specs: { cpu_cores: w.size.cpu, ram_gb: w.size.ram, disk_gb: disk } },
     realm_ids: [...w.realm_ids],
     has_proxy_permissions: scope !== 'none',
@@ -109,9 +112,9 @@ const aiUsage = (list: readonly Server[], truncated = false) =>
         .filter((v) => v.name !== 'old-1')
         .map((v) =>
           v.name === 'n12'
-            ? { server: { id: v.id, name: v.name }, status: 'error' }
+            ? { server: { id: v.id, name: v.name, display_name: v.displayName }, status: 'error' }
             : {
-                server: { id: v.id, name: v.name },
+                server: { id: v.id, name: v.name, display_name: v.displayName },
                 status: 'ok',
                 as_of: SOON,
                 lanes:
@@ -132,6 +135,7 @@ const planSize = (name: string): { cpu: number; ram: number; disk: number } | nu
 const servers: Server[] = W.servers.map((v) => ({
   id: v.id,
   name: v.name,
+  displayName: v.display_name,
   place: v.city,
   cc: v.country,
   cpu: planSize(v.name)?.cpu ?? v.cpu,
@@ -144,13 +148,13 @@ const servers: Server[] = W.servers.map((v) => ({
   cap: { used: W.computers.filter((c) => c.server_id === v.id).length, max: CAP },
 }));
 /** The three groups plus a server whose answer does not say what it is (Other servers). */
-const kindServers: Server[] = [...servers, { ...(servers[0] as Server), id: '5e0000000000000000000099', name: 'old-1', place: 'Oslo', cc: 'NO', kind: null, days: 9, cap: null }];
+const kindServers: Server[] = [...servers, { ...(servers[0] as Server), id: '5e0000000000000000000099', name: 'old-1', displayName: 'Oslo Lab', place: 'Oslo', cc: 'NO', kind: null, days: 9, cap: null }];
 /** 18 rented servers for the long Servers list: the world's three, then more in the same cities. */
 const manyServers: Server[] = [
   ...servers,
   ...Array.from({ length: 15 }, (_, i): Server => {
     const like = servers[i % servers.length] as Server;
-    return { ...like, id: (0x5e1000 + i).toString(16).padStart(24, '0'), name: `${like.name.replace(/-?\d+$/, '')}-${20 + i}`, free: false, days: 2 + ((i * 7) % 40), cap: null };
+    return { ...like, displayName: '', id: (0x5e1000 + i).toString(16).padStart(24, '0'), name: `${like.name.replace(/-?\d+$/, '')}-${20 + i}`, free: false, days: 2 + ((i * 7) % 40), cap: null };
   }),
 ];
 
@@ -177,13 +181,14 @@ const subs: Subscription[] = W.billing.subscriptions.map((x) => {
     plan: planOf(x.plan),
     server_id: v?.id ?? null,
     server_name: x.server,
+    server_display_name: v?.display_name ?? null,
     region: v ? { region: v.country.toLowerCase(), country: v.country, city: v.city } : null,
     paid_through: paidAhead(x.paidThrough, x.state) ?? x.paidThrough,
     auto_renew: x.autoRenew,
   };
 });
 /** A made-up subscription on a server of its own (not one of the world's), at place i of a long list. */
-const padSub = (i: number): Subscription => ({ ...subs[0]!, id: `sub_pad${i}`, server_id: (0x5e2000 + i).toString(16).padStart(24, '0'), server_name: `pad-${i}` });
+const padSub = (i: number): Subscription => ({ ...subs[0]!, id: `sub_pad${i}`, server_id: (0x5e2000 + i).toString(16).padStart(24, '0'), server_name: `pad-${i}`, server_display_name: null });
 // A full page of subscriptions (one read): the world's two, then made-up ones on other servers.
 const subsPage: Subscription[] = Array.from({ length: 50 }, (_, i) => subs[i] ?? padSub(i));
 /** 63 subscriptions, more than one read of 50: fra-7's overdue one is the 56th, on the second page. */
@@ -203,7 +208,7 @@ const listedOnly: Server[] = servers.filter((x) => x.name !== 'fra-7');
  *  subscription's), its room, and specs as the API sends them for a slice: cores and memory, with the processor model,
  *  threads and network of the host it runs on (a slice has no disk inventory, and its disk limit is not
  *  in the answer). The panel shows the plan's limits instead of these. */
-const paidView = (v: Server) => ({
+const paidView = (v: Server, disk: number | null = null) => ({
   id: v.id,
   server_id: v.id,
   pool_id: null,
@@ -211,6 +216,7 @@ const paidView = (v: Server) => ({
   server: {
     id: v.id,
     name: v.name,
+    display_name: v.displayName,
     country: v.cc,
     city: v.place,
     is_vm: true,
@@ -219,7 +225,7 @@ const paidView = (v: Server) => ({
     specs: {
       cpu: { model: 'Intel Xeon Silver 4314', cores: v.cpu, threads: 32 },
       ram: { capacity_gb: v.ram },
-      disks: null,
+      disks: disk === null ? null : { total_gb: disk },
       network: { bandwidth_mbps: 1000, bandwidth_formatted: '1 Gbps', traffic_tb: null, traffic_unlimited: true },
       additional: { ipv4_count: 1, ipv6_enabled: false },
     },
@@ -341,7 +347,8 @@ const list = (rows: readonly Computer[]) =>
 const rentals = (v: readonly Server[]) =>
   v.map((x) => ({
     server_id: x.id,
-    server: { id: x.id, name: x.name, city: x.place, country: x.cc, specs: { cpu_cores: x.cpu, ram_gb: x.ram, disk_gb: x.disk }, ...(x.kind === null ? {} : { is_vm: x.kind !== 'metal' }) },
+    ...(x.rentalId ? { id: x.rentalId } : {}),
+    server: { id: x.id, name: x.name, display_name: x.displayName, city: x.place, country: x.cc, specs: { cpu_cores: x.cpu, ram_gb: x.ram, disk_gb: x.disk }, ...(x.kind === null ? {} : { is_vm: x.kind !== 'metal' }) },
     is_free_tier: x.free,
     remaining_days: x.days,
     status: x.status,
@@ -1268,6 +1275,10 @@ const viaHost = (): string => {
  * These are states of the Projects view and of an open computer.
  */
 export const stateOpens: Readonly<Record<string, StateOpen>> = {
+  createServersLoading: { path: '?get=1' },
+  paidBoughtLater: { path: '?get=1' },
+  paidLaterOverFree: { path: '?get=1' },
+  serversError: { path: '/servers' },
   projectExpired: { path: '/projects' },
   projectOnlyExpired: { path: '/projects' },
   projectOutsideOnlyDown: { path: '/projects' },
@@ -1297,6 +1308,8 @@ export const stateOpens: Readonly<Record<string, StateOpen>> = {
   portsEmpty: { path: '?sel=atlas.00a1&tab=ports' },
   portsError: { path: '?sel=atlas.00a1&tab=ports' },
   fwError: { path: '?sel=atlas.00a1&tab=network' },
+  // Paused capacity changes nothing on the list: it is seen in Get a computer's server row.
+  createPaused: { path: '?get=1' },
 };
 
 /** The account's default computer (parts/DefaultSwitch.tsx), for its own tests and the `defaultSwitch` state. The
@@ -1381,11 +1394,84 @@ export function defaultRules(w: DefaultWorld, rows: readonly Computer[] = comput
 }
 const CEDAR = computers.find((c) => c.name === 'cedar')!.id;
 
+function namedServers(mode: 'save' | 'taken' | 'stale' | 'lost' | 'recover' | 'old' | 'rtl' | 'limited'): FixtureRule[] {
+  const { denver, detroit, falkenstein, helsinki } = W.serverNames;
+  const old = mode === 'old';
+  const shared = { status: 'active', free: false, cap: { used: 1, max: 8 }, days: 12, disk: 80 };
+  const paid: Server = { ...shared, ...denver, kind: 'subserver',
+    displayName: old ? '' : mode === 'rtl' ? 'مختبر هندسة الحاسوب ومعالجة البيانات في دنفر' : denver.displayName };
+  const second: Server = { ...shared, ...detroit, kind: 'subserver',
+    ...(old ? { id: '11122334455667788992abbc', displayName: '', place: paid.place, cpu: paid.cpu, ram: paid.ram } : {}) };
+  const metal: Server = { ...shared, ...falkenstein, kind: 'metal', rentalId: '5112233445566778899aabbc', cap: null };
+  const free: Server = { ...shared, ...helsinki, free: true, kind: 'free', days: null };
+  if (old) {
+    paid.id = '01122334455667788991abbc';
+    metal.displayName = free.displayName = '';
+    free.cpu = free.ram = null;
+  }
+  if (mode === 'limited') {
+    second.cap = { used: 8, max: 8 };
+    metal.status = 'hold';
+  }
+  const placed = [metal, free];
+  const rows = [second, paid].map(({ name: server_name, ...s }, i): Subscription => ({
+    ...paidOnlySub('active'), id: i ? '4112233445566778899aabbc' : '4112233445566778899aabbd',
+    server_id: s.id, server_name, server_display_name: s.displayName || null,
+    region: { region: i ? 'us-west' : 'us-east', city: s.place, country: 'US' },
+    plan: { title: old || i ? 'Large' : 'Small', resources: { cpu_cores: s.cpu ?? undefined, ram_gb: s.ram ?? undefined, disk_limit_gb: 80 } },
+  }));
+  const design: Computer = { ...computers[0]!, id: '7112233445566778899aabbc', name: 'design', server_id: paid.id,
+    server_name: 'node-den-1', subserver_name: paid.name, server_display_name: paid.displayName || null,
+    server: { name: 'node-den-1', display_name: paid.displayName || null, paid_subserver: true,
+      city: paid.place, country: 'US', specs: { cpu_cores: paid.cpu, ram_gb: paid.ram } } };
+  const versions = new Map([[paid, '102030405060708090a0b0c0'], [free, '102030405060708090a0b0c2'], [metal, '102030405060708090a0b0c3']]);
+  let changes = 0;
+  return [
+    reply(routes.servers, () => ok({ data: rentals(placed) })),
+    reply(serverDetailRoutes.one, (r) => {
+      const v = [paid, second, free, metal].find((s) => s.id === sidOf(r));
+      if (!v) return answers.refused(404, 'NOT_FOUND');
+      const data = placed.includes(v) ? rentals([v])[0]! : paidView(v, old ? v.disk : null);
+      const revision = versions.get(v) ?? null;
+      return ok({ data: { ...data, server: { ...data.server, display_name_version: old || v === second ? null : revision } } });
+    }),
+    reply(serverDetailRoutes.rename, (r) => {
+      const target = [paid, free, metal].find((v) => v.id === sidOf(r));
+      if (!target || old) return answers.refused(403, 'FORBIDDEN');
+      const input = r.body as { display_name: string; expected_version: string };
+      if (input.expected_version !== versions.get(target)) return answers.refused(409, 'SERVER_DISPLAY_NAME_STALE');
+      if (mode === 'lost') return answers.lost();
+      if (mode === 'taken') return answers.refused(409, 'SERVER_DISPLAY_NAME_TAKEN');
+      const stale = mode === 'stale' && !changes;
+      const name = stale ? 'Denver Studio' : canonical(input.display_name);
+      const revision = ++changes === 1 ? '102030405060708090a0b0c1' : changes.toString(16).padStart(24, '0');
+      versions.set(target, revision);
+      target.displayName = name;
+      if (target === paid) rows[1]!.server_display_name = design.server_display_name = design.server!.display_name = name;
+      if (stale) return answers.refused(409, 'SERVER_DISPLAY_NAME_STALE');
+      if (mode === 'recover') return answers.lost();
+      return ok({ statusCode: 200, data: { server_id: target.id, display_name: name, display_name_version: revision } });
+    }),
+    ...base({ computers: [design], servers: placed, subs: { rows } }),
+  ];
+}
+
 export default defineFixtures({
   default: 'many',
   states: {
+    buyer: [...buyerFixtures('buyer'), ...base({ computers: [], servers: [], realmProjects: [], projectRows: [], subs: { rows: [] } })],
+    eligible: [...buyerFixtures('eligible'), ...base({ computers: [], servers: [], realmProjects: [], projectRows: [], subs: { rows: [] } })],
+    availabilityUnread: [...buyerFixtures('availabilityUnread'), ...base({ computers: [], servers: [], realmProjects: [], projectRows: [], subs: { rows: [] } })],
     /** 12 computers, mixed states, two servers. */
     many: base(),
+    names: namedServers('save'),
+    namesTaken: namedServers('taken'),
+    namesStale: namedServers('stale'),
+    namesLost: namedServers('lost'),
+    namesRecover: namedServers('recover'),
+    namesOld: namedServers('old'),
+    namesRtl: namedServers('rtl'),
+    namesLimited: namedServers('limited'),
     /** 60 rows for the long list. */
     long: base({ computers: many }),
     /** cedar is the account's default computer (its badge, Make default… on the others, the guided delete). */
@@ -1772,7 +1858,7 @@ export default defineFixtures({
     serverExtendHold: [reply(routes.servers, ok({ data: extendRows('hold') })), ...base()],
     /** One server rented twice: an ended rental the list keeps, then the live one. */
     rentalHistory: [
-      reply(routes.servers, ok({ data: [{ ...rentals(servers.slice(0, 1))[0], id: 'rent-old', status: 'expired', remaining_days: 0 }, { ...rentals(servers.slice(0, 1))[0], id: 'rent-new', status: 'active' }, ...rentals(servers.slice(1))] })),
+      reply(routes.servers, ok({ data: [{ ...rentals(servers.slice(0, 1))[0], id: 'rent-old', server: { ...rentals(servers)[0]!.server, display_name: null }, status: 'expired', remaining_days: 0 }, { ...rentals(servers.slice(0, 1))[0], id: 'rent-new', status: 'active' }, ...rentals(servers.slice(1))] })),
       ...base(),
     ],
     serversError: [reply(routes.servers, answers.refused(500, 'SERVER_ERROR')), reply(subsListRoute, answers.refused(500, 'SERVER_ERROR')), ...base()],
@@ -1892,6 +1978,13 @@ export default defineFixtures({
     detailExpired: base({ computers: computers.map((c) => (c.name === 'atlas' ? { ...c, status: 'stopped', server_expired: true, server_expired_at: '2026-11-02T09:00:00Z', server_expired_reason: 'Server rental ended', ...(c.server ? { server: { ...c.server, expires_at: '2026-11-02T09:00:00Z' } } : {}) } as Computer : c)) }),
     realms30: base({ computers: computers.map((c) => (c.name === 'atlas' ? { ...c, realm_ids: ['f1f1f1f1f1f1f1f1f1f1f1f1', 'f2f2f2f2f2f2f2f2f2f2f2f2', 'f3f3f3f3f3f3f3f3f3f3f3f3', ...Array.from({ length: 27 }, (_, i) => `${(i + 16).toString(16).padStart(2, '0')}`.repeat(12))] } : c)) }),
     /** Get a computer with every server full: nothing has room, so the Server row says so and offers more room. */
+    createServersLoading: [reply(routes.servers, answers.ok({ data: rentals(servers) }, 15_000)), ...base()],
+    createProjectsLoading: [projectsLate(15_000), ...base()],
+    createProjectsError: [reply(probeRoute, answers.refused(500, 'SERVER_ERROR')), ...base()],
+    createPaidBusy: base({ computers: [], zero: 'empty', servers: [], subs: { rows: [{ ...paidOnlySub('active'), active_operation_id: 'a'.repeat(24) }] } }),
+    createPaidStuck: base({ computers: [], zero: 'empty', servers: [], subs: { rows: [paidOnlySub('change_stuck')] } }),
+    createPaidEnded: base({ computers: [], zero: 'empty', servers: [], subs: { rows: [{ ...paidOnlySub('active'), paid_through: '2020-01-01T00:00:00Z' }] } }),
+    createPaused: [reply(routes.servers, ok({ data: rentals(servers).map((r) => ({ ...r, server: { ...r.server, is_vm: true, computer_capacity: { used: 0, max: 0 } } })) })), ...base()],
     createNoRoom: [reply(routes.servers, ok({ data: rentals(servers).map((r) => ({ ...r, server: { ...r.server, is_vm: true, computer_capacity: { used: 8, max: 8 } } })) })), ...base()],
     /** A long realm list: the world's realms plus 18 more (a few named), for Get a computer's capped Other realms. */
     createManyRealms: [

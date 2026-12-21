@@ -3,38 +3,38 @@
  Computers             │  Publish an app from your device through atlas, or give atlas access to a
  Files                 │  service on your device. 2 sessions connected to atlas
  Bots                  │
- Email               3 │  ! Could not read this computer's tunnels. Showing what was read now.   [↻ Try again]  Details
- Domains               │  / Search by address or…    Filters ▾   6 entries  [Sort by port (highest first)]  [↻ Refresh]
- Board                 │
- Demo                  │  ▾ Device at 203.0.113.x · 3
- Vault                 │        :3000 · Web address                                                                   ⋯
-                       │        https://6a00…0001-c0a7…00a1-http-3000.n12.fixture.invalid
-On atlas ▾             │        :5173 · Web address                                                                   ⋯
- Programs              │        https://6a00…0001-c0a7…00a1-http-5173.n12.fixture.invalid
- Schedules             │        :5432 · Inside this computer                                                          ⋯
- Scripts               │        127.0.0.1:5432
- Logs                  │
-▌Tunnels               │  ▾ Device at 192.0.2.x · 2
- Notes                 │        :5432 · Inside this computer                                                          ⋯
- AI                    │        127.0.0.2:5432
- VMs                   │        :6379 · Inside this computer                                                          ⋯
+ Email               3 │  !  Could not read this computer's tunnels                                  Try again  Details
+ Domains               │     The service is unavailable right now.
+ Board                 │     Showing what was read now
+ Demo                  │  / Search by address or…    Filters ▾   6 entries  [Sort by port (highest first)]  [↻ Refresh]
+ Vault                 │
+                       │  ▾ Device at 203.0.113.x · 3
+On atlas ▾             │        :3000 · Web address                                                                   ⋯
+ Programs              │        https://6a00…0001-c0a7…00a1-http-3000.n12.fixture.invalid
+ Schedules             │        :5173 · Web address                                                                   ⋯
+ Scripts               │        https://6a00…0001-c0a7…00a1-http-5173.n12.fixture.invalid
+ Logs                  │        :5432 · Inside this computer                                                          ⋯
+▌Tunnels               │        127.0.0.1:5432
+ Notes                 │
+ AI                    │  ▾ Device at 192.0.2.x · 2
+ VMs                   │        :5432 · Inside this computer                                                          ⋯
+                       │        127.0.0.2:5432
+                       │        :6379 · Inside this computer                                                          ⋯
                        │        127.0.0.1:6379
                        │
                        │  ▾ Reconnecting or closing · 1
                        │        :8080 · Web address                                                                   ⋯
-                       │        https://6a00…0001-c0a7…00a1-http-8080.n12.fixture.invalid · seen now
-                       │
-Account                │
- Plans & Billing       │  Questions
- Referrals             │  ▸ What is a tunnel for?
- Keys and tokens       │  ▸ Should I publish my app or give my Hoody computer private access to a service?
- API                   │  ▸ Which port on the computer should I use?
- Notifications      26 │  ▸ Which ports does the Hub warn about?
- Account               │  ▸ When do I tick the password box?
-                       │  ▸ Why did my tunnel fail to open?
- + Rent servers        │  ▸ Why doesn't a web address load?
- Guide                 │  ▸ What does "Reconnecting or closing" mean?
- Support             2 │
-                       │
+Account                │        https://6a00…0001-c0a7…00a1-http-8080.n12.fixture.invalid · seen now
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │  Questions
+ API                   │  ▸ What is a tunnel for?
+ Notifications      26 │  ▸ Should I publish my app or give my Hoody computer private access to a service?
+ Account               │  ▸ Which port on the computer should I use?
+                       │  ▸ Which ports does the Hub warn about?
+ + Rent servers        │  ▸ When do I tick the password box?
+ Guide                 │  ▸ Why did my tunnel fail to open?
+ Support             2 │  ▸ Why doesn't a web address load?
+                       │  ▸ What does "Reconnecting or closing" mean?
 hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,14 +1,18 @@
+import { buyerFixtures } from '@core';
 // Fake-API states of the billing page for hub:dev, hub:shots, tests and specs.
 // State names are the shots' and tests' vocabulary: ?fx=<state>. Every state starts from `base` and overrides keys.
 import { defineFixtures, type FixtureState } from '@app/fixtures';
 import { SAMPLE_FACTS, answers, commerce, listingRules, reply, type FixtureRule } from '@core';
 import type { CheckoutQuote, ListingPrices } from './checkout-logic';
-import { type Availability, type Balance, type Identity, type Listing, type ServerKinds, resetUnknownCheckouts, withPlanTerms, withSubTerms } from './data';
+import { type Availability, type Balance, type Identity, type Listing, resetUnknownCheckouts, withPlanTerms, withSubTerms } from './data';
+import { rentalServers } from './inventory';
+import { metalRenewRoute } from './renew.data';
 import { day } from './logic';
 import { type MailPlans, parseMailPlans } from './mail-plans';
 import type { PaidRegion } from './plans-regions';
 import type { RawBonus, RawPlan, RawSub, RawUsage, ReturnState, SubsRead } from './types';
 import servers, { resetFixtureServer as resetServers } from './servers/fixtures';
+import { type DocsFx, docRules, resetDocsFixture } from './documents/fixtures';
 
 const DAY = 86_400_000;
 const iso = (days: number) => new Date(Date.now() + days * DAY).toISOString();
@@ -125,7 +129,7 @@ const SUBS: RawSub[] = [
     id: 'a1b2c3d4e5f60718293a4b01',
     state: 'active',
     server_id: S_N12,
-    server_name: 'n12',
+    server_name: 'n12', server_display_name: 'Swift Otter',
     country: 'SG',
     region: { region: 'sg-sin', country: 'SG', city: 'Singapore' },
     plan_id: PLUS.id,
@@ -138,7 +142,7 @@ const SUBS: RawSub[] = [
     id: 'a1b2c3d4e5f60718293a4b02',
     state: 'held',
     server_id: S_FRA,
-    server_name: 'fra-7',
+    server_name: 'fra-7', server_display_name: 'Bright Lynx',
     country: 'DE',
     region: { region: 'de-fra', country: 'DE', city: 'Frankfurt' },
     plan_id: PRO.id,
@@ -152,7 +156,7 @@ const SUBS: RawSub[] = [
     id: 'a1b2c3d4e5f60718293a4b03',
     state: 'active',
     server_id: S_SIN,
-    server_name: 'Singapore M',
+    server_name: 'Singapore M', server_display_name: 'Calm Falcon',
     country: 'SG',
     region: { region: 'sg-sin', country: 'SG', city: 'Singapore' },
     plan_id: PRO.id,
@@ -175,13 +179,13 @@ const SUBS: RawSub[] = [
 ];
 
 const subs: SubsRead = { subs: SUBS, partial: null };
-const clashSubs = () => ['a', 'b'].map((c, i) => ({ ...SUBS[1]!, id: `${c.repeat(16)}deadbeef`, server_name: `clash-${i + 1}` }));
+const clashSubs = () => ['a', 'b'].map((c, i) => ({ ...SUBS[1]!, id: `${c.repeat(16)}deadbeef`, server_name: `clash-${i + 1}`, server_display_name: `Build ${i + 1}` }));
 // Two upgradeable servers whose ids share the last 8 characters: only the whole id tells them apart.
-const TWIN = (c: string, i: number): RawSub => ({ ...SUBS[0]!, id: `${c.repeat(16)}0a0b0c0d`, server_id: `srv-twin-${i}`, server_name: `twin-${i}` });
+const TWIN = (c: string, i: number): RawSub => ({ ...SUBS[0]!, id: `${c.repeat(16)}0a0b0c0d`, server_id: `srv-twin-${i}`, server_name: `twin-${i}`, server_display_name: `Development ${i}` });
 const twinSubs = () => [TWIN('c', 1), TWIN('d', 2), ...SUBS.slice(1)];
 // twin-2's server as the usage read names it (a 24-hex server id).
 const TWIN2_SRV = '7712aa0b0c0d0e0f10111299';
-const heldSubs = (n: number) => Array.from({ length: n }, (_, i) => ({ ...SUBS[1]!, id: `a1b2c3d4e5f6071829${String(i).padStart(6, '0')}`, server_name: `held-${i + 1}` }));
+const heldSubs = (n: number) => Array.from({ length: n }, (_, i) => ({ ...SUBS[1]!, id: `a1b2c3d4e5f6071829${String(i).padStart(6, '0')}`, server_name: `held-${i + 1}`, server_display_name: `Workshop ${i + 1}` }));
 
 // ── Email per plan (GET /mail/plans, the API's example answer, parsed) ─────────────
 
@@ -216,7 +220,7 @@ const lane = (pct: number, hours = 2) => ({
 const usage: RawUsage = {
   servers: [
     {
-      server: { id: S_N12, name: 'n12' },
+      server: { id: S_N12, name: 'n12', display_name: 'Swift Otter' },
       status: 'ok',
       as_of: iso(0),
       lanes: {
@@ -228,7 +232,7 @@ const usage: RawUsage = {
       },
     },
     {
-      server: { id: S_SIN, name: 'Singapore M' },
+      server: { id: S_SIN, name: 'Singapore M', display_name: 'Calm Falcon' },
       status: 'ok',
       as_of: iso(0),
       lanes: {
@@ -240,7 +244,7 @@ const usage: RawUsage = {
       },
     },
     {
-      server: { id: S_FRA, name: 'fra-7' },
+      server: { id: S_FRA, name: 'fra-7', display_name: 'Bright Lynx' },
       status: 'ok',
       as_of: iso(0),
       lanes: {
@@ -252,7 +256,7 @@ const usage: RawUsage = {
       },
     },
     {
-      server: { id: S_FREE, name: 'ash-3' },
+      server: { id: S_FREE, name: 'ash-3', display_name: 'Vivid Hawk' },
       status: 'ok',
       as_of: iso(0),
       lanes: {
@@ -264,7 +268,7 @@ const usage: RawUsage = {
       },
     },
     {
-      server: { id: S_RENT, name: 'Tokyo M' },
+      server: { id: S_RENT, name: 'Tokyo M', display_name: 'Tokyo Workshop' },
       status: 'unavailable',
       as_of: iso(0),
       lanes: {},
@@ -273,15 +277,13 @@ const usage: RawUsage = {
   truncated: false,
 };
 
-const kinds: ServerKinds = { [S_FREE]: 'free', [S_RENT]: 'bare_metal' };
-
 // 'usage-bare-next': a server on Large, the biggest plan, and its AI usage row.
 const S_BIG = '6612aa0b0c0d0e0f10111219';
 const BIG_SUB: RawSub = {
   id: 'a1b2c3d4e5f60718293a4b05',
   state: 'active',
   server_id: S_BIG,
-  server_name: 'osa-9',
+  server_name: 'osa-9', server_display_name: 'Winter Fox',
   country: 'JP',
   plan_id: RETIRED_MAX.id,
   plan: terms(RETIRED_MAX),
@@ -290,7 +292,7 @@ const BIG_SUB: RawSub = {
   active_operation_id: null,
 };
 const BIG_USAGE: NonNullable<RawUsage['servers']>[number] = {
-  server: { id: S_BIG, name: 'osa-9' },
+  server: { id: S_BIG, name: 'osa-9', display_name: 'Winter Fox' },
   status: 'ok',
   as_of: iso(0),
   lanes: { chat: lane(90), decisions: lane(50), search: lane(30), speech: lane(0), transcription: lane(0) },
@@ -352,8 +354,8 @@ const quoteUpgrade = q({
   ],
   notes: [{ k: 'up.until', v: dated(() => iso(11), { price: '$29.00' }) }],
   warnings: [
-    { k: 'up.downtime', v: { server: 'n12' } },
-    { k: 'up.oneWay', v: { server: 'n12' } },
+    { k: 'up.downtime', v: { server: 'Swift Otter' } },
+    { k: 'up.oneWay', v: { server: 'Swift Otter' } },
   ],
 });
 
@@ -466,10 +468,87 @@ export const listings: Listing[] = [
 export const EXT_N12 = '7e0000000000000000000012';
 const EXT_ASH = '5e0000000000000000000003';
 export const extendSent: unknown[] = [];
-const extStore = { end: null as string | null };
+export const EXT_TOKYO = '7e0000000000000000000018';
+const tokyoEnd = iso(3);
+const extStore = { end: null as string | null, tokyo: null as string | null };
+// Dedicated auto-renew (PUT /rentals/{id}/auto-renew): a state that sets `renew` answers as an API that has the
+// feature (the rental reads carry its fields); without it the API is one without the feature (no field, no switch).
+// The switch's sends land in renewStore by rental, so the rows read again show them, as the API does. A turn-off
+// clears the agreed price, so the next turn-on accepts the current one (auto_renew_needs_confirm goes).
+interface RenewFx {
+  on?: boolean;
+  /** The quote went above the agreed price: the rental waits for the new price to be accepted. */
+  needsConfirm?: boolean;
+  /** The quote in cents (default the term's price: $35.00 for 30 days, $99.00 for 90; $39.00 with a new price); null:
+   *  no price readable. */
+  price?: number | null;
+  /** The renewal term in days (default 30): the last term bought, which the API previews while it is off. */
+  term?: number;
+  /** On, but its term has no price now: nothing is scheduled (renewal is paused). */
+  paused?: boolean;
+  /** How the switch's send is answered (default done); `rate` refuses turning on only, as the API's limiter does. */
+  mode?: 'done' | 'pending' | 'rate' | 'refused';
+  /** The quote (cents) the API offers once a send has reached it (the quote moved meanwhile): what a turn-off answers. */
+  movedPrice?: number;
+}
+export const renewSent: unknown[] = [];
+const renewStore: Record<string, { on: boolean; agreed: boolean }> = {};
+/** A quote (cents) every read reports from here on (tests: the price moves while a dialog is open). */
+let renewQuote: number | null = null;
+export function setRenewQuote(cents: number | null): void {
+  renewQuote = cents;
+}
+/** A send whose answer was lost lands late (tests): the rental holds that value from here on, as the API would. */
+export function landRenew(on: boolean): void {
+  renewStore[EXT_TOKYO] = { on, agreed: !on || (renewStore[EXT_TOKYO]?.agreed ?? false) };
+}
+function renewFields(id: string, end: string, r: RenewFx) {
+  const kept = renewStore[id];
+  const on = kept ? kept.on : r.on === true;
+  const confirm = on && r.needsConfirm === true && !(kept?.agreed ?? false);
+  const at = new Date(Date.parse(end) - DAY).toISOString();
+  const term = r.term ?? 30;
+  const base = r.paused && on ? null : r.price !== undefined ? r.price : r.needsConfirm ? 3900 : term === 90 ? 9900 : 3500;
+  const price = renewQuote !== null ? renewQuote : kept && r.movedPrice !== undefined ? r.movedPrice : base;
+  return {
+    auto_renew: on,
+    auto_renew_term_days: term,
+    auto_renew_price_cents: price,
+    auto_renew_needs_confirm: confirm,
+    next_renewal_at: on && !confirm && !(r.paused && on) ? at : null,
+  };
+}
+const tokyo = (renew?: RenewFx) => {
+  const end = extStore.tokyo ?? tokyoEnd;
+  return {
+    id: EXT_TOKYO, server_id: S_RENT, status: 'active', is_free_tier: false, rental_end: end,
+    renewal_pricing_frozen: { '30': 3500, '90': 9900 },
+    ...(renew ? renewFields(EXT_TOKYO, end, renew) : {}),
+    server: { id: S_RENT, name: 'Tokyo M', display_name: 'Tokyo Workshop', city: 'Tokyo', country: 'JP', is_vm: false },
+  };
+};
+const freeServer = {
+  server_id: S_FREE, status: 'active', is_free_tier: true,
+  server: { id: S_FREE, name: 'ash-3', display_name: 'Vivid Hawk', city: 'Ashburn', country: 'US', is_vm: true, computer_capacity: { max: 3 } },
+};
+// A dedicated server and a free server can be the entire account. Keep the
+// long names identical on the list, usage cards and rental confirmation.
+const pair = () => [
+  { ...tokyo(), server: { ...tokyo().server, name: 'amber-hound-dee-sg', display_name: 'Swift Hound', city: 'Singapore', country: 'SG' } },
+  { ...freeServer, server: { ...freeServer.server, name: 'free-coral-macaw-ace-de-015', display_name: 'Neon Jackal', city: 'Frankfurt', country: 'DE' } },
+];
+const accountRentals = (ids: string[], renew?: RenewFx) => ({
+  get data() {
+    return rentalServers({ data: [tokyo(renew), freeServer].filter((r) => ids.includes(r.server_id)) });
+  },
+});
 export function resetExtendFixture(): void {
   extendSent.length = 0;
   extStore.end = null;
+  extStore.tokyo = null;
+  renewSent.length = 0;
+  for (const k of Object.keys(renewStore)) delete renewStore[k];
+  renewQuote = null;
 }
 /** A send whose answer was lost lands late (tests): the last body sent moves n12's end as the API would have. */
 export function landLastExtend(): void {
@@ -481,12 +560,15 @@ export function landLastExtend(): void {
 }
 type ExtendMode = 'done' | 'pending' | 'refused' | 'lostApplied';
 interface ExtendFx {
+  pairOnly?: boolean;
   status?: 'active' | 'hold' | 'expired';
   /** Days from now to the rental's end (negative: it passed). */
   endDays?: number;
   /** The price list as the API sends it (days → cents); null: none fixed; undefined: the field left out. */
   tiers?: Record<string, number> | null;
   mode?: ExtendMode;
+  /** The API has dedicated auto-renew, with this state (RenewFx). */
+  renew?: RenewFx;
 }
 function extendRules(o: ExtendFx = {}): FixtureRule[] {
   const { rentalsRoute, extendRoute } = commerce.commerceRoutes;
@@ -503,27 +585,45 @@ function extendRules(o: ExtendFx = {}): FixtureRule[] {
     server_id: '5e0000000000000000000012',
     is_free_tier: false,
     ...(o.tiers === undefined && 'tiers' in o ? {} : { renewal_pricing_frozen: tiers }),
-    server: { id: '5e0000000000000000000012', name: 'n12', city: 'Singapore', country: 'SG', is_vm: false },
+    server: { id: '5e0000000000000000000012', name: 'n12', display_name: 'Swift Otter', city: 'Singapore', country: 'SG', is_vm: false },
   });
-  const ash = { id: EXT_ASH, rental_end: iso(3650), status: 'active', server_id: EXT_ASH, is_free_tier: true, server: { id: EXT_ASH, name: 'ash-3', city: 'Ashburn', country: 'US', is_vm: true } };
+  const ash = { id: EXT_ASH, rental_end: iso(3650), status: 'active', server_id: EXT_ASH, is_free_tier: true, server: { id: EXT_ASH, name: 'ash-3', display_name: 'Vivid Hawk', city: 'Ashburn', country: 'US', is_vm: true } };
   return [
-    reply(rentalsRoute, () => answers.ok({ statusCode: 200, data: [n12(), ash] })),
+    reply(rentalsRoute, () => answers.ok({ statusCode: 200, data: o.pairOnly ? pair() : [n12(), ash, tokyo(o.renew)] })),
+    reply(metalRenewRoute, (req) => {
+      renewSent.push(req.body);
+      const r = o.renew ?? {};
+      const on = (req.body as { auto_renew?: unknown } | null)?.auto_renew === true;
+      const mode = r.mode ?? 'done';
+      if (mode === 'rate' && on) return answers.refused(429, 'RATE_LIMIT_EXCEEDED');
+      if (mode === 'refused') return answers.refused(409, 'RENTAL_NOT_RENEWABLE');
+      if (!req.path.endsWith('/' + EXT_TOKYO + '/auto-renew')) return answers.refused(404, 'RENTAL_NOT_FOUND');
+      // Not committed and no answer: a read shows the old value, so the send stays held (Check again, Stop tracking).
+      if (mode === 'pending') return answers.pending5xx();
+      const was = renewStore[EXT_TOKYO];
+      // A turn-off clears the agreed price; a turn-on after one accepts the current quote.
+      renewStore[EXT_TOKYO] = { on, agreed: on ? (was?.agreed ?? false) : true };
+      return answers.ok({ statusCode: 200, message: 'Auto-renew updated', data: { id: EXT_TOKYO, ...renewFields(EXT_TOKYO, tokyo().rental_end, r) } });
+    }),
     reply(extendRoute, (req) => {
       extendSent.push(req.body);
       const b = (req.body ?? {}) as { additional_days?: number; expected_rental_end?: string };
       const mode = o.mode ?? 'done';
       if (mode === 'refused') return answers.refused(409, 'CHARGE_EXCEEDS_MAX');
       if (mode === 'pending') return answers.pending5xx();
-      if (b.expected_rental_end !== endNow()) return answers.refused(409, 'EXTENSION_ALREADY_APPLIED');
-      const moved = new Date(Date.parse(endNow()));
+      const isTokyo = req.path.endsWith('/' + EXT_TOKYO + '/extend');
+      const end = isTokyo ? tokyo().rental_end : endNow();
+      if (b.expected_rental_end !== end) return answers.refused(409, 'EXTENSION_ALREADY_APPLIED');
+      const moved = new Date(Date.parse(end));
       moved.setUTCDate(moved.getUTCDate() + (b.additional_days ?? 0));
-      extStore.end = moved.toISOString();
+      if (isTokyo) extStore.tokyo = moved.toISOString();
+      else extStore.end = moved.toISOString();
       if (mode === 'lostApplied') return answers.lost();
       const cents = Number(tiers?.[String(b.additional_days)] ?? 0);
       return answers.ok({
         statusCode: 200,
         message: 'Rental extended successfully',
-        data: { rental: { id: EXT_N12, rental_end: extStore.end, status: 'active', amount: '115.00', remaining_days: 31 }, transaction: { id: '7e00000000000000000000aa', amount: cents / 100, currency: 'USD' } },
+        data: { rental: { id: isTokyo ? EXT_TOKYO : EXT_N12, rental_end: moved.toISOString(), status: 'active', amount: '115.00', remaining_days: 31 }, transaction: { id: '7e00000000000000000000aa', amount: cents / 100, currency: 'USD' } },
       });
     }),
   ];
@@ -544,7 +644,7 @@ const base: FixtureState = {
   balance: { data: balance },
   bonus: { data: bonus },
   identity: { data: identity },
-  kinds: { data: { kinds, free: { max: 3 } } },
+  kinds: accountRentals([S_RENT, S_FREE]),
   availability: { data: availability },
   return: { data: null },
   resume: { data: { kind: 'buy', plan: 'fam-plus' } },
@@ -552,7 +652,8 @@ const base: FixtureState = {
   ...quotes,
   autoRenew: { outcome: 'done' },
   billingTerm: { outcome: 'done' },
-  rules: extendRules(),
+  // Extend rental, then Documents (documents/fixtures.ts: billing details, documents, Past purchases).
+  rules: [...extendRules(), ...docRules()],
   claimBonus: {
     outcome: 'done',
     data: { result: 'granted', amount_usd: '10.00' },
@@ -566,6 +667,22 @@ const base: FixtureState = {
 };
 
 const only = (over: FixtureState): FixtureState => ({ ...base, ...over });
+
+/** The Documents view's states: the base page with its documents server in another mode. */
+export const DOCS_STATES: Readonly<Record<string, DocsFx>> = {
+  'documents-none': { noProfile: true },
+  'documents-denied': { denied: true },
+  'documents-error': { listFails: true },
+  'documents-empty': { empty: true, noProfile: true },
+  'documents-save-unknown': { save: 'lostApplied' },
+  'documents-conflict': { save: 'conflict' },
+  'documents-generate-unknown': { generate: 'lostApplied' },
+  'documents-reissue-unknown': { reissue: 'lostApplied' },
+  'documents-pdf-unavailable': { pdf: 'unavailable' },
+};
+function docsStates(): Record<string, FixtureState> {
+  return Object.fromEntries(Object.entries(DOCS_STATES).map(([k, o]) => [k, only({ rules: [...extendRules(), ...docRules(o)] })]));
+}
 
 // A quote's Wallet balance line reads the same balance the quote answers with (balanceCents).
 const walletAt = (lines: CheckoutQuote['lines'], cents: number): CheckoutQuote['lines'] =>
@@ -680,6 +797,20 @@ const termsState = (over: FixtureState = {}): FixtureState =>
     ...over,
   });
 
+// The wallet and usage share server identities, including a free server and a
+// dedicated machine with no subscription. Only the latter can be extended.
+const walletAccount = (ids: string[], plans: RawSub[] = [], general = '120.00', over: FixtureState = {}) =>
+  termsState({
+    subs: { data: { subs: plans, partial: null } },
+    kinds: accountRentals(ids),
+    balance: { data: { general, referral: '0.00', owed: '0.00' } },
+    usage: { data: { ...usage, servers: usage.servers?.filter((r) => ids.includes(r.server?.id ?? '')) } },
+    bonus: { data: null },
+    resume: { data: null },
+    ...over,
+  });
+const due = (on: boolean) => termSub({ ...SUBS[0]!, auto_renew: on, paid_through: iso(2) }, 1);
+
 const retStates: Record<string, ReturnState | null> = {
   'return-received': { state: 'received' },
   'return-processing': { state: 'processing' },
@@ -745,14 +876,41 @@ function withServers(own: Readonly<Record<string, FixtureState>>, ownDefault: st
   };
   const svDefault = servers.states[servers.default] as FixtureState;
   const out: Record<string, FixtureState> = {};
-  for (const [k, st] of Object.entries(own)) out[k] = join(st, svDefault, false);
+  for (const [k, st] of Object.entries(own)) out[k] = join(st, ['buyer', 'buyerWidgets', 'eligibleWidgets', 'unreadWidgets', 'eligible', 'availabilityUnread'].includes(k) ? { ...servers.states['res-empty'] as FixtureState, balance: { data: { general: 0, referral: 0, cents: 0 } } } : svDefault, false);
   for (const [k, st] of Object.entries(servers.states)) out[`servers-${k}`] = join(own[ownDefault] as FixtureState, st as FixtureState, (st as FixtureState & { account?: unknown }).account !== svDefault.account);
   return out;
 }
 
+const emptyWallet = only({ subs: { data: { subs: [], partial: null } }, kinds: accountRentals([]),
+      usage: { data: { servers: [], truncated: false } }, bonus: { data: null }, balance: { data: { ...balance, general: '0.00' } } });
+
 export default defineFixtures({
   default: 'many',
   states: withServers({
+    buyerWidgets: emptyWallet,
+    eligibleWidgets: emptyWallet,
+    unreadWidgets: emptyWallet,
+    buyer: only({
+      subs: { data: { subs: [], partial: null } }, kinds: accountRentals([]),
+      usage: { data: { servers: [], truncated: false } }, bonus: { data: null },
+      balance: { data: { ...balance, general: '0.00' } }, rules: buyerFixtures('buyer'),
+    }),
+    // Not eligible for Free, but already renting bare metal: no "Free plan isn't available" banner anywhere.
+    buyerRenting: only({
+      subs: { data: { subs: [], partial: null } }, kinds: accountRentals([S_RENT]),
+      usage: { data: { servers: [], truncated: false } }, bonus: { data: null },
+      balance: { data: { ...balance, general: '0.00' } }, rules: buyerFixtures('buyer'),
+    }),
+    eligible: only({
+      subs: { data: { subs: [], partial: null } }, kinds: accountRentals([]),
+      usage: { data: { servers: [], truncated: false } }, bonus: { data: null },
+      balance: { data: { ...balance, general: '0.00' } }, rules: buyerFixtures('eligible'),
+    }),
+    availabilityUnread: only({
+      subs: { data: { subs: [], partial: null } }, kinds: accountRentals([]),
+      usage: { data: { servers: [], truncated: false } }, bonus: { data: null },
+      balance: { data: { ...balance, general: '0.00' } }, rules: buyerFixtures('availabilityUnread'),
+    }),
     many: base,
     // Billing terms: the plans with a term row (offers that differ: the help counts the plans), the same offer on every
     // plan (the help states it), one term only (no row); the subscriptions' terms and renewals; Change billing term.
@@ -761,7 +919,31 @@ export default defineFixtures({
     'plans-one-term': termsState({ plans: { data: ONE_PLANS } }),
     // What the plans are for: an account with its free server only (Upgrade a server waits for a paid one), and one with
     // one paid server that can upgrade (n12; fra-7 is held). plans-terms has two (n12 and Singapore M).
-    'plans-free-only': termsState({ subs: { data: { subs: [], partial: null } } }),
+    'plans-free-only': walletAccount([S_FREE]),
+    'wallet-dedicated': walletAccount([S_RENT]),
+    // Dedicated auto-renew, as an API with the feature answers: off, on, a new price to accept, a send whose answer
+    // was lost, and turn-ons refused by the request limiter.
+    ...Object.fromEntries(([
+      ['wallet-renew-off', { on: false }],
+      ['wallet-renew-off-90', { on: false, term: 90 }],
+      ['wallet-renew-on', { on: true }],
+      ['wallet-renew-confirm', { on: true, needsConfirm: true }],
+      ['wallet-renew-confirm-rate', { on: true, needsConfirm: true, mode: 'rate' }],
+      ['wallet-renew-confirm-moved', { on: true, needsConfirm: true, movedPrice: 7900 }],
+      ['wallet-renew-paused', { on: true, paused: true }],
+      ['wallet-renew-unknown', { on: false, mode: 'pending' }],
+      ['wallet-renew-rate', { on: false, mode: 'rate' }],
+    ] as const).map(([k, r]) => [k, walletAccount([S_RENT], [], '120.00', { kinds: accountRentals([S_RENT], r), rules: extendRules({ renew: r }) })])),
+    'wallet-dedicated-free': walletAccount([S_RENT, S_FREE], [], '0.01', {
+      kinds: { get data() { return rentalServers({ data: pair() }); } },
+      rules: extendRules({ pairOnly: true }),
+      usage: { data: { servers: pair().map(({ server }, i) => ({ ...usage.servers![i ? 3 : 0], server })), truncated: false } },
+    }),
+    'wallet-plan': walletAccount([S_N12], [TERM_SUBS[0]!]),
+    'wallet-off-short': walletAccount([S_N12], [due(false)], '0.01'),
+    'wallet-due': walletAccount([S_N12], [due(true)], '0.01'),
+    'wallet-unpaid': walletAccount([S_FRA], [TERM_SUBS[1]!]),
+    'wallet-rentals-error': walletAccount([S_RENT], [], '0.01', { kinds: { error: 'server' } }),
     'plans-one-server': termsState({ subs: { data: { subs: [TERM_SUBS[0]!, TERM_SUBS[1]!], partial: null } } }),
     'checkout-terms-medium': termsState({ 'quote.buyTerms': { data: buyTerms(P_PRO) } }),
     // A wallet that covers the yearly charge, so Confirm is open and the refusal is the confirm's own answer.
@@ -811,14 +993,26 @@ export default defineFixtures({
     'extend-refused': only({ rules: extendRules({ mode: 'refused' }) }),
     'extend-noprice': only({ rules: extendRules({ tiers: null }) }),
     'extend-ended': only({ rules: extendRules({ status: 'expired', endDays: -20 }) }),
+    // Documents (?view=documents): no billing details yet; a token that may not read them (the list still reads); a list
+    // that fails; nothing at all; a save, an invoice and a replacement whose answers are lost; a revision conflict; a PDF
+    // that cannot be made.
+    ...docsStates(),
     // the page
     empty: only({
       subs: { data: { subs: [], partial: null } },
-      kinds: { data: { kinds: {}, free: null } },
+      kinds: accountRentals([]),
       usage: { data: { servers: [], truncated: false } },
       bonus: { data: null },
     }),
+    // An empty account that may not read AI usage: the plans and the rentals were read whole, so the list is empty.
+    'empty-usage-forbidden': only({
+      subs: { data: { subs: [], partial: null } },
+      kinds: accountRentals([]),
+      usage: { error: 'forbidden' },
+      bonus: { data: null },
+    }),
     loading: only({
+      kinds: { pending: true },
       subs: { pending: true },
       plans: { pending: true },
       usage: { pending: true },
@@ -827,6 +1021,7 @@ export default defineFixtures({
       identity: { pending: true },
     }),
     error: only({
+      kinds: { error: 'server' },
       subs: { error: 'server' },
       plans: { error: 'server' },
       usage: { error: 'server' },
@@ -914,9 +1109,9 @@ export default defineFixtures({
       subs: {
         data: {
           subs: [
-            { ...SUBS[0]!, server_name: 'production-web-frontend-singapore-primary-cluster-node-with-a-very-long-name-01' },
+            { ...SUBS[0]!, server_display_name: 'Singapore production frontend and application' },
             SUBS[1]!,
-            { ...SUBS[2]!, server_name: 'Singapore Medium build and staging server for the whole data team, second one' },
+            { ...SUBS[2]!, server_display_name: 'Singapore Medium build and staging for data' },
             SUBS[3]!,
           ],
           partial: null,
@@ -1006,7 +1201,7 @@ export default defineFixtures({
           subs: [
             {
               ...SUBS[0]!,
-              server_name: 'production-eu-central-primary-database-and-api-gateway-node-01',
+              server_display_name: 'Central production database and API gateway',
               plan: {
                 ...terms(PLUS),
                 title: 'Plus with a very long plan title that must be cut with an ellipsis',
@@ -1024,7 +1219,7 @@ export default defineFixtures({
           subs: Array.from({ length: 24 }, (_, i) => ({
             ...SUBS[i % 3]!,
             id: `a1b2c3d4e5f60718293a${(i + 10).toString(16).padStart(4, '0')}`,
-            server_name: `node-${i + 1}`,
+            server_name: `node-${i + 1}`, server_display_name: `Staging ${i + 1}`,
           })),
           partial: null,
         },
@@ -1233,6 +1428,10 @@ export default defineFixtures({
     'regions-all-full': only({ regions: { data: REGIONS.map((r) => ({ ...r, available: false })) } }),
     'regions-none': only({ regions: { data: [] } }),
     'send-rate': SEND_FAIL('RATE_LIMITED'),
+    // A reservation whose first payment is the renewal price (no setup fee).
+    'reserve-no-setup': only({ prices: { data: { ...listingPrices, 'reserve:mkt_sin_m': { '30': [3500, 0], '90': [9900, 0], '180': [18900, 0] } } } }),
+    // A reserve asking for auto-renew without confirming a renewal price that differs from the first payment.
+    'send-renew-ask': SEND_FAIL('AUTO_RENEW_CONFIRMATION_REQUIRED', { field: 'auto_renew_max_cents', auto_renew_price_cents: 4200 }),
     'send-permission': SEND_FAIL('FORBIDDEN'),
     'send-justtaken': SEND_FAIL('SERVER_UNAVAILABLE'),
     'send-outofstock': SEND_FAIL('OUT_OF_STOCK'),
@@ -1242,8 +1441,16 @@ export default defineFixtures({
 
 /** States whose difference shows on the Wallet & usage tab rather than the default Plans tab. */
 export const stateOpens: Readonly<Record<string, { path: string }>> = {
+  'wallet-dedicated': { path: '?view=wallet' },
+  'wallet-dedicated-free': { path: '?view=wallet' },
+  'wallet-plan': { path: '?view=wallet' },
+  'wallet-off-short': { path: '?view=wallet' },
+  'wallet-due': { path: '?view=wallet' },
+  'wallet-unpaid': { path: '?view=wallet' },
+  'wallet-rentals-error': { path: '?view=wallet' },
   'usage-forbidden': { path: '?view=wallet#usage' },
   'usage-throttled': { path: '?view=wallet#usage' },
+  ...Object.fromEntries(Object.keys(DOCS_STATES).map((k) => [k, { path: '?view=documents' }])),
 };
 
 /** A new terminal session starts (term/app/boot.ts, through app/fixtures.ts resetFixtureServers): this fake server
@@ -1254,4 +1461,5 @@ export function resetFixtureServer(): void {
   resetServers();
   resetUnknownCheckouts();
   resetExtendFixture();
+  resetDocsFixture();
 }

@@ -2,10 +2,10 @@
  Plans & Billing            ! Wallet $42.50  Low · 1 unpaid server  [Add funds]
  Your computers run on a server. A larger plan lets you run more of them
  or give each one more power.
-  Plans   Bare metal   Wallet & usage
+  Plans   Bare metal   Wallet & usage   Documents
  ━━━━━━━───────────────────────────────────────────────────────────────────────
- │ ✗ fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)           [Pay now]
- (•) Buy a new server  ( ) Upgrade a server 2                                 █
+ │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)     [Pay now]
+ (•) Buy a new server  ( ) Upgrade a server 2  Manage servers and renewals    █
                                                                               ▀
  ┌───────────────────────────────────────────────────────────────────────────┐
  │ Shared server · 2 on this plan                                            │

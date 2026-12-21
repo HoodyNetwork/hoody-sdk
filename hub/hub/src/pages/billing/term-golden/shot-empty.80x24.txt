@@ -1,7 +1,7 @@
  ≡  ▐━┓ HOODY                     ◆ Personal ▾  No computers yet ▾  [A]  ^K · ?
  Plans & Billing                                     Wallet $42.50   Add funds
- See what’s due, pay for your servers and track Free AI.
-  Plans   Bare metal   Wallet & usage
+ Manage your servers, check your balance and track AI usage.
+  Plans   Bare metal   Wallet & usage   Documents
  ─────────────────────━━━━━━━━━━━━━━━━─────────────────────────────────────────
  ┌───────────────────────────────────────────────────────────────────────────┐█
  │                                                                           │█
@@ -10,15 +10,15 @@
  │                                                                           │█
  │                                                                           │█
  │   Use your balance for servers and renewals.                              │█
- │   Review AI usage Reservation history                                     │
+ │   Review AI usage Reservation history                                     │▀
  └───────────────────────────────────────────────────────────────────────────┘
 
 
- Server subscriptions
- Pay, upgrade or change when a server renews.
- What happens when auto-renew is off
+ Your servers
 
- · No servers yet
-   A paid server comes with its own computers and
-   free AI. See the plans to get one.
+ · No servers to manage
+   Compare the plans to get a server. A bare-metal order waiting for
+   delivery is listed on the Bare metal tab.
+    See plans
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

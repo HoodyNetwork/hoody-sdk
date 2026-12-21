@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                   ◆ All realms ▾  No computers yet ▾  [A]  ^K · ?
+ │ Usage ▾
+ Usage
+ Daily counts start again at Oct 24, 2026, 12:00 AM.
+ ── Sending today ────────────────────────────────────────────────────────────█
+ │ i Receive only. Sending email needs a server. We couldn’t check Free plan  █
+ │   availability. Adding funds tops up your wallet. Choose a server          █
+ │   separately.                                                              █
+ │   View shared plans  Bare metal  Add funds  Try again                      █
+ ── Storage ──────────────────────────────────────────────────────────────────█
+ Account storage                                              unknown of 10 GB
+ ─────────────────────────────────────────────────────────────────────────────
+ Fast-reading space                                500 MB of 500 MB ██████████
+ ─────────────────────────────────────────────────────────────────────────────
+
+ Recent mail kept ready to open. Being full is normal.
+ ── Addresses ────────────────────────────────────────────────────────────────
+ Mailboxes                                                   0 of 1 ░░░░░░░░░░
+ ─────────────────────────────────────────────────────────────────────────────
+ Names on Hoody domains                                      0 of 1 ░░░░░░░░░░
+ ─────────────────────────────────────────────────────────────────────────────
+ Aliases                                                               Custom
+                                                           4 of 100 █░░░░░░░░░
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

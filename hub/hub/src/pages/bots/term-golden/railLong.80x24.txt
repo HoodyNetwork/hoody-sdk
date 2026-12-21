@@ -5,13 +5,13 @@
  16               13            1              2
  on 1 computer    Show          Show           Show
  / Search               Filters ▾          4 Bots  [↻ Refresh]  View options ▾█
-  ‖ SG a-computer-name-that-goes-on-and-on-and-on-to-sixt… ! Paused [Resume] ██
-    12 more Bots · Paused after a sign-in change                             ██
- i a-computer-name-that-goes-on-and-on-and-on-to-sixty-three-chars: More Bots██
-   than the list can show.                                                   ██
- ────────────────────────────────────────────────────────────────────────────██
- ! cinder-production-worker-eu-central-01: Couldn't read this       Try again█▀
-   computer's Bots.
+ !  cinder-production-worker-eu-central-01: The Hub   Open computer  Try again█
+    couldn’t load this information.                                           █
+  ‖ SG a-computer-name-that-goes-on-and-on-and-on-to-sixty… ! Paused [Resume] █
+    12 more Bots · Paused after a sign-in change                              █
+ i a-computer-name-that-goes-on-and-on-and-on-to-sixty-three-chars: More Bots █
+   than the list can show.                                                    ▀
+ ─────────────────────────────────────────────────────────────────────────────
  ▌ C Chief with a very long Bot name that keeps…  ● Waiting for you [Answer] ⋯
      Waiting for an answer or approval
       · Runs the team day: triage, approvals and summaries

@@ -40,7 +40,7 @@ for (const cols of [80, 120, 200] as const) {
     const foot = lines.findIndex((l, i) => i > top && l.includes(FOOT));
     expect(frame).not.toContain(strings['widget.all']);
     // The first line's facts are set apart; the "need a look" pill is not under the programs link's underline.
-    expect(lines.slice(top, foot + 1).join('\n')).toMatch(/atlas .*Running · .*Singapore · Up /);
+    expect(lines.slice(top, foot + 1).join('\n')).toMatch(/atlas .*Running · SG Swift Otter · Up /);
     // The foot: the link is the programs count only; "need a look" stands after it, outside the link.
     const r = s.renderer as unknown as { root: never; stdin: never };
     const flat = (ns: readonly SemNode[], out: SemNode[] = []): SemNode[] => { for (const n of ns) { out.push(n); flat(n.children, out); } return out; };
@@ -75,7 +75,7 @@ test('no server name: no dot stands alone on the facts line', async () => {
       const answer = await inner(method, url, body, opts, meta);
       const list = (answer as { data?: { computers?: Record<string, unknown>[] } } | undefined)?.data?.computers;
       if (method.toUpperCase() === 'GET' && /\/computers(\?|$)/.test(url) && Array.isArray(list)) {
-        return { ...(answer as object), data: { ...(answer as { data: object }).data, computers: list.map((c) => ({ ...c, server_name: undefined, server: undefined })) } };
+        return { ...(answer as object), data: { ...(answer as { data: object }).data, computers: list.map((c) => ({ ...c, server_name: undefined, server_display_name: undefined, server: undefined })) } };
       }
       return answer;
     },
@@ -89,5 +89,6 @@ test('no server name: no dot stands alone on the facts line', async () => {
   expect(facts).not.toMatch(/·\s*·/);
   expect(facts).not.toMatch(/Running\s*·\s*(│|$)/);
   expect(facts).not.toContain('n12');
+  expect(facts).not.toContain('Swift Otter');
   expect(s.failures).toEqual([]);
 }, 240_000);

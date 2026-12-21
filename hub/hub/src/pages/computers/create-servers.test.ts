@@ -2,11 +2,26 @@
 // specs.ram.capacity_gb, specs.disks.total_gb) and, for a free slice held by the caller, server.computer_capacity.
 // The page's servers read maps them, so the Servers list shows specs and the create form shows used/total.
 import { describe, expect, it } from 'vitest';
+import { placeServers, serverWords } from './logic';
+import { serverFilterOptions } from './parts/serverShown';
 import { computersTable } from './data';
 
 const select = (raw: unknown) => computersTable.reads!.servers!.select!(raw, undefined as never) as Array<Record<string, unknown>>;
 
 describe('servers read', () => {
+  it('keeps the technical placement and filter id when the fresh spelling changes', () => {
+    const id = '0112233445566778899aabbc';
+    const name = 'paid-2e0a34ab83ef451127a91b0c';
+    const sub = { id: 'sub', state: 'active', server_id: id, server_name: name, server_display_name: 'Bright Lynx', paid_through: '2099-01-01' };
+    const c = { id: 'design', name: 'design', status: 'running', project_id: 'p', server_id: id, server_name: 'node-den-1', subserver_name: name };
+    for (const label of ['Bright Lynx', 'Denver Lab']) {
+      const rows = placeServers([], [sub], new Map([[id, { displayName: label, cpu: 6, ram: 16, disk: null, cap: null }]]));
+      expect(rows[0]).toMatchObject({ id, name });
+      expect(serverWords(rows[0]!).label).toBe(label);
+      expect(serverFilterOptions([c], rows, '')).toEqual([{ key: id, name: label }]);
+    }
+  });
+
   it('reads nested specs and the capacity gauge', () => {
     const [s] = select({
       data: [

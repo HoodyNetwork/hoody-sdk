@@ -16,7 +16,7 @@
  ▸ What is the difference between turning a skill on and trusting it?         █
  ▸ What do instructions and memory add to my agents?                          █
  ▸ What are loops, TODOs and workflows?                                       █
- ▸ What happens to a workflow while it runs?                                  ▀
+ ▸ What happens to a workflow while it runs?
  ▸ What do rules and hooks do, and what is a settings chat?
  ▸ What do the GitHub and MCP connections give my agents?
  ▸ Why does a chat say Settle it first?

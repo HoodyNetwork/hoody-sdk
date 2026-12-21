@@ -21,6 +21,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, posix, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { cssRules, splitTop, type Rule } from './conformance/cssScan';
+import { conditionCopiesHold, HIGHLIGHTS, normSelector, stripComments, tokenMap as lookTokenMap } from './conformance/lookTokens';
+import { POP_TEXT } from '../kit/theme/rules';
 
 type Files = Readonly<Record<string, string>>;
 const SRC = join(import.meta.dirname, '..');
@@ -277,14 +279,31 @@ const lum = (c: RGBA) => {
   return 0.2126 * ch(c[0]) + 0.7152 * ch(c[1]) + 0.0722 * ch(c[2]);
 };
 const contrast = (a: RGBA, b: RGBA) => { const hi = Math.max(lum(a), lum(b)), lo = Math.min(lum(a), lum(b)); return (hi + 0.05) / (lo + 0.05); };
-const POP_TEXT = ['--hx-ink', '--hx-muted', '--hx-faint'] as const;
+
+/** A look's stylesheet (shell/looks.ts): kit/themes/<name>.css, token values for :root[data-hx-look="<name>"]. */
+const LOOK_SHEET = /^kit\/themes\/([\w-]+)\.css$/;
+/** Whether a selector alternative is one of a look stylesheet's own roots (light, dark, a highlight). */
+const lookRoot = (look: string, alt: string) => new RegExp(`^:root\\[data-hx-look="${look}"\\](\\[data-hx-theme="dark"\\])?(\\[data-hx-hl="[\\w-]+"\\])?$`).test(normSelector(alt));
+/** The conditions of tokens.css set again over the looks (app/conformance.looks.test.ts): its declarations count as
+ *  tokens.css's own only while the file holds exactly those copies. */
+const LOOKS_AFTER = 'kit/looks.after.css';
 
 export function judgeFocusContrast(files: Files): string[] {
   const text = files['kit/tokens.css'] ?? '';
   const light = tokenMap(text, ':root');
   const dark = new Map([...light, ...tokenMap(text, ':root[data-hx-theme="dark"]')]);
+  // Each look, in light and dark, under no highlight and under each: the whole cascade of tokens.css and the look
+  // (app/conformance/lookTokens.ts).
+  const looks = Object.keys(files).flatMap((f) => {
+    const look = LOOK_SHEET.exec(f)?.[1];
+    if (!look) return [];
+    const css = stripComments(files[f] ?? '');
+    return (['light', 'dark'] as const).flatMap((mode) =>
+      ['', ...HIGHLIGHTS].map((hl) => [`${look} ${mode}${hl ? ` ${hl}` : ''}`, lookTokenMap(look, mode, hl, css, stripComments(text))] as const),
+    );
+  });
   const bad: string[] = [];
-  for (const [theme, map] of [['light', light], ['dark', dark]] as const) {
+  for (const [theme, map] of [['light', light], ['dark', dark], ...looks] as const) {
     const fill = over(parseColor(resolveToken('--pop-hover', map)), parseColor(resolveToken('--pop-bg', map)));
     for (const t of POP_TEXT) {
       const ratio = contrast(over(parseColor(resolveToken(t, map)), fill), fill);
@@ -604,15 +623,26 @@ export function judgeTokens(files: Files): string[] {
     for (const d of r.decls.filter((x) => guarded.has(x.prop) && !SPACING.has(x.prop)))
       for (const a of altsOf(r)) count.set(`${a.replace(/'/g, '"')} ${d.prop}`, (count.get(`${a.replace(/'/g, '"')} ${d.prop}`) ?? 0) + 1);
   for (const [k, n] of count) if (n > 1) bad.push(`${TOKENS} ${k}: defined ${n} times under one theme root (a conditional colour the judges cannot read)`);
-  for (const f of Object.keys(files))
+  for (const f of Object.keys(files)) {
+    // The verified copies of tokens.css's own conditional blocks (a coarse pointer's --pad-card-y, performance mode's
+    // --sh-pop) are tokens.css's values again; anything else in that file is judged like any stylesheet.
+    if (f === LOOKS_AFTER && conditionCopiesHold(files[f] ?? '', stripComments(files[TOKENS] ?? ''))) continue;
+    // A look's stylesheet is a theme root too, for its own look only (app/conformance.looks.test.ts keeps its shape).
+    const look = LOOK_SHEET.exec(f)?.[1];
     for (const r of rulesIn(files, f))
       for (const d of r.decls.filter((x) => guarded.has(x.prop)))
-        if (f !== TOKENS || !altsOf(r).every((a) => THEME_ROOTS.has(a.replace(/'/g, '"'))))
-          bad.push(`${f} ${r.sel.trim()} ${d.prop}: defined outside the theme roots of ${TOKENS}`);
-  const all = cssRules(files[TOKENS] ?? '').flatMap((r) => r.decls);
+        if (look ? !altsOf(r).every((a) => lookRoot(look, a)) : f !== TOKENS || !altsOf(r).every((a) => THEME_ROOTS.has(a.replace(/'/g, '"'))))
+          bad.push(`${f} ${r.sel.trim()} ${d.prop}: defined outside the theme roots of ${look ? `the look ${look}` : TOKENS}`);
+  }
+  // The surface tokens are defined in tokens.css (a look may re-point one, never be its only definition) and name
+  // approved palette shades there and in every look.
+  const own = cssRules(files[TOKENS] ?? '').flatMap((r) => r.decls);
+  const all = Object.keys(files)
+    .filter((f) => f === TOKENS || LOOK_SHEET.test(f))
+    .flatMap((f) => cssRules(files[f] ?? '').flatMap((r) => r.decls));
   for (const name of SURFACE_TOKENS) {
     const defs = all.filter((d) => d.prop === name).map((d) => d.value.trim());
-    if (defs.length === 0) bad.push(`${name}: not defined`);
+    if (!own.some((d) => d.prop === name)) bad.push(`${name}: not defined in ${TOKENS}`);
     for (const v of defs) {
       const ref = /^var\((--hx-[\w-]+)\)$/.exec(v);
       if (!ref || !APPROVED_PALETTE.has(ref[1] as string)) bad.push(`${name}: ${v} (one of the approved palette shades only: no new grey)`);
@@ -809,10 +839,25 @@ const MUTANTS: readonly (readonly [string, (f: Files) => string[], () => Files])
   ['a background shorthand on the header divider selector', judgeDividers, () => append(DT, '.table:not(.list) .thead th:not(.thCheck) + th:not(.thActions) { background: var(--hx-fill); }')],
   ['an :is() whose strongest branch is exempt lifts a cell fill over the divider', judgeDividers, () => append(DT, '.table:not(.list) .tr > :is(td, .tdCheck:hover):not(.tdActions) { background: var(--hx-hover); }')],
   ['a page draws a gradient cell divider', judgeDividers, () => ({ ...REAL, 'pages/x/x.module.css': '.grid td + td { background-image: linear-gradient(red, red); }' })],
+  // A look's stylesheet (kit/themes/<name>.css) is a theme root for its own look only, and its surfaces are judged too.
+  ['a look gives a surface token a new grey', judgeTokens, () => ({ ...REAL, 'kit/themes/zz.css': ':root[data-hx-look="zz"] { --pop-bg: #fafafa; }' })],
+  ['a look stylesheet sets a palette token on another element', judgeTokens, () => ({ ...REAL, 'kit/themes/zz.css': '.popover { --hx-raised: #fafafa; }' })],
+  ['a look stylesheet sets a palette token for another look', judgeTokens, () => ({ ...REAL, 'kit/themes/zz.css': ':root[data-hx-look="yy"] { --hx-raised: #fafafa; }' })],
+  ['a look loses the focused fill contrast in dark', judgeFocusContrast, () => ({ ...REAL, 'kit/themes/zz.css': ':root[data-hx-look="zz"][data-hx-theme="dark"] { --pop-hover: var(--hx-muted); }' })],
+  ['a look light value carries into dark and loses the contrast there', judgeFocusContrast, () => ({ ...REAL, 'kit/themes/zz.css': ':root[data-hx-look="zz"] { --hx-muted: #3a3a3a; }' })],
+  // The highlight and quoting cases passed the first form of these judges; the conditions file is exempt only as copies.
+  ['a look loses the focused fill contrast under one highlight', judgeFocusContrast, () => ({ ...REAL, 'kit/themes/zz.css': ':root[data-hx-look="zz"] { --hx-raised: #fafafa; } :root[data-hx-look="zz"][data-hx-theme="dark"] { --hx-raised: #2b2b2b; } :root[data-hx-look="zz"][data-hx-hl="mint"] { --pop-hover: var(--hx-muted); }' })],
+  ['a look single-quotes the rule that loses the contrast', judgeFocusContrast, () => ({ ...REAL, 'kit/themes/zz.css': ":root[data-hx-look='zz'][data-hx-theme='dark'] { --pop-hover: var(--hx-muted); }" })],
+  ['the conditions file sets a surface token beside its copies', judgeTokens, () => append(LOOKS_AFTER, ':root[data-hx-look] { --pad-card-y: 0; }')],
+  ['the conditions file sets a surface token in a copy it changed', judgeTokens, () => replaceIn(LOOKS_AFTER, /--sh-pop: 0 0 #0000;/, '--sh-pop: 0 0 4px #000;')],
+  ['a surface token defined by a look only', judgeTokens, () => ({ ...replaceIn(TOKENS, /--pop-bg:[^;]*;/, ''), 'kit/themes/zz.css': ':root[data-hx-look="zz"] { --pop-bg: var(--hx-raised); } :root[data-hx-look="zz"][data-hx-theme="dark"] { --hx-ink: #eee; }' })],
 ];
 
 /** Legitimate CSS each judge must accept (the judges govern their elements and states, nothing more). */
 const CONTROLS: readonly (readonly [string, (f: Files) => string[], () => Files])[] = [
+  // A look re-points its own palette and surfaces at its roots: allowed.
+  ['a look sets its palette and a surface at its own roots', judgeTokens, () => ({ ...REAL, 'kit/themes/zz.css': ':root[data-hx-look="zz"] { --hx-raised: #fafafa; --pop-bg: var(--hx-raised); } :root[data-hx-look="zz"][data-hx-theme="dark"] { --hx-raised: #2b2b2b; }' })],
+  ['a look with readable popover text in both themes', judgeFocusContrast, () => ({ ...REAL, 'kit/themes/zz.css': ':root[data-hx-look="zz"] { --hx-raised: #fafafa; } :root[data-hx-look="zz"][data-hx-theme="dark"] { --hx-raised: #2b2b2b; }' })],
   // Rules kept to another presentation, or to a box that is never cut, are outside the root judge.
   ['a list row rule may set static', judgeCards, () => append(DT, '.list .tr { position: static; }')],
   ['an icons row rule may set static', judgeCards, () => append(DT, '.icons .tr { position: static; }')],

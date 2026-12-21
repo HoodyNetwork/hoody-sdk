@@ -4,7 +4,7 @@
  · Domains need your account
    Domains belong to your account, so they open when you sign in with your
    account rather than an access key.
-   [Sign out]
+   [Leave the Hub]
 
 
 

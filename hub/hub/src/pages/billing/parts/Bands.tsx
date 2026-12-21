@@ -54,6 +54,7 @@ export function HeldServerBands({ t, banned }: { t: T; banned: boolean }) {
   const stale = here !== 'wallet' && subs.isError && subs.data !== undefined && rows.length > 0;
   const partial = here === 'wallet' ? null : (subs.data?.partial ?? null);
   const first = rows.length === 1 ? rows[0]! : null;
+  const label = first?.pay === 'retry' ? t('subs.resumeRetry') : t('subs.payNow');
   const all = subs.data ? subRows(subs.data.subs, plans.data) : undefined;
   const earliestDelete = rows
     .map((r) => r.deleteAt)
@@ -74,30 +75,26 @@ export function HeldServerBands({ t, banned }: { t: T; banned: boolean }) {
           {t('subs.heldStale')}
         </Band>
       )}
-      {first && (() => {
-        const label = first.pay === 'retry' ? t('subs.resumeRetry') : t('subs.payNow');
-        const host = displayHost(first, t, all);
-        return (
-          <Band
-            tone={first.tone === 'danger' ? 'danger' : 'warn'}
-            dataAttr="held-server" /* noDetails: a server on hold is a state of the account, not a rejection */
-            actions={
-              <Button
-                variant="secondary"
-                icon={first.pay === 'retry' ? 'reload' : 'wallet'}
-                size="sm"
-                literal
-                onPress={() => go(links.checkout('pay', { sub: first.id, view: 'wallet' }))}
-                aria-label={t('subs.payNamed', { action: label, title: first.title, host })}
-              >
-                {label}
-              </Button>
-            }
-          >
-            <HeldWords r={first} t={t} all={all} />
-          </Band>
-        );
-      })()}
+      {first && (
+        <Band
+          tone={first.tone === 'danger' ? 'danger' : 'warn'}
+          dataAttr="held-server" /* noDetails: a server on hold is a state of the account, not a rejection */
+          actions={
+            <Button
+              variant="secondary"
+              icon={first.pay === 'retry' ? 'reload' : 'wallet'}
+              size="sm"
+              literal
+              onPress={() => go(links.checkout('pay', { sub: first.id, view: 'wallet' }))}
+              aria-label={t('subs.payNamed', { action: label, title: first.title, host: displayHost(first, t, all) })}
+            >
+              {label}
+            </Button>
+          }
+        >
+          <HeldWords r={first} t={t} all={all} />
+        </Band>
+      )}
       {rows.length > 1 && (
         <Band
           tone={rows.some((r) => r.tone === 'danger') ? 'danger' : 'warn'}

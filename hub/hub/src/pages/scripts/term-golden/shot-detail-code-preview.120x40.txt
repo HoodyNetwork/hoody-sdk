@@ -37,4 +37,4 @@ Account                │                                                      
  Support             2 │    Oct 19, 2026, 4:40 PM · 1.8 KB
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                              [▷ Try it]  [✦ Ask the assistant]
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

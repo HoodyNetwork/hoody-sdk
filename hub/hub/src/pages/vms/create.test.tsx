@@ -71,6 +71,10 @@ describe('New VM: the form', () => {
     expect(within(d).getByRole('radio', { name: new RegExp(`^${strings['create.system.windows-11']}`) })).toBeDisabled();
     expect(within(d).getAllByText(strings['create.system.needsUefi']).length).toBeGreaterThan(0);
     expect(within(d).getByRole('radio', { name: new RegExp(`^${strings['create.system.linux']}`) })).not.toBeDisabled();
+    // Linux and Other both start with BIOS here, as the summary says: no card promises UEFI.
+    const line = (firmware: string) => say('create.system.line', { ram: '2 GB', cpus: 2, disk: '20 GB', firmware });
+    expect(within(d).getAllByText(line(strings['vm.firmware.bios']))).toHaveLength(2);
+    expect(within(d).queryByText(line(strings['vm.firmware.uefi']))).toBeNull();
     // No template on this computer: the source is not offered.
     expect(within(d).queryByRole('radio', { name: new RegExp(`^${strings['create.source.template']}`) })).toBeNull();
   });
@@ -79,6 +83,8 @@ describe('New VM: the form', () => {
     await renderPage(page, { state: 'create-images-error', path: NEW });
     const d = await drawer();
     expect(await within(d).findByText(strings['create.imagesFail'], undefined, WAIT)).toBeInTheDocument();
+    expect(within(d).getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(within(d).getByRole('button', { name: 'Details' })).toBeInTheDocument();
     expect(within(d).getByRole('radio', { name: strings['create.imageFrom.path'] })).toBeInTheDocument();
   });
 });

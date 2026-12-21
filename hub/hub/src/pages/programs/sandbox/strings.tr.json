@@ -283,7 +283,7 @@
   "np.out.refused": "Bilgisayar programı eklemedi.",
   "np.out.refusedOnce": "Bilgisayar programı başlatmadı.",
   "np.out.tooLarge": "Bu, bilgisayarın tek istekte kabul edebileceğinden fazla.",
-  "np.out.read": "Bu bilgisayardaki programlar okunamadı. Hiçbir şey gönderilmedi. Tekrar deneyin.",
+  "np.out.unchecked": "Program listesi kontrol edilemedi. Hiçbir şey gönderilmedi.",
   "np.out.taken": "Bu bilgisayarda {{name}} adlı bir program zaten var. Hiçbir şey gönderilmedi.",
   "np.out.takenOnce": "{{name}} adlı geçici bir program zaten var. Başka bir ad seçin. Hiçbir şey gönderilmedi.",
   "np.out.held": "{{name}} için önceki istek henüz yanıtlanmadığından yeni bir istek gönderilmedi.",

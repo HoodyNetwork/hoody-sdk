@@ -125,7 +125,7 @@
   "row.busy": "위에 표시된 변경이 처리될 때까지 기다리세요.",
   "take.heldReason": "이미 만들어졌을 수 있는 스냅샷을 먼저 확인하세요.",
   "take.fullReason": "이 컴퓨터의 스냅샷 개수가 최대치에 도달했어요. 먼저 하나를 삭제하세요.",
-  "glance.title": "한눈에 보기",
+  "glance.title": "백업 한눈에 보기",
   "glance.kept": "저장된 스냅샷",
   "glance.kept.max": "{{count}}/{{max}}",
   "glance.kept.noMax": "{{count}}",

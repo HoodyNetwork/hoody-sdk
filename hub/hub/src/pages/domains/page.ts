@@ -1,6 +1,7 @@
 // Manifest of the Domains page (PageManifest, src/kit/page.ts). Discovered by glob: nothing else registers it.
-// Preview (status 'preview'): the feature is not offered yet, so the page is served only with ?preview=1 (tested in
-// production while it stays out of everyone else's sidebar, palette and Jump to); `hub:dev --page domains` shows it.
+// Released (status 'ready'): served to everyone, in the sidebar, the palette and Jump to, with no ?preview=1. Buying and
+// renewing open only when the API's limits say purchase_enabled; until then finding a name and its price, contacts and
+// DNS work, and the checkout shows the price with Register off and says buying opens soon (parts/Checkout.tsx).
 // Sensitive: a domain's page will carry its auth code and the purchase; the framed lock refuses the page.
 import { definePage } from '@kit';
 import { SCREENS } from './screens';
@@ -16,7 +17,7 @@ export default definePage({
   screens: SCREENS,
   subLayouts: { find: 'detail', domain: 'detail' },
   load: () => import('./view'),
-  status: 'preview',
+  status: 'ready',
   sensitive: true,
   strings,
   commands: [

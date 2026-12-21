@@ -3,7 +3,7 @@
  ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
  ‹ Computers  Esc
  atlas  ● Running  Current computer                       [Open terminal ⇗] [⋯]
- SG n12 · Singapore · Home base · █  Personal
+ SG Swift Otter · Singapore · Home base · █  Personal
 
  ‹ 4   Desktop   Network   Run   Programs   Backups   Storage
  ───────────────━━━━━━━━━──────────────────────────────────────────────────────
@@ -20,5 +20,5 @@
  ── Where your traffic comes out ─────────────────────── [Use another exit…] ─
  Sites see the exit, not you. A change applies to everyone who uses
  atlas's proxy.
- ✗ Could not read atlas's exit setting. The server had a · [Try again] Details
+ !  Could not read atlas's exit setting.                    Try again  Details
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

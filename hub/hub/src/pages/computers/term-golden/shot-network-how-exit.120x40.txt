@@ -37,4 +37,4 @@ Account                │
  Support             2 │ 1. Go back to atlas's address
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │ To check a setup, open this site through the proxy.               [Close]  [Open ip.hoody.com]
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

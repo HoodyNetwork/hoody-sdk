@@ -1,0 +1,24 @@
+ Get a computer                                                       [× Close]
+ ──────────────────────────────────────────────────────────────────────────────
+ ┌────────────────────────────────────┐ ┌────────────────────────────────────┐█
+ │ ( ) A new computer                 │ │ (•) A copy of one of yours         │█
+ │     Start with Debian 13.          │ │     Same files, on the same        │█
+ │                                    │ │     server.                        │
+ └────────────────────────────────────┘ └────────────────────────────────────┘
+
+ ─────────────────────────────────────────────────────────────────────────────
+
+ Copy from                       │ / Search
+                                  ( ) █ atlas Running
+                                                                   Swift Otter
+                                  ( ) █ borealis Running
+                                                                   Bright Lynx
+ ──────────────────────────────────────────────────────────────────────────────
+ ✗ Didn't go through
+ You don't have permission to do this in this realm. This
+ realm did not allow the copy. The answer does not say
+ which rule: the project, the source computer or the
+ server picked may not be in this realm, or this login     [Cancel]  Make copy
+ may not be allowed to do this here. Check the project,
+ the computer's realms and the server, then try again.
+ Details

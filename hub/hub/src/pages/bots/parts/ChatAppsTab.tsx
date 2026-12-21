@@ -584,8 +584,8 @@ function ChannelDrawer({ bot, channel, channelCount, start, startStep, onCreated
       {...(adding
         ? // Each screen's press is in its open step's foot; on a phone the drawer's sticky foot mirrors it, with why Connect is off.
           { primaryOnPhone: step === 0 ? nextPress : connectPress, reason: step === 0 ? undefined : (connectReason ?? undefined) }
-        : section === 'settings' && (settingsFoot.primary || settingsFoot.secondary || settingsFoot.reason)
-          ? { primary: settingsFoot.primary, secondary: settingsFoot.secondary, reason: settingsFoot.reason, cancel: false }
+        : section === 'settings' && (settingsFoot.primary || settingsFoot.secondary || settingsFoot.reason || settingsFoot.outcome)
+          ? { primary: settingsFoot.primary, secondary: settingsFoot.secondary, reason: settingsFoot.reason, outcome: settingsFoot.outcome, cancel: false }
           : {})}
     >
       <div className={s.settingsBody}>

@@ -1,4 +1,13 @@
 {
+  "server.paid": "Ücretli",
+  "server.free": "Free",
+  "server.dedicated": "Özel",
+  "server.server": "Sunucu",
+  "server.vcpu": "{{count}} vCPU",
+  "server.cores_one": "{{count}} çekirdek",
+  "server.cores_other": "{{count}} çekirdek",
+  "server.dedicatedCores_one": "{{count}} özel çekirdek",
+  "server.dedicatedCores_other": "{{count}} özel çekirdek",
   "fact.cpu": "İşlemci",
   "fact.cores": "Çekirdek",
   "fact.score": "CPU puanı",

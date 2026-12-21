@@ -26,7 +26,6 @@
     "s.ip.failed": "Couldn't read this device's address",
     "s.ip.reading": "Reading this device's address",
     "s.this": "This device",
-    "token.signOut": "Leave the Hub",
     "ag.saved": "Saved for this device.",
     "w.running_one": "{{count}} upload or change is still running from this Hub. Leaving the Hub stops it, and it may have gone through. Check it again afterwards.",
     "w.running_other": "{{count}} uploads or changes are still running from this Hub. Leaving the Hub stops them, and each may have gone through. Check them again afterwards.",
@@ -68,7 +67,6 @@
     "edit.valueDesc": "Hidden as you type. Use Show what you typed to check it.",
     "faq.valueInput.a": "A name uses letters, digits, dot, dash and underscore, up to 100 characters. Names starting with \"hoody.\" belong to Hoody's own tools. A value is hidden as you type; use Show what you typed to check it. Line breaks are kept, so you can paste a whole key or certificate. It is saved exactly as typed, unless you encrypt it. Replacing a value overwrites the old one, and the old value is not shown here.",
     "faq.vaultFor.a": "Values your tools and agents read by name: tokens, passwords, settings. Add a value your tools or agents should read by name; you can encrypt it with a password first. The list does not show values. In an entry, the value is read only when you press Show value or Copy, and is removed from the page when you hide it or close the entry.",
-    "access.signOut": "Leave the Hub",
     "forbidden.body": "This login has no access to the vault of {{name}}. Ask the account owner, or leave the Hub, run hoody logout, and sign in with an account that has it.",
     "crypto.unavailable": "The Hub cannot encrypt or decrypt on this device.",
     "edit.why.a": "A value is saved exactly as typed, line breaks included. Encrypting happens on this device; tools then need the password. Metadata is not encrypted.",
@@ -287,14 +285,10 @@
     "result.HELD": "Nothing was sent: this device is still tracking an earlier send. Try again.",
     "check.notFound": "{{computer}} has no record of it yet. It may still arrive; check again later. Only the Hub that sent it can send it again."
   },
-  "pages/referrals/strings.en.json": {
-    "token.signOut": "Leave the Hub"
-  },
   "pages/notifications/strings.en.json": {
     "an.notSent": "Nothing was sent: this device couldn't keep track of the reply. Try again.",
     "an.held.elsewhere": "Another Hub on this device is still sending it. Wait for it, or check again.",
     "h.browser.what": "Alerts are optional, and they are turned on in the Hub on the web.",
-    "token.signOut": "Leave the Hub",
     "h.where.bell.h": "The count",
     "h.where.bell.more": "How the count works",
     "faq.bellInbox.q": "How do the count and the Inbox work?",

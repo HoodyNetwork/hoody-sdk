@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                          ◆ Personal ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Get a computer                                                                       [× Close]
-▌Computers             │ One thing is in the way. The card below says what, and the way out.
- Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │
- Email               3 │ ┌────────────────────────────────────────────────────────────────────────────────────────────┐
- Domains               │ │ You get                                                                                    │
- Board                 │ │ Debian 13                                                                                  │
- Demo                  │ │ P                                                                                        █ │
- Vault                 │ │ plucky-ruby-cobra                                                                          │
-                       │ │ Not ready yet: you have no server.                                                         │
-On this computer       │ └────────────────────────────────────────────────────────────────────────────────────────────┘
- Programs              │
- Schedules             │ ── Make it yours ─────────────────────────────────────────────────────────────────────────────
+▌Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Email               3 │
+ Domains               │ Name                            ┃ plucky-ruby-cobra   [Suggest another name]
+ Board                 │ Leave this blank to use the
+ Demo                  │ suggested name.
+ Vault                 │
+                       │ Colour                          ( ) ██ Coral  ( ) ██ Turquoise  ( ) ██ Sky blue  ( ) ██ Sage
+On this computer       │                                 ( ) ██ Cream  ( ) ██ Plum  ( ) ██ Mint  (•) ██ Sunflower
+ Programs              │                                 Hex code
+ Schedules             │                                 │ #F7DC6F                      ████
  Scripts               │
- Logs                  │ Name and colour                 ┃ plucky-ruby-cobra                     [Suggest another name]
- Tunnels               │ Both are suggested for you.
- Notes                 │ Keep them or choose your own.   ( ) ██ Coral  ( ) ██ Turquoise  ( ) ██ Sky blue  ( ) ██ Sage
- AI                    │                                 ( ) ██ Cream  ( ) ██ Plum  ( ) ██ Mint  (•) ██ Sunflower
- VMs                   │                                 Hex code
-                       │                                 │ #F7DC6F                      ████
+ Logs                  │ Where it runs                   i You have no server yet
+ Tunnels               │                                 [+ Get a new server]
+ Notes                 │
+ AI                    │ Project and realm               │ █ Home base ▾
+ VMs                   │ Project access rules apply.     [+ New project in this realm]
+                       │                                 Realm  █   Personal
+                       │                                        Added automatically
                        │
-                       │ Where it runs                   You have no server yet
-                       │                                 [+ Get a new server]
                        │
-                       │ Project and realm               │ █ Home base ▾
-Account                │ Groups computers. Its people    [+ New project in this realm]
- Plans & Billing       │ and access rules apply to this  █
- Referrals             │ one too.                        Realm: Personal · Always added: you're getting this computer
- Keys and tokens       │                                 inside this realm.
+                       │
+                       │ ▸ More options  Software, startup, SSH key, realms, note and variables
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
  API                   │
  Notifications      26 │
  Account               │
-                       │ ▸ More options  Software, SSH key, a note and variables. All optional.
+                       │
  + Rent servers        │
  Guide                 │
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-hub.example.test       │ Get a new server under Where it runs.                                  [Cancel]  Get computer
- Typing · Esc leaves the field · Ctrl+K commands
+hub.example.test       │ Server needed                                                          [Cancel]  Get computer
+ Typing · page shortcuts paused

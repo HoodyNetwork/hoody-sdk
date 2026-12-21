@@ -21,7 +21,7 @@
 // - AI chats nobody is looking at: core's chat-attention observer (GET /gates page 1 every 30 s while visible, and the
 //   chats left running), mounted here once so the AI dot (ask useAskWaiting) lights on every page. It alerts nothing.
 import { type ReactNode, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { chooseComputer, chooseNoComputer, computerColor, computerRealmsKnown, computersPageOf, defineQuery, dropComputer, isComputerRow, noteComputerRows, pickComputer, rememberedComputerId, useComputersAll, useCore, useRealms } from '@core';
+import { computerPlaces, watchServerNames, chooseComputer, chooseNoComputer, computerColor, computerRealmsKnown, computersPageOf, defineQuery, dropComputer, isComputerRow, noteComputerRows, pickComputer, rememberedComputerId, useComputersAll, useCore, useRealms } from '@core';
 import { containersRoute, notificationSummary, onNotificationSummary, switchRevision, useBotsWaitingRead, useChatAttention } from '@core/shell';
 import { countryFlag } from '@kit/format';
 import { useStrings } from '@kit/strings';
@@ -110,6 +110,7 @@ function unreadOf(): number | undefined {
 export function LiveShellData({ children }: { children: ReactNode }) {
   const t = useStrings(strings);
   const core = useCore();
+  useEffect(() => watchServerNames(core.account), [core.account]);
   const realmsView = useRealms();
   const rows = containersQuery.use(undefined, { enabled: core.account !== null && !core.loggingOut });
   const unreadCapped = useSyncExternalStore(
@@ -144,23 +145,25 @@ export function LiveShellData({ children }: { children: ReactNode }) {
   // Whether this answer proves computer `id` is not in the shown realm's list: a whole answer, and no row of that id whose
   // membership cannot be read (only the row's own membership matters, never another computer's).
   const provesAbsent = useCallback((id: string): boolean => whole && (realm === 'all' || !(realmRows ?? []).some((c) => c.id === id && !computerRealmsKnown(c))), [whole, realm, realmRows]);
-  // The remembered computer, when nothing is shown and this page does not hold it while the list may go on: core's bounded
-  // page walk (useComputersAll) looks for it on the later pages, read only while it is sought.
+  // Keep the page holding a restored selection active for label refreshes, only while page one lacks it.
+  const account = core.account;
+  const [restored, setRestored] = useState<{ account: string | null; realm: string; row: ContainerWire } | null>(null);
+  const shownId = core.target?.container.id;
+  const extra = restored && restored.account === account && restored.realm === realm && restored.row.id === shownId && !!containers && !containers.some((c) => c.id === shownId) ? restored.row : null;
   const want = rememberedComputerId();
   const seeking = !!containers && !core.target && !!want && !provesAbsent(want) && !containers.some((c) => c.id === want);
-  const later = useComputersAll({ enabled: seeking && core.account !== null && !core.loggingOut });
+  const follow = extra?.id ?? (seeking ? want : null);
+  const later = useComputersAll({ enabled: !!follow && account !== null && !core.loggingOut, throughId: follow ?? undefined });
   const found = useMemo(() => {
-    if (!seeking || !later.rows) return null;
-    const row = later.rows.find((c) => c.id === want) as ContainerWire | undefined;
+    if (!follow || !later.rows) return null;
+    const row = later.rows.find((c) => c.id === follow) as ContainerWire | undefined;
     return row && isComputerRow(row) && pickComputer([row], { realm, remembered: row.id }) === row ? row : null;
-  }, [seeking, later.rows, want, realm]);
+  }, [follow, later.rows, realm]);
   // Each answer that has not failed since is the latest accepted row of every computer it holds (core noteComputerRows): a row
   // that withholds its server_name suspends new requests to the computer, and the current target follows its row's routing node.
   // A failed refetch (TanStack keeps the old answer beside its error) or a list without the computer changes nothing.
   const answered = rows.error ? undefined : rows.data?.list;
-  const account = core.account;
   useEffect(() => { if (answered) noteComputerRows(account, answered); }, [answered, account]);
-  const [restored, setRestored] = useState<{ account: string | null; realm: string; row: ContainerWire } | null>(null);
   // No computer shown yet: choose the remembered one, else the first running one. Not when the person chose none
   // (All computers): core remembers that choice and pickComputer returns null for it. A computer shown that the
   // realm's list does not hold is chosen again from it, or dropped when nothing there can be picked; with more
@@ -170,6 +173,7 @@ export function LiveShellData({ children }: { children: ReactNode }) {
     if (!containers) return;
     const shown = core.target?.container.id;
     if (shown) {
+      if (found && found !== extra) setRestored({ account, realm, row: found });
       if (!provesAbsent(shown) || containers.some((c) => c.id === shown)) return;
       const pick = pickComputer(containers);
       if (pick) chooseComputer(pick, { auto: true });
@@ -186,13 +190,11 @@ export function LiveShellData({ children }: { children: ReactNode }) {
     if (containers.length === 0) return;
     const pick = pickComputer(containers);
     if (pick) chooseComputer(pick, { auto: true });
-  }, [core.target, containers, found, seeking, provesAbsent, account, realm]);
+  }, [core.target, containers, found, extra, seeking, provesAbsent, account, realm]);
   // The computer shown again from a later page stays in the list the shell shows while it is the one shown and the
   // read page does not hold it: the picker and the sidebar name it (never "Computer not listed" for the computer just
   // found) and mark it selected. It is the row as the walk read it; only this account's, in the realm it was found in.
   // What a list proves absent is still judged on the read page alone (the effect above).
-  const shownId = core.target?.container.id;
-  const extra = restored && restored.account === account && restored.realm === realm && restored.row.id === shownId && !!containers && !containers.some((c) => c.id === shownId) ? restored.row : null;
   const listed = useMemo(() => (containers && extra ? [...containers, extra] : containers), [containers, extra]);
   // Whether the realm's list is known (an unknown list never reads as none). Known once rows came, or a whole
   // list answered zero and no read since failed (TanStack keeps the old answer beside a failed refetch's error).
@@ -209,10 +211,11 @@ export function LiveShellData({ children }: { children: ReactNode }) {
       color: r.tint || undefined,
       computers: r.computers,
     }));
-    const computers: ShellComputer[] = (listed ?? []).map((c) => ({
+    const places = computerPlaces(listed ?? []);
+    const computers: ShellComputer[] = (listed ?? []).map((c, i) => ({
       id: c.id,
-      name: textOf(c.name) || textOf(c.server_name) || t('top.computerUnnamed'),
-      location: [textOf(c.server?.city), textOf(c.server_name)].filter(Boolean).join(' · ') || undefined,
+      name: textOf(c.name) || t('top.computerUnnamed'),
+      location: places[i],
       flag: countryFlag(c.server?.country) || undefined,
       running: String(c.status ?? '').toLowerCase() === 'running',
       // Only a normalised hex reaches the shell; anything else is no colour, so no mark.

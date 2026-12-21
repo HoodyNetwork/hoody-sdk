@@ -46,9 +46,13 @@
   font: var(--t-body-strong);
 }
 
+/* A message body (Message.tsx): its line breaks kept, and each line takes the direction of its own first letter and
+   starts on that side (unicode-bidi plaintext), so an English reply reads left to right in the Arabic Hub and an
+   Arabic line right to left in the English one, punctuation where it was written. */
 .body {
   font: var(--t-body);
   white-space: pre-wrap;
+  unicode-bidi: plaintext;
   overflow-wrap: anywhere;
 }
 

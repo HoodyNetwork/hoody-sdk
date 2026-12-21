@@ -249,8 +249,8 @@ export function Detail({ row, onLaunch, systemFaq: _systemFaq, op, confirm, onAc
           // Stop and restart are plain confirms with the accent action: nothing is deleted.
           onConfirm={onConfirm}
         />
-        {remove && <RemoveDialog api={remove} computer={computer} />}
-        {edit && <EditDrawer api={edit} />}
+        {remove && <RemoveDialog api={remove} computer={computer} rowKey={row.key} />}
+        {edit && <EditDrawer api={edit} rowKey={row.key} />}
         {/* One note of the two. Only one of them can be working or not known (each waits for the other), and that one
             comes first: its Check again must not sit behind the other's settled refusal. An edit's refusal is the open
             drawer's own line, so it is not said here a second time. */}

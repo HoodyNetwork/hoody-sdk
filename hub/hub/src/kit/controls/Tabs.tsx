@@ -18,6 +18,7 @@ import strings from './tabs.strings.en.json';
 import s from './Tabs.module.css';
 import { badgeParts, dropIndex } from './Tabs.pure';
 import { useRowFit } from '../media';
+import { isOwnEnter } from '../forms/ime';
 
 // The pure rules live in Tabs.pure.ts (shared with the terminal); their names stay importable from here.
 export { dropIndex } from './Tabs.pure';
@@ -696,7 +697,8 @@ function TabsView<K extends string>({ items, label, sticky, end, before, after, 
         onKeyDown={(e) => {
           // The strip's own keys (F2, moves, the menu) are not for the field.
           e.stopPropagation();
-          if (e.key === 'Enter') {
+          // An input method's Enter picks a candidate; the name is kept on the person's own Enter only.
+          if (isOwnEnter(e)) {
             e.preventDefault();
             stopRename(true);
           } else if (e.key === 'Escape') {

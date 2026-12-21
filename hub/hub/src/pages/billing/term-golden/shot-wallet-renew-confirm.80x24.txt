@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Plans & Billing                                    Wallet $120.00   Add funds
+ Manage your servers, check your balance and track AI usage.
+  Plans   Bare metal   Wallet & usage   Documents
+ ─────────────────────━━━━━━━━━━━━━━━━─────────────────────────────────────────
+ ┌────────────────────────────────────┐  ┌───────────────────────────────────┐█
+ │                                    │  │ Next renewals and end dates       │█
+ │    Available balance               │  │                                   │█
+ │   $120.00                          │  │ T Tokyo Workshop                  │█
+ │                                    │  │   Rental ends Nov 14, 2026        │█
+ │                                    │  │                                   │█
+ │   Use your balance for servers     │  │ Manage servers and renewals       │
+ │   and renewals.                    │  └───────────────────────────────────┘
+ │   Review AI usage                  │
+ │                                    │
+ │   Reservation history              │
+ └────────────────────────────────────┘
+
+
+ Your servers
+ Dedicated servers can renew from your wallet. We never charge your card.
+ What happens when auto-renew is off
+
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

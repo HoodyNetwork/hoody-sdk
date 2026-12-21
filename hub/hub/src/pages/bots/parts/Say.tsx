@@ -12,9 +12,9 @@
 // While the Bot's own approval waits, a message declines it (the agent does so when a person writes): the composer says so before Send.
 import { Band, Composer, OutcomeBanner, RowNote, formatBytes, useStrings, useWipeOn, type ComposerNote } from '@kit';
 import { attach } from '@ask/io';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useSay, type BotView, type LogRow, type SayAnswer, type SayCheck, type SayDropped } from '../data';
-import { FILE_COUNT, allowedFile, fileRefusalOf, kindCap, messageFits, type FilePolicy, type LeadFiles } from '../files.logic';
+import { FILE_COUNT, allowedFile, attachmentBytes, fileRefusalOf, kindCap, messageFits, messageFitsBytes, type FilePolicy, type LeadFiles } from '../files.logic';
 import { prepareFile, type DraftFile, type FileRefusal } from '../files.read';
 import { TASK_MESSAGE_MAX } from '../logic';
 import strings from '../strings.en.json';
@@ -34,6 +34,8 @@ interface Props {
   rows?: readonly LogRow[];
   /** When the Bot (`bot`) was last read, in epoch ms; absent when not known. */
   viewAt?: number;
+  /** Reads the Bot (`bot`) again (Talk: a gate of the Bot's own was announced). */
+  onReadView?: () => void;
   /** Talk's "Open voice settings" (TalkBar, voice not ready). */
   onOpenVoiceSettings?: () => void;
 }
@@ -82,10 +84,10 @@ export function fileFailureWords(t: T, f: { code?: string; status?: number; deta
  *  ([stop], [gone]) never count, whenever they reach the page. */
 export const answeredIn = (rows: readonly LogRow[] | undefined, id: string): boolean => rows?.some((r) => r.messageIds?.includes(id) === true) ?? false;
 
-export function Say({ bot, botKey, fileCap, leadFiles, rows, viewAt, onOpenVoiceSettings }: Props) {
+export function Say({ bot, botKey, fileCap, leadFiles, rows, viewAt, onReadView, onOpenVoiceSettings }: Props) {
   const t = useStrings(strings);
   const say = useSay(botKey);
-  const talk = useTalkSlots(bot, botKey, onOpenVoiceSettings ?? noop);
+  const talk = useTalkSlots(bot, botKey, rows, onReadView ?? noop, onOpenVoiceSettings ?? noop);
   const [text, setText] = useState('');
   const [files, setFiles] = useState<DraftFile[]>([]);
   const [refusals, setRefusals] = useState<{ name: string; reason: FileRefusal }[]>([]);
@@ -144,12 +146,14 @@ export function Say({ bot, botKey, fileCap, leadFiles, rows, viewAt, onOpenVoice
   const tooLong = [...text].length > TASK_MESSAGE_MAX;
   const locked = say.held || say.sending;
   const wires = files.map((f) => f.wire);
+  // The files' part of the body is megabytes of base64: measured once per set of files, only the words on each keystroke.
+  const filesBytes = useMemo(() => attachmentBytes(files.map((f) => f.wire)), [files]);
   const fileProblem = files.length === 0 ? undefined : leadOff ? t('files.leadOff')
     : fileCap !== true || !policy ? t('files.whyUnavailable')
     : !canAttach ? t('files.whyDisabled')
     : files.length > policy.max_files_per_message ? t('files.whyCount')
     : files.some((f) => !allowedFile(f.kind, policy) || f.manifest.size > kindCap(f.kind, policy)) ? t('files.whyPolicy')
-    : !messageFits(clean, wires) ? t('files.whyBody') : undefined;
+    : !messageFitsBytes(clean, filesBytes) ? t('files.whyBody') : undefined;
   const whyNot = locked ? t('say.whyHeld') : reading ? t('files.reading') : tooLong ? t('say.whyLong') : fileProblem
     ?? (clean === '' && files.length === 0 ? t('say.whyEmpty') : undefined);
   // The draft stays editable while a message is sending or held (kit Composer), so a finished send clears the box only while it
@@ -183,7 +187,9 @@ export function Say({ bot, botKey, fileCap, leadFiles, rows, viewAt, onOpenVoice
   const send = async () => {
     if (whyNot !== undefined || sendingNow.current || readingNow.current) return;
     sendingNow.current = true;
-    setShown(null);
+    // The line of the message before stays while this one is on its way: this send's own outcome replaces it. Taking it away here
+    // and drawing it again on the answer made the box jump down and up on every message sent while the Bot worked.
+    setShown((cur) => (cur?.t === 'answer' ? cur : null));
     sentRef.current = clean;
     sentAt.current = null;
     try {

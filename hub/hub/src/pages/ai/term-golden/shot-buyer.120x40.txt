@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Models & keys
+ Computers             │
+ Files                 │   Default model   Hoody AI allowance
+ Bots                  │  ━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────
+ Email                 │  ── Default model ─────────────────────────────────────────────────────────────────────────
+ Domains               │  Your models and keys are set up on a computer.
+ Board                 │  The Free plan isn’t available for your account or region right now. Paid plans are
+ Demo                  │  available.
+ Vault                 │  [View shared plans] [Bare metal] [Add funds]
+                       │  Adding funds tops up your wallet. Choose a server separately.
+On this computer       │
+ Programs              │
+ Schedules             │  ── Hoody AI allowance ────────────────────────────────────────────────────────────────────
+ Scripts               │
+ Logs                  │  Your servers
+ Tunnels               │  · No server allowance to show yet.
+ Notes                 │    AI allowance is shown for each server you own.
+▌AI                    │
+ VMs                   │  AI credit
+                       │  $0.00 credit left
+                       │  Paid AI uses your AI credit. Adding funds tops up your wallet separately.
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

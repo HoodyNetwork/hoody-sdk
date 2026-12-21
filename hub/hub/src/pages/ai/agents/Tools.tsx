@@ -29,7 +29,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { portal as createPortal } from '../parts/portal';
 import {
-  ActionBar, Band, Button, Checkbox, ConfirmDialog, Disclosure, EmptyState, ErrorState, Facts, FormFooter, IconButton, LeaveGuard, Outcome, Popover, SearchField,
+  ActionBar, Band, Button, Checkbox, ConfirmDialog, Disclosure, EmptyState, ComputerReads, ErrorState, Facts, FormFooter, IconButton, LeaveGuard, Outcome, Popover, SearchField,
   SegmentedControl, Skeleton, SubSection, Tag, TextButton, Why, useStrings, type ActionSpec,
 } from '@kit';
 import { hostEnv, refusal } from '@core';
@@ -198,7 +198,7 @@ function Editor({ name, computer, onShowSource, leaveRef, onHeldChange, staleSho
   // (a failed catalogue refresh after an edit would otherwise leave an empty sticky footer).
   bar.current = false;
   if (read.failed && read.rows === undefined) {
-    return <>{leaveUi(draftHeld)}<ErrorState title={ta('state.failed')} error={read.error} onRetry={read.retry} retrying={read.retrying} /></>;
+    return <>{leaveUi(draftHeld)}<ComputerReads failures={[{ id: at.target.container.id, context: ta('state.failed'), error: read.error, retry: read.retry, busy: read.retrying }]} /></>;
   }
   if (cat.error || cat.data === null) {
     return <>{leaveUi(draftHeld)}<ErrorState title={t('catalogueFailed')} error={cat.error} onRetry={() => void cat.refetch()} retrying={cat.isFetching} /></>;

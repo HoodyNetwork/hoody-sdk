@@ -3,7 +3,7 @@
  ━━━━━━━━━━━─────────────│                                                   █ │
  ‹ Computers  Esc        │ █   Personal                           f1f1…f1f1 ⧉█ │
  atlas  ● Running  Curren│ █   Acme client                        f2f2…f2f2 ⧉█ │
- SG n12 · Singapore · Hom│ █   Lab                                f3f3…f3f3 ⧉█ │
+ SG Swift Otter · Singapo│ █   Lab                                f3f3…f3f3 ⧉█ │
                          │ █   Unnamed realm                      1010…1010 ⧉█ │
   Overview   Connect   Pe│ █   Unnamed realm                      1111…1111 ⧉█ │
  ━━━━━━━━━━──────────────│ █   Unnamed realm                      1212…1212 ⧉█ │
@@ -21,4 +21,4 @@
  Colour                  │ █   Unnamed realm                      1e1e…1e1e ⧉  │
  ────────────────────────└─────────────────────────────────────────────────────┘
  Realms                    █  Personal █  Acme client █  Lab +27 more · Manage
- Typing · Esc leaves the field · Ctrl+K commands
+ Typing · page shortcuts paused

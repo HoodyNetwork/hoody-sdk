@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ New Bot                                                                              [× Close]
+ Computers             │ A Bot is an assistant on one of your computers.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+▌Bots                  │
+ Email                 │ Computer                                        Name
+ Domains               │ ┃ Choose a computer ▾                           │ plucky-ruby-cobra     [Suggest another name]
+ Board                 │ With All realms selected, you’ll create a
+ Demo                  │ Global Bot. For a Bot in just one realm, select
+ Vault                 │ it in the realm menu first.
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+On this computer       │ Permissions and access
+ Programs              │
+ Schedules             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Scripts               │
+ Logs                  │ Allow everything                [■ on ]
+ Tunnels               │ Runs commands and edits files
+ Notes                 │ without asking. Change later
+ AI                    │ in Settings → Behaviour.
+ VMs                   │
+                       │ Public link                     [□ off]
+                       │ Chat in the Hub. Add a link
+                       │ later under Link and keys.
+                       │
+                       │
+                       │ Model
+Account                │ Hoody Free                                                                            [Change]
+ Plans & Billing       │
+ Referrals             │ ▸ More options  Give your Bot instructions
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │ Choose a computer to create this Bot.
+hub.example.test       │                                                                          [Cancel]  Create Bot
+ Page shortcuts paused

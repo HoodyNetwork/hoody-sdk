@@ -1,11 +1,11 @@
 {
   "home": "Hub를 앱으로 사용하기",
-  "homeLead": "컴퓨터나 휴대전화에서 별도 창으로 Hub를 열 수 있습니다.",
+  "homeLead": "컴퓨터나 휴대전화에서 별도 창으로 Hub를 열 수 있어요.",
   "dismiss": "앱 추천 닫기",
   "account": "Hoody Hub 앱",
   "accountLead": "Dock이나 휴대전화 홈 화면에서 Hub를 바로 여세요.",
   "accountLabel": "같은 계정으로 별도 창 사용",
-  "accountHelp": "Hoody 컴퓨터에는 추가로 설치할 필요가 없습니다.",
+  "accountHelp": "Hoody 컴퓨터에는 추가로 설치할 필요가 없어요.",
   "install": "앱 설치",
   "waiting": "브라우저 응답 대기 중…",
   "how": "설치 방법",
@@ -13,7 +13,7 @@
   "installed": "설치됨",
   "openDesktop": "컴퓨터의 앱 목록에서 Hoody Hub를 여세요.",
   "openPhone": "홈 화면이나 앱 목록에서 Hoody를 탭하세요.",
-  "cancelled": "앱은 나중에 설치해도 됩니다.",
+  "cancelled": "앱은 나중에 설치해도 돼요.",
   "fallback": "다음 단계에 따라 브라우저에서 설치해 보세요.",
   "ios.title": "iPhone 또는 iPad",
   "ios.share": "Safari에서 공유를 탭하세요.",
@@ -43,5 +43,14 @@
   "chrome.title": "컴퓨터의 Chrome",
   "chrome.menu": "Chrome에서 점 3개 메뉴를 여세요.",
   "chrome.share": "전송, 저장, 공유를 선택하세요.",
-  "chrome.install": "페이지를 앱으로 설치를 선택하세요."
+  "chrome.install": "페이지를 앱으로 설치를 선택하세요.",
+  "file": "파일 하나로 다운로드",
+  "file.title": "파일 하나로 된 Hub",
+  "file.open": "Hub 자체는 완전한 오픈 소스예요.",
+  "file.http": "Hoody는 모든 것이 일반 HTTP라서 Hub 전체가 .html 파일 하나에 들어가요. 보관하거나, 디스크에서 열거나, 아무 HTTPS 사이트에나 호스팅할 수 있어요.",
+  "file.agent": "에이전트와 함께 원하는 만큼 바꿔 보세요.",
+  "file.download": ".html 다운로드",
+  "file.star": "GitHub에서 스타 주기",
+  "file.source": "소스 보기",
+  "file.help": "Hub 전체를 담은 .html 파일 하나로, 보관하거나 아무 HTTPS 사이트에나 호스팅할 수 있어요."
 }

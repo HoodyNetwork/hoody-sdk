@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY  Bots                        ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ‹ Bots  Esc
+  Chief 2 months ago
+  [response interrupted: the agent restarted]
+
+  │ i Task ended · Inventory /home/user/blog and /home/user     2 months ago
+  │ [gone] 66b482dc-751a-4e05-aa89-0b6bdf8a204d "Inventory /home/user/blog
+  │ and /home/user" closed: could not be re-attached (unavailable)
+
+  │ i Task ended · Count posts and check disk                   2 months ago
+  │ [gone] 8f02134e-f007-409d-afd9-faf958c7cba7 "Count posts and check disk"
+  │ closed: could not be re-attached (unavailable)
+
+  │ i Task ended · Processes, ports, and services               2 months ago
+  │ [gone] ebad576c-7734-4108-aae7-1b8e0d53f728 "Processes, ports, and
+  │ services" closed: could not be re-attached (unavailable)
+
+  ┌─────────────────────────────────────────────────────────────────────────┐
+  │ Message the Bot                                                         │
+  └─────────────────────────────────────────────────────────────────────────┘
+                                   Write a message first.  [⇗ Talk]  [Send ↵] █
+                                                                              █
+                                                                              █
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -76,5 +76,25 @@ export default scenarios('SessionView', SessionView, {
       steps: [{ press: { role: 'button', name: /Review/ } }],
       expect: { calls: { onReview: 1 } },
     },
+    {
+      name: 'Switch model on the credit card asks the host',
+      covers: ['onSwitchModel'],
+      props: (s) => {
+        const src = scriptedSource([{ k: 'line', text: 'This model needs credit.', tone: 'bad' }]);
+        src.drain();
+        // (the line as the credit card: its links added here, one copy per snapshot the source publishes)
+        const base = src.snapshot.bind(src);
+        let seen: ReturnType<typeof base> | null = null, shown = base();
+        src.snapshot = () => {
+          const now = base();
+          if (now !== seen) { seen = now; shown = { ...now, blocks: now.blocks.map((b) => b.k === 'line' ? { ...b, credit: { switchHref: '/ai/models', upgradeHref: '/billing' } } : b) }; }
+          return shown;
+        };
+        return { source: src, size: 'l', typing: true, onSwitchModel: s.fn('onSwitchModel') };
+      },
+      mount,
+      steps: [{ press: { role: 'button', name: sv['sv.switchModel'] } }],
+      expect: { calls: { onSwitchModel: 1 } },
+    },
   ],
 });

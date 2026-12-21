@@ -27,10 +27,10 @@ const cardOf = (name: string) => screen.getByText(name, { selector: 'strong' }).
 describe('computers: Servers grouped by kind', () => {
   it('shows Free, Paid plans and Bare metal, with each server labelled by its kind and filterable by Type', async () => {
     await renderPage(page, { path: '/computers/servers' });
-    await screen.findByText('n12', { selector: 'strong' }, { timeout: 8000 });
-    expect(within(cardOf('ash-3')).getByText(strings['srv.group.free'])).toBeInTheDocument();
-    expect(within(cardOf('fra-7')).getByText('Paid plan')).toBeInTheDocument();
-    expect(within(cardOf('n12')).getByText(strings['srv.group.metal'])).toBeInTheDocument();
+    await screen.findByText('Swift Otter', { selector: 'strong' }, { timeout: 8000 });
+    expect(within(cardOf('Vivid Hawk')).getByText(strings['srv.group.free'])).toBeInTheDocument();
+    expect(within(cardOf('Bright Lynx')).getByText('Paid plan')).toBeInTheDocument();
+    expect(within(cardOf('Swift Otter')).getByText(strings['srv.group.metal'])).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Server type/i }));
     const pop = await screen.findByRole('dialog');
     for (const label of [strings['srv.group.free'], strings['srv.group.subserver'], strings['srv.group.metal']]) {
@@ -40,8 +40,8 @@ describe('computers: Servers grouped by kind', () => {
 
   it('puts a server whose answer does not say what it is under Other servers, never a guessed group', async () => {
     await renderPage(page, { path: '/computers/servers', state: 'serversKinds' });
-    await screen.findByText('old-1', { selector: 'strong' }, { timeout: 8000 });
-    expect(within(cardOf('old-1')).getByText(strings['srv.group.other'])).toBeInTheDocument();
+    await screen.findByText('Oslo Lab', { selector: 'strong' }, { timeout: 8000 });
+    expect(within(cardOf('Oslo Lab')).getByText(strings['srv.group.other'])).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Server type/i }));
     const pop = await screen.findByRole('dialog');
     for (const label of [strings['srv.group.free'], strings['srv.group.subserver'], strings['srv.group.metal'], strings['srv.group.other']]) {
@@ -54,13 +54,13 @@ describe('computers: one Cards / List switch for Computers, Servers and Projects
   // Kept on reload: the kit test reads a stored choice (Presentation.test.tsx); renderPage starts with clean storage.
   it('opens in Cards with nothing stored; List on Servers is List on Projects and on Computers, and back', async () => {
     const { router } = await renderPage(page, { path: '/computers/servers' });
-    await screen.findByText('n12', { selector: 'strong' }, { timeout: 8000 });
+    await screen.findByText('Swift Otter', { selector: 'strong' }, { timeout: 8000 });
     expect(present().get()).toBeNull();
     expect(screen.getByRole('radio', { name: 'Cards', checked: true })).toBeTruthy();
-    expect(cardOf('n12').getAttribute('role')).toBe('row');
+    expect(cardOf('Swift Otter').getAttribute('role')).toBe('row');
     expect(serversTable().getAttribute('role')).toBe('table');
     await userEvent.click(screen.getByRole('radio', { name: 'List' }));
-    expect(cardOf('n12').getAttribute('role')).toBeNull();
+    expect(cardOf('Swift Otter').getAttribute('role')).toBeNull();
     expect(present().get()).toBe('list');
 
     await act(async () => {
@@ -80,8 +80,8 @@ describe('computers: one Cards / List switch for Computers, Servers and Projects
     await act(async () => {
       router.history.push('/computers/servers');
     });
-    await screen.findByText('n12', { selector: 'strong' }, { timeout: 8000 });
-    expect(cardOf('n12').getAttribute('role')).toBe('row');
+    await screen.findByText('Swift Otter', { selector: 'strong' }, { timeout: 8000 });
+    expect(cardOf('Swift Otter').getAttribute('role')).toBe('row');
   });
 
   // The list's usage read has no route yet (data.ts: usageAll is not wired), so the list is given readings directly.
@@ -129,6 +129,6 @@ describe('computers: one Cards / List switch for Computers, Servers and Projects
     const btn = await screen.findByRole('link', { name: new RegExp(strings['srv.upgrade']) });
     expect(btn).toHaveAttribute('data-upgrade', 'full');
     expect(btn.closest('[class*="allowance"]')).not.toBeNull();
-    expect(within(btn.closest('[data-row-id]') as HTMLElement).getByText('node-7', { selector: 'strong' })).toBeTruthy();
+    expect(within(btn.closest('[data-row-id]') as HTMLElement).getByText('Paid · Singapore', { selector: 'strong' })).toBeTruthy();
   });
 });

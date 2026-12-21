@@ -1,3 +1,4 @@
+import { buyerFixtures } from '@core';
 // Fake-API states of the guide page for hub:dev, hub:shots, tests and specs, in core's format:
 // the computer list of the one fixture world (Ada, Personal, atlas).
 import { answers, defineFixtures, fixtureWorld, reply } from '@core';
@@ -12,6 +13,7 @@ const raw = (c: (typeof W.computers)[number], over: Record<string, unknown> = {}
   project_id: c.project_id,
   realm_ids: c.realm_ids,
   server_name: c.server_name,
+  server_display_name: c.server_display_name,
   ssh_hostname: `${c.project_id}-${c.id}-ssh.${c.server_name}.computers.hoody.com`,
   server: { city: c.server.city, country: c.server.country },
   ...over,
@@ -23,6 +25,9 @@ const list = (rows: Array<Record<string, unknown>>) => [reply(containersRoute, a
 export default defineFixtures({
   default: 'ready',
   states: {
+    buyer: buyerFixtures('buyer'),
+    eligible: buyerFixtures('eligible'),
+    availabilityUnread: buyerFixtures('availabilityUnread'),
     ready: list(here.map((c) => raw(c))),
     loading: [reply(containersRoute, answers.slow({ data: { computers: [] } }, 600000))],
     unknown: [reply(containersRoute, answers.refused(500, 'SERVER_ERROR'))],

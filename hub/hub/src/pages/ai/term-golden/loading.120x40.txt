@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            AI                        ◆ Personal ▾  … Loading computers… ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            AI                          ◆ Personal ▾  Loading computers… ▾  [A]  Ctrl+K commands · ? keys
  Home                  │   New chat
  Computers             │  ▌✦ Chats     Agents     Automations     Knowledge     Settings
  Files                 │  / Search                   Filters ▾        (•) This computer  ( ) All computers  [↻ Refresh]

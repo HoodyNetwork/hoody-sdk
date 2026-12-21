@@ -7,18 +7,18 @@
  ‹ 3   Antigravity   Hoody AI allowance   Spending   Advanced   Questions
  ───────────────────━━━━━━━━━━━━━━━━━━━━───────────────────────────────────────
  ── Hoody AI allowance ───────────────────────────────────────────────────────
- Each server you own has its own free AI allowance, shared by every
+ Each server you own has its own Hoody AI allowance, shared by every
  computer on it.
 
  Your servers
  / Search                            3 servers  [Usage and plans]  [↻ Refresh]
    Server                 Chat            Quick decisions    Web search
-   atlas                   30% ███░░░░░░░  10% █░░░░░░░░░      0% ░░░░░░░░░░  ▄
-   build-box              100% █████████…  80% ████████░░ !   50% █████░░░░░  █
-   spare                                                                      ▀
+   Vivid Hawk              30% ███░░░░░░░  10% █░░░░░░░░░      0% ░░░░░░░░░░  █
+   Bright Lynx            100% █████████…  80% ████████░░ !   50% █████░░░░░  █
+   Swift Otter
    Can't read it now.
    Try again
 
  AI credit
- Not available yet. AI credit is planned; for more AI today, take a bigger
+ $4.20 credit left
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

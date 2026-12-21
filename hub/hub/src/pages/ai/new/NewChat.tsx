@@ -68,6 +68,8 @@ export function NewChat() {
   const tp = useStrings(paneStrings);
   const t = useStrings(strings);
   const c = useAiChats();
+  // No computer at all: the heading says what AI needs (there is nothing to pick), above the shell's choices.
+  const noneAtAll = useShellData().computers.length === 0;
   // One arrival per path of this view: the composer's focus is tried once per path, whatever remounts below.
   const arrival = useRef<string | null>(null);
   if (!c) {
@@ -75,7 +77,7 @@ export function NewChat() {
       <div className={s.page}>
         <PageHeader title={t('title')} size="lg" />
         {/* The shell's no-computer state: these words for the pick, its own once the account has no computer at all. */}
-        <ComputerRequired inline state="none" title={tp('noComputer.title')} body={tp('noComputer.body')} />
+        <ComputerRequired inline state="none" title={noneAtAll ? tp('noComputer.needs') : tp('noComputer.title')} body={tp('noComputer.body')} />
       </div>
     );
   }

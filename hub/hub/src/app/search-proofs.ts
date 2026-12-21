@@ -44,6 +44,8 @@ export const SEARCH_PROOF_TESTS: readonly ProofRow[] = [
   ...page('billing', '@search the search box narrows the subscriptions', '@reload sort survives a reload'),
   { file: 'src/pages/billing/page.spec.ts', test: 'servers: search narrows the list', helpers: S },
   { file: 'src/pages/billing/page.spec.ts', test: 'servers: filter, sort and page survive', helpers: R },
+  { file: 'src/pages/billing/documents.spec.ts', test: '@search documents: the number search narrows the list and never writes ?q', helpers: S },
+  { file: 'src/pages/billing/documents.spec.ts', test: '@reload documents: filters, sort and page survive; the search is dropped', helpers: R },
   ...page('bots', '@search search narrows the table', '@reload chip, sort and page survive'),
   { file: 'src/pages/computers/list.spec.ts', test: '@search the search box narrows the rows to matching computers', helpers: S },
   { file: 'src/pages/computers/page.spec.ts', test: '@search @reload search narrows the table', helpers: SR },

@@ -1,8 +1,9 @@
+import { buyerFixtures } from '@core';
 // Fake-API states of the bots page for hub:dev, hub:shots, tests and specs.
 // The list states (many, empty, none running, partial, error, pending) and the Bot states
 // (waiting for approval or an answer, gate recovery, working, paused, link and key states,
 // chat app states) all build on one base dataset; each state changes only what it names.
-import { answers, lifecycleFixtures, providers, reply, versionRoute, worldColours, type FixtureRequest, type FixtureRule, agent } from '@core';
+import { fixtureWorld, answers, manyComputers, lifecycleFixtures, providers, reply, versionRoute, worldColours, type FixtureRequest, type FixtureRule, agent } from '@core';
 import { botMessageByKey } from '@ask/io';
 import { defineFixtures, type StateOpen } from '@app/fixtures';
 import { ROUTES, logOf } from './data';
@@ -45,9 +46,9 @@ const ago = (min: number): string => new Date(NOW - min * 60_000).toISOString();
 // The shared fixture world: computers atlas (current), boreal and cinder; realms Acme client and
 // Personal; account Ada.
 const computers: Computer[] = [
-  { id: 'c-atlas', name: 'atlas', server: 'n12 Singapore', flag: countryFlag('SG'), state: 'running', listState: 'ok', suspended: 0, hasMore: false, realmIds: [R_MAIN] },
-  { id: 'c-boreal', name: 'boreal', server: 'f4 Frankfurt', flag: countryFlag('DE'), state: 'stopped', listState: 'ok', suspended: 0, hasMore: false },
-  { id: 'c-cinder', name: 'cinder', server: 'a2 Ashburn', flag: countryFlag('US'), state: 'running', listState: 'ok', suspended: 0, hasMore: true, realmIds: [R_LAB] },
+  { id: 'c-atlas', name: 'atlas', server: 'n12', placement: { display: fixtureWorld.servers[0]!.display_name, city: 'Singapore' }, flag: countryFlag('SG'), state: 'running', listState: 'ok', suspended: 0, hasMore: false, realmIds: [R_MAIN] },
+  { id: 'c-boreal', name: 'boreal', server: 'f4', placement: { display: fixtureWorld.servers[1]!.display_name, city: 'Frankfurt' }, flag: countryFlag('DE'), state: 'stopped', listState: 'ok', suspended: 0, hasMore: false },
+  { id: 'c-cinder', name: 'cinder', server: 'a2', placement: { display: fixtureWorld.servers[2]!.display_name, city: 'Ashburn' }, flag: countryFlag('US'), state: 'running', listState: 'ok', suspended: 0, hasMore: true, realmIds: [R_LAB] },
 ];
 
 const realms: RealmInfo[] = [
@@ -303,6 +304,31 @@ const markdownRows: LogRow[] = ([
   ['bot', 'Restarted, and I did not keep the key.\n\nThe banner template escapes HTML, so `<b>` shows as text and a <script>alert(1)</script> would too. Write **Sale** in the banner text instead.', null],
   ['user', 'هل يمكنك إعادة تشغيل المدونة غدًا أيضًا؟', null],
 ] as Array<[LogRow['kind'], string, LogRow['sender']]>).map(([kind, text, sender], i) => ({ seq: 300 + i, kind, text, at: ago((5 - i) * 3), raw: null, delegateTitle: null, sender }));
+
+// A month-old thread that ends where the agent restarted under a running turn: a long history whose Bot reply names two
+// pages on the computer itself (each address's Copy carries a visually hidden status line, an absolute box, mid-thread),
+// the reply the restart cut short, then the three tasks it could not re-attach (queuedGone).
+const MONTH = 60 * 24 * 30;
+const goneTask = (seq: number, id: string, title: string): LogRow => ({
+  seq,
+  kind: 'gone',
+  text: `[gone] ${id} "${title}" closed: could not be re-attached (unavailable)`,
+  at: ago(MONTH),
+  raw: null,
+  delegateTitle: title,
+  sessionId: id,
+  sender: null,
+});
+const queuedGoneRows: LogRow[] = [
+  ...logRows(24).map((r, i) => ({ ...r, at: ago(MONTH + 60 + (24 - i) * 7) })),
+  { seq: 130, kind: 'bot', text: 'The blog answers on http://127.0.0.1:8110/ and the shop on http://127.0.0.1:3000/ now.', at: ago(MONTH + 50), raw: null, delegateTitle: null, sessionId: 'sess-chief', sender: null },
+  ...logRows(8).map((r, i) => ({ ...r, seq: 140 + i, at: ago(MONTH + 40 - i * 4) })),
+  { seq: 200, kind: 'user', text: 'Start the three inventory tasks on atlas. Tell me once they are all running.', at: ago(MONTH + 2), raw: null, delegateTitle: null, sessionId: null, sender: null },
+  { seq: 201, kind: 'bot', text: '[response interrupted: the agent restarted]', at: ago(MONTH + 1), raw: null, delegateTitle: null, sessionId: 'sess-chief', sender: null },
+  goneTask(202, '66b482dc-751a-4e05-aa89-0b6bdf8a204d', 'Inventory /home/user/blog and /home/user'),
+  goneTask(203, '8f02134e-f007-409d-afd9-faf958c7cba7', 'Count posts and check disk'),
+  goneTask(204, 'ebad576c-7734-4108-aae7-1b8e0d53f728', 'Processes, ports, and services'),
+];
 
 const delegates: Delegate[] = [
   { sessionId: 'sess-a1', title: 'Read deploy log', state: 'working', computerId: 'c-atlas', model: 'hoody-ai/hoody-free', waitingOn: null, startedAt: ago(14) },
@@ -627,6 +653,9 @@ export const stateOpens: Readonly<Record<string, StateOpen>> = {
   linkAddressLiveNowPrivate: { path: `?sel=${first.key}&tab=link` },
   linkAddressReadyOld: { path: `?sel=${first.key}&tab=link` },
   linkAddressLiveOff: { path: `?sel=${first.key}&tab=link` },
+  linkAddressUnknown: { path: `?sel=${first.key}&tab=link` },
+  linkAddressReadyApplying: { path: `?sel=${first.key}&tab=link` },
+  linkAddressWorking: { path: `?sel=${first.key}&tab=link` },
 };
 
 /** The agent's [channel] rows for logChannel, parsed as logOf parses them (its failure rows through channelLog). */
@@ -765,10 +794,76 @@ function filesState({ cut = false, accept = true, listed = true, only, lead = 'o
   };
 }
 
+// Answer shapes only. The same classifier, list and recovery actions run in fixtures and live.
+const problems = {
+  Stopped: { state: 'stopped' },
+  Starting: { state: 'starting' },
+  Attention: { state: 'attention' },
+  Address: { readError: { kind: 'not_sent', code: 'NO_AGENT_URL' } },
+  SignedOut: { agentOut: true, readError: { status: 503, code: 'restriction_unknown' } },
+  // The agent's own access rule: a 401 asks for a password, a 403 keeps the Hub out (never the Hoody sign-in).
+  Password: { readError: { status: 401, route: 'GET /bots' } },
+  Locked: { readError: { status: 403, route: 'GET /bots' } },
+  Realm: { readError: { status: 403, code: 'REALM_SCOPE_FORBIDDEN' } },
+  ChooseRealm: { readError: { kind: 'not_sent', code: 'AGENT_REALM_REQUIRED' } },
+  Access: { readError: { status: 403 } },
+  Permission: { readError: { kind: 'not_sent', code: 'TOKEN_LACKS', perm: 'resources.bot_urls' } },
+  Paused: { readError: { status: 503, code: 'daemon_paused' } },
+  Update: { readError: { status: 426, code: 'needs_update' } },
+  Timeout: { readError: { status: 0, kind: 'unreachable', code: 'TIMEOUT' } },
+  Unreachable: { readError: { status: 0, kind: 'unreachable', code: 'NETWORK' } },
+  Service: { readError: { status: 502 } },
+  Rate: { readError: { status: 429, retryAfterMs: 30000 } },
+  Unknown: { readError: { status: 422, code: 'BAD_ANSWER' } },
+} satisfies Record<string, Partial<Computer>>;
+
+function readProblems(...kinds: (keyof typeof problems)[]) {
+  const names = manyComputers(kinds.length);
+  const cs = kinds.map((kind, i): Computer => {
+    const problem: Partial<Computer> = problems[kind];
+    const { id, name } = names[i]!;
+    return {
+      ...computers[0]!, ...(i ? { id, name } : {}),
+      listState: problem.state ? 'ok' : 'failed', ...problem,
+    };
+  });
+  // Keep an answered list alongside a stopped computer to exercise its inline Start.
+  if (kinds.length === 1 && kinds[0] === 'Stopped') cs.push({ ...computers[2]!, hasMore: false });
+  return { ...base, computers: { data: cs }, bots: { data: [] as BotRow[] } };
+}
+
 export default defineFixtures({
   default: 'many',
   states: {
+    buyer: { ...base, computers: { data: [] as Computer[] }, bots: { data: [] as BotRow[] }, rules: buyerFixtures('buyer') },
+    eligible: { ...base, computers: { data: [] as Computer[] }, bots: { data: [] as BotRow[] }, rules: buyerFixtures('eligible') },
+    availabilityUnread: { ...base, computers: { data: [] as Computer[] }, bots: { data: [] as BotRow[] }, rules: buyerFixtures('availabilityUnread') },
     many: base,
+    readStopped: readProblems('Stopped'),
+    readStarting: readProblems('Starting'),
+    readAttention: readProblems('Attention'),
+    readAddress: readProblems('Address'),
+    readSignedOut: readProblems('SignedOut'),
+    readPassword: readProblems('Password'),
+    readLocked: readProblems('Locked'),
+    readRealm: readProblems('Realm'),
+    readChooseRealm: readProblems('ChooseRealm'),
+    readAccess: readProblems('Access'),
+    readPermission: readProblems('Permission'),
+    readPaused: readProblems('Paused'),
+    readUpdate: readProblems('Update'),
+    readTimeout: readProblems('Timeout'),
+    readUnreachable: readProblems('Unreachable'),
+    readService: readProblems('Service'),
+    readRate: readProblems('Rate'),
+    readUnknown: readProblems('Unknown'),
+    readStoppedMany: readProblems('Stopped', 'Stopped', 'Stopped', 'Stopped', 'Stopped', 'Stopped'),
+    readOutage: readProblems('Stopped', 'Stopped', 'Stopped', 'Unreachable', 'Unreachable', 'Unreachable', 'Unreachable', 'Unreachable', 'Unreachable', 'Unreachable'),
+    readServices: readProblems('Paused', 'Update', 'Service', 'Timeout'),
+    readRights: readProblems('Locked', 'Access', 'Permission', 'Realm', 'ChooseRealm'),
+    readAccount: readProblems('SignedOut', 'Password', 'Address'),
+    readMixed: readProblems('Starting', 'Attention', 'Rate', 'Unknown'),
+
     // The rail spec's states (kit/layouts/railgrid.spec.ts): paused computers' notices, and names too long for a rail.
     railPaused: (() => {
       const cs = [
@@ -835,7 +930,7 @@ export default defineFixtures({
         data: [
           computers[0] as Computer,
           { ...(computers[1] as Computer), state: 'starting' as const },
-          { ...(computers[2] as Computer), listState: 'failed' as const, hasMore: false },
+          { ...(computers[2] as Computer), listState: 'failed' as const, readError: { status: 504 }, hasMore: false },
         ],
       },
       bots: { data: rows.filter((r) => r.computerId !== 'c-cinder') },
@@ -907,6 +1002,12 @@ export default defineFixtures({
       log: { data: { ...logs, [first.key]: { rows: [...logRows(14), { seq: 120, kind: 'bot' as const, text: 'All 8 pages answer on http://127.0.0.1:8110/ now.', at: ago(1), raw: null, delegateTitle: null, sessionId: null, sender: null }], live: 'up_to_date' as const, hasOlder: false, archiveRows: 0 } } },
     },
     noExpect: withFirst({ caps: { botExpect: false, botGateHttp: false, botTurnCancel: false } }),
+    // After the agent restarted: three messages queued, the reply cut short, and three tasks that could not be re-attached
+    // (long [gone] rows). Beside the list the pane stays as tall as its box and the thread scrolls in its own (scroll.end.spec).
+    queuedGone: {
+      ...withFirst({ gate: null, attention: [], turnRunning: false, turnId: null, sessionModel: null, tasksOpen: 0, queued: 3 }),
+      log: { data: { ...logs, [first.key]: { rows: queuedGoneRows, live: 'up_to_date' as const, hasOlder: false, archiveRows: 0 } } },
+    },
     autoApprove: withFirst({ yolo: true }),
     // Link states
     noLink: withLink(null),
@@ -931,6 +1032,14 @@ export default defineFixtures({
     linkAddressLiveNowPrivate: { ...withLink(linkOf(first, { createdAt: '2026-11-11T08:58:30.000Z' })), linkAddress: { data: { address: { state: 'ready', readyAt: '2026-11-11T08:59:45.000Z' }, speaks: false, at: '', uid: '', applied: true, failed: false, rev: null } } },
     // An older link whose address answers (read on the link): no line.
     linkAddressReadyOld: { ...withLink(linkOf(first)), linkAddress: { data: { address: { state: 'ready', readyAt: ago(60 * 24 * 12) }, speaks: true, at: '', uid: '', applied: true, failed: false, rev: null } } },
+    // The link's own read cannot say whether its address answers (unknown): the page claims nothing about the address.
+    linkAddressUnknown: { ...withLink(linkOf(first)), linkAddress: { data: { address: { state: 'unknown', readyAt: null }, speaks: true, at: '', uid: '', applied: true, failed: false, rev: null } } },
+    // The address answers, but the change that opened the link is still on its way to its server: not "Online" yet.
+    linkAddressReadyApplying: { ...withLink(linkOf(first)), linkAddress: { data: { address: { state: 'ready', readyAt: ago(60 * 24 * 12) }, speaks: true, at: '', uid: '', applied: false, failed: false, rev: null } } },
+    // An older link whose address answers: the lasting "Online" status (its shot). Its own link id: the page keeps what it
+    // saw of each link for the page's life (a link seen still applying owes the serving wait before "Online"), and the
+    // terminal gate draws every case in one process, so a case before it showing the same link would hold the word back.
+    linkAddressWorking: { ...withLink(linkOf(first, { id: `url-${first.id}-addr` })), linkAddress: { data: { address: { state: 'ready', readyAt: ago(60 * 24 * 12) }, speaks: true, at: '', uid: '', applied: true, failed: false, rev: null } } },
     // The same just-live address on a link that is off: the page says nothing about the address.
     linkAddressLiveOff: { ...withLink(linkOf(first, { createdAt: '2026-11-11T08:58:30.000Z', status: 'disabled', ownerEnabled: false })), linkAddress: { data: { address: { state: 'ready', readyAt: '2026-11-11T08:59:45.000Z' }, speaks: true, at: '', uid: '', applied: true, failed: false, rev: null } } },
     linkFrozen: withLink(linkOf(first, { status: 'frozen', statusReason: 'The account has an unpaid balance.' })),

@@ -17,7 +17,7 @@
 //   - the engine ends when the account, realm generation or computer it was made for is gone: on its next
 //     network step, or at once when core bumps the generation (registry.ts calls checkAlive).
 import * as A from './attach';
-import { savedOf, transcript } from './saved';
+import { provenTurns, savedOf, transcript, turnIds } from './saved';
 import { reservePublication, publishTranscript } from './transcriptCache';
 import * as C from './conv';
 import { ConversationStore, Conversations, pointer, type Origin, type ReadStamp } from './conversation';
@@ -209,22 +209,30 @@ export interface Snapshot {
    *  page's Stop of it (the cancel of the task that records it): on its way, forwarded (the review's report says how it ended), its
    *  answer lost (it may have gone through: only Check again, which reads the reports), or refused. Memory only. */
   requestedReview?: RequestedReview;
+  /** ConversationStore.reviewsDone: moves whenever a review's report is seen (Details > Reviews reads again). */
+  reviewsRev?: number;
   /** The turn the agent's last applied /state named (null: none), since this conversation was (re)opened here; absent until one
    *  was applied. Until the turn shown agrees with it, the turn shown may come from the stored record only (a turn another tab
    *  started is not in it, and a stored turn's receipt can end it first), so it is no proof that a turn ended. */
   stateTurn?: string | null;
 }
 
-/** The newest review a person asked for in one session, as this engine holds it (Snapshot.requestedReview). `inc`/`seq`: the stream
- *  place of the frame that gave it. `turns`: how many turns the conversation had when its report came; a later turn retires it from
- *  the conversation (the report stays in the session's reports). */
-type Rq = { sid: string; inc: string; seq: number; r: agent.AutoReview; since: number | null; stop?: ReviewStop; turns?: number };
-/** The sessions whose requested review this engine keeps (one each). */
-const RQ_KEEP = 16;
+/** The newest review a person asked for in one session (Snapshot.requestedReview). `inc`/`seq`: the stream place of the frame that
+ *  gave it. `turns`: how many turns the conversation had when this page first saw the review; once it is over, any turn started since
+ *  (its fix turn included, even one that started before the report came) retires it from the conversation (the report stays in the
+ *  session's reports). */
+type Rq = { sid: string; inc: string; seq: number; r: agent.AutoReview; since: number | null; stop?: ReviewStop; turns?: number; lost?: true };
+/** The requested review a session's conversation store keeps (ConversationStore.requested), if it is one of `sid`. */
+function rqOf(store: ConversationStore, sid: string): Rq | undefined {
+  const q = store.requested as Rq | null;
+  return q && q.sid === sid ? q : undefined;
+}
 
 /** The Stop of a review a person asked for, as this page sent it (Snapshot.requestedReview). */
 export type ReviewStop = 'sending' | 'sent' | 'unknown' | 'refused';
-export interface RequestedReview { review: agent.AutoReview; since: number | null; stop?: ReviewStop }
+export interface RequestedReview { review: agent.AutoReview; since: number | null; stop?: ReviewStop;
+  /** It was running when its session went dormant and no report of it could be read: it runs no more, and how it ended is unknown. */
+  lost?: true }
 
 /** The files a Retry carries: the failed message's own. */
 type Carry = Pick<C.UserMsg, 'imgs' | 'files'>;
@@ -413,7 +421,6 @@ export class AskEngine {
   private rl: { sid: string; r: RateLimitReading } | null = null;
   /** The newest review a person asked for in a session (Snapshot.requestedReview), with the stream place of the frame that gave it
    *  (`inc`, `seq`): a frame of another review replaces it only from a later place, so a replayed older review never comes back. */
-  private rqs = new Map<string, Rq>();
   private syncN = 0;
   private again = false;
   /** A fresh resync was asked for while one was out: it runs when that one answers (one resync read at a time). */
@@ -513,6 +520,9 @@ export class AskEngine {
   private pollTimer: unknown = null;
   private polling = false;
   private restoring: string | null = null;
+  /** The newest turn whose frames this engine took live from its open stream (not a replay): this page watched it run, so the
+   *  history read that a frame of it makes owed (its end, a follow-up it took) files what the page already shows (catchingUpNow). */
+  private watched: string | null = null;
   /** Follow-ups being read back by their command id (no journal): one read per row at a time. */
   private cmdChecks = new Set<string>();
   /** What a Remove or Edit press on a queued row was for, by row, kept while its answer is out or unknown: a read that later proves the
@@ -699,20 +709,27 @@ export class AskEngine {
     });
   }
   /** Snapshot.catchingUp: the turn adopted at an open is still running here and undecided (its receipt decides, resync), or a
-   *  history read the chat owes (a turn that ended unseen) is out. */
+   *  history read the chat owes (a turn that ended unseen) is out. A read owed after a turn this engine watched live, with no
+   *  frame of it missed, is not a catch-up: the turn ran and ended (or runs on) in view, and the read only files it. Saying
+   *  "Catching up" there made the working bar come back for the read after every reply, and flip in the middle of a turn. */
   private catchingUpNow(): boolean {
     const t = C.current(this.conv);
     if (this.restoring && t && t.s.turnId === this.restoring && C.running(t)) return true;
-    return this.owner.owed && !!this.owner.automatic;
+    if (!this.owner.owed || !this.owner.automatic) return false;
+    return !(t && t.s.turnId && t.s.turnId === this.watched && !t.blind);
   }
   private build(phase: Snapshot['phase'], blocked: Blocked | null, band: Band): Snapshot {
     const gates = this.cards();
     const lead = gates.find((c) => !c.helper && !c.gate.invalid) ?? null;
+    // Waiting is the session's own word, as afterChange saves it: a lead gate in the book while the turn runs (a helper's approval
+    // also opens on the turn's state, which keeps it for its signatures).
+    const st = C.statusOf(this.conv, this.conn);
+    const status = st === 'waiting' || st === 'working' ? (this.book.list.some((x) => !x.helper) ? 'waiting' : 'working') : st;
     return {
       phase, blocked, band, starting: this.startingNow,
       conv: this.conv,
       savedCuts: phase === 'ready' && this.owner.actionable ? this.conv.saved?.cuts.length : 0,
-      status: C.statusOf(this.conv, this.conn),
+      status,
       gates,
       ...(this.modeLost && gates.length > 0 ? { modeUnread: true as const } : {}),
       gate: lead ? lead.gate : null,
@@ -738,6 +755,7 @@ export class AskEngine {
       ...(this.stateTurn !== undefined ? { stateTurn: this.stateTurn } : {}),
       ...(this.rl && this.rl.sid === this.rec?.s ? { rateLimit: this.rl.r } : {}),
       ...(this.shownRq() ?? {}),
+      ...(this.owner.reviewsDone ? { reviewsRev: this.owner.reviewsDone } : {}),
       usage: this.foldUsage(),
     };
   }
@@ -816,7 +834,7 @@ export class AskEngine {
     // generation moves.
     for (const done of [...this.autoWrites]) done('unknown');
     // So does a requested review's Stop still out: its answer may still mark it (by session and review), else Check again reads it.
-    for (const [sid, q] of this.rqs) if (q.stop === 'sending') this.rqs.set(sid, { ...q, stop: 'unknown' });
+    { const q = this.owner.requested as Rq | null; if (q && q.stop === 'sending') this.owner.requested = { ...q, stop: 'unknown' }; }
     this.gen++;
     this.broke = false;
     this.want = null;
@@ -1149,6 +1167,7 @@ export class AskEngine {
         this.owner.identified.get(id)?.s.done) this.recoverReceipt(id);
     if (so.dormant) {
       this.closeStream();
+      void this.settleDormantReview();
       if (this.rcTimer) this.cancel(this.rcTimer);
       this.rcTimer = this.later(() => { this.rcTimer = null; this.recon('dormant'); }, DORMANT_MS);
       this.historyLater(); // GET transcript reads a sleeping session without attaching
@@ -2715,14 +2734,16 @@ export class AskEngine {
     if (!cf) return;
     this.commandEvent(cf);
   }
-  private commandCommitted(uid: string, how: string, turnId: string): void {
+  /** `framed`: told by its event.command_committed frame (live or replayed: the stream's order places it); else by the request's
+   *  receipt, a late placement. */
+  private commandCommitted(uid: string, how: string, turnId: string, framed = false): void {
     const u = this.conv.users[uid];
     if (!u || u.state === 'sent') return;
     this.invalidateHistory();
     if (u.commandId) this.owner.merge({ kind: 'command', receipt: true, value: { kind: 'committed', ids: [u.commandId], how, turnId, state: 'committed', reason: '' } });
     // A passive destination can accept replay while receipt recovery runs.
     if (turnId && this.owner.identified.get(turnId)?.background) this.recoverReceipt(turnId);
-    if (!turnId || !this.owner.join(uid, turnId, how)) {
+    if (!turnId || !this.owner.join(uid, turnId, how, !framed)) {
       this.conv = C.patchUser(this.conv, uid, { state: 'sent', turnId: turnId || null });
       if (turnId) this.recoverReceipt(turnId);
     }
@@ -3748,20 +3769,23 @@ export class AskEngine {
     const id = L.isObj(d) && L.seg(d.turn_id) ? d.turn_id : undefined;
     const cf = C.commandFrame(name, d);
     if (cf) {
-      // Seq bookkeeping: the turn reducer sees every frame; command frames change nothing else in it.
-      this.owner.merge({ kind: 'turn', id, action: { type: 'frame', name, data: d, now: this.clock.now() } });
+      // The turn reducer sees every frame: a follow-up's commitment is a request boundary there. A historical one (a backlog's) keeps
+      // that mark, so it never accepts text this page wrote after it came.
+      this.owner.merge({ kind: 'turn', id, action: { type: 'frame', name, data: d, now: this.clock.now(), ...(historical ? { backlog: true as const } : {}) } });
       this.commandEvent(cf);
       this.paint();
       return;
     }
     if (historical && id && id !== this.stateTurn && !this.owner.identified.has(id)) return;
+    if (accepted && !historical && id) this.watched = id;
     this.owner.merge({ kind: 'turn', id, action: { type: 'frame', name, data: d, now: this.clock.now(), ...(historical ? { backlog: true as const } : {}) } });
     // A stream_done's counts are kept now: the paint that publishes them comes later, and a reopen before it would drop them.
     this.foldUsage();
     if (name === 'end') this.cgen++;
     if (name === 'yolo_mode') this.autoFrame(d);
-    if (name === 'replay_boundary') { this.invalidateHistory(); this.historyLater(); }
+    if (name === 'replay_boundary') { this.invalidateHistory(); this.historyLater(); this.reconcileReviews(); }
     if (name === 'lagged') {
+      this.reconcileReviews();
       this.markBlind();
       this.historyLater();
       // The stream skipped events: the session's state says which gates are parked now.
@@ -3785,7 +3809,7 @@ export class AskEngine {
       }
       if (cf.kind === 'settled' && cf.state === 'superseded' && cf.reason === 'withdrawn') { this.withdrawnProven(uid); continue; }
       this.dropK3(this.conv.users[uid]?.key ?? '');
-      if (cf.kind === 'committed') { this.maybe.delete(uid); this.commandCommitted(uid, cf.how, cf.turnId); continue; }
+      if (cf.kind === 'committed') { this.maybe.delete(uid); this.commandCommitted(uid, cf.how, cf.turnId, true); continue; }
       if (!this.conv.users[uid]?.text) { this.textlessSettled(uid, cf.state); continue; }
       if (this.conv.users[uid]?.state !== 'sent') this.conv = C.patchUser(this.conv, uid, { state: cf.state === 'superseded' ? 'superseded' : 'refused', reason: cf.reason === 'hook' ? 'ask.refusedHook' : 'ask.failed' });
     }
@@ -3807,25 +3831,24 @@ export class AskEngine {
   }
   /** The requested review the conversation shows: the open session's, while it runs or until a turn starts after its report. */
   private shownRq(): { requestedReview: RequestedReview } | null {
-    const q = this.rec?.s ? this.rqs.get(this.rec.s) : undefined;
+    const q = this.rec?.s ? rqOf(this.owner, this.rec.s) : undefined;
     if (!q || (q.r.state === 'done' && q.turns !== undefined && this.conv.turns.length > q.turns)) return null;
-    return { requestedReview: { review: q.r, since: q.since, ...(q.stop ? { stop: q.stop } : {}) } };
+    return { requestedReview: { review: q.r, since: q.since, ...(q.stop ? { stop: q.stop } : {}), ...(q.lost && q.r.state !== 'done' ? { lost: true as const } : {}) } };
   }
   private putRq(q: Rq): void {
-    const old = this.rqs.get(q.sid);
-    const turns = q.r.state !== 'done' ? undefined : old?.r.state === 'done' && old.turns !== undefined ? old.turns : this.rec?.s === q.sid ? this.conv.turns.length : undefined;
-    this.rqs.delete(q.sid);
-    this.rqs.set(q.sid, { ...q, ...(turns !== undefined ? { turns } : {}) });
-    while (this.rqs.size > RQ_KEEP) this.rqs.delete(this.rqs.keys().next().value as string);
+    const old = rqOf(this.owner, q.sid);
+    const turns = old?.r.turnId === q.r.turnId && old.turns !== undefined ? old.turns : this.rec?.s === q.sid ? this.conv.turns.length : undefined;
+    if (this.owner.sid !== q.sid) return;
+    this.owner.requested = { ...q, ...(turns !== undefined ? { turns } : {}) };
   }
   /** An event.auto_review envelope of session `sid` (live, backlog or replayed) for a review a person asked for. `now`: when a live
    *  frame came (null for one that happened earlier: then the review's start is not dated). True when what is shown changed. */
   private requestedReviewFrame(sid: string, env: unknown, now: number | null): boolean {
     if (!L.isObj(env) || !L.isObj(env.event) || env.event.type !== 'event.auto_review' || typeof env.seq !== 'number' || !Number.isSafeInteger(env.seq)) return false;
-    const r = agent.parseAutoReview(env.event.data);
+    let r = agent.parseAutoReview(env.event.data);
     if (!r || !r.requested) return false;
     const inc = typeof env.incarnation === 'string' ? env.incarnation : '';
-    const held = this.rqs.get(sid) ?? null;
+    const held = rqOf(this.owner, sid) ?? null;
     if (held) {
       const later = inc !== held.inc || env.seq > held.seq;
       if (held.r.turnId === r.turnId ? !agent.reviewSupersedes(held.r, r) : !later) return false;
@@ -3833,35 +3856,51 @@ export class AskEngine {
       if (held.r.turnId === r.turnId && held.r.taskId && r.taskId && held.r.taskId !== r.taskId) return false;
     }
     const same = held?.r.turnId === r.turnId;
+    // A review's task, once known, stays its own: a later frame that leaves it out does not unbind it.
+    if (same && held!.r.taskId && !r.taskId) r = { ...r, taskId: held!.r.taskId };
     // A Stop of this review stays as it was (its answer is its own); the review's report ends any wait for it.
     const stop = same && held?.stop && r.state !== 'done' ? held.stop : undefined;
     // Its running time is dated only from its first step seen live, never from a later one or a replayed one.
     const since = same ? held!.since : r.state === 'reviewing' && r.round <= 1 && now !== null ? now : null;
     this.putRq({ sid, inc, seq: env.seq, r, since, ...(stop ? { stop } : {}) });
+    if (r.state === 'done' && !(same && held!.r.state === 'done')) this.owner.reviewsDone++;
     // Its findings went to the agent as a new turn: that turn's echo is the review machinery's message, not the person's.
-    if (r.state === 'done' && r.fixSent && !(same && held!.r.state === 'done') && this.rec?.s === sid) this.owner.reviewFixNext = true;
+    // The fix turn it names binds that turn's echo exactly (whenever the report comes, live or replayed); without a name, only a
+    // report seen live arms the guess (one from a replay or a backlog came before echoes this page already placed).
+    if (r.state === 'done' && this.rec?.s === sid) this.attributeFix(this.owner, sid, r, now !== null && !(same && held!.r.state === 'done'));
     return true;
+  }
+  /** Who wrote the fix turn's opening message, from a requested review's report (seen live, replayed, read back or listed): the turn
+   *  it names (fix_turn_id) is bound exactly; without a name, a fix turn that already started since this page saw the review gets
+   *  the note on its echoed opener (kept shown); and only a report seen live, first, arms the guess for the next untagged echo. */
+  private attributeFix(store: ConversationStore, sid: string, r: agent.AutoReview, arm: boolean): void {
+    if (r.state !== 'done') return;
+    if (r.fixTurnId) { store.bindReviewFix(r.fixTurnId); return; }
+    if (!r.fixSent) return;
+    const q = rqOf(store, sid);
+    const noted = q?.turns !== undefined && store.noteMaybeFix(q.turns);
+    if (arm && !noted) store.reviewFixNext = true;
   }
   /** Stops the review a person asked for that task `taskId` records: the cancel of that task, sent once. `done`: forwarded (the
    *  agent's 200 says only that; the review's report says how it ended). `unknown`: the answer was lost (it may have gone through), and
    *  only checkRequestedReview reads it back. Refused when that review is not the one shown running, or a Stop of it is out. */
   async stopRequestedReview(taskId: string): Promise<SendOutcome> {
-    const rec = this.rec, held = rec?.s ? this.rqs.get(rec.s) : undefined;
+    const rec = this.rec, store = this.owner, held = rec?.s ? rqOf(store, rec.s) : undefined;
     if (!rec?.s || !held || held.r.taskId !== taskId || held.r.state === 'done' || held.stop === 'sending' || held.stop === 'sent' || held.stop === 'unknown')
       return { k: 'refused', code: 'not_running' };
     const sid = held.sid, turnId = held.r.turnId;
     // Keyed by its session and review, not by what this engine shows now: an answer that comes after the chat was switched (the
     // switch made the Stop unknown) still says how this one went.
     const mark = (stop: ReviewStop) => {
-      const q = this.rqs.get(sid);
-      if (q && q.r.turnId === turnId && q.r.state !== 'done') this.rqs.set(sid, { ...q, stop });
+      const q = rqOf(store, sid);
+      if (q && q.r.turnId === turnId && q.r.state !== 'done') store.requested = { ...q, stop };
     };
     mark('sending');
     this.publish();
     let r: Settled;
     try { r = await settle(this.io.cancelTask(sid, taskId, rec.r)); } catch (e) { r = { ok: false, e }; }
     // The agent's acknowledgement is {status: "ok"}: anything else proves nothing was forwarded, nor that it was not.
-    if (r.ok && L.isObj(r.b) && r.b.status === 'ok') { mark('sent'); this.publish(); return { k: 'done' }; }
+    if (r.ok && agent.cancelForwarded(r.b)) { mark('sent'); this.publish(); return { k: 'done' }; }
     if (r.ok) { mark('unknown'); this.publish(); return { k: 'unknown' }; }
     if (lostAnswer(r.e)) { mark('unknown'); this.publish(); return { k: 'unknown' }; }
     mark('refused');
@@ -3879,12 +3918,37 @@ export class AskEngine {
     try { r = await settle(this.io.reviewReports(sid, rec.r)); } catch (e) { r = { ok: false, e }; }
     if (!r.ok) return { ok: false, error: r.e };
     const reports = agent.parseAutoReviewReports(r.b, sid);
+    // The list holds the report of the requested review still shown running: that settles it in the conversation too.
+    const q = rqOf(this.owner, sid);
+    const mine = q && q.r.state !== 'done' ? reports?.find((x) => x.turnId === q.r.turnId && (!x.taskId || !q.r.taskId || x.taskId === q.r.taskId)) : undefined;
+    if (mine && q && this.rec?.s === sid) {
+      this.owner.reviewsDone++;
+      this.putRq({ sid, inc: q.inc, seq: q.seq, r: mine, since: q.since });
+      this.attributeFix(this.owner, sid, mine, false);
+      this.publish();
+    }
     return reports ? { ok: true, reports } : { ok: false, error: null };
+  }
+  /** The session is dormant (no daemon runs it now, no stream follows it): a requested review still shown running is read back once,
+   *  and if no report of it can be read, it is shown as no longer running, its end unknown (Check again reads it again). */
+  private async settleDormantReview(): Promise<void> {
+    const rec = this.rec, store = this.owner, sid = rec?.s, g = this.gen;
+    const q = sid ? rqOf(store, sid) : undefined;
+    if (!sid || !q || q.r.state === 'done' || q.lost) return;
+    const turnId = q.r.turnId, taskId = q.r.taskId;
+    await this.checkRequestedReview();
+    // Only for the review this check was about, in the same opening of the same chat, still dormant: a review started after the
+    // chat woke (another one, or this engine's next opening) is never marked by an old check.
+    const now = rqOf(store, sid);
+    if (!now || now.r.state === 'done' || now.r.turnId !== turnId || now.r.taskId !== taskId) return;
+    if (!this.live(g) || this.owner !== store || this.rec?.s !== sid || !this.dormant) return;
+    store.requested = { ...now, lost: true };
+    this.publish();
   }
   /** Reads back how the review a person asked for came to be, after a Stop whose answer was lost: its report, by its turn id. Only
    *  reads; a report there ends the wait, none leaves the Stop as unknown. */
   async checkRequestedReview(): Promise<void> {
-    const rec = this.rec, held = rec?.s ? this.rqs.get(rec.s) : undefined;
+    const rec = this.rec, store = this.owner, held = rec?.s ? rqOf(store, rec.s) : undefined;
     if (!rec?.s || !held) return;
     const sid = rec.s, turnId = held.r.turnId, taskId = held.r.taskId;
     let r: Settled;
@@ -3892,9 +3956,11 @@ export class AskEngine {
     if (!r.ok) return;
     // The report of this review: its id, and its task when both name one (a restored report may name none).
     const report = agent.parseAutoReviewReports(r.b, sid)?.find((x) => x.turnId === turnId && (!x.taskId || !taskId || x.taskId === taskId));
-    const q = this.rqs.get(sid);
-    if (!report || !q || q.r.turnId !== turnId) return;
+    const q = rqOf(store, sid);
+    if (!report || !q || q.r.turnId !== turnId || store !== this.owner) return;
+    if (q.r.state !== 'done') store.reviewsDone++;
     this.putRq({ sid, inc: q.inc, seq: q.seq, r: report, since: q.since });
+    this.attributeFix(store, sid, report, false);
     this.publish();
   }
   /** Every gate frame, whatever turn it names: the session's book of parked gates. */
@@ -4054,6 +4120,17 @@ export class AskEngine {
       const keepState = original?.s.gateRev === rv;
       // The replay's accepted event.auto_review envelopes: a requested review's are kept after the reply is applied.
       const reviewed: unknown[] = [];
+      const turnSince = L.isObj(stb) && typeof stb.turn_since === 'number' ? stb.turn_since : undefined;
+      // The replay reaches the turn's reducer first, whole, against where this page stood before any replayed event moved it: it
+      // places an event it missed at its own place (one the store's ordinary pass below drops as old, its seq passed), before the stretch
+      // counts as covered, and a replayed end frame finds a stretch it lost already known (a cancel it ends stays unchecked until a read
+      // settles it). Only the events at or below the cursor go here (the ones the store's pass drops as old); newer ones go through that
+      // ordered pass, where a command splits its destination at its frame before the text after it.
+      const cursor = original?.s.seq ?? 0, curInc = original?.s.inc, rinc = rp.ok && L.isObj(rp.b) ? rp.b.incarnation : undefined;
+      const old = replay ? replay.events.filter((e) => L.isObj(e) && typeof e.seq === 'number' && e.seq <= cursor && (!curInc || (e.incarnation ?? rinc) === curInc)) : [];
+      if (replay && original) this.owner.merge({ kind: 'turn', id: tid ?? undefined, now: this.clock.now(), action: {
+        type: 'reply', epoch: original.s.epoch, rev: original.s.gateRev, replay: { ...replay, events: old }, turnSince,
+      } });
       if (replay) {
         // One ordered pass. A command splits its destination at the frame,
         // before any subsequent reply, including when replay replaces SSE.
@@ -4075,8 +4152,7 @@ export class AskEngine {
       const liveTurn = tid ? this.owner.identified.get(tid) : C.current(this.conv);
       if (liveTurn) this.owner.merge({ kind: 'turn', id: tid ?? undefined, now: this.clock.now(), action: {
         type: 'reply', epoch: liveTurn.s.epoch, rev: keepState ? liveTurn.s.gateRev : rv,
-        receipt: rc?.ok && this.owner.accepts(rc.b) ? rc.b : null, replay: replay && { ...replay, events: [] }, state: stb,
-        turnSince: L.isObj(stb) && typeof stb.turn_since === 'number' ? stb.turn_since : undefined,
+        receipt: rc?.ok && this.owner.accepts(rc.b) ? rc.b : null, replay: replay && { ...replay, events: [] }, state: stb, turnSince,
       } });
       this.historyLater();
       if (this.restoring === tid && !C.current(this.conv)?.s.replyDropped) {
@@ -4360,17 +4436,36 @@ export class AskEngine {
     if (own && !own.requested && own.state !== 'done' && rec.s && t.s.turnId && !this.reconciled.has(t.s.turnId)) {
       this.reconciled.add(t.s.turnId);
       if (this.reconciled.size > 64) this.reconciled.delete(this.reconciled.values().next().value as string);
-      void this.reviewReportOf(rec.s, rec.r, t.s.turnId);
+      void this.reviewReportOf(rec.s, rec.r, t.s.turnId, own);
     }
   }
   private reconciled = new Set<string>();
-  private async reviewReportOf(sid: string, realm: string, turnId: string): Promise<void> {
+  /** The stream was re-attached or skipped events: a review still shown running may have ended unseen. The turn's own is read back
+   *  once (as at its turn's end); a requested one is read again (a Stop of it may be waiting on its report). Reads only. */
+  private reconcileReviews(): void {
+    const rec = this.rec, t = C.current(this.conv);
+    const own = t?.s.review;
+    if (rec?.s && t?.s.turnId && own && !own.requested && own.state !== 'done' && !this.reconciled.has(t.s.turnId)) {
+      this.reconciled.add(t.s.turnId);
+      void this.reviewReportOf(rec.s, rec.r, t.s.turnId, own);
+    }
+    const q = rec?.s ? rqOf(this.owner, rec.s) : undefined;
+    if (q && q.r.state !== 'done') void this.checkRequestedReview();
+  }
+  /** One read of the report of `turnId`'s own review, `asked` being the review as shown when it was asked for. A failed read may be
+   *  asked again at the next end; a report of another task, or one read after the review's own report came, is never applied. */
+  private async reviewReportOf(sid: string, realm: string, turnId: string, asked: agent.AutoReview): Promise<void> {
     let r: Settled;
     try { r = await settle(this.io.reviewReports(sid, realm, turnId)); } catch (e) { r = { ok: false, e }; }
-    if (!r.ok || this.rec?.s !== sid) return;
-    const report = agent.parseAutoReviewReports(r.b, sid)?.find((x) => x.turnId === turnId && !x.requested);
-    if (!report) return;
+    if (!r.ok) { this.reconciled.delete(turnId); return; }
+    if (this.rec?.s !== sid) return;
+    const report = agent.parseAutoReviewReports(r.b, sid)?.find((x) => x.turnId === turnId && !x.requested && (!asked.taskId || !x.taskId || x.taskId === asked.taskId));
+    // No report yet (the review still runs, or the agent kept none): a later end or re-attach may read again.
+    if (!report) { this.reconciled.delete(turnId); return; }
+    const now = this.owner.identified.get(turnId) ?? C.current(this.conv);
+    if (!now || now.s.turnId !== turnId || now.s.review !== asked) return;
     this.owner.merge({ kind: 'turn', id: turnId, action: { type: 'reviewReport', report } });
+    this.owner.reviewsDone++;
     this.publish();
   }
   /** This conversation's record as the store holds it now (another tab may have moved it). */
@@ -4422,8 +4517,14 @@ export class AskEngine {
     if (!rec.s || !this.owner.current(stamp) || !this.owner.accepts(body)) return false;
     const t = transcript(body, rec.s);
     if (!t) return false;
+    const proven = provenTurns(body, t), ids = turnIds(body, t);
     const previous = this.conv.saved, note = this.conv.updated;
-    const saved = previous && JSON.stringify(previous.body) === JSON.stringify(t) ? previous : savedOf(t, rec.at);
+    let saved = previous && JSON.stringify(previous.body) === JSON.stringify(t) ? previous : savedOf(t, rec.at, proven, ids);
+    // The same messages keep their record (and its version); a proof, or turn ids, that changed are carried over to it.
+    const was = saved.proven ?? new Set<string>();
+    const proofMoved = was.size !== proven.size || [...proven].some(id => !was.has(id));
+    const idsMoved = ids.length > 0 && JSON.stringify(saved.ids ?? []) !== JSON.stringify(ids);
+    if (saved === previous && (proofMoved || idsMoved)) saved = { ...saved, proven, ...(ids.length ? { ids } : {}) };
     if (!this.owner.install(stamp, saved)) return false;
     const store = this.owner, updated = this.conv.updated;
     if (updated && updated !== note) this.later(() => {

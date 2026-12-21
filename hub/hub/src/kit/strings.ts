@@ -59,17 +59,35 @@ function templateOf(table: StringTable, key: string, vars?: StringVars | PartVar
 const LRI = '\u2066';
 const PDI = '\u2069';
 // What an RTL sentence must keep in reading order: a web address with its scheme ("https://"), an email address or the
-// start of one ("you+shop@…"), and a count or a tag with its sign ("+1", "+github"). Their neutral marks (+ @ : / …) at the edge of the Latin
-// run take the sentence's direction and draw backwards ("//:https", "…@you+shop", "1+") unless the run is isolated.
-const LATIN_RUN = /[A-Za-z][A-Za-z0-9+.-]*:\/\/(?:[^\s)»"'،؛]*[^\s)»"'،؛.,:!?])?|[A-Za-z0-9._%+-]+@(?:[A-Za-z0-9._-]*[A-Za-z0-9…])|(?<![\w\u2066])\+[A-Za-z0-9][A-Za-z0-9._-]*(?![\w])/g;
+// start of one ("you+shop@…"), a count or a tag with its sign ("+1", "+github"), and a name that starts with a mark: a
+// dotfile or extension (".env", ".iso"), a path ("/data/app", "~/x", "../up"), a flag or command ("--port", "/fork").
+// Their neutral marks (+ @ : / . ~ - …) at the edge of the Latin run take the sentence's direction and draw backwards
+// ("//:https", "…@you+shop", "1+", "env.", "data/app/", "port--") unless the run is isolated. A mark inside a Latin word
+// ("e-mail", "file.env", "and/or") starts nothing, and such a run ends on a letter, digit, / or ~, so the sentence's
+// full stop stays outside it.
+const LATIN_RUN = /[A-Za-z][A-Za-z0-9+.-]*:\/\/(?:[^\s)»"'،؛]*[^\s)»"'،؛.,:!?])?|[A-Za-z0-9._%+-]+@(?:[A-Za-z0-9._-]*[A-Za-z0-9…])|(?<![\w\u2066])\+[A-Za-z0-9][A-Za-z0-9._-]*(?![\w])|(?<![\w./~-])[./~-]{1,3}[A-Za-z](?:[\w./~=:?&%#-]*[\w/~])?/g;
+// An isolate already in the text (a value that went through `t()` before it was filled into this sentence) is passed
+// through whole, so a run is never isolated twice and nothing inside one is cut into a second run.
+const RUN_OR_ISOLATE = new RegExp(`${LRI}[^${LRI}${PDI}]*${PDI}|${LATIN_RUN.source}`, 'g');
 /** The text with each such run in a left-to-right isolate (U+2066 … U+2069): invisible, and the run reads in order inside
- *  a right-to-left sentence. */
+ *  a right-to-left sentence. The marks are for the eye: a copy, a draft and a prompt take them out again (`unisolateShown`, kit/bidiCopy.ts). */
 export function isolateLatin(text: string): string {
-  return text.replace(LATIN_RUN, (run) => `${LRI}${run}${PDI}`);
+  return text.replace(RUN_OR_ISOLATE, (run) => (run.startsWith(LRI) ? run : `${LRI}${run}${PDI}`));
 }
 // A page in an RTL language draws these runs isolated. Only the web boot installs a language (app/lang-start.ts): a terminal
 // stays English and left-to-right, so it never takes this path, and every other language gets the text as it is.
 const rtlWeb = (): boolean => hubDir() === 'rtl';
+
+// The isolate `isolateLatin` makes: LRI, exactly one whole run, PDI. Only such an isolate is the Hub's own.
+const SHOWN_ISOLATE = new RegExp(`${LRI}([^${LRI}${PDI}]*)${PDI}`, 'g');
+const WHOLE_RUN = new RegExp(`^(?:${LATIN_RUN.source})$`);
+/** The text without the isolates the page drew its Latin runs with, for a copy, a draft or a prompt built from shown
+ *  text: only on a page in an RTL language (no other page makes them), and only an isolate that holds exactly one run
+ *  `isolateLatin` would wrap. Every other directional mark is the text's own and stays. */
+export function unisolateShown(text: string): string {
+  if (!rtlWeb() || !text.includes(LRI)) return text;
+  return text.replace(SHOWN_ISOLATE, (all, run: string) => (WHOLE_RUN.test(run) ? run : all));
+}
 
 /** Look a key up, choosing the plural form when vars.count is a number. */
 export function lookup(table: StringTable, key: string, vars?: StringVars): string {

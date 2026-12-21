@@ -2,15 +2,23 @@
 // by `cut` px, and the content clipped to the same outline. It is never a CSS border or a gradient. The path is
 // redrawn whenever the frame changes size, before the browser paints (useFrameSize). The line is the panel line
 // (the Hub's card border colour), and the content's own background shows inside it.
-import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode, type RefObject } from 'react';
+import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type HTMLAttributes, type ReactNode, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import s from './CutFrame.module.css';
 
-/** The outline of a w × h frame: one 1 px line on the half pixel, its bottom-right corner cut by `cut`. */
-export function cutFramePath(w: number, h: number, cut: number): string {
+/** The outline of a w × h frame: one 1 px line on the half pixel, its bottom-right corner cut by `cut`. With a corner
+ *  radius `round` (a look that rounds its cards, --r-card) the other corners are arcs that follow the frame's rounded
+ *  border box, and so is the bottom-right one when nothing cuts it. Without one the outline is square, as it always was. */
+export function cutFramePath(w: number, h: number, cut: number, round = 0): string {
   const r = w - 0.5;
   const b = h - 0.5;
-  return `M0.5 0.5H${r}V${b - cut}L${r - cut} ${b}H0.5Z`;
+  // The corner radius never passes half a side, nor, beside a cut, the straight run the cut leaves on the end side and
+  // the bottom; clamped first, so a frame too small to round draws the square outline.
+  const q = Math.min(round, w / 2, h / 2, ...(cut > 0 ? [b - cut, r - cut] : []));
+  if (!(q > 0.5)) return `M0.5 0.5H${r}V${b - cut}L${r - cut} ${b}H0.5Z`;
+  const a = `A${q - 0.5} ${q - 0.5} 0 0 1`;
+  const end = cut > 0 ? `V${b - cut}L${r - cut} ${b}` : `V${h - q}${a} ${w - q} ${b}`;
+  return `M0.5 ${q}${a} ${q} 0.5H${w - q}${a} ${r} ${q}${end}H${q}${a} 0.5 ${h - q}Z`;
 }
 
 /** Which element a slanted line is drawn around, seen from the element the ref holds: itself (CutFrame), its parent (a
@@ -33,19 +41,97 @@ export function useFrameSize(ref: RefObject<Element | null>, of: FrameOf, enable
     // Size only: where the line sits and what is clipped come from CSS, never from here. The layout box floored: offset
     // sizes round a fractional box UP (159.5 reads 160), which puts the line on the h - 0.5 half pixel exactly on the clipped
     // edge and hides a card's bottom line. Where the box reads 0 (no layout yet, a test DOM) the offset size stands.
+    const take = (bw: number, bh: number) => {
+      const w = bw > 0 ? Math.floor(bw) : el.offsetWidth;
+      const h = bh > 0 ? Math.floor(bh) : el.offsetHeight;
+      setSize((p) => (p && p.w === w && p.h === h ? p : { w, h }));
+    };
     const read = () => {
       const r = el.getBoundingClientRect();
-      const w = r.width > 0 ? Math.floor(r.width) : el.offsetWidth;
-      const h = r.height > 0 ? Math.floor(r.height) : el.offsetHeight;
-      setSize((p) => (p && p.w === w && p.h === h ? p : { w, h }));
+      take(r.width, r.height);
     };
     read();
     if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(() => flushSync(read));
+    // A resize takes the size the observer reports (the border box, the same box the first read measured), never asks
+    // the layout: after another card's flushSync wrote its line, a read here would force a layout per card (a card
+    // table holds one observer per row). An entry without it (an older engine) is read as at the start.
+    const ro = new ResizeObserver((entries) => {
+      const box = entries[entries.length - 1]?.borderBoxSize?.[0];
+      flushSync(box ? () => take(box.inlineSize, box.blockSize) : read);
+    });
     ro.observe(el);
     return () => ro.disconnect();
   }, [ref, of, enabled]);
   return size;
+}
+
+/** The look's corner for one card or table frame (CardEdge), read from the frame's computed style: the cut
+ *  (--card-cut, or --table-cut for a table frame) and the radius its border box is rounded by (the shared rule's
+ *  var(--r-card)). Where the style names neither (no stylesheet: a test DOM) the kit's own cut and a square corner
+ *  stand. */
+function frameCorner(el: Element, mark: 'card' | 'table', cut: number): { cut: number; round: number } {
+  const cs = getComputedStyle(el);
+  const px = (v: string) => {
+    const n = Number.parseFloat(v);
+    return Number.isFinite(n) && n >= 0 ? n : undefined;
+  };
+  return { cut: px(cs.getPropertyValue(mark === 'table' ? '--table-cut' : '--card-cut')) ?? cut, round: px(cs.borderTopLeftRadius) ?? 0 };
+}
+
+// One observer for every card edge on the page (a card table holds one edge per row): the look, the theme and the
+// highlight are drawn on <html> (data-hx-look, data-hx-theme, data-hx-hl, and a made theme's inline tokens), and any of
+// them may set the corner tokens. At module level, so a render never makes a new observer. A change of <html>'s inline
+// style alone (a toast's or a notice's height) redraws no edge unless it moved a corner token.
+let lookTick = 0;
+const lookListeners = new Set<() => void>();
+let lookObserver: MutationObserver | null = null;
+const CORNER_TOKENS = ['--r-0', '--r-card', '--card-cut', '--table-cut', '--bw'];
+let cornerKey = '';
+const cornerNow = () => {
+  const cs = getComputedStyle(document.documentElement);
+  return CORNER_TOKENS.map((t) => cs.getPropertyValue(t).trim()).join('|');
+};
+function subscribeLook(onChange: () => void): () => void {
+  if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return () => {};
+  lookListeners.add(onChange);
+  if (!lookObserver) {
+    cornerKey = cornerNow();
+    lookObserver = new MutationObserver((records) => {
+      const key = cornerNow();
+      const styleOnly = records.every((r) => r.attributeName === 'style');
+      if (styleOnly && key === cornerKey) return;
+      cornerKey = key;
+      lookTick += 1;
+      for (const l of lookListeners) l();
+    });
+    lookObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-hx-look', 'data-hx-theme', 'data-hx-hl', 'style'] });
+  }
+  return () => {
+    lookListeners.delete(onChange);
+    if (lookListeners.size === 0) {
+      lookObserver?.disconnect();
+      lookObserver = null;
+    }
+  };
+}
+const lookNow = () => lookTick;
+
+/** The corner of the frame a card edge draws (CardEdge: its parent, or the card-table row around it), read again
+ *  before paint whenever the look changes. The cut and the corner radius are the look's (frameCorner), so a look that
+ *  rounds its cards gets a line that follows its rounded corners and no diagonal it does not cut; the default look
+ *  rounds nothing, and its line is the square one it always was. Until the frame is read, the kit's cut, square. */
+export function useFrameCorner(ref: RefObject<Element | null>, of: 'parent' | 'row', mark: 'card' | 'table', cut: number, enabled = true): { cut: number; round: number } {
+  const look = useSyncExternalStore(subscribeLook, lookNow, lookNow);
+  const [corner, setCorner] = useState({ cut, round: 0 });
+  useLayoutEffect(() => {
+    if (!enabled) return;
+    const node = ref.current;
+    const el = of === 'row' ? node?.closest('tr') : node?.parentElement;
+    if (!el) return;
+    const next = frameCorner(el, mark, cut);
+    setCorner((p) => (p.cut === next.cut && p.round === next.round ? p : next));
+  }, [ref, of, mark, cut, enabled, look]);
+  return corner;
 }
 
 /** Which ticket a frame draws (the Referrals page's one ticket language). `wallet`: the filled grey ticket with its

@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Bots                                                                    [Use with your agent]
+ Computers             │  Answer requests, follow tasks and choose who can reach your Bots.
+ Files                 │
+▌Bots                  │  !  atlas: Check this computer’s status in Computers.                            Open computer
+ Email               3 │
+ Domains               │
+ Board                 │  · No computer is ready to show Bots
+ Demo                  │    Check the computers above to see what each one needs.
+ Vault                 │
+                       │
+On atlas ▾             │  Questions
+ Programs              │  ▸ What is a Bot, and where does it run?
+ Schedules             │  ▸ What is the default Bot of a realm?
+ Scripts               │  ▸ What is a link, and what do keys do?
+ Logs                  │  ▸ What do Other websites (CORS) and the call limits mean?
+ Tunnels               │  ▸ What does Allow everything do, and what does mixed mean?
+ Notes                 │  ▸ Who becomes the owner of a chat app, and how do others join?
+ AI                    │  ▸ What does the warning that privacy is on mean?
+ VMs                   │  ▸ What does the Bot read in a group?
+                       │  ▸ Which model answers me, and which do the Bot's helpers use?
+                       │  ▸ Can a Bot run on Claude Code instead of a Hoody AI model?
+                       │  ▸ What is the file that Save as HTML makes?
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

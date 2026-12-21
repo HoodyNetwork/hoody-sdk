@@ -2,11 +2,9 @@
  Tunnels                            [+ Connect a device]  [Use with your agent]
  Publish an app from your device through atlas, or give atlas access to a
  service on your device.
- ✗ Could not read this computer's tunnels
-   The tunnel program gave no answer the Hub could read. Try again in a
-   moment.
-   [Try again]
-   ▸ Details
+ !  Could not read this computer's tunnels                   Try again  Details
+    The tunnel program gave no answer the Hub could read.
+    Try again in a moment.
 
  Questions
  ▸ What is a tunnel for?
@@ -18,6 +16,8 @@
  ▸ Why did my tunnel fail to open?
  ▸ Why doesn't a web address load?
  ▸ What does "Reconnecting or closing" mean?
+
+
 
 
 

@@ -3,7 +3,7 @@
 // Find a domain. Every page of the list is read (a cursor walk, bounded).
 import {
   AnatomySection, Band, Button, CellLines, DataTable, EmptyState, IconMark, Monogram, PageLinkTo, RowNote, StatusPill, TablePage, createColumnHelper, useDataView, useGo,
-  useContainerNarrow, useSearchParam, useStrings, type IconName,
+  useContainerNarrow, useSearchParam, useStrings, type IconName, type ViewFilter,
 } from '@kit';
 import { useComputersAll } from '@core';
 import { useMemo } from 'react';
@@ -17,6 +17,8 @@ import { NO_RENEWAL } from './Domain';
 import { pageFaq } from '../faq';
 
 const col = createColumnHelper<Domain>();
+/** The list searches the name column: one array for every render, so the view's search stays memoised. */
+const LIST_SEARCH: readonly string[] = ['name'];
 export const domainHref = (name: string) => `/domains/${encodeURIComponent(name)}`;
 /** Where a row opens: a current domain by its name; an ended one by its id (a name may since be registered again on this
  *  account, and the name would open that registration instead). The page shows the name, never the id. */
@@ -150,23 +152,25 @@ export function List() {
     ],
     [t, issues, computers.rows, narrow, phone],
   );
+  // Stable between renders (the kit's contract): the view recounts its chips and rows only when these change.
+  const filters = useMemo<readonly ViewFilter<Domain>[]>(() => [
+    // Current domains by default; "All" adds the ended ones. A required choice: never counted as a filter, kept by Clear filters.
+    ...(hasEnded
+      ? [{
+          id: 'show', label: t('filter.show'), required: true, defaultValue: 'current', display: 'segmented' as const,
+          value: (r: Domain) => (CURRENT_STATUSES.has(r.status) ? ['current', 'all'] : ['all']),
+          options: [{ value: 'current', label: t('show.current') }, { value: 'all', label: t('show.all') }],
+        }]
+      : []),
+    { id: 'status', label: t('filter.status'), value: (r) => r.status, options: (allShown ? DOMAIN_STATUSES : CURRENT_OPTIONS).map((s) => ({ value: s, label: t(`status.${s}`) })) },
+    { id: 'pause', label: t('filter.pause'), value: (r) => pillOf(r).key, options: [{ value: 'paused', label: t('pause.paused') }, { value: 'restricted', label: t('pause.restricted') }, { value: 'status', label: t('pause.none') }] },
+  ], [t, hasEnded, allShown]);
   const view = useDataView<Domain>({
     rows,
     columns,
     getRowId: (r) => r.id,
-    search: ['name'],
-    filters: [
-      // Current domains by default; "All" adds the ended ones. A required choice: never counted as a filter, kept by Clear filters.
-      ...(hasEnded
-        ? [{
-            id: 'show', label: t('filter.show'), required: true, defaultValue: 'current', display: 'segmented' as const,
-            value: (r: Domain) => (CURRENT_STATUSES.has(r.status) ? ['current', 'all'] : ['all']),
-            options: [{ value: 'current', label: t('show.current') }, { value: 'all', label: t('show.all') }],
-          }]
-        : []),
-      { id: 'status', label: t('filter.status'), value: (r) => r.status, options: (allShown ? DOMAIN_STATUSES : CURRENT_OPTIONS).map((s) => ({ value: s, label: t(`status.${s}`) })) },
-      { id: 'pause', label: t('filter.pause'), value: (r) => pillOf(r).key, options: [{ value: 'paused', label: t('pause.paused') }, { value: 'restricted', label: t('pause.restricted') }, { value: 'status', label: t('pause.none') }] },
-    ],
+    search: LIST_SEARCH,
+    filters,
     sort: 'status',
     pageSize: 25,
     isLoading: list.isPending,

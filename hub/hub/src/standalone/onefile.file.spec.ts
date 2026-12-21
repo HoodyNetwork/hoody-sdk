@@ -6,7 +6,7 @@
 // The file is not built by the spec run and is named explicitly: HUB_SINGLE_FILE=<a fresh hub:build-single output>.
 // Without it every case is skipped and says why (a dist/ copy left from an older build is never picked up: it would
 // judge that build, not the change under test).
-import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { expect, test, type Browser, type BrowserContext, type FrameLocator, type Page, type Route } from '@playwright/test';
 import strings from './strings.en.json';
@@ -78,10 +78,20 @@ const controls = (page: Page | FrameLocator) => page.locator('body').evaluate((b
     fields: [...body.querySelectorAll('input, textarea, select')].filter(reachable).length,
   };
 });
-/** The Hoody bar: six product links, then the company's. Each an https address on a Hoody site. */
+/** The Hoody bar: six product links, then the company's. Each an https address on a Hoody site: the public one, or the
+ *  site of the Hoody the file signs in to (its shared.js STANDALONE_ORIGIN, api.<that site>; the bar follows it). */
 const expectBar = (links: string[]) => {
+  const origin = /\bSTANDALONE_ORIGIN\s*=\s*['"]([^'"]+)['"]/.exec(readFileSync(FILE, 'utf8'))?.[1];
+  expect(origin).toMatch(/^https:\/\/api\./);
+  const sites = ['hoody.com', new URL(origin ?? 'https://api.hoody.com').hostname.replace(/^api\./, '')];
+  // The site itself or one name under it (hub., docs., …).
+  const onSite = (host: string) => sites.some((site) => host === site || (host.endsWith(`.${site}`) && /^[a-z]+$/.test(host.slice(0, -site.length - 1))));
   expect(links).toHaveLength(7);
-  for (const href of links) expect(href).toMatch(/^https:\/\/([a-z]+\.)?hoody\.[a-z]+\//);
+  for (const href of links) {
+    const at = new URL(href);
+    expect(at.protocol, href).toBe('https:');
+    expect(onSite(at.hostname), href).toBe(true);
+  }
   expect(links[6]).toBe('https://hoody.com/');
 };
 /** What left the file: only reads of hub/config on one origin. */

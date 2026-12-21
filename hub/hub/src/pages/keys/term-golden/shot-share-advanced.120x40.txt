@@ -37,4 +37,4 @@ Account                │ ─────────────────�
  Support             2 │ A label for your list. Anyone with the link can use it within these limits.
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │ 3 computers · See only · ends Nov 18                                        [Cancel]   Review
- Typing · Esc leaves the field · Ctrl+K commands
+ Typing · page shortcuts paused

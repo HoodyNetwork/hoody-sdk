@@ -1,4 +1,6 @@
 {
+  "tag.hoody": "Hoody AI",
+  "empty.computer": "电脑用于运行你的应用、智能体和 Bot。",
   "tab.text": "文本和按键",
   "tab.feedback": "紧凑状态和浮动提示",
   "sec.keys": "键盘提示",
@@ -80,7 +82,6 @@
   "stats.alertsDetail": "需要你处理",
   "sec.tags": "标签、标记和列表行",
   "sec.tagsDesc": "标签标识列表行，不会自行变化。实时状态用胶囊标签显示。用字母标记代替服务商标志。列表中的每一行都是一个按钮：标记放在固定大小的框内，名称照原样显示，末尾的信息用弱化色，悬停和聚焦使用同一种填充色（见模型选择器的服务商列表）。",
-  "tag.provider": "OpenRouter",
   "tag.included": "已包含",
   "tag.current": "当前",
   "tag.needsKey": "需要密钥",
@@ -130,7 +131,6 @@
   "compact.errorDefault": "默认文案",
   "sec.emptyPage": "页面空状态",
   "empty.title": "在这里管理你的电脑",
-  "empty.body": "电脑可运行应用、智能体和 Bot。第一台免费。",
   "empty.action": "获取电脑",
   "empty.guide": "了解电脑的运行方式",
   "empty.hint": "即可获取电脑",

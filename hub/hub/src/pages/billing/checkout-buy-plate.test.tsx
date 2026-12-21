@@ -41,7 +41,7 @@ describe('Buy a plan: the top plate and What you get', () => {
     const { trigger, facts } = await openFacts(dialog);
     expect(valueOf(facts, strings['buy.resCpu'])).toBe('3');
     expect(valueOf(facts, strings['buy.resRam'])).toBe(formatStorage(6));
-    expect(valueOf(facts, strings['buy.resAi'])).toBe(strings['plans.aiMult'].replace('{{n}}', '2'));
+    expect(valueOf(facts, strings['buy.includedAi'])).toBe(strings['plans.aiMultStandard'].replace('{{n}}', '2'));
     // The plate, then what you pay, then what you get.
     const summary = within(dialog).getByLabelText(strings['co.summary']);
     expect(plate.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

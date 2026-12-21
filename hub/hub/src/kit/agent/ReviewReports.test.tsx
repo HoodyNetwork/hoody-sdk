@@ -44,7 +44,8 @@ function source(reads: ReviewReportsRead[]) {
     can: (a: Action) => can(a, s.facts), send: vi.fn(), reviewReports,
   } as unknown as ActiveSource;
   const setBlocks = (b: ConvBlock[]) => { blocks = b; s = { ...s, blocks }; subs.forEach((f) => f()); };
-  return { src, reviewReports, setBlocks };
+  const setRev = (n: number) => { s = { ...s, reviewsRev: n }; subs.forEach((f) => f()); };
+  return { src, reviewReports, setBlocks, setRev };
 }
 
 describe('ReviewReports', () => {
@@ -60,10 +61,22 @@ describe('ReviewReports', () => {
     expect(screen.getByText(strings['review.h.clean'])).toBeTruthy();
   });
 
-  it('says there is none yet', async () => {
-    const { src } = source([{ ok: true, reports: [] }]);
+  it('says there is none yet, and Read again reads again', async () => {
+    const { src, reviewReports } = source([{ ok: true, reports: [] }, { ok: true, reports }]);
     render(<ReviewReports source={src} />);
     await screen.findByText(detStrings['det.reviews.none']);
+    fireEvent.click(screen.getByRole('button', { name: detStrings['det.reviews.again'] }));
+    await screen.findByText('Review: 2 findings are still open');
+    expect(reviewReports).toHaveBeenCalledTimes(2);
+  });
+
+  it("reads again when the host says a review's report was seen, though nothing in the conversation changed", async () => {
+    const { src, reviewReports, setRev } = source([{ ok: true, reports: [] }, { ok: true, reports }]);
+    render(<ReviewReports source={src} />);
+    await screen.findByText(detStrings['det.reviews.none']);
+    act(() => setRev(1));
+    await screen.findByText('Review: 2 findings are still open');
+    expect(reviewReports).toHaveBeenCalledTimes(2);
   });
 
   it('says the read failed, in the map\'s words, and Try again reads again', async () => {

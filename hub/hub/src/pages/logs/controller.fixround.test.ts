@@ -300,7 +300,8 @@ describe('A logs list answer that is not a readable list', () => {
     broken = true;
     l.older();
     const snap = await until(l, (x) => !x.olderBusy && x.err !== null);
-    expect(snap.err).toEqual({ code: 'failed' });
+    // A generic failure, carrying the rejection's checked facts for the notice's reason and Details.
+    expect(snap.err).toEqual({ code: 'failed', readError: expect.objectContaining({ outcome: expect.any(String) }) });
     expect(snap.rows).toBe(first.rows);
     expect(snap.moreOlder).toBe(true);
     l.dispose();

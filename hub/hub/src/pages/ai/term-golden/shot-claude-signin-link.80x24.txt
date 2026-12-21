@@ -10,7 +10,7 @@
  Use your own Claude plan through Claude Code on this computer.
  ─────────────────────────────────────────────────────────────────────────────▄
                                                                               █
- Claude Code on this computer                                                 ▀
+ Claude Code on this computer
  Not signed in to Claude Code
 
 

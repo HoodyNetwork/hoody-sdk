@@ -69,8 +69,10 @@ export function DomainScreen({ name }: { name: string }) {
   const limits = useLimits();
   const tlds = useTlds();
   const resend = useVerifyResend(q.data ?? PLACEHOLDER);
-  // Renewing happens here: switched on (or not said) and this Hub sends payments.
-  const renewHere = limits.data?.purchase !== false && moneyHere();
+  // Renewing is open (switched on, or not said). This Hub sends the payment itself unless it is the live terminal, where
+  // the band still says it can be renewed (the Renewal card hands the renewal to the web Hub) but draws no Renew now.
+  const renewOpen = limits.data?.purchase !== false;
+  const renewHere = renewOpen && moneyHere();
   // Until the name is read, a page opened by id shows the masked id (never the whole id in the title or the trail).
   const shown = q.data?.name ?? (isId(name) ? maskId(name) : name);
   const crumbs = [{ label: t('title'), href: '/domains' }, { label: shown, literal: true }];
@@ -252,9 +254,9 @@ export function DomainScreen({ name }: { name: string }) {
               ) : (
                 <Band tone="warn" icon="warn" /* noDetails: a state of the domain, not a failed request */>{t('domain.closedBand', { name: d.name })}</Band>
               )
-            ) : d.status === 'expired' && renewHere && !graceNeedsSupport(d, terms) ? (
+            ) : d.status === 'expired' && renewOpen && !graceNeedsSupport(d, terms) ? (
               // Still in its grace period: Renew now opens the renewal on the Overview.
-              <Band tone="warn" icon="warn" actions={<Button size="sm" icon="reload" onPress={() => go(`${links.domain(d.name)}?renewal=now`)}>{t('renew.expiredAction')}</Button>} /* noDetails: a state of the domain, not a failed request */>
+              <Band tone="warn" icon="warn" actions={renewHere ? <Button size="sm" icon="reload" onPress={() => go(`${links.domain(d.name)}?renewal=now`)}>{t('renew.expiredAction')}</Button> : undefined} /* noDetails: a state of the domain, not a failed request */>
                 {d.expiresAt ? t('domain.expiredBandRenew', { name: d.name, date: formatDay(d.expiresAt) }) : t('domain.expiredBandRenewUndated', { name: d.name })}
               </Band>
             ) : d.status === 'expired' ? (

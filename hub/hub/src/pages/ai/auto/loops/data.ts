@@ -1,12 +1,16 @@
 // The loops list's reads: the computer's loops in every realm this login serves (GET /loops?realm=all), and
 // each listed chat's title (GET /sessions/{id}, read in the loop's own realm). Read-only: no change is declared here
 // (loop changes are edit.ts).
-import { agent, coreSource, defineRoute, useRealms, type SourceError } from '@core';
+import { agent, chatPlace, coreSource, defineRoute, markPinned, onPinned, pinnedAt, pinnedRev, useCurrentComputer, useRealms, type SourceError } from '@core';
+import { useEffect, useSyncExternalStore } from 'react';
 import { activeCount, loopRow, loopsOf, sessionsToRead, chatTitle, type LoopRow } from './logic';
 
 export const loopRoutes = {
   // realm 'list': `all` lists every realm this login serves; rows carry their realm.
   loops: defineRoute({ method: 'GET', path: '/loops', scope: 'agent', realm: 'list' }),
+  // realm 'opt', read with realm '': no realm on the wire, the plain listing of an agent pinned to one realm (as core's
+  // chat lists' sessionsHere). Never the top bar's realm: under All realms that would be `all` again.
+  loopsHere: defineRoute({ method: 'GET', path: '/loops', scope: 'agent', realm: 'opt' }),
 } as const;
 
 const REFRESH_MS = 30_000;
@@ -15,8 +19,12 @@ const source = coreSource('ai', {
   reads: {
     'auto.loops': {
       route: loopRoutes.loops,
-      // 'all', or undefined for the realm shown (an agent pinned to one realm refuses `all`).
-      input: (realm?: string) => (realm ? { realm } : {}),
+      input: () => ({ realm: 'all' }),
+      select: (raw) => loopsOf(raw).map(loopRow),
+    },
+    'auto.loopsHere': {
+      route: loopRoutes.loopsHere,
+      input: () => ({ realm: '' }),
       select: (raw) => loopsOf(raw).map(loopRow),
     },
     'auto.loopChat': {
@@ -42,14 +50,23 @@ export interface LoopsRead {
 }
 
 export function useLoops(): LoopsRead {
-  const all = source.useQuery<LoopRow[], string | undefined>('auto.loops', 'all', { refetchInterval: REFRESH_MS });
-  // A realm-pinned agent answers `all` with 400 realm_scope_unsupported: its plain listing is the pinned realm's.
-  const pinned = all.error?.code === 'realm_scope_unsupported';
+  // A realm-pinned agent answers `all` with 400 realm_scope_unsupported: its plain listing is the pinned realm's. Once seen
+  // for a computer it holds for the session (core's pinned places, shared with the chat lists, cleared on a teardown), and
+  // the `all` read stops: a later `all` answer that fails another way (a lost connection, a 502), or reopening the page,
+  // never turns a working table into an error.
+  const target = useCurrentComputer();
+  const place = target ? chatPlace(target, 'all') : '';
+  useSyncExternalStore(onPinned, pinnedRev, pinnedRev);
+  const latched = place !== '' && pinnedAt(place);
+  const all = source.useQuery<LoopRow[], undefined>('auto.loops', undefined, { enabled: !latched, refetchInterval: latched ? false : REFRESH_MS });
+  const refused = all.error?.code === 'realm_scope_unsupported';
+  useEffect(() => { if (refused && place) markPinned(place); }, [refused, place]);
+  const pinned = latched || refused;
   // A token session's calls carry its pinned realm whatever was asked: a session pinned to one realm lists that realm
   // only; one pinned to 'all' still lists every realm.
   const pin = useRealms().pinned;
   const tokenPinned = pin !== null && pin !== 'all';
-  const here = source.useQuery<LoopRow[], string | undefined>('auto.loops', undefined, { enabled: pinned, refetchInterval: pinned ? REFRESH_MS : false });
+  const here = source.useQuery<LoopRow[], undefined>('auto.loopsHere', undefined, { enabled: pinned, refetchInterval: pinned ? REFRESH_MS : false });
   const q = pinned ? here : all;
   const rows = q.data;
   const reads = rows ? sessionsToRead(rows) : [];

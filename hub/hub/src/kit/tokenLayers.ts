@@ -120,6 +120,8 @@ export const TOKEN_LAYERS: Readonly<Record<TokenLayer, readonly string[]>> = {
     '--hx-btn-*',
     '--hx-bubble-*',
     '--hx-count-line', // the accent CountBadge's edge (a grey line under the chalk highlight in light)
+    '--hx-mark-needs-edge', // the AI list's Needs you square's inset edge (pages/ai/parts/Pane.module.css): none by default, ink where a look's accent is pale
+    '--hx-ask-plate', // Home's Ask card plate over its content box (pages/home/parts/home.module.css): none by default, the card colour where a look's dots are strong
     '--hx-mark-lit', // a Hoody or Hub mark lit on a neutral ground: ink in light, the highlight in dark
     '--hx-cc-*',
     '--hx-tag-*',

@@ -1,6 +1,7 @@
 // Playwright: Settings > Helpers at 1350 and 390, light and dark. The rail heads its sections with "The Bot itself" and
-// "The helpers it starts"; Helpers draws Hoody models (what they run on, Routing with two tiers, the agents a task may name) and Claude
-// Code (its model) one under the other, nothing scrolls sideways and no field overlaps another; the keyboard reaches every new field.
+// "The helpers it starts"; Helpers draws the Claude account group (Claude Code's model) and Hoody model settings (what they run on,
+// model routing with two tiers, the agents a task may name) one under the other, nothing scrolls sideways and no field overlaps
+// another; the keyboard reaches every new field.
 import { expect, type Page } from '@playwright/test';
 import { gotoHub, noSideScroll, test } from '@app/e2e';
 import strings from './strings.en.json';
@@ -45,7 +46,8 @@ for (const width of [1350, 390]) {
         await expect(dialog.getByRole('combobox', { name: new RegExp(`^${strings['routing.heavy']}`) })).toHaveValue('GPT-5');
         await expect(dialog.getByRole('button', { name: new RegExp(`${strings['routing.heavy.thinking']}$`) })).toBeVisible();
         await expect(dialog.getByRole('group', { name: strings['agents.label'] })).toBeVisible();
-        await expect(dialog.getByRole('group', { name: strings['workers.acp.title'] })).toBeVisible();
+        // Accounts are allowed: their group is named for the account Claude Code helpers run on.
+        await expect(dialog.getByRole('group', { name: strings['model.member.claude'] })).toBeVisible();
         expect(await overlaps(page)).toBe(0);
         await noSideScroll(page);
       });
@@ -73,7 +75,8 @@ test.describe('keyboard', () => {
       dialog.getByRole('button', { name: new RegExp(`${strings['workers.model']}$`) }),
     ];
     for (const [k, l] of want.entries()) await l.evaluate((e, n) => e.setAttribute('data-want', String(n)), k);
-    await dialog.getByRole('switch', { name: new RegExp(`^${strings['workers.allow.acp']}`) }).focus();
+    // From the accounts switch, the last of who may work: the account group and Hoody model settings follow it.
+    await dialog.getByRole('switch', { name: new RegExp(`^${strings['model.helperAccounts']}`) }).focus();
     const reached = new Set<number>();
     for (let i = 0; i < 60 && reached.size < want.length; i++) {
       await page.keyboard.press('Tab');

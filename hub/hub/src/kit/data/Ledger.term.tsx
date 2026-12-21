@@ -51,11 +51,13 @@ function chordKeys(chord: string, space: string): string[] {
   return keys.length > 0 ? keys : [space];
 }
 
-/** Terminal ShortcutTable — pair commands with their keyboard shortcuts. */
+/** Terminal ShortcutTable — pair commands with their keyboard shortcuts. A key is bold, with no brackets: brackets are
+ *  what a pressable control wears here, and the sidebar's key `[` inside them read as a broken box ("[[]"). The same as
+ *  the `?` sheet (term/shell/Sheet.tsx) and Home's Shortcuts card. */
 export const ShortcutTable: typeof Web.ShortcutTable = ({ groups }) => {
   const t = useStrings(strings);
   const keyText = (r: Web.ShortcutTableRow) =>
-    r.keys.map((chord) => chordKeys(chord, t('keys.space')).map((k) => `[${k}]`).join(' ')).join(r.then ? ' then ' : ' or ');
+    r.keys.map((chord) => chordKeys(chord, t('keys.space')).join(' ')).join(r.then ? ' then ' : ' or ');
   const width = Math.min(28, Math.max(0, ...groups.flatMap((g) => g.rows.map((r) => cellWidth(keyText(r))))));
   return (
     <Box dir="column" shrink={0} gap={1}>
@@ -64,7 +66,7 @@ export const ShortcutTable: typeof Web.ShortcutTable = ({ groups }) => {
           {g.title && <Text colour="ink" bold>{g.title}</Text>}
           {g.rows.map((r) => (
             <Box key={r.label} dir="row" gap={2} shrink={0}>
-              <Text colour="blueText" width={width}>{keyText(r)}</Text>
+              <Text colour="ink" bold width={width}>{keyText(r)}</Text>
               <Text colour="ink" shrink={1}>{r.label}</Text>
             </Box>
           ))}

@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY                 ◆ Personal ▾  … Loading computers… ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY                   ◆ Personal ▾  Loading computers… ▾  [A]  ^K · ?
  Demo                                    [⌘ Keyboard shortcuts ?]   + New item
  Search by name or owner. Open an item to edit its name. Failed items
  appear first by default.

@@ -4,21 +4,21 @@
   Computers   Servers   Projects
  ────────────━━━━━━━━━─────────────────────────────────────────────────────────
  / Search servers       Filters ▾      18 servers  [↻ Refresh]  More actions ▾█
- ▌ F fra-7 › · Medium · Paid plan                                   [Pay now]██
+ ▌ B Bright Lynx › · Medium · Paid plan                             [Pay now]██
    DE Frankfurt                                                              ██
    4 vCPU · 8 GB RAM · 80 GB disk                                            ██
    2 computers ›                                                             ██
    Plan limit of 8 computers                                                 ██
    ● Payment overdue                                                         ██
    Unpaid since Oct 20, 2026 · $12.00/mo                                     █
-   A ash-3 › · Free                                                          █
-   US Ashburn                                                                █
-   4 vCPU · 8 GB RAM · 160 GB disk                                           ░
-   3 computers ›                                                             ░
-   Get more room                                                             ░
-   ● Active                                                                  ░
-   Nothing to renew                                                          ░
-   A ash-22 › · Paid plan                                                    ░
-   US Ashburn                                                                ░
-   4 vCPU · 8 GB RAM · 160 GB disk                                           ░
+   D Dedicated · Singapore · 16 dedicated cores · 64 GB · …100c › …          █
+   1 TB disk                                                                 █
+   0 computers ›                                                             █
+   ● Active 6 days left                                                      █
+   D Dedicated · Singapore · 16 dedicated cores · 64 GB · …1000 › …          ░
+   1 TB disk                                                                 ░
+   0 computers ›                                                             ░
+   ● Active 2 days left                                                      ░
+   D Dedicated · Singapore · 16 dedicated cores · 64 GB · …1003 › …          ░
+   1 TB disk                                                                 ░
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

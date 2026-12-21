@@ -22,6 +22,7 @@ import termStrings from '../term/shell/strings.en.json';
 /** The kit field's own key handler type (no cast). */
 type FieldKey = NonNullable<ComponentProps<typeof TextField>['onKeyDown']>;
 import { Box, Pressable, Text, useFocusControl, useKeys } from '../term/prim';
+import { focusMark } from '../term/prim/FocusInk';
 import type { BoxRenderable } from '../term/prim/otui';
 import { FieldSwatch } from '../term/prim/FieldSwatch';
 import { REALM_HEX } from '../term/shell/realmColour';
@@ -189,9 +190,10 @@ function ColourChoice({ label, hint, names, value, onChange, disabled }: {
           const on = c === value;
           return (
             <Pressable key={c} dir="row" shrink={0} tabStop={false} disabled={disabled} focusPaint={false} onPress={() => onChange(c)} sem={{ role: 'radio', name: names[c], checked: on }}>
-              <Text colour={on ? (focused ? 'blueText' : 'ink') : 'muted'} bold={on}>{on ? '‹' : ' '}</Text>
+              {/* The focused group's choice: blue on the colour tiers, bold and underlined in mono (focusMark). */}
+              <Text colour={on ? (focused ? 'blueText' : 'ink') : 'muted'} bold={on} {...focusMark(on && focused)}>{on ? '‹' : ' '}</Text>
               <FieldSwatch value={REALM_HEX[c]} />
-              <Text colour={on ? (focused ? 'blueText' : 'ink') : 'muted'} bold={on}>{' ' + names[c] + (on ? '›' : ' ')}</Text>
+              <Text colour={on ? (focused ? 'blueText' : 'ink') : 'muted'} bold={on} {...focusMark(on && focused)}>{' ' + names[c] + (on ? '›' : ' ')}</Text>
             </Pressable>
           );
         })}

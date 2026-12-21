@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Get a computer                                                                       [× Close]
+▌Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │                                                                                              █
+ Bots                  │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐█
+ Email               3 │ │ ( ) A new computer                         │ │ (•) A copy of one of yours                 │█
+ Domains               │ │     Start with Debian 13.                  │ │     Same files, on the same server.        │█
+ Board                 │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘█
+ Demo                  │                                                                                              █
+ Vault                 │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+                       │                                                                                              █
+On atlas ▾             │ Copy from                       │ / Search                                                   █
+ Programs              │                                  ( ) █ atlas Running                                         █
+ Schedules             │                                                                                   Swift Otter█
+ Scripts               │                                  ( ) █ borealis Running                                      █
+ Logs                  │                                                                                   Bright Lynx█
+ Tunnels               │                                  (•) █ cedar Stopped                                         █
+ Notes                 │                                                                                   Swift Otter█
+ AI                    │                                  ( ) █ dune Starting                                         █
+ VMs                   │                                                                                    Vivid Hawk█
+                       │                                  ( ) █ ember Failed                                          █
+                       │                                                                                   Bright Lynx█
+                       │                                  ( ) █ fjord Paused                                          █
+                       │                                                                                    Vivid Hawk█
+                       │                                  ( ) █ granite Running                                       █
+                       │                                                                                   Swift Otter█
+Account                │                                  ( ) █ harbor Running                                        █
+ Plans & Billing       │                                                                                    Vivid Hawk█
+ Referrals             │                                                                                              █
+ Keys and tokens       │                                                                                              ▀
+ API                   │
+ Notifications      26 │ ── The copy ─────────────────────────────────────────────────────────────────────────────────
+ Account               │
+                       │ Name                            ┃ a!
+ + Rent servers        │                                 ✗ Letters, numbers, dashes and underscores, 3 to 100
+ Guide                 │                                   characters.
+ Support             2 │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │ Check the computer name                                                   [Cancel]  Make copy
+ Typing · page shortcuts paused

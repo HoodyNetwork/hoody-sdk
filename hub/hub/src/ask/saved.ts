@@ -1,7 +1,7 @@
 // One complete projection from the computer. Empty turns can share a cut,
 // including -1 before the first visible message. They are never action targets.
 import * as C from './conv';
-import { isObj } from './logic';
+import { isObj, seg } from './logic';
 import { scrubSecrets } from './code';
 
 type Part = Record<string, unknown>;
@@ -21,6 +21,19 @@ export interface Saved {
   cuts: number[];
   readonly version: object;
   turns: C.TurnBlock[];
+  /** The agent turn ids this record proves it holds as the agent saved them (provenTurns). Absent or empty: none proven. */
+  proven?: ReadonlySet<string>;
+  /** Parallel to `turns`: each closed turn's prompt ('' for a turn started without one) and its answer (the last reply text). */
+  said?: readonly { prompt: string; answer: string }[];
+  /** Parallel to the boundaries: the agent turn id of each closed turn ('' unknown), as the read named them (turnIds). */
+  ids?: readonly string[];
+}
+
+/** The agent turn ids of a full transcript read, parallel to its boundaries (`turn_boundary_ids`, '' for an unknown one); none when
+ *  the field is missing or does not match the boundaries. */
+export function turnIds(body: unknown, t: Transcript): readonly string[] {
+  const ids: unknown = isObj(body) ? body.turn_boundary_ids : undefined;
+  return Array.isArray(ids) && ids.length === t.turn_boundaries.length && ids.every((x) => typeof x === 'string') ? ids as string[] : [];
 }
 
 function validPart(p: unknown): p is Part {
@@ -59,6 +72,26 @@ export function transcript(body: unknown, sid: string): Transcript | null {
     turn_boundaries: body.turn_boundaries as number[], messages: body.messages as Message[] };
 }
 
+/**
+ * The turns a full transcript read proves the record holds, as the agent saved them: each id of `saved_turns` (the turn id
+ * with its confirmed saved revision, a positive integer) that `turn_boundary_ids` (parallel to the boundaries, '' for an
+ * unknown id) names. Missing, malformed or contradictory fields prove nothing (an empty set); an id that cannot be a turn id
+ * is never proven. Kept beside the transcript, never in it, so the stored preview does not hold it.
+ */
+export function provenTurns(body: unknown, t: Transcript): ReadonlySet<string> {
+  const none = new Set<string>();
+  if (!isObj(body)) return none;
+  const ids: unknown = body.turn_boundary_ids, saved: unknown = body.saved_turns;
+  if (!Array.isArray(ids) || ids.length !== t.turn_boundaries.length || !ids.every(x => typeof x === 'string')) return none;
+  if (!isObj(saved) || Array.isArray(saved)) return none;
+  const named = new Set<unknown>(ids), out = new Set<string>();
+  for (const [id, rev] of Object.entries(saved)) {
+    if (!id || !named.has(id) || typeof rev !== 'number' || !Number.isSafeInteger(rev) || rev <= 0) return none;
+    if (seg(id)) out.add(id);
+  }
+  return out;
+}
+
 // No tool arguments, output, attachment bytes, file addresses or daemon metadata.
 export function previewOf(t: Transcript): Transcript {
   const tools = new Map<unknown, string>();
@@ -74,7 +107,7 @@ export function previewOf(t: Transcript): Transcript {
 }
 
 /** Converts a checked transcript into saved conversation state. */
-export function savedOf(body: Transcript, at: number): Saved {
+export function savedOf(body: Transcript, at: number, proven?: ReadonlySet<string>, ids?: readonly string[]): Saved {
   const end = (body.turn_boundaries.at(-1) ?? -1) + 1;
 
   const project = (messages: Message[], bounds: number[], prefix: string, open = false) => {
@@ -87,12 +120,13 @@ export function savedOf(body: Transcript, at: number): Saved {
     const h = C.historyFrom({ messages: display, turn_boundaries: bounds }, { liveTail: false, idOf: i => prefix + i, at: 0, ...(open ? { open: true } : {}) });
     const users = Object.fromEntries(h.users.map(u => [u.id, u]));
     const blocks = C.blocks({ ...C.emptyConv(body.session_id), users, turns: h.turns }, at);
-    return { turns: h.turns, blocks: blocks.map(b => ({ ...b, key: prefix + b.key })) };
+    const said = h.turns.map(t => ({ prompt: t.noPrompt ? '' : users[t.users[0] ?? '']?.text ?? '', answer: t.s.segs.at(-1) ?? '' }));
+    return { turns: h.turns, said, blocks: blocks.map(b => ({ ...b, key: prefix + b.key })) };
   };
   const bounds = body.turn_boundaries;
   const closed = project(body.messages.slice(0, end), bounds, 'saved-');
   const progress = project(body.messages.slice(end), [], 'progress-', true);
   const clear = end === body.messages.length && bounds.length === closed.turns.length &&
     bounds.every((v, i) => v > (bounds[i - 1] ?? -1) && closed.turns[i]?.idx === i);
-  return { body, closed: closed.blocks, progress: progress.blocks, turns: closed.turns, cuts: clear ? bounds : [], version: {} };
+  return { body, closed: closed.blocks, progress: progress.blocks, turns: closed.turns, said: closed.said, cuts: clear ? bounds : [], version: {}, ...(proven?.size ? { proven } : {}), ...(ids?.length ? { ids } : {}) };
 }

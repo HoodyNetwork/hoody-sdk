@@ -18,7 +18,6 @@
   "token.body": "La cassaforte si apre quando accedi con il tuo account. Non è disponibile con una chiave di accesso.",
   "forbidden.title": "Questo accesso non consente di aprire la cassaforte",
   "forbidden.body": "Con questo accesso non puoi aprire la cassaforte di {{name}}. Chiedi al proprietario dell'account oppure esci e accedi con un account autorizzato.",
-  "access.signOut": "Esci",
   "stats.label": "Uso cassaforte",
   "stats.entries": "Voci presenti",
   "stats.size": "Spazio usato qui",

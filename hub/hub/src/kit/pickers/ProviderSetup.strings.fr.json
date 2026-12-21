@@ -14,7 +14,7 @@
   "plan.here": "Les chats que Claude Code exécute sur {{computer}} utilisent votre offre Claude. Configurez-la une fois, puis choisissez ici un modèle Claude Code.",
   "plan.elsewhere": "Votre offre Claude sert aux chats que Claude Code exécute sur {{computer}}. Les modèles de cette liste sont payés avec une clé API.",
   "plan.helpers": "Après la connexion sur {{computer}}, choisissez votre compte Claude dans Modèle pour le Bot ou dans Assistants pour ses assistants.",
-  "plan.keyHere": "Pour utiliser un modèle Anthropic de cette liste, choisissez « Utiliser une clé API » ci-dessus.",
+  "plan.keyHere": "Pour utiliser un modèle Anthropic de cette liste, choisissez « Utiliser une clé API » ci-dessus.",
   "plan.go": "Configurer votre compte Claude",
   "plan.where": "Pour la configurer, ouvrez la page IA et connectez Anthropic.",
   "ps.thisComputer": "cet ordinateur",

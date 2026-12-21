@@ -21,4 +21,4 @@
  20 days ago                                                         [Preview]
  ──────────────────────────────────────────────────────────────────────────────
                                               [▷ Try it]  [✦ Ask the assistant]
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

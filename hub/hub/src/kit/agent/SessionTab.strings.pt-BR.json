@@ -29,6 +29,7 @@
   "st.deferred": "Uma aprovação pendente impediu a troca. Faça a alteração quando a resposta terminar.",
   "st.agent": "Agente",
   "st.agentUnknown": "Não informado",
+  "st.newAgent": "Novo agente",
   "st.agentsFailed": "Não foi possível consultar a lista de agentes deste computador. Por isso, não dá para trocar o agente aqui no momento.",
   "st.thatAgent": "o agente deste chat",
   "st.effort": "Esforço de raciocínio",

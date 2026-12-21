@@ -2,8 +2,8 @@
 // problem needs its fix, then Default model, Accounts,
 // Claude Code, Spending and Advanced on one scroll. Connecting an account is one drawer; every change is
 // read back before it is called saved.
-import { computerHandle, handoff, providers, useCurrentComputer, type HandoffResult } from '@core';
-import { Button, ComputerRequired, ErrorState, SettingsPage, Skeleton, scrollSettingsSection, useGo, useLiveRoute, usePageLink, usePathname, useSearch, useSearchParam, useStrings } from '@kit';
+import { useFreePlanStatus, computerHandle, handoff, providers, useCurrentComputer, type HandoffResult } from '@core';
+import { useShellData, Button, ComputerRequired, ErrorState, SettingsPage, Skeleton, scrollSettingsSection, useGo, useLiveRoute, usePageLink, usePathname, useSearch, useSearchParam, useStrings } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { links as computersLinks } from '../computers/links';
 import { links } from './links';
@@ -33,6 +33,9 @@ export default function AiPage() {
   const computersLink = usePageLink('computers');
   const api = useAiApi();
   const m = useAiModel();
+  const shell = useShellData();
+  const empty = !m.firstLoad && !m.computer && !shell.computersRead && !shell.computers.length && shell.realmId === 'all';
+  const availability = useFreePlanStatus(empty);
   const [, setSection] = useSearchParam('section');
   const [connectParam] = useSearchParam('connect');
   const [sectionParam] = useSearchParam('section');
@@ -156,6 +159,14 @@ export default function AiPage() {
   const ctx = useMemo(() => ({ m, api, env, reload: m.reload, connect: (providerId?: string, o?: { endpoint?: boolean }) => setConnect(providerId ? { providerId } : o?.endpoint ? { endpoint: true } : {}), goto }), [m, api, env, goto]);
 
   if (!m.firstLoad && !m.computer) {
+    // Only a settled answer from the new API changes the layout: while the read runs (and on the old API) the page
+    // keeps today's none state, so it never swaps layouts under the person.
+    if (empty && availability.active && availability.status && availability.status.policy !== 'legacy') {
+      return <SettingsPage header={{ title: t('models.title') }} sections={[
+        { id: 'default', title: t('sec.default'), content: <ComputerRequired inline state="none" title={t('page.computerNeeded')} /> },
+        { id: 'allowance', title: t('sec.allowance'), content: <AllowanceSection compact /> },
+      ]} />;
+    }
     // No computer shown (All computers): the shared none state, with the pick in place.
     return <ComputerRequired state="none" header={{ title: t('models.title') }} title={t('page.noComputer')} body={t('page.noComputerBody')} />;
   }
@@ -194,7 +205,7 @@ export default function AiPage() {
           { id: 'accounts', title: t('sec.accounts'), description: t('sec.accountsDesc'), content: <AccountsSection key={ctxKey} onEdit={setEdit} onDisconnect={setDisc} onReplace={(a) => setConnect({ replace: a })} /> },
           { id: 'claude', title: t('sec.claude'), description: t('sec.claudeDesc'), content: <ClaudeSection /> },
           { id: 'antigravity', title: t('sec.agy'), description: t('sec.agyDesc'), content: <AntigravitySection /> },
-          { id: 'allowance', title: t('sec.allowance'), description: t('sec.allowanceDesc'), content: <AllowanceSection /> },
+          { id: 'allowance', title: t('sec.allowance'), description: t('sec.allowanceDescServer'), content: <AllowanceSection /> },
           { id: 'spending', title: t('sec.spending'), description: t('sec.spendingDesc'), content: <SpendingSection /> },
           { id: 'advanced', title: t('sec.advanced'), content: <AdvancedSection key={ctxKey} /> },
         ]}

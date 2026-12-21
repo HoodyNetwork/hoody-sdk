@@ -55,7 +55,7 @@ export function fixtureApi(): NotesApi {
       const f = all[c.id];
       if (!f) return { state: 'unreachable' };
       if (f.hang) return new Promise<never>(() => undefined);
-      if (f.state !== 'ok') return { state: f.state };
+      if (f.state !== 'ok') return { state: f.state, readError: f.readError };
       const me = { userId: 'a1b2c3d4e5f6a7b8c9d0e1f2', notebookId: f.notebookId ?? 'b2c3d4e5f6a7b8c9d0e1f2a3', role: 'owner' };
       const create = f.place === undefined ? { parentId: 'c3d4e5f6a7b8c9d0e1f2a3b4', section: 'Work' } : f.place;
       const items = [...(made[c.id] ?? []).map((n) => ({ ...n, section: create?.section ?? '' })), ...(f.notes ?? [])].filter((n) => !isRemoved(c, n.id));

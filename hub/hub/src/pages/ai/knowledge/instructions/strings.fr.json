@@ -1,6 +1,6 @@
 {
   "title": "Instructions",
-  "subtitle": "Le texte ajouté aux instructions des agents de cet espace sur cet ordinateur, avec son état d’activation.",
+  "subtitle": "Définissez les consignes que reçoivent les agents de cet espace sur cet ordinateur.",
   "allRealms.title": "Choisissez un espace",
   "allRealms.body": "Chaque espace a ses propres instructions. Choisissez un espace dans le menu en haut de l’écran (sur un téléphone, touchez le carré de l’espace) pour les afficher et les modifier.",
   "loading": "Lecture des instructions",
@@ -14,7 +14,7 @@
   "effect.off": "Désactivé. Les instructions préparées à partir de maintenant n’incluront plus ce texte. Le texte est conservé.",
   "effect.blank": "Aucun texte saisi. Rien ne sera ajouté aux prochaines instructions depuis cette page.",
   "text.label": "Texte des instructions",
-  "effect.running": "Un chat prend en compte la modification au tour suivant. Un assistant ou une étape de workflow en cours garde la version utilisée au démarrage.",
+  "effect.running": "Les chats appliquent vos modifications au tour suivant. Les assistants et les étapes de workflow déjà en cours gardent leurs instructions d’origine.",
   "refresh": "Relire",
   "refreshFailed": "Les instructions n’ont pas pu être relues ({{code}}). La dernière version lue reste affichée et votre texte reste intact.",
   "refreshFailed.retry": "Réessayer",

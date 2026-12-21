@@ -42,7 +42,7 @@ export interface BotPeerKeyInfo {
   published: 'no' | 'enabled' | 'disabled';
 }
 
-/** Why the system detached a Bot URL (hoody-api `BotDetachReason`). */
+/** Why the system detached a Bot URL. */
 export type BotDetachReason =
   | 'computer_deleted'
   | 'computer_archived'

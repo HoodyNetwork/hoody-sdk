@@ -1,22 +1,22 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Plans & Billing            ! Wallet $42.50  Low · 1 unpaid server   Add funds
- See what’s due, pay for your servers and track Free AI.
-  Plans   Bare metal   Wallet & usage
+ Manage your servers, check your balance and track AI usage.
+  Plans   Bare metal   Wallet & usage   Documents
  ─────────────────────━━━━━━━━━━━━━━━━─────────────────────────────────────────
- │ ✗ fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)           [Pay now]
+ │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)     [Pay now]
  ┌────────────────────────────────────┐  ┌───────────────────────────────────┐█
- │                                    │  │ Next renewals                     │█
- │    Available balance               │  │                                   │█
- │   $42.50                           │  │ N n12                             │
- │                                    │  │   Renews Nov 22, 2026             │
+ │                                    │  │ Next renewals and end dates       │█
+ │    Available balance               │  │                                   │▀
+ │   $42.50                           │  │ T Tokyo Workshop                  │
+ │                                    │  │   Rental ends Nov 14, 2026        │
  │                                    │  │                                   │
- │   Use your balance for servers     │  │ P Plus server                     │
- │   and renewals.                    │  │   Renews Dec 11, 2026             │
+ │   Use your balance for servers     │  │ S Swift Otter                     │
+ │   and renewals.                    │  │   Renews Nov 22, 2026             │
  │   Referral credit $12.40 · spent   │  │                                   │
- │   first on servers                 │  │ Paid servers 4 · Auto-renew on 2  │
- │   Referrals                        │  │                                   │
- │   What these amounts are           │  │ Manage subscriptions              │
- │   Review AI usage                  │  └───────────────────────────────────┘
+ │   first on servers                 │  │ Manage servers and renewals       │
+ │   Referrals                        │  └───────────────────────────────────┘
+ │   What these amounts are           │
+ │   Review AI usage                  │
  │                                    │
  │   Reservation history              │
  └────────────────────────────────────┘

@@ -4,7 +4,7 @@
  Files                 │
  Bots                  │  ‹ Computers  Esc
  Email               3 │  atlas  ● Running  Current computer                                      [Open terminal ⇗] [⋯]
- Domains               │  SG n12 · Singapore · Home base · █  Personal
+ Domains               │  SG Swift Otter · Singapore · Home base · █  Personal
  Board                 │
  Demo                  │  ‹ 3 ┌──────────────────────────────────────────────────────────┐ackups   Storage
  Vault                 │  ────│ Block internet access for atlas?                   Esc × │─────────────────────────────
@@ -37,4 +37,4 @@ Account                │                                   (current exit)     
  Support             2 │       ×  Block TCP port 3306                                                         [Edit] ⋯
                        │          198.51.100.0/24 · Old office
 hub.example.test       │
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

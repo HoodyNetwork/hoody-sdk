@@ -18,7 +18,6 @@
   "token.body": "登录账号后即可打开保险库。使用访问密钥无法打开。",
   "forbidden.title": "当前登录无权打开保险库",
   "forbidden.body": "当前登录无权访问 {{name}} 的保险库。联系账号所有者，或退出登录后用有权限的账号登录。",
-  "access.signOut": "退出登录",
   "stats.label": "保险库用量",
   "stats.entries": "当前条目数",
   "stats.size": "当前大小",

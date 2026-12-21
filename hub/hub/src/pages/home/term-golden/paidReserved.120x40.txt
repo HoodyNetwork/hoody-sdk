@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+▌Home                  │  Welcome, Ada                                                               [i What is Hoody?]
+ Computers             │  ■ All realms
+ Files                 │
+ Bots                  │
+ Email               3 │  · Your reservation is pending. You can create a computer once the server
+ Domains               │    is ready.
+ Board                 │
+ Demo                  │    [Your reservations]  Refresh
+ Vault                 │  Read the 2-minute Guide
+                       │
+On this computer       │
+ Programs              │
+ Schedules             │
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI                    │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

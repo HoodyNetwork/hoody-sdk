@@ -68,6 +68,26 @@ export default scenarios('ConversationView', ConversationView, {
       expect: { calls: { onTakeBack: [['Restart the web service']] } },
     },
     {
+      name: 'Switch model on the credit card reaches the host',
+      covers: ['onSwitchModel'],
+      props: (s) => {
+        const src = scriptedSource([{ k: 'line', text: 'This model needs credit.', tone: 'bad' }]);
+        src.drain();
+        // (the line as the credit card: its links added here, one copy per snapshot the source publishes)
+        const base = src.snapshot.bind(src);
+        let seen: ReturnType<typeof base> | null = null, shown = base();
+        src.snapshot = () => {
+          const now = base();
+          if (now !== seen) { seen = now; shown = { ...now, blocks: now.blocks.map((b) => b.k === 'line' ? { ...b, credit: { switchHref: '/ai/models', upgradeHref: '/billing' } } : b) }; }
+          return shown;
+        };
+        return { source: src, pane: 'Chats', detailsOpen: false, onDetails: s.fn('onDetails'), onSwitchModel: s.fn('onSwitchModel') };
+      },
+      mount,
+      steps: [{ press: { role: 'button', name: sv['sv.switchModel'] } }],
+      expect: { calls: { onSwitchModel: 1, onDetails: 0 } },
+    },
+    {
       name: 'terminal: at a narrow width Back to chats asks the host',
       covers: ['onBack'],
       only: { platform: 'term', why: 'the web size class comes from the window (jsdom has none); the terminal measures its box, 80 columns is small' },

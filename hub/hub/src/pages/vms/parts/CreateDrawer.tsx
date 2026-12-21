@@ -13,7 +13,7 @@
 // the footer then does not say it again. In a Hub shown inside another page nothing is sent, and the form says so.
 import { refusal } from '@core';
 import {
-  AnatomySection, Band, CardScope, ChoiceCards, ConfirmDialog, Disclosure, Drawer, DrawerCancel, Form, FormFooter, FormSection, formatBinaryBytes, formatBytes,
+  AnatomySection, Band, CardScope, ChoiceCards, ConfirmDialog, Disclosure, Drawer, DrawerCancel, Form, FormFooter, FormSection, ComputerReads, formatBinaryBytes, formatBytes,
   NumberField, Row, RowNote, SegmentedControl, Select, SettingGroup, SettingRow, SettingSwitch, Stack, TextButton, TextField, PanelSummary, useStrings,
   type ChoiceCard, type OutcomeLike,
 } from '@kit';
@@ -285,6 +285,12 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
           { id: 'path', label: t('create.imageFrom.path') },
         ]}
       />
+      {form.imageFrom === 'store' && images.isError && (
+        <ComputerReads failures={[{
+          id: computerId ?? 'images', context: t('create.imagesFail'), error: images.error,
+          retry: images.refetch, at: images.errorUpdatedAt, busy: images.isFetching,
+        }]} />
+      )}
       {form.imageFrom === 'store' ? (
         <Select
           aria-label={t('create.image')}
@@ -293,7 +299,7 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
           onChange={(v) => patch({ image: v })}
           options={(images.data ?? []).map((i) => ({ value: i.sha256, label: i.label ?? t('create.image.unnamed', { id: i.sha256.slice(0, 12) }), description: !i.ready ? t('create.image.uploading') : i.bootable === false ? t('create.image.otherMachine') : formatBytes(i.bytes), isDisabled: !i.ready || i.bootable === false }))}
           description={images.isError ? undefined : images.data === undefined ? t('create.imagesLoading') : images.data.length === 0 ? t('create.imagesNone') : undefined}
-          errorMessage={images.isError ? t('create.imagesFail') : err('image')}
+          errorMessage={err('image')}
         />
       ) : (
         pathField('imagePath', t('create.imagePath'), t('create.imagePath.help'))
@@ -328,7 +334,8 @@ export function CreateDrawer({ isOpen, host, list, onClose, onMade }: {
   const systemCards: ChoiceCard<SystemKind>[] = SYSTEMS.map((k) => {
     const why = g?.system[k];
     const def = sizeOf(k);
-    const fw = k === 'windows-11' ? t('vm.firmware.uefi-secure-boot') : k === 'other' && g?.uefi === false ? t('vm.firmware.bios') : t('vm.firmware.uefi');
+    // Where the computer has no UEFI, every system it still offers starts with BIOS (create-logic resolve).
+    const fw = k === 'windows-11' ? t('vm.firmware.uefi-secure-boot') : g?.uefi === false ? t('vm.firmware.bios') : t('vm.firmware.uefi');
     return {
       value: k,
       name: t(`create.system.${k}`),

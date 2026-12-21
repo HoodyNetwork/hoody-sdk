@@ -11,6 +11,7 @@ import { aiUsage, LANES, laneLevel, laneWords, type LaneReading, type UsageRow }
 import { links } from '../links';
 import { usePlace } from '../pagelinks';
 import type { RawUsage } from '../types';
+import { useFreePlanStatus } from '@core';
 import { pageFaq } from '../faq';
 import { ServerMark } from './ServerMark';
 import { Section, type T, say } from './Bits';
@@ -57,6 +58,7 @@ function Lanes({ t, lanes }: { t: T; lanes: readonly LaneReading[] }) {
 }
 
 export const UsageSection: typeof Web.UsageSection = ({ t, banned }) => {
+  const { status } = useFreePlanStatus();
   const usage = useUsage();
   const subs = useSubs();
   const plans = usePlans();
@@ -64,8 +66,8 @@ export const UsageSection: typeof Web.UsageSection = ({ t, banned }) => {
   const go = useGo();
   const market = usePlace('market');
   const view = useMemo(
-    () => (usage.data ? aiUsage(usage.data as RawUsage, subs.data?.subs ?? null, plans.data ?? null, kinds.data ?? {}) : null),
-    [usage.data, subs.data, plans.data, kinds.data],
+    () => (usage.data ? aiUsage(usage.data as RawUsage, subs.data?.subs ?? null, plans.data ?? null, kinds.data ?? {}, kinds.placements) : null),
+    [usage.data, subs.data, plans.data, kinds.data, kinds.placements],
   );
 
   // The card's foot action, as the web's: Upgrade for a plan with a bigger version, else Get more AI (a plan, then a
@@ -106,7 +108,7 @@ export const UsageSection: typeof Web.UsageSection = ({ t, banned }) => {
   const kindOf = (r: UsageRow) => r.plan ?? (r.tier ? t(`aiu.tier.${r.tier}`) : null);
   const head = (r: UsageRow) => {
     const kind = kindOf(r);
-    const mult = r.mult && !r.bare ? t('aiu.mult', { n: r.mult }) : null;
+    const mult = r.mult && !r.bare ? t('ai.included') : null;
     return (
       <Box dir="row" gap={1} shrink={1} minWidth={0}>
         <ServerMark name={r.name} size="lg" />
@@ -157,7 +159,7 @@ export const UsageSection: typeof Web.UsageSection = ({ t, banned }) => {
       title={t('aiu.title')}
       description={
         <>
-          {t('aiu.lede')} <FaqLink item={pageFaq(t).byId.aiAllowance}>{t('aiu.allowanceMore')}</FaqLink>
+          {t('aiu.shared')} <FaqLink item={pageFaq(t, status?.policy === 'legacy').byId.aiAllowance}>{t('aiu.allowanceMore')}</FaqLink>
         </>
       }
     >
@@ -172,14 +174,12 @@ export const UsageSection: typeof Web.UsageSection = ({ t, banned }) => {
           <EmptyState
             size="sm"
             icon="ai"
-            title={t('aiu.noServersTitle')}
-            body={t('aiu.noServers')}
+            title={t('ai.usage')}
+            body={t('ai.details')}
             action={
-              view.more ? (
-                <Button variant="secondary" onPress={() => go(links.plansFor(view.more as string))}>
-                  {t('aiu.more')}
-                </Button>
-              ) : undefined
+              <Button variant="secondary" icon="reload" onPress={() => void usage.refetch()}>
+                {t('servers.refreshUsage')}
+              </Button>
             }
           />
         ) : (

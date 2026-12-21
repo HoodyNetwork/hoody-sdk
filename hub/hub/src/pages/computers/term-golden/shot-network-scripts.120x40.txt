@@ -37,4 +37,4 @@ Account                │  $ curl -x "https://6a00…0001-c0a7…00a1-egress-1.
  Support             2 │ over an encrypted connection.
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │ To check a setup, open this site through the proxy.               [Close]  [Open ip.hoody.com]
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

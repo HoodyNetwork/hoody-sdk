@@ -1,8 +1,4 @@
-// Get a computer's structure: what it starts from, a plate that says what you get (and the one thing missing, when
-// something is), one framed group whose rows hold every required choice, then More options with its own framed groups.
-// The plate follows the form: the server and the software named there are the ones the create will use, and the size
-// is that server's. A project is always shown, also when the list holds one; with none, the plate says so and the
-// Project row offers New project.
+// Decisions are followed by a single review only when the request can be sent.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fixtureWorld } from '@core';
 import { renderPage, screen, userEvent, within } from '@app/testing';
@@ -28,7 +24,9 @@ vi.mock('./data', async (orig) => {
 async function open() {
   await renderPage(page, { path: '/computers' });
   await userEvent.click((await screen.findAllByRole('button', { name: strings['action.get'] }, { timeout: 20000 }))[0] as HTMLElement);
-  return screen.findByRole('dialog', { name: strings['create.title'] }, { timeout: 20000 });
+  const d = await screen.findByRole('dialog', { name: strings['create.title'] }, { timeout: 20000 });
+  if (rec.mode !== 'empty') await within(d).findByRole('group', { name: strings['create.sum.label'] }, { timeout: 20000 });
+  return d;
 }
 const plate = (d: HTMLElement) => within(d).getByRole('group', { name: strings['create.sum.label'] });
 const more = (d: HTMLElement) => within(d).getByRole('button', { name: new RegExp(`^${strings['create.more']}`) });
@@ -43,29 +41,35 @@ describe('Get a computer: structure', () => {
     rec.calls = [];
   });
 
-  it('reads top to bottom: what it starts from, what you get, the computer, then more options; one heading style', async () => {
+  it('reads top to bottom: what it starts from, computer details, options and review', async () => {
     const d = await open();
     const from = within(d).getByRole('radiogroup', { name: strings['create.from'] });
-    const computer = within(d).getByRole('heading', { name: strings['create.g.computer'] });
-    expect(before(from, plate(d))).toBe(true);
-    expect(before(plate(d), computer)).toBe(true);
-    expect(before(computer, more(d))).toBe(true);
-    // The heading names the one group that holds every required choice, plus colour beside the name.
-    const group = within(d).getByRole('group', { name: strings['create.g.computer'] });
+    const group = within(d).getByRole('group', { name: strings['create.details'] });
+    expect(before(from, group)).toBe(true);
+    expect(before(group, more(d))).toBe(true);
+    expect(before(more(d), plate(d))).toBe(true);
+    // The review is a plain section in the form's flow: never the kit's pinned summary, never docked on the footer.
+    expect(plate(d)).toHaveAttribute('data-form-section', 'group');
+    expect(plate(d)).not.toHaveAttribute('data-form-docked');
+    expect(d.querySelectorAll('[data-create-row="realm"]')).toHaveLength(1);
+    // The review repeats the realm it lands in as a fact, never as a second realm row.
+    expect(within(plate(d)).getByText(strings['create.realm'])).toBeInTheDocument();
+    expect(plate(d).querySelector('[data-create-row]')).toBeNull();
+    expect(d.querySelector('[data-create-row="project"]')).toContainElement(d.querySelector('[data-create-row="realm"]'));
     expect(group).toContainElement(within(d).getByRole('textbox', { name: strings['field.name'] }));
     expect(group).toContainElement(within(d).getByRole('radiogroup', { name: strings['create.color'] }));
     expect(group).toContainElement(serverList(d));
     expect(group).toContainElement(within(d).getByRole('button', { name: new RegExp(`${strings['field.project']}$`) }));
     // The fold says what is inside while nothing in it changed.
-    expect(more(d)).toHaveTextContent(strings['create.moreWhat']);
+    expect(more(d)).toHaveTextContent(strings['create.optionsHelp']);
     await userEvent.click(more(d));
     const inside = (['create.g.software', 'create.g.machine', 'create.g.access'] as const).map((k) => within(d).getByRole('heading', { name: strings[k] }));
     // One heading style (the kit group title) everywhere; the ones in the fold share a level, under More options.
-    for (const h of [computer, ...inside]) expect(h).toHaveAttribute('data-hub-heading');
+    for (const h of inside) expect(h).toHaveAttribute('data-hub-heading');
     expect(new Set(inside.map((h) => h.tagName)).size).toBe(1);
     expect(before(inside[0]!, inside[1]!) && before(inside[1]!, inside[2]!)).toBe(true);
     // Every group has the same frame: the kit card around its rows.
-    for (const h of [computer, ...inside]) expect(h.closest('section')?.querySelector('[data-setting-group="field"]')).not.toBeNull();
+    for (const h of inside) expect(h.closest('section')?.querySelector('[data-setting-group="field"]')).not.toBeNull();
   }, 40000);
 
   it('every choice is a row of a group, named as before, and its help is read with it', async () => {
@@ -78,8 +82,8 @@ describe('Get a computer: structure', () => {
       expect(row(el)).not.toBeNull();
       expect(el.closest('[data-setting-group="field"]')).not.toBeNull();
     }
-    expect(name).toHaveAccessibleDescription(strings['create.nameHelp']);
-    expect(within(row(project) as HTMLElement).getByText(strings['create.projectHelp'])).toBeInTheDocument();
+    expect(name).toHaveAccessibleDescription(strings['create.suggestedName']);
+    expect(within(row(project) as HTMLElement).getByText(strings['create.accessHelp'])).toBeInTheDocument();
     // New project is the Project row's own button, not a link between fields.
     expect(row(within(d).getByRole('button', { name: strings['create.newProject'] }))).toBe(row(project));
     // The swatches offered fit one line; the colour picked at random is one of them.
@@ -92,16 +96,18 @@ describe('Get a computer: structure', () => {
     expect(d.querySelectorAll('[data-variant="primary"]')).toHaveLength(1);
   }, 40000);
 
-  it('the plate says what the form does not ask: the size the server gives it, the system and what comes with it', async () => {
+  it('keeps capacity with the server and tucks software inside the review', async () => {
     const d = await open();
-    const server = selectedServerText(d);
-    const sentence = within(plate(d)).getByText(/^A new computer on .+\.$/).textContent ?? '';
-    // The server named is the one picked.
-    const serverName = sentence.replace(/^A new computer on /, '').split(',')[0]!;
-    expect(server).toContain(serverName);
+    expect(selectedServerText(d)).toContain(strings['card.dedicated_other']);
+    expect(row(serverList(d))).toHaveTextContent(strings['create.dedicatedHelp']);
+    // The review names the place and size it runs on; the sharing help and the room left stay with the server list.
     expect(plate(d)).toHaveTextContent(strings['card.dedicated_other']);
-    expect(plate(d)).toHaveTextContent(strings['create.sum.shareOwn']);
+    expect(plate(d)).not.toHaveTextContent(strings['create.dedicatedHelp']);
+    expect(plate(d)).not.toHaveTextContent(/Room for \d+ more|\d+ computers?\b/);
     expect(plate(d)).toHaveTextContent(strings['create.imageFixed']);
+    const included = within(plate(d)).getByRole('button', { name: strings['create.sum.comes'] });
+    expect(included).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(included);
     expect(plate(d)).toHaveTextContent(strings['program.terminal']);
     expect(plate(d)).toHaveTextContent(strings['create.inc.dev']);
     expect(plate(d)).toHaveTextContent(strings['create.ai']);
@@ -114,6 +120,7 @@ describe('Get a computer: structure', () => {
     const d = await open();
     await userEvent.click(more(d));
     await userEvent.click(within(d).getByRole('switch', { name: strings['create.ai'] }));
+    await userEvent.click(within(plate(d)).getByRole('button', { name: strings['create.sum.comes'] }));
     expect(within(plate(d)).queryByText(strings['create.ai'])).toBeNull();
     expect(within(plate(d)).getByText(strings['create.inc.dev'])).toBeInTheDocument();
     await userEvent.click(within(d).getByRole('switch', { name: strings['create.autostart'] }));
@@ -124,10 +131,7 @@ describe('Get a computer: structure', () => {
     expect(rec.calls[0]!.body).toMatchObject({ ai: false, autostart: false });
   }, 40000);
 
-  // "You get" is what the order sends. Get a computer carries no plan or price (a computer takes a share of a server
-  // the account already has), so the plate's values are the server, its size, the software and the start: each one
-  // read from the plate and checked against the request body the press sent, for the defaults and for every switch
-  // the plate follows turned off.
+  // Check the selected server and review against the request for each software configuration.
   it.each([
     ['as filled in', [] as string[]],
     ['with AI, Developer kit and autostart off', ['create.ai', 'create.devKit', 'create.autostart']],
@@ -143,7 +147,8 @@ describe('Get a computer: structure', () => {
         if (ask) await userEvent.click(within(ask).getByRole('button', { name: strings['create.kitOffGo'] }));
       }
     }
-    const sentence = within(plate(d)).getByText(/^A new computer on .+\.$/).textContent ?? '';
+    const selected = selectedServerText(d);
+    await userEvent.click(within(plate(d)).getByRole('button', { name: strings['create.sum.comes'] }));
     const plateText = plate(d).textContent ?? '';
     const hasTerminal = within(plate(d)).queryByText(strings['program.terminal']) !== null;
     const hasDev = within(plate(d)).queryByText(strings['create.inc.dev']) !== null;
@@ -152,12 +157,12 @@ describe('Get a computer: structure', () => {
     await userEvent.click(within(d).getByRole('button', { name: strings['create.go'] }));
     await vi.waitFor(() => expect(rec.calls).toHaveLength(1));
     const body = rec.calls[0]!.body;
-    // The server: the one sent is the one the sentence names, and the size is that server's.
-    const sv = fixtureWorld.servers.find((x) => x.id === body.server_id);
-    expect(sv).toBeDefined();
-    expect(sentence).toBe(`A new computer on ${sv!.name}, ${sv!.city.split(',')[0]}.`);
-    expect(plateText).toContain(`${sv!.cpu}`);
-    expect(plateText).toContain(strings['card.dedicated_other']);
+    const sv = fixtureWorld.servers.find((x) => x.id === body.server_id)!;
+    expect(selected).toContain(sv.display_name);
+    expect(selected).not.toContain(sv.name);
+    expect(selected).toContain(String(sv.cpu));
+    expect(plateText).toContain(sv.city.split(',')[0]);
+    expect(plateText).toContain(body.name);
     // The software: exactly the kits the body leaves on (Developer kit follows Hoody Kit unless set on its own).
     const hoody = body.hoody_kit !== false;
     const dev = 'dev_kit' in body ? body.dev_kit === true : hoody;
@@ -178,40 +183,33 @@ describe('Get a computer: structure', () => {
     expect(rec.calls[0]!.project).toBe('pA');
   }, 40000);
 
-  it('with no project the plate names the one thing missing and where to fix it; Get computer cannot send', async () => {
+  it('an empty project row owns the message, creation button and footer jump', async () => {
     rec.mode = 'empty';
     const d = await open();
-    expect(plate(d)).toHaveTextContent(strings['create.sum.notReady']);
-    const marks = plate(d).querySelectorAll('[data-verdict-mark]');
-    expect(marks).toHaveLength(1);
-    expect(marks[0]).toHaveTextContent(strings['create.sum.noProject']);
-    expect(within(plate(d)).getByText(strings['create.sum.fixProject'])).toBeInTheDocument();
-    expect(within(plate(d)).queryByText(strings['field.project'], { selector: 'dt' })).toBeNull();
+    expect(within(d).queryByRole('group', { name: strings['create.sum.label'] })).toBeNull();
+    expect(within(d).getAllByText(strings['create.emptyRealm'])).toHaveLength(1);
     const projectRow = d.querySelector('[data-create-row="project"]') as HTMLElement;
-    expect(within(projectRow).getByRole('button', { name: strings['create.newProject'] })).toBeInTheDocument();
+    await userEvent.click(await within(d).findByRole('button', { name: strings['create.needProject'] }));
+    expect(within(projectRow).getByRole('button', { name: strings['create.newProject'] })).toHaveFocus();
     const go = within(d).getByRole('button', { name: strings['create.go'] });
     expect(go.matches(':disabled, [aria-disabled="true"]')).toBe(true);
     await userEvent.click(go);
     expect(rec.calls).toEqual([]);
-    // Wide, the plate sits right above the footer and says it: the footer adds no second copy.
-    expect(within(d).queryByText(`${strings['create.sum.notReady']} ${strings['create.sum.noProject']}`)).toBeNull();
   }, 40000);
 
   it('a copy: the plate names the computer copied, and asks for one while none is picked', async () => {
     const d = await open();
     await userEvent.click(within(within(d).getByRole('radiogroup', { name: strings['create.from'] })).getByRole('radio', { name: new RegExp(`^${strings['create.fromCopy']}`) }));
-    expect(plate(d)).toHaveTextContent(strings['create.sum.copyAny']);
-    expect(within(plate(d)).getByText(strings['create.sum.copyPick'])).toBeInTheDocument();
+    expect(within(d).queryByRole('group', { name: strings['create.sum.label'] })).toBeNull();
+    expect(within(d).getByRole('button', { name: strings['create.sum.copyPick'] })).toBeInTheDocument();
     const copyList = within(d).getByRole('radiogroup', { name: strings['create.copyFrom'] });
     const first = within(copyList).getAllByRole('radio')[0] as HTMLElement;
     await userEvent.click(first);
-    await vi.waitFor(() => expect(plate(d)).toHaveTextContent(/A copy of .+ on .+\./));
-    expect(within(plate(d)).queryByText(strings['create.sum.copyPick'])).toBeNull();
-    expect(plate(d)).toHaveTextContent(/Same as .+ has now/);
-    expect(plate(d)).toHaveTextContent(strings['create.sum.shareOwn']);
+    await vi.waitFor(() => expect(plate(d)).toHaveTextContent(strings['create.copyFiles'].split('{{')[0]!));
+    expect(plate(d)).not.toHaveTextContent(strings['create.sum.copyPick']);
     // The copy's own fields are rows of The copy group.
     const group = within(d).getByRole('group', { name: strings['create.g.copy'] });
-    for (const el of [within(d).getByRole('textbox', { name: strings['field.name'] }), within(d).getByRole('button', { name: new RegExp(`${strings['field.server']}$`) })]) {
+    for (const el of [within(d).getByRole('textbox', { name: strings['field.name'] }), serverList(d)]) {
       expect(group).toContainElement(el);
       expect(row(el)).not.toBeNull();
     }
@@ -228,11 +226,11 @@ describe('Get a computer where the plate scrolls with the form (a phone, a short
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('the plate is the last section, out of view: the footer says what is missing beside the off button', async () => {
+  it('the footer says what is missing beside the off button', async () => {
     rec.mode = 'empty';
     const d = await open();
-    const why = `${strings['create.sum.notReady']} ${strings['create.sum.noProject']}`;
-    expect(within(d).getByText(why, { ignore: '[hidden]' })).toBeVisible();
+    const why = strings['create.needProject'];
+    expect(within(d).getByRole('button', { name: why })).toBeVisible();
     expect(within(d).getByRole('button', { name: strings['create.go'] })).toHaveAccessibleDescription(why);
     expect(rec.calls).toEqual([]);
   }, 40000);
@@ -241,12 +239,12 @@ describe('Get a computer where the plate scrolls with the form (a phone, a short
     vi.stubGlobal('matchMedia', vi.fn((q: string) => ({ matches: /height\s*<\s*800px/.test(q), media: q, addEventListener: () => undefined, removeEventListener: () => undefined, addListener: () => undefined, removeListener: () => undefined, onchange: null, dispatchEvent: () => false })));
     rec.mode = 'empty';
     const d = await open();
-    expect(within(d).getByRole('button', { name: strings['create.go'] })).toHaveAccessibleDescription(`${strings['create.sum.notReady']} ${strings['create.sum.noProject']}`);
+    expect(within(d).getByRole('button', { name: strings['create.go'] })).toHaveAccessibleDescription(strings['create.needProject']);
   }, 40000);
 
   it('ready, the footer has no reason line', async () => {
     const d = await open();
     expect(within(d).getByRole('button', { name: strings['create.go'] })).toBeEnabled();
-    expect(within(d).queryByText(new RegExp(`^${strings['create.sum.notReady']}`))).toBeNull();
+    expect(within(d).getByRole('button', { name: strings['create.go'] })).not.toHaveAttribute('aria-disabled', 'true');
   }, 40000);
 });

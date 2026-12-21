@@ -3,6 +3,7 @@
 // pane says "empty", "nothing matches" or "pick a realm" in exactly the words and shape a Section does.
 import type { ReactNode } from 'react';
 import { Button } from '../../controls/Button';
+import { ComputerReads } from '../../data/ComputerReads';
 import { Band } from '../../states/Band';
 import { EmptyState, ErrorState, Skeleton } from '../../states/States';
 import { useStrings } from '../../strings';
@@ -81,6 +82,8 @@ export function StateBody({ state, empty, primary, children }: StateBodyProps) {
       );
     case 'failed':
       return <ErrorState size="sm" error={state.error} onRetry={state.onRetry} retrying={state.busy} />;
+    case 'readFailed':
+      return <ComputerReads failures={state.failures} words={state.words} />;
     case 'notHere':
       return (
         <EmptyState

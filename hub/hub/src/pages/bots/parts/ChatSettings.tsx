@@ -6,7 +6,7 @@ import type { Key } from './ChatSettings.pure';
 export { emptyDraft, draftDirty, draftSendable, draftAfterSave, useRefusal, withRefusal } from './ChatSettings.pure';
 export type { SettingsDraft } from './ChatSettings.pure';
 import type { SettingsDraft } from './ChatSettings.pure';
-import { AnatomySection, Band, Button, CHAT_SLOTS, ChatNames, markChatApps, Checkbox, CheckboxGroup, ConfirmDialog, Dialog, Disclosure, Icon, IconButton, OutcomeBanner, Select, SettingGroup, SettingRow, Switch, TextField, useStrings, type OutcomeLike } from '@kit';
+import { AnatomySection, Band, Button, CHAT_SLOTS, ChatNames, markChatApps, Checkbox, CheckboxGroup, ConfirmDialog, Dialog, Disclosure, Icon, IconButton, Outcome, OutcomeBanner, Select, SettingGroup, SettingRow, Switch, TextField, useStrings, type OutcomeLike } from '@kit';
 import { Fragment, useEffect, useState } from 'react';
 import {
   SETTING_GROUPS,
@@ -324,6 +324,8 @@ export interface SettingsFoot {
   /** The draft's writer for the form: a new edit ends "Saved". */
   onDraft: (d: SettingsDraft) => void;
   reason: string | undefined;
+  /** "Saved." after a save, as the kit's Outcome line (a status, so it is announced); undefined otherwise. */
+  outcome: React.ReactNode;
   secondary: React.ReactNode;
   primary: React.ReactNode;
 }
@@ -378,11 +380,14 @@ export function useSettingsSave({
     setSaved(true);
   };
   if (!dirty && !saved && draft.bad.length === 0) {
-    return { onDraft: edit, reason: undefined, secondary: undefined, primary: undefined };
+    return { onDraft: edit, reason: undefined, outcome: undefined, secondary: undefined, primary: undefined };
   }
+  const savedNow = saved && !dirty && draft.bad.length === 0;
   return {
     onDraft: edit,
-    reason: draft.bad.length > 0 ? t('set.skipsBad') : dirty ? t('set.unsaved') : saved ? t('set.saved') : undefined,
+    reason: draft.bad.length > 0 ? t('set.skipsBad') : dirty ? t('set.unsaved') : undefined,
+    // Announced (role status), where the footer line drawn as plain text was not.
+    outcome: savedNow ? <Outcome outcome="done" doneText={t('set.saved')} /> : undefined,
     secondary: dirty ? (
       <Button
         variant="ghost"
@@ -395,8 +400,10 @@ export function useSettingsSave({
         {t('set.discard')}
       </Button>
     ) : undefined,
-    primary: dirty ? (
-      <Button variant="primary" busy={change.running} isDisabled={!canSend || busy} onPress={() => void save()}>
+    // Save stays after a save, off with its reason (focusable): the press that saved keeps its focus, where a Save taken
+    // away under the focus dropped it to the page.
+    primary: dirty || saved ? (
+      <Button variant="primary" busy={change.running} isDisabled={!dirty || !canSend || busy} {...(!dirty ? { disabledReason: t('set.saved') } : {})} onPress={() => void save()}>
         {t('set.save')}
       </Button>
     ) : undefined,

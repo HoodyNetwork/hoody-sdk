@@ -5,14 +5,18 @@
 // offered (`claudeCode`): a Claude Code chat switches among the ones its computer lists, a Hoody chat never sees them. A provider that
 // needs setting up leads to Models & keys (Claude Code's own section for Claude Code), as the new-chat screen does. The line under the model
 // list ("Set up a provider") leads to the same place with no provider chosen. Ensembles stay off
-// (`fusion`): a chat does not switch to one here.
+// (`fusion`): a chat does not switch to one here. New agent under the agent picker opens New agent on the Agents page in the chat's realm
+// (chatNewAgentLink against the realm the Agents page reads now, aiRealm.ts: the realm goes along when it is another; not offered when
+// no link can name it). Inside the tab, after its own sections, the chat's own automatic-review and helpers settings (ChatSettings).
 import { useSyncExternalStore } from 'react';
-import { agent, type Target } from '@core';
+import { agent, useRealms, type Target } from '@core';
+import { useAiRealm } from '../aiRealm';
 import { SessionTab, useGo, useStrings, type ApprovalData, type ConversationSource, type ModelChoice } from '@kit';
 import { pageFaq } from '../faq';
-import { links } from '../links';
+import { chatNewAgentLink, links } from '../links';
 import strings from '../strings.en.json';
 import { useSessionAgents } from './sessionAgents';
+import { ChatSettings } from './ChatSettings';
 
 export interface SessionPanelProps {
   /** The computer whose agent runs the chat. */
@@ -43,5 +47,12 @@ export function SessionPanel({ target, session, computer, realm, realmId, source
   // The approvals' Strict option ends its Why with the tab's question (the kit cannot read a page's FAQ).
   const { byId } = pageFaq(useStrings(strings));
   const setUp = (m: ModelChoice) => go(m.providerId === agent.CLAUDE ? links.section('claude') : links.connect(m.providerId));
-  return <SessionTab target={target} session={session} computer={computer} realm={realm} realmId={realmId} modelFocus={modelFocus} claudeCode onSetup={setUp} onProviders={() => go(links.connect())} strictFaq={byId.strictApprovals} {...(agents !== undefined ? { agents } : {})} {...(source ? { chat: source } : {})} {...(approval ? { approval } : {})} {...(setYolo ? { setYolo } : {})} />;
+  // The chat's computer is the current one (the tab mounts only there), so the Agents page reads the realm aiRealm decides.
+  const pageRealm = useAiRealm();
+  const realmPin = useRealms().pinned;
+  const newAgentHref = chatNewAgentLink(realmId, pageRealm.deciding ? '' : pageRealm.realm, realmPin !== null);
+  // The chat's own automatic-review and helpers settings: only for the open chat (its capability table and its key), drawn inside
+  // the tab, after its own sections.
+  const own = source ? <ChatSettings target={target} session={session} realm={realmId} source={source} /> : undefined;
+  return <SessionTab target={target} session={session} computer={computer} realm={realm} realmId={realmId} modelFocus={modelFocus} claudeCode onSetup={setUp} onProviders={() => go(links.connect())} strictFaq={byId.strictApprovals} {...(newAgentHref ? { onNewAgent: () => go(newAgentHref) } : {})} {...(agents !== undefined ? { agents } : {})} {...(source ? { chat: source } : {})} {...(approval ? { approval } : {})} {...(setYolo ? { setYolo } : {})} {...(own ? { extra: own } : {})} />;
 }

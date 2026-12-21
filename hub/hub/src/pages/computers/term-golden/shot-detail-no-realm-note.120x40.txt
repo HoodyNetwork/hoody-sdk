@@ -4,7 +4,7 @@
  Files                 │
  Bots                  │  ‹ Computers  Esc
  Email               3 │  atlas  ● Running  Current computer                                      [Open terminal ⇗] [⋯]
- Domains               │  SG n12 · Singapore · Home base
+ Domains               │  SG Swift Otter · Singapore · Home base
  Board                 │
  Demo                  │   Overview   Connect   Permissions   Ports & addresses   Desktop   Network   Run    3 ›
  Vault                 │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
@@ -22,7 +22,7 @@ On atlas ▾             │
                        │   Board                    Pin it to a board ›                                               █
                        │   SSH keys                 All your SSH keys ›                                               █
                        │                                                 ── Where it runs ────────────────────────────█
-                       │                                                 Server                          SG n12 ⧉ copy█
+                       │                                                 Server                  SG Swift Otter ⧉ copy█
                        │  ── Features ─────────────────────────────────  ─────────────────────────────────────────────█
 Account                │  What this computer has, on or off. Some can    Kind                               Bare metal█
  Plans & Billing       │  be changed here.                               ─────────────────────────────────────────────█
@@ -37,4 +37,4 @@ Account                │  What this computer has, on or off. Some can    Kind 
  Support             2 │  Developer kit                                  Colour │ can't see or manage it.              │
                        │  Node.js, Bun, Rust, Go, TypeScript and         ───────└──────────────────────────────────────┘
 hub.example.test       │  linters. Chosen when the computer was made;    Realms  [What no realm means] Not in a realm
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

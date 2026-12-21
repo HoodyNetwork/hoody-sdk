@@ -37,4 +37,4 @@ Account                │        By Anthropic
  Support             2 │
                        │
 hub.example.test       │ ── Ready to install ⓘ ───────────────────────────────────────────────────────────────────────
- Typing · Esc leaves the field · Ctrl+K commands
+ Typing · page shortcuts paused

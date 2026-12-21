@@ -90,6 +90,8 @@ export const SLOTS = {
     usage: 'conv-usage',
     reviews: 'conv-reviews',
   },
+  /** SessionTab's `extra`: the host's own sections of the chat's settings, drawn in the tab after its own. */
+  SessionTab: { extra: 'pane' },
   Sheet: { info: 'body' },
   Dialog: { titleMark: 'mark', body: 'inline-text', outcomeDetail: 'inline-text', outcomeNote: 'inline-text', outcomeActions: 'actions', footer: 'actions' },
   ConfirmDialog: { titleMark: 'mark', body: 'inline-text', outcomeDetail: 'inline-text', outcomeNote: 'inline-text', outcomeActions: 'actions' },
@@ -358,7 +360,10 @@ export const SLOT_TYPES = {
   'conv-session': ['SessionView', 'SessionTab'],
   /** ConversationView's Reviews pane: the session's review reports. */
   'conv-reviews': ['ReviewReports'],
-  notices: ['Band', 'OutcomeBanner', 'Outcome', 'HeldBand', 'PauseBand'],
+  /** Notice roots. ComputerReads: the kit's one notice of computer reads that failed above rows that still work. A pane with
+   *  nothing to show draws it as its `readFailed` state (StateBody), never as pane content; GroupNotes (a list's notes about
+   *  its computers, drawn in their groups) is not a notice root. */
+  notices: ['Band', 'OutcomeBanner', 'Outcome', 'HeldBand', 'PauseBand', 'ComputerReads'],
   /** A list-detail pane: `body` plus the states a pane shows (empty, first use, no access, error, loading) and the pane's own header, body and footer. */
   pane: [
     'SubSection',

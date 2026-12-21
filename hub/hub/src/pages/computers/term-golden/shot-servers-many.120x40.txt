@@ -6,35 +6,35 @@
  Email               3 │
  Domains               │  / Search servers           Filters ▾                 18 servers  [↻ Refresh]  More actions ▾█
  Board                 │                                                                                              █
- Demo                  │  ▌ F fra-7 › · Medium · Paid plan                                                  [Pay now]██
+ Demo                  │  ▌ B Bright Lynx › · Medium · Paid plan                                            [Pay now]██
  Vault                 │    DE Frankfurt                                                                             ██
                        │    4 vCPU · 8 GB RAM · 80 GB disk                                                           ██
 On atlas ▾             │    2 computers ›                                                                            ██
  Programs              │    Plan limit of 8 computers                                                                ██
  Schedules             │    ● Payment overdue                                                                        ██
  Scripts               │    Unpaid since Oct 20, 2026 · $12.00/mo                                                    ██
- Logs                  │                                                                                             ░█
- Tunnels               │    A ash-3 › · Free                                                                         ░█
- Notes                 │    US Ashburn                                                                               ░█
- AI                    │    4 vCPU · 8 GB RAM · 160 GB disk                                                          ░█
- VMs                   │    3 computers ›                                                                            ░█
-                       │    Get more room                                                                            ░█
-                       │    ● Active                                                                                 ░█
-                       │    Nothing to renew                                                                         ░█
+ Logs                  │                                                                                             ██
+ Tunnels               │    D Dedicated · Singapore · 16 dedicated cores · 64 GB · …100c › · Bare metal              ██
+ Notes                 │    1 TB disk                                                                                ░█
+ AI                    │    0 computers ›                                                                            ░█
+ VMs                   │    ● Active 6 days left                                                                     ░█
                        │                                                                                             ░█
-                       │    A ash-22 › · Paid plan                                                                   ░█
-                       │    US Ashburn                                                                               ░█
-Account                │    4 vCPU · 8 GB RAM · 160 GB disk                                                          ░█
- Plans & Billing       │    0 computers ›                                                                            ░█
- Referrals             │    ● Active 16 days left                                                                    ░█
- Keys and tokens       │                                                                                             ░
- API                   │    A ash-25 › · Paid plan                                                                   ░
- Notifications      26 │    US Ashburn                                                                               ░
- Account               │    4 vCPU · 8 GB RAM · 160 GB disk                                                          ░
+                       │    D Dedicated · Singapore · 16 dedicated cores · 64 GB · …1000 › · Bare metal              ░█
+                       │    1 TB disk                                                                                ░█
+                       │    0 computers ›                                                                            ░█
+                       │    ● Active 2 days left                                                                     ░█
+                       │                                                                                             ░█
+Account                │    D Dedicated · Singapore · 16 dedicated cores · 64 GB · …1003 › · Bare metal              ░█
+ Plans & Billing       │    1 TB disk                                                                                ░█
+ Referrals             │    0 computers ›                                                                            ░█
+ Keys and tokens       │    ● Active 23 days left                                                                    ░
+ API                   │                                                                                             ░
+ Notifications      26 │    D Dedicated · Singapore · 16 dedicated cores · 64 GB · …1006 › · Bare metal              ░
+ Account               │    1 TB disk                                                                                ░
                        │    0 computers ›                                                                            ░
- + Rent servers        │    ● Active 37 days left                                                                    ░
+ + Rent servers        │    ● Active 4 days left                                                                     ░
  Guide                 │                                                                                             ░
- Support             2 │    A ash-28 › · Paid plan                                                                   ░
-                       │    US Ashburn                                                                               ░
+ Support             2 │    D Dedicated · Singapore · 16 dedicated cores · 64 GB · …1009 › · Bare metal              ░
+                       │    1 TB disk                                                                                ░
 hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

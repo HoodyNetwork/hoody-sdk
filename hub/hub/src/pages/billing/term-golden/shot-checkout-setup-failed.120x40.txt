@@ -37,4 +37,4 @@ Account                │
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                      [Done]   Contact support
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

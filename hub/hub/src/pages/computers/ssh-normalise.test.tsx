@@ -186,12 +186,12 @@ describe('a key text Get a computer emptied holds the form until the field is ed
     expect((creates[0] as { ssh_public_key?: string }).ssh_public_key).toBe(ED);
   }
 
-  it('Get computer empties a refused key text (a key line under an options line): pressed again, it still sends nothing', async () => {
+  it('a refused key text is cleared immediately and repeated presses send nothing', async () => {
     const { d, field, go } = await openMore();
     await userEvent.click(field());
     await userEvent.paste(`${ED}\nno-port-forwarding ${ED}`);
-    expect(field().value).toContain('no-port-forwarding');
-    await go();
+    expect(field()).toHaveValue('');
+    expect(within(d).getByRole('button', { name: strings['create.go'] })).toHaveAccessibleDescription(strings['create.checkSsh']);
     expect(await within(d).findByText(strings['create.error.ssh_private'])).toBeInTheDocument();
     await waitFor(() => expect(field()).toHaveValue(''));
     await go();

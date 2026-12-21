@@ -16,7 +16,7 @@ export type ActionId =
   | 'computers'
   | 'projects'
   | 'servers'
-  | 'setup'
+  | 'viewStatus'
   | 'reservations'
   | 'subscriptions'
   | 'wallet'
@@ -86,10 +86,12 @@ export const RULES: readonly Rule[] = [
   { match: 'Server assigned to your account', kind: 'servers', primary: 'servers' },
   { match: 'Your free server is ready', kind: 'servers', primary: 'servers' },
   { match: 'Free server assigned', kind: 'servers', primary: 'servers' },
-  { match: 'Check passed', kind: 'servers', primary: 'setup' },
-  { match: 'Our team is taking a look', kind: 'servers', primary: 'setup' },
-  { match: 'Claim your free server', kind: 'servers', primary: 'setup' },
-  { match: 'Complete the check for your free server', kind: 'servers', primary: 'setup' },
+  { match: 'Your Free plan check is open', kind: 'servers', primary: 'viewStatus' },
+  { match: 'Your check is complete', kind: 'servers', primary: 'viewStatus' },
+  { match: 'Check passed', kind: 'servers', primary: 'viewStatus' },
+  { match: 'Our team is taking a look', kind: 'servers', primary: 'viewStatus' },
+  { match: 'Claim your free server', kind: 'servers', primary: 'viewStatus' },
+  { match: 'Complete the check for your free server', kind: 'servers', primary: 'viewStatus' },
   { match: 'Notice about one of your servers', kind: 'servers', level: 'needs', primary: 'notices' },
   // Paid servers and the wallet.
   { match: /^Paid (sub)?server renewed$/, kind: 'billing', primary: 'subscriptions', folds: true },
@@ -174,7 +176,7 @@ export const ACTION_PAGE: Readonly<Record<ActionId, string | null>> = {
   computers: 'computers',
   projects: 'computers',
   servers: 'computers',
-  setup: 'home',
+  viewStatus: 'home',
   reservations: 'billing',
   subscriptions: 'billing',
   wallet: 'billing',

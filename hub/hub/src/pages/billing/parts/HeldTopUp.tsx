@@ -21,6 +21,12 @@ import styles from './Funds.module.css';
 
 /** A machine that has not restored the record after this long is replaced by a new one (its late answer is ignored). */
 const MACHINE_TIMEOUT_MS = 10_000;
+/** The longest wait before a stalled machine is replaced. */
+const MACHINE_TIMEOUT_MAX_MS = 60_000;
+/** How long the `n`th machine (from 0) gets: 10 s twice, then twice as long each time, at most 60 s. Replacing never
+ *  stops (the band's actions wait for a machine that restored the record); a read that keeps stalling is only asked
+ *  less often. */
+const stallAfter =(n: number): number => Math.min(MACHINE_TIMEOUT_MS * 2 ** Math.max(0, n - 1), MACHINE_TIMEOUT_MAX_MS);
 
 /**
  * The slot. The band follows core's record. When the record leaves it without this tab having ended it (another tab
@@ -66,7 +72,7 @@ export function HeldTopUpSlot({ t, banned }: { t: T; banned: boolean }) {
 function HeldTopUpBand({ t, held, banned }: { t: T; held: HeldTopUp; banned: boolean }) {
   const [epoch, setEpoch] = useState(0);
   const replace = useCallback(() => setEpoch((n) => n + 1), []);
-  return <HeldTopUpActions key={epoch} t={t} held={held} banned={banned} onStalled={replace} />;
+  return <HeldTopUpActions key={epoch} t={t} held={held} banned={banned} onStalled={replace} stalledAfter={stallAfter(epoch)} />;
 }
 
 /**
@@ -76,7 +82,7 @@ function HeldTopUpBand({ t, held, banned }: { t: T; held: HeldTopUp; banned: boo
  * three wait for the machine, and for core to say nothing is being sent. While the account is suspended (`banned`) the
  * resend is not drawn (it would open a payment page; the header's Add funds is off too); Check again and Dismiss stay.
  */
-function HeldTopUpActions({ t, held, banned, onStalled }: { t: T; held: HeldTopUp; banned: boolean; onStalled: () => void }) {
+function HeldTopUpActions({ t, held, banned, onStalled, stalledAfter }: { t: T; held: HeldTopUp; banned: boolean; onStalled: () => void; stalledAfter: number }) {
   const f = useStrings(strings);
   const topup = useTopUp();
   const [checking, setChecking] = useState(false);
@@ -88,9 +94,9 @@ function HeldTopUpActions({ t, held, banned, onStalled }: { t: T; held: HeldTopU
   const restored = !topup.loading && topup.pending?.key === held.key;
   useEffect(() => {
     if (restored) return;
-    const timer = setInterval(onStalled, MACHINE_TIMEOUT_MS);
+    const timer = setInterval(onStalled, stalledAfter);
     return () => clearInterval(timer);
-  }, [restored, onStalled]);
+  }, [restored, onStalled, stalledAfter]);
 
   // Only this tab's own first send, as the page that sent it says (`first`, data.ts): the band keeps no rule of its
   // own. It counts as being sent until its record is gone: its answer may be in, with core about to drop the record.

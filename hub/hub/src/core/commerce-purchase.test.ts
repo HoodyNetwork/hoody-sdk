@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { onPending, setOtpPrompt, type PendingNotice } from './api';
 import {
   budgets, bounds, checkRentPending, checkStatus, createPurchase as createPurchaseRaw, dismissRentPending, rentPendingFor, subscribeRentPending, loadListing, marketBanned, marketLatch, marketPendingAbandon, marketPendingDrop, marketPendingFor, marketPendingKept, reserveUnknownAbandon, reserveUnknownFor, reserveUnknownForget,
-  clearMarketResume, marketResume, setMarketResume, pollReservations, resetCommerce, resPendingCount, walkReservations,
+  clearMarketResume, marketResume, setMarketResume, paymentsSettled, pollReservations, resetCommerce, resPendingCount, walkReservations,
 } from './commerce';
 import { market as M, pendingLockHeld } from './commerce-pure';
 import { bump, capture } from './ctx';
@@ -1384,6 +1384,20 @@ describe('the unresolved reserve intent is kept in hub_market_pending, per owner
     const r = createPurchase(rows().offer, '7');
     expect(r.confirm(true)).toEqual({ ok: true });
     await vi.waitFor(() => expect(posts()).toHaveLength(1));
+  });
+  // That remembered reserve is an open payment outcome: Remove all local data waits for it like a kept key.
+  it('a remembered unresolved reserve holds the local wipe until it is forgotten', async () => {
+    shopFor(lost);
+    breakKey('setItem', 'hub_market_pending', 'drop');
+    const p = createPurchase(rows().offer, '7');
+    expect(p.confirm(true)).toEqual({ ok: true });
+    await sleep(30);
+    p.dispose();
+    restoreStorage();
+    expect(stored()).toEqual([]);
+    expect(paymentsSettled()).toBe('held');
+    expect(await reserveUnknownAbandon(capture(), 'o1', '7')).toBe('dropped');
+    expect(paymentsSettled()).toBe('settled');
   });
   // A dialog disposed while its admission waits (the drawer closed) still leaves the hold.
   it('disposed while the admission waits, the landed write is still remembered', async () => {

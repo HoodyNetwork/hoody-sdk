@@ -1,6 +1,14 @@
 // The pure part of the FAQ (Faq.tsx and its terminal sibling share it): which hash names the questions, and the items'
 // rules (non-empty, unique ids).
-import type { FaqItem } from './Faq';
+import type { FaqItem, FaqSpec } from './Faq';
+
+/** Use the same ordered subset for rendering, search and anchor resolution. */
+export function selectFaq(faq?: FaqSpec, select?: (ids: readonly string[]) => readonly string[]): FaqSpec | undefined {
+  if (!faq || !select) return faq;
+  const byId = new Map(faq.items.map(item => [item.id, item]));
+  const items = select([...byId.keys()]).flatMap(id => byId.get(id) ?? []);
+  return items.length ? { ...faq, items } : undefined;
+}
 
 export type Target = { kind: 'item'; id: string } | { kind: 'section' };
 

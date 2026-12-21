@@ -1,0 +1,24 @@
+ New Bot                                                              [× Close]
+ A Bot is an assistant on one of your computers.
+ ──────────────────────────────────────────────────────────────────────────────
+ Computer                               Name                                  █
+ ┃ Choose a computer ▾                  │ plucky-ruby-… [Suggest another name]█
+ With All realms selected, you’ll                                             █
+ create a Global Bot. For a Bot in just                                       █
+ one realm, select it in the realm menu                                       █
+ first.                                                                       █
+ ─────────────────────────────────────────────────────────────────────────────█
+ Permissions and access                                                       █
+                                                                              █
+ ─────────────────────────────────────────────────────────────────────────────█
+                                                                              █
+ Allow everything                [■ on ]                                      █
+ Runs commands and edits files                                                █
+ without asking. Change later                                                 ▀
+ in Settings → Behaviour.
+
+ Public link                     [□ off]
+ Chat in the Hub. Add a link
+ ──────────────────────────────────────────────────────────────────────────────
+ Choose a computer to create this Bot.
+                                                          [Cancel]  Create Bot

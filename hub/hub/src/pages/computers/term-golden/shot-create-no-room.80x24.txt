@@ -1,24 +1,24 @@
  Get a computer                                                       [× Close]
- One thing is in the way. The card below says what, and the way out.
  ──────────────────────────────────────────────────────────────────────────────
  ┌────────────────────────────────────┐ ┌────────────────────────────────────┐█
  │ (•) A new computer                 │ │ ( ) A copy of one of yours         │█
- │     Debian 13, set up below.       │ │     Same files as the computer you │█
- │                                    │ │     pick.                          │█
+ │     Start with Debian 13.          │ │     Same files, on the same        │█
+ │                                    │ │     server.                        │█
  └────────────────────────────────────┘ └────────────────────────────────────┘█
                                                                               █
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ You get                                                                   │█
- │ Debian 13                                                                 │▀
- │ P                                                                       █ │
- │ plucky-ruby-cobra                                                         │
- │ Not ready yet: no server has room.                                        │
- │ Get more room under Where it runs.                                        │
- └───────────────────────────────────────────────────────────────────────────┘
+ ─────────────────────────────────────────────────────────────────────────────█
+                                                                              █
+ Name                            │ plucky-ruby-cobra   [Suggest another name] █
+ Leave this blank to use the                                                  █
+ suggested name.                                                              █
 
- ── Make it yours ────────────────────────────────────────────────────────────
+ Colour                          (•) ██ Coral  ( ) ██ Turquoise
+                                 ( ) ██ Sky blue  ( ) ██ Sage  ( ) ██ Cream
+                                 ( ) ██ Plum  ( ) ██ Mint  ( ) ██ Sunflower
+                                 Hex code
+                                 │ #FF6B6B                      ████
 
- Name and colour                 │ plucky-ruby-cobra    [Suggest another name]
- Both are suggested for you.
+ Where it runs                    (  SG Singapore · 16 vCPU · 64 GB RAM · 1 T…
+ Computers on a server share     )
  ──────────────────────────────────────────────────────────────────────────────
- Not ready yet: no server has room.                     [Cancel]  Get computer
+ Server space needed                                    [Cancel]  Get computer

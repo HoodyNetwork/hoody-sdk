@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Bots                                                                   [Use with your agent] █
+ Computers             │  Answer requests, follow tasks and choose who can reach your Bots.                            █
+ Files                 │                                                                                               █
+▌Bots                  │  !  ▾ 7 computers didn’t answer.                                        Retry failed requests █
+ Email               3 │       sunny-panda: No reply. Check   Open computer  Try again  Details                        █
+ Domains               │       your connection and that the                                                            █
+ Board                 │       computer is on.                                                                         █
+ Demo                  │       fresh-raven: No reply. Check   Open computer  Try again  Details                        █
+ Vault                 │       your connection and that the                                                            █
+                       │       computer is on.                                                                         █
+On atlas ▾             │       quick-stork: No reply. Check   Open computer  Try again  Details                        █
+ Programs              │       your connection and that the                                                            █
+ Schedules             │       computer is on.                                                                         █
+ Scripts               │       warm-hare: No reply. Check     Open computer  Try again  Details                        █
+ Logs                  │       your connection and that the                                                            █
+ Tunnels               │       computer is on.                                                                         █
+ Notes                 │       bold-weasel: No reply. Check   Open computer  Try again  Details                        █
+ AI                    │       your connection and that the                                                            █
+ VMs                   │       computer is on.                                                                         █
+                       │       eager-cobra: No reply. Check   Open computer  Try again  Details                        █
+                       │       your connection and that the                                                            █
+                       │       computer is on.                                                                         █
+                       │       proud-beaver: No reply. Check  Open computer  Try again  Details                        █
+                       │       your connection and that the                                                            █
+                       │       computer is on.                                                                         █
+Account                │                                                                                               █
+ Plans & Billing       │                                                                                               █
+ Referrals             │  · No Bot lists available                                                                     █
+ Keys and tokens       │    The Hub couldn’t check any of the running computers for Bots.                              █
+ API                   │                                                                                               █
+ Notifications      26 │  Questions                                                                                    █
+ Account               │  ▸ What is a Bot, and where does it run?                                                      █
+                       │  ▸ What is the default Bot of a realm?                                                        █
+ + Rent servers        │  ▸ What is a link, and what do keys do?                                                       █
+ Guide                 │  ▸ What do Other websites (CORS) and the call limits mean?
+ Support             2 │  ▸ What does Allow everything do, and what does mixed mean?
+                       │  ▸ Who becomes the owner of a chat app, and how do others join?
+hub.example.test       │  ▸ What does the warning that privacy is on mean?
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

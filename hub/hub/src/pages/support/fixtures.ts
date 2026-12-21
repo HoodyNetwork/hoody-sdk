@@ -1,9 +1,9 @@
 // Fake-API states of the Support page for hub:dev, hub:shots, tests and specs.
-// One account per render: the world starts again at the first list read of a render, and a write changes it, so a
+// One account per render: the world starts again at the first list read or create, and a write changes it, so a
 // read after it shows what the server would. "lost" loses the answer of a write (it stays held: nothing proves it);
 // "lostApplied" applies it and loses the answer. Every text here is the kind of thing a person writes; the hostile
 // thread carries markup, a bidi override and a javascript: link, which the page must show as plain text.
-import { answers, defineFixtures, fixtureSession, fixtureWorld, reply, type FixtureRequest, type FixtureRule } from '@core';
+import { answers, capture, defineFixtures, fixtureSession, fixtureWorld, reply, type FixtureRequest, type FixtureRule } from '@core';
 import { cleanText } from './logic';
 import { routes } from './routes';
 
@@ -103,6 +103,13 @@ function world(o: WorldOpts = {}): FixtureRule[] {
     olderReads = 0;
   };
   reset();
+  // Bare metal can create a ticket before the first list read. Keep it for Check again and View ticket.
+  let started: number | undefined;
+  const begin = () => {
+    const gen = capture().gen;
+    if (started !== gen) reset();
+    started = gen;
+  };
   const write = (mode: Mode | undefined, apply: () => Row, status = 201) => {
     const m = mode ?? 'ok';
     if (m === 'lost') return answers.pending5xx();
@@ -129,7 +136,7 @@ function world(o: WorldOpts = {}): FixtureRule[] {
     reply(routes.list, (r) => {
       log('list', r);
       const limit = Number(r.query.limit ?? 20);
-      if (r.n === 1 && limit !== 50) reset();
+      if (r.n === 1 && limit !== 50) begin();
       if (o.list === 'error') return refuse(500, 'SUPPORT_UNAVAILABLE');
       if (o.list === 'slow') return answers.slow({ data: { tickets: [], next_cursor: null } }, 60000);
       if (limit === 50 && o.countEndless) return answers.ok({ data: { tickets: tickets.slice(0, 2), next_cursor: 'more-' + (r.query.cursor ?? '0') } });
@@ -169,6 +176,7 @@ function world(o: WorldOpts = {}): FixtureRule[] {
       return answers.ok({ data: { ticket: t, messages: page, has_older: older.length > limit } });
     }),
     reply(routes.create, (r) => {
+      if (r.n === 1) begin();
       log('create', r);
       const b = (r.body ?? {}) as Row;
       return write(o.create, () => {

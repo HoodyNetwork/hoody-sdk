@@ -39,6 +39,7 @@
   "list.count_one": "{{count}} sohbet",
   "list.count_other": "{{count}} sohbet",
   "list.partial": "Bazı sohbetler görünmeyebilir",
+  "group.openComputer": "Bilgisayarı aç",
   "group.notRead.stopped": "Bilgisayar durdurulduğu için sohbetler okunmadı. Sohbetlerini görmek için bilgisayarı başlatın.",
   "group.notRead.starting": "Bilgisayar başlatılıyor. Sohbetler henüz okunmadı.",
   "group.notRead.attention": "Okunmadı. Bilgisayarın incelenmesi gerekiyor.",
@@ -79,5 +80,6 @@
   "main.pickBody": "{{computer}} bilgisayarındaki sohbetleriniz son etkinlik zamanına göre sıralanır. Sizi bekleyen sohbetler başta yer alır.",
   "main.back": "← Sohbetler",
   "noComputer.title": "Bilgisayar seçin",
+  "noComputer.needs": "Yapay zeka sohbetleri bir bilgisayarda çalışır.",
   "noComputer.body": "Yapay zeka bilgisayarlarınızdan birinde çalışır. Üst çubuktan bir bilgisayar seçin."
 }

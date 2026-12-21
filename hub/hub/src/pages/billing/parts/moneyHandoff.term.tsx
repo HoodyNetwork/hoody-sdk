@@ -13,7 +13,7 @@ import strings from './moneyTerm.strings.en.json';
 
 export const moneyInWebHub: typeof Web.moneyInWebHub = () => liveGateInstalled();
 
-export const MoneyHandoff: typeof Web.MoneyHandoff = () => {
+export const MoneyHandoff: typeof Web.MoneyHandoff = ({ to, size }) => {
   const t = useStrings(strings);
-  return <Handoff reason={t('term.money.reason')} />;
+  return <Handoff to={to} size={size} reason={t('term.money.reason')} />;
 };

@@ -1,4 +1,6 @@
 {
+  "tag.hoody": "Hoody AI",
+  "empty.computer": "Bilgisayar; uygulamalarınızı, ajanlarınızı ve Bot'larınızı çalıştırır.",
   "tab.text": "Metin ve tuşlar",
   "tab.feedback": "Kısa durumlar ve bildirimler",
   "sec.keys": "Klavye ipuçları",
@@ -80,7 +82,6 @@
   "stats.alertsDetail": "işlem bekliyor",
   "sec.tags": "Etiketler, simgeler ve liste satırları",
   "sec.tagsDesc": "Etiket bir satırı tanımlar ve kendiliğinden değişmez. Güncel durum, yuvarlak kenarlı durum etiketiyle gösterilir. Sağlayıcı logosu yerine monogram kullanılır. Model seçicideki sağlayıcı listelerinde olduğu gibi, her liste satırı tek düğmedir. Sabit boyutlu kutuda simge, ardından adı özgün yazımıyla, sonda soluk renkte bilgiler yer alır. Üzerine gelindiğinde veya odaklanıldığında satır tek renkle vurgulanır.",
-  "tag.provider": "OpenRouter",
   "tag.included": "Dahil",
   "tag.current": "Mevcut",
   "tag.needsKey": "Anahtar gerekli",
@@ -130,7 +131,6 @@
   "compact.errorDefault": "Varsayılan metin",
   "sec.emptyPage": "Sayfanın boş durumu",
   "empty.title": "Bilgisayarlarınız burada",
-  "empty.body": "Bir bilgisayar uygulamalarınızı, ajanlarınızı ve Bot'larınızı çalıştırır. İlk bilgisayar ücretsizdir.",
   "empty.action": "Bilgisayar edin",
   "empty.guide": "Bilgisayarlar nasıl çalışır",
   "empty.hint": "edinmek için",

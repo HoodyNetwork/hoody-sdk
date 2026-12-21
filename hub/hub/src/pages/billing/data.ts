@@ -1,3 +1,5 @@
+import { serverDisplays, subscriptionPresentation } from '@core';
+import { freeTierRoute } from '@core';
 // The billing page's data: its queries and mutations in one place.
 // Live pages read and change everything through core's commerce module; fixture pages (hub:shots, tests) read
 // fixtureSource with the same hook names and types. The routes core uses, all through core and never fetch:
@@ -30,13 +32,14 @@ import {
   quoteForListing,
 } from './checkout-logic';
 import { attemptQuote, attemptChange, purchaseChange, purchaseQuote, type QuoteEnv } from './checkout-live';
-import { centsFromUsd, methodsFor, normalizeAmount, purchaseRow, refusedRange, spendOf, subHandle, topupErrorOf, topupWords } from './logic';
+import { centsFromUsd, methodsFor, normalizeAmount, paidServers, purchaseRow, refusedRange, spendOf, subHandle, topupErrorOf, topupWords } from './logic';
 import { type MailPlans, parseMailPlans } from './mail-plans';
 import { purchaseStoresChanged, usePurchaseActivity } from './parts/FreeBadge.data';
 import { type Change, type SendData, purchasePhase, settleEvent } from './settle';
 export type { Change } from './settle';
 import type { PaidRegion } from './plans-regions';
 import type { BonusResult, RawBonus, RawPlan, RawSub, RawUsage, ReturnState, SubsRead, SwitchQuote, TopUpMethod, Word } from './types';
+import { rentalServers, type RentalServer } from './inventory';
 import { onStorage } from './data.web';
 import { marketBalanceChanged, reservationsChanged, useAccount } from './servers/data';
 
@@ -85,6 +88,11 @@ export function withPlanTerms(p: unknown): unknown {
 }
 /** A subscription as the page reads it: its term, next term and renewal parsed at the boundary (null: unreadable), the
  *  raw fields left behind (the plan's own billing_terms included). */
+function namedSubscriptions(rows: RawSub[]) {
+  const labels = serverDisplays(rows.map(subscriptionPresentation));
+  return rows.map((s, i) => ({ ...withSubTerms(s), serverLabel: labels[i]!.label }));
+}
+
 export function withSubTerms(sub: RawSub): RawSub {
   const { billing_term_months: _t, next_billing_term_months: _n, renewal: _r, ...rest } = sub as RawSub & Record<string, unknown>;
   const plan = rest.plan && typeof rest.plan === 'object' ? (({ billing_terms: _b, ...p }) => p)(rest.plan as Record<string, unknown>) : rest.plan;
@@ -117,7 +125,7 @@ const source = coreSource(
           const total = typeof e.total === 'number' ? e.total : (e.data as unknown[]).length;
           return {
             // Each row's billing term and next renewal, parsed here (core's parseSubTerms): the raw fields never reach the page.
-            subs: (commerceRules.sortSubs(rows as never[]) as unknown as RawSub[]).map(withSubTerms),
+            subs: namedSubscriptions(commerceRules.sortSubs(rows as never[]) as unknown as RawSub[]),
             partial: total > rows.length ? { shown: rows.length, total } : null,
           };
         },
@@ -174,35 +182,8 @@ const source = coreSource(
           return d && typeof d === 'object' ? d : null;
         },
       },
-      // One read of GET /rentals for two uses: which servers are free or bare metal (the AI usage and the checkout), and
-      // the account's free server for the Plans view's Free column (how many computers it holds:
-      // server.computer_capacity.max, sent only for a free-tier server; its name comes from freeName, as the checkout's).
-      kinds: {
-        route: R.rentalsRoute,
-        select: (r): KindsRead => {
-          const kinds: Record<string, 'free' | 'bare_metal'> = {};
-          let free: FreeServer | null = null;
-          let freeUsed: number | undefined;
-          const list = rec(r).data;
-          if (!Array.isArray(list)) return { kinds, free };
-          for (const x of list) {
-            const xr = rec(x);
-            const sv = rec(xr.server);
-            const id = String(sv.id ?? xr.server_id ?? '');
-            const cap = sv.computer_capacity as { used?: unknown; max?: unknown } | null | undefined;
-            const isFree = xr.is_free_tier === true || !!(cap && typeof cap.used === 'number' && typeof cap.max === 'number');
-            if (id) kinds[id] = isFree ? 'free' : 'bare_metal';
-            if (isFree && !free) {
-              const max = cap && typeof cap.max === 'number' && Number.isSafeInteger(cap.max) && cap.max > 0 ? cap.max : null;
-              free = { max };
-              // Only a paired reading describes occupancy. A cap alone says nothing about use.
-              const used = cap?.used;
-              if (max !== null && typeof used === 'number' && Number.isSafeInteger(used) && used >= 0 && used <= max) freeUsed = used;
-            }
-          }
-          return { kinds, free, freeUsed };
-        },
-      },
+      // Shared by server management, the Free column, AI usage and checkout.
+      kinds: { route: R.rentalsRoute, select: rentalServers },
       availability: {
         route: R.availabilityRoute,
         select: (r) => {
@@ -276,11 +257,13 @@ export interface ServerKinds {
 /** The rentals read: each server's kind, and the account's free server (null when the list holds none). */
 export interface KindsRead {
   kinds: ServerKinds;
+  servers: RentalServer[];
+  incomplete: boolean;
   free: FreeServer | null;
   freeUsed?: number;
 }
 
-/** The account's free server, as the Free column shows it: its computers (the name is freeName's, from the usage read). */
+/** The account's free server, as the Free column shows it. */
 export interface FreeServer {
   /** How many computers it holds; null when the list does not say. */
   max: number | null;
@@ -364,7 +347,10 @@ const PLACE_READS = sourceReads('computers', ['servers', 'subscriptions', 'place
 /** The lists a plan just bought first appears in. A paid server's own read is not one: its first answer is kept. */
 const PLACE_LISTS = sourceReads('computers', ['servers', 'subscriptions']);
 export function placementChanged(): void {
-  const setup = (q: { queryKey: readonly unknown[] }): boolean => q.queryKey[q.queryKey.length - 1] === 'setup-state';
+  const related = (key: readonly unknown[]) => key.includes('shared-placement') || key.includes(freeTierRoute.id) ||
+    sourceReads('mail', ['usage'])(key) || sourceReads('ai', ['allowance'])(key) ||
+    sourceReads('billing', ['freeServers', 'freeSubs', 'usage', 'kinds', 'extendRentals'])(key);
+  const setup = (q: { queryKey: readonly unknown[] }): boolean => q.queryKey.at(-1) === 'setup-state' || related(q.queryKey);
   const mine = (q: { queryKey: readonly unknown[] }): boolean => PLACE_READS(q.queryKey) || setup(q);
   // A first read of the lists or the setup state still on its way has no answer to replace, so reading again only
   // joins it, and its answer may be from before the change. Each such read is waited out on its own (a slow one never
@@ -387,16 +373,33 @@ export function purchaseChanged(kind: CheckoutKind, balance: { refetch: () => un
   void subs.refetch();
   placementChanged();
   if (kind === 'reserve') reservationsChanged();
+  if (kind === 'rent') {
+    const rentals = sourceReads('billing', ['kinds', 'usage', 'extendRentals']);
+    void queryClient.invalidateQueries({ predicate: (q) => rentals(q.queryKey) }).catch(() => undefined);
+  }
 }
 export const useBonus = () => source.useQuery<RawBonus | null>('bonus');
 /** The account's suspension state: the one read of GET /users/auth/me that Billing and Bare metal share (one request,
  *  one cache entry, one freshness), so both views always judge the same answer. */
 export const useIdentity = (): ReturnType<typeof useAccount> => useAccount();
-const useKindsRead = () => source.useQuery<KindsRead>('kinds');
-/** Which servers are free or bare metal (one GET /rentals, shared with useFreeServer). */
-export function useServerKinds(): { data: ServerKinds | undefined } {
+export const useKindsRead = () => source.useQuery<KindsRead>('kinds');
+/** The account already pays for a server: a paid plan (any state the plans list keeps) or a bare-metal or other
+ *  non-free rental. false only when both lists were read whole; null while either is unread, partial or incomplete
+ *  (callers then say nothing about the Free plan). Pure, for tests. */
+export function paysForServer(subs: SubsRead | undefined, kinds: KindsRead | undefined): boolean | null {
+  if (paidServers(subs?.subs).length > 0 || kinds?.servers.some((x) => x.kind !== 'free')) return true;
+  return subs && !subs.partial && kinds && !kinds.incomplete ? false : null;
+}
+export function usePaysForServer(): boolean | null {
+  return paysForServer(useSubs().data, useKindsRead().data);
+}
+/** Which servers are free or bare metal (one GET /rentals, shared with useFreeServer), with the current placements.
+ *  A rename refreshes this read while usage stays cached. */
+export function useServerKinds() {
   const q = useKindsRead();
-  return { data: q.data?.kinds };
+  const servers = q.data?.servers;
+  const placements = useMemo(() => new Map(servers?.map((s) => [s.serverId, s.presentation])), [servers]);
+  return { data: q.data?.kinds, isError: q.isError, placements };
 }
 export const useAvailability = () => source.useQuery<Availability>('availability');
 /** The account's free server from the same rentals read: undefined while it loads or when it failed (the Free column then
@@ -484,8 +487,8 @@ export function useAutoRenew() {
       heldUnder(AUTO_RENEW_LOCK, rec).then((all) => (row === undefined ? all : all.filter((h) => h.vars.id === row))),
     [],
   );
-  // Core's readBack takes { hold } (source.ts readBackNow, query.ts readBackHold); its declared type is the bare form.
-  const scoped = c.readBack as unknown as (only: { hold: string }) => Promise<boolean>;
+  // Core's readBack takes { hold } (source.ts readBackNow, query.ts readBackHold): one hold read back on its own.
+  const scoped: (only: { hold: string }) => Promise<boolean> = c.readBack;
   const readBackRow = useCallback(async (row: string): Promise<boolean> => readBackRowHolds(await holds(row), scoped), [holds, scoped]);
   // Which rows core holds a change of now (re-read on every change of core's holds): a row is locked by its own holds
   // only, so proving one row frees its switch and menu while another row's change stays held.
@@ -512,7 +515,7 @@ export function useBillingTerm() {
       heldUnder(BILLING_TERM_LOCK, rec).then((all) => (row === undefined ? all : all.filter((h) => h.vars.id === row))),
     [],
   );
-  const scoped = c.readBack as unknown as (only: { hold: string }) => Promise<boolean>;
+  const scoped: (only: { hold: string }) => Promise<boolean> = c.readBack;
   const readBackRow = useCallback(async (row: string): Promise<boolean> => readBackRowHolds(await holds(row), scoped), [holds, scoped]);
   useChangesVersion();
   const held = heldRowsOf(heldChanges(BILLING_TERM_LOCK, { realm: capture().realm }), c.pending);
@@ -703,6 +706,8 @@ export interface ResendShown {
   key: string;
   maxCents: number | null;
   sig: string;
+  /** A kept reservation that asked for auto-renew: its renewal price (null: none confirmed). Absent or null: it did not. */
+  renew?: { maxCents: number | null } | null;
 }
 const sameShown = (a: ResendShown | null | undefined, b: ResendShown | null): boolean =>
   !!a && !!b && a.key === b.key && a.maxCents === b.maxCents && a.sig === b.sig;
@@ -771,7 +776,46 @@ export interface CheckoutApi {
   reload: () => void;
   /** x, Esc and the scrim are refused while this is false. */
   locked: boolean;
+  /** A reserve: the automatic renewal choice (unticked at first); null on every other kind, or when the term has no
+   *  renewal price to show. */
+  renew: CheckoutRenew | null;
+  setRenew: (on: boolean) => void;
+  /** A kept reservation that asked for auto-renew: its renewal price (null: none confirmed). Null: it did not ask. */
+  resendRenew: { maxCents: number | null } | null;
 }
+
+/** A reserve's automatic renewal choice as the drawer shows it. */
+export interface CheckoutRenew {
+  on: boolean;
+  /** What each renewal costs (cents): the term's list price (core renewalCentsFor), or the price the server asked to
+   *  confirm. Always sent as auto_renew_max_cents with the box ticked: the person approves exactly what is shown. */
+  priceCents: number;
+  days: number;
+  /** This first payment costs other than a renewal (a setup fee, a sale price, a re-quote): the sentence says "after
+   *  the first term". */
+  differs: boolean;
+  /** The server refused the order to have this renewal price confirmed: the drawer says so. */
+  asked: boolean;
+}
+
+/** The renewal choice of a reserve of `days`, from the term's renewal (list) price and this first payment's total, or
+ *  the price the server asked to confirm. Null when nothing is known to show (no price): the order then has no such
+ *  choice, never one on a guessed price. */
+export function renewChoice(kind: CheckoutKind, on: boolean, renewalCents: number | null, firstTotalCents: number | null, days: number | null, askedCents: number | null): CheckoutRenew | null {
+  if (kind !== 'reserve' || !days) return null;
+  const price = askedCents ?? renewalCents;
+  if (price === null || !Number.isSafeInteger(price) || price < 0) return null;
+  return { on, priceCents: price, days, differs: askedCents !== null || firstTotalCents !== price, asked: askedCents !== null };
+}
+/** What the order sends for the choice: nothing while unticked, else auto_renew with the shown renewal price as its
+ *  ceiling, always: the API never takes a renewal price the person did not see (a higher one is refused with that price
+ *  to confirm, AUTO_RENEW_CONFIRMATION_REQUIRED). */
+export const renewSendOf = (r: CheckoutRenew | null): commerce.MarketRenew | null => (r?.on ? { maxCents: r.priceCents } : null);
+/** The fixture checkout's sends of the renewal choice, in order (tests read them; the fixture API ignores the body). */
+export const fixtureRenewSends: (commerce.MarketRenew | null)[] = [];
+/** The price a refusal asks the person to confirm (AUTO_RENEW_CONFIRMATION_REQUIRED), else undefined; null: unsaid. */
+const askedRenewOf = (code: string | null | undefined, cents: unknown): number | null | undefined =>
+  code !== 'AUTO_RENEW_CONFIRMATION_REQUIRED' ? undefined : typeof cents === 'number' && Number.isSafeInteger(cents) && cents >= 0 ? cents : null;
 
 /** The reservation retry countdown: one `tick` a second while an unknown outcome waits to retry. */
 function useRetryCountdown(state: CheckoutState, dispatch: (e: CheckoutEvent) => void): void {
@@ -831,6 +875,18 @@ function useCheckoutFx(kind: CheckoutKind, target: CheckoutTarget | null, title:
     };
   }, [priceFrom, quote.data, kind, region, regionsFx.data, item, target?.regionName, term, termQuotes.data]);
   const [state, dispatch] = useReducer(checkoutReducer, initialCheckout);
+  const [renewOn, setRenewOn] = useState(false);
+  const [renewAsk, setRenewAsk] = useState<number | null>(null);
+  // Unticked again for every new target, as live.
+  useEffect(() => {
+    setRenewOn(false);
+    setRenewAsk(null);
+  }, [key]);
+  const term0 = kind === 'reserve' && item && days ? prices.data?.[`reserve:${item}`]?.[String(days)] : undefined;
+  const renew = renewChoice(kind, renewOn, term0 ? term0[0] : null, term0 ? term0[0] + term0[1] : null, days, renewAsk);
+  const renewRef = useRef(renew);
+  const sentRenew = useRef<commerce.MarketRenew | null>(null);
+  renewRef.current = renew;
   const confirmM = useChange<SendData>('confirm');
   const checkM = useChange<SendData>('check');
   const stateRef = useRef(state);
@@ -876,6 +932,11 @@ function useCheckoutFx(kind: CheckoutKind, target: CheckoutTarget | null, title:
       if (!live.current) return;
       // A fixture purchase lands where its quote said (the live answer's subscription names the place itself).
       const placed = kind === 'buy' && r.outcome === 'done' && phase === 'send' ? { ...r, data: { ...r.data, place: stateRef.current.quote?.place ?? null } } : r;
+      const asked = r.outcome === 'failed' ? askedRenewOf(r.code, rec(r.data).auto_renew_price_cents) : undefined;
+      if (asked !== undefined) {
+        if (asked === null) setRenewOn(false);
+        else setRenewAsk(asked);
+      }
       const e = namedRegionRefusal(settleEvent(kind, placed, phase), targetRef.current);
       if (e) dispatch(e);
     },
@@ -887,8 +948,12 @@ function useCheckoutFx(kind: CheckoutKind, target: CheckoutTarget | null, title:
     dispatch({ type: 'confirmed' });
     // The ref moves now, not at the next render: a second Confirm in the same batch finds the drawer posting.
     stateRef.current = checkoutReducer(stateRef.current, { type: 'confirmed' });
+    if (kind === 'reserve') {
+      sentRenew.current = renewSendOf(renewRef.current);
+      fixtureRenewSends.push(sentRenew.current);
+    }
     void confirmM.run().then((r) => settle(r, 'send'));
-  }, [confirmM, settle]);
+  }, [confirmM, settle, kind]);
 
   const checkAgain = useCallback(() => {
     if (stateRef.current.phase !== 'unknown' && stateRef.current.phase !== 'not_found') return;
@@ -897,7 +962,10 @@ function useCheckoutFx(kind: CheckoutKind, target: CheckoutTarget | null, title:
   }, [checkM, settle]);
 
   const resendMax = kind === 'rent' ? null : (state.quote?.chargeCents ?? null);
-  const resendShown = useCallback((): ResendShown | null => (kind === 'rent' || !key ? null : { key, maxCents: resendMax, sig: key }), [kind, key, resendMax]);
+  const resendShown = useCallback(
+    (): ResendShown | null => (kind === 'rent' || !key ? null : { key, maxCents: resendMax, sig: key, renew: kind === 'reserve' ? sentRenew.current : null }),
+    [kind, key, resendMax],
+  );
   const resend = useCallback(
     (shown: ResendShown | null | undefined) => {
       const s = stateRef.current;
@@ -917,6 +985,8 @@ function useCheckoutFx(kind: CheckoutKind, target: CheckoutTarget | null, title:
     resendShown,
     resend,
     resendMax,
+    // The fixture's kept request is the one this drawer sent, its auto-renew choice included.
+    resendRenew: kind === 'reserve' ? sentRenew.current : null,
     canResend: kind !== 'rent' && !!key,
     heldTitle: null,
     // A fixture's kept request is the one this drawer sent.
@@ -945,6 +1015,8 @@ function useCheckoutFx(kind: CheckoutKind, target: CheckoutTarget | null, title:
     quoteRetrying: state.phase === 'quote_error' && quote.isFetching,
     reload: () => void quote.refetch(),
     locked: state.phase === 'posting' || state.phase === 'reconciling' || state.phase === 'checking',
+    renew,
+    setRenew: setRenewOn,
   };
 }
 
@@ -1600,11 +1672,32 @@ export function useCheckoutLive(kind: CheckoutKind, target: CheckoutTarget | nul
   // Purchase machine: created with the row, reports every change through onChange.
   const [snap, setSnap] = useState<commerce.PurchaseSnapshot | null>(null);
   const [requote, setRequote] = useState<{ days: string; totalCents: number } | null>(null);
+  // A reserve's automatic renewal: unticked for every new target; the price a refusal asked to confirm is this
+  // target's and term's only. The choice is part of the request, so another choice is another machine (a new key).
+  const [renewOn, setRenewOn] = useState(false);
+  const renewAt = `${key}:${days ?? ''}`;
+  const [renewAsk, setRenewAsk] = useState<{ at: string; cents: number } | null>(null);
+  // The rental part of the server's re-quote (CHARGE_EXCEEDS_MAX), for this target and term: off a sale the tier is what a
+  // renewal costs, so the box shows the new price with the new total.
+  const [requoteRental, setRequoteRental] = useState<{ at: string; cents: number } | null>(null);
+  // Unticked again for every new target and every fresh review (Start over, again).
+  useEffect(() => {
+    setRenewOn(false);
+    setRenewAsk(null);
+    setRequoteRental(null);
+  }, [key, gen]);
+  const renewQ = kind === 'reserve' && machine?.family === 'purchase' && days ? commerceRules.quoteFor(machine.row, String(days)) : null;
+  const rq = requote && requote.days === String(days) ? requote : null;
+  const rqRental = rq && requoteRental?.at === renewAt && machine?.family === 'purchase' && !machine.row.maps.sale ? requoteRental.cents : null;
+  const renewalCents = rqRental ?? (machine?.family === 'purchase' && days ? commerceRules.renewalCentsFor(machine.row, String(days)) : null);
+  const renew = renewChoice(kind, renewOn, renewalCents, rq ? rq.totalCents : (renewQ?.totalCents ?? null), days, renewAsk?.at === renewAt ? renewAsk.cents : null);
+  const renewSend = renewSendOf(renew);
+  const renewSig = renewSend ? String(renewSend.maxCents) : '';
   const pm = useMemo(() => {
     if (!machine || machine.family !== 'purchase') return null;
-    return commerce.createPurchase(machine.row, String(days), { recover: machine.pend, requote, onChange: setSnap });
+    return commerce.createPurchase(machine.row, String(days), { recover: machine.pend, requote, renew: renewSend, onChange: setSnap });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [machine, requote]);
+  }, [machine, requote, renewSig]);
   const att = machine && machine.family === 'attempt' ? machine.m : null;
   // The machine resumed now: none once its effect is cleaned up (the drawer closed, or a re-read replaced it), set again
   // when the effect resumes. A kept Confirm of a disposed machine sends nothing.
@@ -1801,7 +1894,15 @@ export function useCheckoutLive(kind: CheckoutKind, target: CheckoutTarget | nul
         // A refusal may carry a stale balance (insufficient funds): read it again.
         walletChanged({ refetch: refetchBalance });
         pm?.dismiss();
-        if (e.requote != null && days !== null) setRequote({ days: String(days), totalCents: e.requote });
+        if (e.requote != null && days !== null) {
+          setRequote({ days: String(days), totalCents: e.requote });
+          const rc = cur.failure?.requoteRentalCents;
+          setRequoteRental(typeof rc === 'number' ? { at: renewAt, cents: rc } : null);
+        }
+        // The renewal price was not confirmed: show the price the server asked for; the next Confirm confirms it.
+        const asked = askedRenewOf(cur.failure?.code, cur.failure?.renewCents);
+        if (asked === null) setRenewOn(false);
+        else if (asked !== undefined) setRenewAsk({ at: renewAt, cents: asked });
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2042,7 +2143,7 @@ export function useCheckoutLive(kind: CheckoutKind, target: CheckoutTarget | nul
     const ctx = capture();
     if (kind === 'reserve') {
       const p = commerce.marketPendingFor(ctx).find((x) => x.offer_id === target.item && (days === null || x.days === String(days)));
-      return p ? { key: p.key, maxCents: p.ceiling, sig: commerce.marketPendingSig(p) } : null;
+      return p ? { key: p.key, maxCents: p.ceiling, sig: commerce.marketPendingSig(p), renew: p.auto_renew ? { maxCents: p.auto_renew_max ?? null } : null } : null;
     }
     const e = commerce.heldPlanEntry(ctx, heldTargetOf(kind, target));
     return e;
@@ -2126,6 +2227,12 @@ export function useCheckoutLive(kind: CheckoutKind, target: CheckoutTarget | nul
     [pm, kind, resendShown, target, days],
   );
   const resendMax = resendShown()?.maxCents ?? null;
+  // A kept reservation that asked for auto-renew: sending it again asks again, at the renewal price it carries.
+  const keptRenew = ((): CheckoutApi['resendRenew'] => {
+    if (kind !== 'reserve' || !target) return null;
+    const p = commerce.marketPendingFor(capture()).find((x) => x.offer_id === target.item && (days === null || x.days === String(days)));
+    return p?.auto_renew ? { maxCents: p.auto_renew_max ?? null } : null;
+  })();
   // Whether `resend` can send the kept request at all: the attempt holds that key pending, or this
   // reservation's own machine is unknown on that key and ceiling. Otherwise (another tab's refused Confirm left this
   // machine idle, or no pending entry was adopted) the control is not drawn: it would only say a charge may follow.
@@ -2171,6 +2278,7 @@ export function useCheckoutLive(kind: CheckoutKind, target: CheckoutTarget | nul
     resendShown,
     resend,
     resendMax,
+    resendRenew: keptRenew,
     canResend,
     heldTitle,
     keptRegion: ((): string | null => {
@@ -2217,6 +2325,8 @@ export function useCheckoutLive(kind: CheckoutKind, target: CheckoutTarget | nul
       void balance.refetch();
     },
     locked: state.phase === 'posting' || state.phase === 'reconciling' || state.phase === 'checking',
+    renew,
+    setRenew: setRenewOn,
   };
 }
 
@@ -2372,7 +2482,7 @@ export async function resendHeldPurchase(kind: CheckoutKind, item: string | null
 /** The held reservation of `item` now, read from core's store: what a held view's resend dialog is opened for. */
 export function heldMarketShown(item: string | null | undefined): ResendShown | null {
   const p = item ? commerce.marketPendingFor(capture()).find((x) => x.offer_id === item) : undefined;
-  return p ? { key: p.key, maxCents: p.ceiling, sig: commerce.marketPendingSig(p) } : null;
+  return p ? { key: p.key, maxCents: p.ceiling, sig: commerce.marketPendingSig(p), renew: p.auto_renew ? { maxCents: p.auto_renew_max ?? null } : null } : null;
 }
 
 // 'notSent': refused before anything left (the kept request changed or vanished, the machine refused the Retry, or core's

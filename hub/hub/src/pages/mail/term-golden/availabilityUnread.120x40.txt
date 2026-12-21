@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  [✎ Compose]            │ Mail
+ Computers             │  ▌  Mail                │
+ Files                 │   @ Addresses           │ │ i Receive only. Sending email needs a server. We couldn’t check
+ Bots                  │     Domains             │ │   Free plan availability. Adding funds tops up your wallet.
+▌Email                 │     Forwarding          │ │   Choose a server separately.
+ Domains               │     Webhooks            │ │   View shared plans  Bare metal  Add funds  Try again
+ Board                 │     Senders             │
+ Demo                  │     Usage               │ · Get your first address
+ Vault                 │                         │   Create a mailbox to get your first address and start receiving
+                       │                         │   email right away.
+On this computer       │                         │
+ Programs              │                         │    Create mailbox
+ Schedules             │                         │
+ Scripts               │                         │
+ Logs                  │                         │
+ Tunnels               │                         │
+ Notes                 │                         │
+ AI                    │                         │
+ VMs                   │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+Account                │                         │
+ Plans & Billing       │                         │
+ Referrals             │                         │
+ Keys and tokens       │                         │
+ API                   │                         │
+ Notifications      26 │                         │
+ Account               │                         │
+                       │                         │
+ + Rent servers        │                         │
+ Guide                 │                         │
+ Support             2 │                         │
+                       │                         │
+hub.example.test       │                         │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

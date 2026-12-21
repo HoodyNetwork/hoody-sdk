@@ -28,6 +28,8 @@ import s from './Conversation.module.css';
 const Marks = createContext<ReadonlyMap<Inline, Mark> | null>(null);
 /** The targets of one reply's actionable paths: the first PATHS_MAX distinct ones in reading order; any other path is text. */
 const Paths = createContext<ReadonlySet<string> | null>(null);
+/** The reply is still being written (a caret, or its turn has not ended): nothing in it is offered to copy as finished. */
+const Unfinished = createContext(false);
 
 /** A link the reply never draws as one without its mark: a script or a Hub view of one (opening it runs the script) or a
  *  local address (the person's own machine, never the chat's computer). linkHost.tsx unmarkedNeverOpens. */
@@ -37,6 +39,7 @@ function Inlines({ c }: { c: readonly Inline[] }) {
   const t = useStrings(strings);
   const marks = useContext(Marks);
   const paths = useContext(Paths);
+  const unfinished = useContext(Unfinished);
   return (
     <>
       {c.map((x, i) => {
@@ -59,16 +62,18 @@ function Inlines({ c }: { c: readonly Inline[] }) {
         if (m) return x.bare || holdsId(plain(x.c)) ? <LinkMark key={i} mark={m} /> : <LinkMark key={i} mark={m}><Inlines c={x.c} /></LinkMark>;
         // A script, a Hub view of one, or a local address left without a mark (the reply streams, no host, a repeated link, past
         // the reply's marks): opening it would run the script, or open the person's own machine, so it is never a link. Its
-        // words (an address masked) and Copy.
+        // words (an address masked) and Copy, once the reply is finished (a refusal may still take back unfinished text).
         if (unopened(x)) {
           const words = plain(x.c);
           const masked = maskAddress(words);
           return (
             <span key={i} className={s.markLabelled}>
               {x.bare || holdsId(words) ? (holdsId(masked) ? BULLETS : masked) : <Inlines c={x.c} />}
-              <span className={s.markTail}>
-                <CopyButton text={x.href} label={t('agent.linkCopy', { host: maskAddress(x.host) })} />
-              </span>
+              {!unfinished && (
+                <span className={s.markTail}>
+                  <CopyButton text={x.href} label={t('agent.linkCopy', { host: maskAddress(x.host) })} />
+                </span>
+              )}
             </span>
           );
         }
@@ -89,8 +94,9 @@ function Inlines({ c }: { c: readonly Inline[] }) {
 
 /** A fenced block: the kit CodeBlock, coloured for its tag or file name (kitLang), folded to its first lines past 14
  *  (Show all opens it). Every code block an agent surface draws comes through here. */
-/** `whole`: never folded (a command shown as written, whose marks a fold could hide below the peek). */
-export function FoldedCode({ text, lang, label, path, whole }: { text: string; lang: string; label?: string; path?: string; whole?: boolean }) {
+/** `whole`: never folded (a command shown as written, whose marks a fold could hide below the peek). `noCopy`: no Copy (a block of a
+ *  reply still being written: never copied as finished). */
+export function FoldedCode({ text, lang, label, path, whole, noCopy }: { text: string; lang: string; label?: string; path?: string; whole?: boolean; noCopy?: boolean }) {
   const t = useStrings(strings);
   const [open, setOpen] = useState(false);
   const lines = lineCount(text);
@@ -105,6 +111,7 @@ export function FoldedCode({ text, lang, label, path, whole }: { text: string; l
         fullText={text}
         label={title}
         header={title}
+        noCopy={noCopy}
         wrap
         lang={kitLang(lang, path)} // reason: a reply block with no known language shows as text
       />
@@ -118,7 +125,7 @@ export function FoldedCode({ text, lang, label, path, whole }: { text: string; l
 }
 
 const Caret = () => <span className={s.caret} aria-hidden="true" />;
-function Block({ b, caret }: { b: MdBlock; caret?: boolean }): ReactNode {
+function Block({ b, caret, unfinished }: { b: MdBlock; caret?: boolean; unfinished?: boolean }): ReactNode {
   const t = useStrings(strings);
   switch (b.k) {
     case 'p': return <p className={s.p}><Inlines c={b.c} />{caret && <Caret />}</p>;
@@ -127,7 +134,7 @@ function Block({ b, caret }: { b: MdBlock; caret?: boolean }): ReactNode {
     case 'hr': return <hr className={s.hr} />;
     case 'ul': return <ul className={s.list}>{b.items.map((it, i) => <li key={i}><Inlines c={it} /></li>)}</ul>;
     case 'ol': return <ol className={cx(s.list, s.olist)} start={b.start}>{b.items.map((it, i) => <li key={i}><Inlines c={it} /></li>)}</ol>;
-    case 'quote': return <blockquote className={s.quote}>{b.c.map((x, i) => <Block key={i} b={x} />)}</blockquote>;
+    case 'quote': return <blockquote className={s.quote}>{b.c.map((x, i) => <Block key={i} b={x} unfinished={unfinished} />)}</blockquote>;
     case 'table':
       return (
         <ScrollRegion className={s.tableWrap} axis="inline" label={t('agent.table')}>
@@ -137,19 +144,21 @@ function Block({ b, caret }: { b: MdBlock; caret?: boolean }): ReactNode {
           </table>
         </ScrollRegion>
       );
-    case 'code': return <FoldedCode text={b.s.replace(/\n+$/, '')} lang={b.lang} />;
+    case 'code': return <FoldedCode text={b.s.replace(/\n+$/, '')} lang={b.lang} noCopy={unfinished} />;
   }
 }
 
 /** Markdown prose. Memoised on the text: while a reply streams only its last block changes. `marks` (a reply's own text only):
- *  under a LinkHost its links get marks, never while it streams; gate cards, file previews and your own messages pass none. The
- *  same reply's paths open their menu, host or not, never while it streams. */
-export const Prose = memo(function Prose({ text, caret, marks }: { text: string; caret?: boolean; marks?: boolean }) {
+ *  under a LinkHost its links get marks, never while it is unfinished; gate cards, file previews and your own messages pass none.
+ *  The same reply's paths open their menu, host or not, never while it is unfinished. `unfinished` (or a caret): a reply still being
+ *  written (also while an approval waits and no caret shows): no Copy of its code, its addresses or its paths. */
+export const Prose = memo(function Prose({ text, caret, marks, unfinished }: { text: string; caret?: boolean; marks?: boolean; unfinished?: boolean }) {
   const host = useLinkHost();
+  const open = !!caret || !!unfinished;
   const blocks = useMemo(() => parseMd(text), [text]);
-  const on = !!marks && !caret && host !== null;
+  const on = !!marks && !open && host !== null;
   const map = useMemo(() => (on && host ? marksOf(blocks, host) : null), [on, host, blocks]);
-  const paths = useMemo(() => (marks && !caret ? pathsOf(blocks) : null), [marks, caret, blocks]);
+  const paths = useMemo(() => (marks && !open ? pathsOf(blocks) : null), [marks, open, blocks]);
   // A link on some computer asks the host for the realm's list (read only once a reply needs it). A local address needs it only
   // when the chat runs on a computer (it is read there).
   const wants = !!map && [...map.values()].some((m) => m.kind !== 'hub' && (m.kind !== 'local' || !!host?.runs));
@@ -160,10 +169,12 @@ export const Prose = memo(function Prose({ text, caret, marks }: { text: string;
   return (
     <Marks.Provider value={map}>
       <Paths.Provider value={paths}>
-        <div className={s.prose}>
-          {blocks.map((b, i) => <Block key={i} b={b} caret={caret && i === blocks.length - 1} />)}
-          {caret && blocks[blocks.length - 1]?.k !== 'p' && <Caret />}
-        </div>
+        <Unfinished.Provider value={open}>
+          <div className={s.prose}>
+            {blocks.map((b, i) => <Block key={i} b={b} caret={caret && i === blocks.length - 1} unfinished={open} />)}
+            {caret && blocks[blocks.length - 1]?.k !== 'p' && <Caret />}
+          </div>
+        </Unfinished.Provider>
       </Paths.Provider>
     </Marks.Provider>
   );

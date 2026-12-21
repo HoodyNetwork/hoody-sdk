@@ -74,6 +74,10 @@ export function NewProgram({ target, onAdded, startDone, keepOrOnce, openAsked =
   const [policyTouched, setPolicyTouched] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
   const [busy, setBusy] = useState(false);
+  // The parts (account | realm | computer) with a send of this drawer out, set at the press itself, before any render:
+  // two Enters in one keystroke chunk (a terminal reads both at once) or two presses in one tick send once. `busy` is
+  // the render's copy and is seen only after the next render. A send out on one part never blocks another part's.
+  const sending = useRef(new Set<string>());
   const [shown, setShown] = useState<Shown>(null);
   const [checking, setChecking] = useState(false);
   const [checked, setChecked] = useState<{ hold: string; r: CheckResult['kind'] | 'notStopped'; name: string } | null>(null);
@@ -101,8 +105,9 @@ export function NewProgram({ target, onAdded, startDone, keepOrOnce, openAsked =
     setShowErrors(false);
     setShown(null);
     setChecked(null);
-    // An old part's send or Check still in flight is its own (core holds it); this part's drawer is free.
-    setBusy(false);
+    // An old part's send or Check still in flight is its own (core holds it); this part's drawer is free, unless a send
+    // of this very part is still out (a switch away and back while it was).
+    setBusy(sending.current.has(part));
     setChecking(false);
   }, [part]);
 
@@ -190,13 +195,20 @@ export function NewProgram({ target, onAdded, startDone, keepOrOnce, openAsked =
     if (advProblems.length || sbDirProblem) setAdvOpen(true);
     if (sbProblems.length) setSbOpen(true);
     if (problems.length) setFocusTick((n) => n + 1);
-    if (problems.length || !target || busy) return;
+    const from = partRef.current;
+    if (problems.length || !target || busy || sending.current.has(from)) return;
+    sending.current.add(from);
     setBusy(true);
     setShown(null);
-    const from = partRef.current;
     const block = sandboxed ? toBlock(sb) : null;
     const extra = keep ? { body: { ...advancedBody(advIn), ...(block ? { sandbox: block } : {}) }, env: advIn.env } : undefined;
-    const out = await sendAdd(form, target, extra);
+    let out: Awaited<ReturnType<typeof sendAdd>>;
+    try {
+      out = await sendAdd(form, target, extra);
+    } finally {
+      // Only this send's own part is freed: a send of another account, realm or computer keeps its own guard.
+      sending.current.delete(from);
+    }
     if (!mounted.current) return;
     if (partRef.current === from) setBusy(false);
     if (out.kind === 'done') {
@@ -512,8 +524,10 @@ function NoteLine({ t, out, mode, name }: { t: (k: Key, v?: Record<string, strin
     const detail = out.withheld ? t('np.out.withheld') : out.text;
     return <Outcome outcome="failed" title={title} {...(detail && !out.tooLarge ? { detail } : {})} wrap /* noDetails: add.ts keeps the daemon's cleaned text (detail), never the rejection, and withholds one that holds an environment value */ />;
   }
+  // Only Add program may start a fresh check and send: no retry on this line (it could create a program). The check is
+  // what failed (its title says the program was not sent): the rejection's own sentence says why, with Details.
+  if (out.why === 'read') return <Outcome outcome="failed" title={t('np.out.unchecked')} error={out.error} wrap />;
   const words: Record<typeof out.why, Key> = {
-    read: 'np.out.read',
     taken: mode === 'keep' ? 'np.out.taken' : 'np.out.takenOnce',
     held: 'np.out.held',
     storage: 'np.out.storage',

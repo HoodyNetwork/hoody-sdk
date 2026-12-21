@@ -1,6 +1,6 @@
 {
   "title": "Talimatlar",
-  "subtitle": "Bu bilgisayarda grubun ajanlarına talimatlarıyla birlikte verilen metin ve açık veya kapalı olma durumu.",
+  "subtitle": "Bu grubun ajanlarının bu bilgisayarda aldığı yönergeleri belirleyin.",
   "allRealms.title": "Bir grup seçin",
   "allRealms.body": "Her grubun kendi talimatları vardır. Talimatları görmek ve değiştirmek için üstteki grup menüsünden bir grup seçin (telefonda grup karesine dokunun).",
   "loading": "Talimatlar okunuyor…",
@@ -14,7 +14,7 @@
   "effect.off": "Kapalı. Bundan sonra oluşturulan talimatlara bu metin eklenmez. Metin korunur.",
   "effect.blank": "Metin yazılmadı. Bundan sonra oluşturulan talimatlara buradan bir şey eklenmez.",
   "text.label": "Talimat metni",
-  "effect.running": "Sohbet, değişikliği bir sonraki turunda kullanır. Çalışmaya başlamış bir yardımcı veya iş akışı adımı, başladığı sürümü kullanmaya devam eder.",
+  "effect.running": "Sohbetler değişikliklerinizi bir sonraki turda kullanır. Çalışmakta olan yardımcılar ve iş akışı adımları ilk talimatlarını korur.",
   "refresh": "Tekrar oku",
   "refreshFailed": "Talimatlar tekrar okunamadı ({{code}}). Ekranda son okunan talimatlar gösteriliyor. Metniniz değişmedi.",
   "refreshFailed.retry": "Tekrar dene",

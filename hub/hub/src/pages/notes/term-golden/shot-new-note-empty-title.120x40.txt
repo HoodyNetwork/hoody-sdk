@@ -37,4 +37,4 @@ Account                │    ember This computer needs attention before its not
  Support             2 │
                        │
 hub.example.test       │
- Typing · Esc leaves the field · Ctrl+K commands
+ Typing · page shortcuts paused

@@ -15,7 +15,8 @@ test('Guide: the facts rail names the server with its country code, no flag emoj
   s = await renderPage({ page: 'guide', cols: 200, rows: 50 });
   const frame = await s.settle();
   expect(s.failures).toEqual([]);
-  expect(frame).toContain('SG n12 Singapore');
+  // The rail is narrow: the server's label ("Swift Otter") is cut with an ellipsis after the city.
+  expect(frame).toContain('SG Singapore · Swif');
   expect(INDICATOR.test(frame)).toBe(false);
 }, 120_000);
 

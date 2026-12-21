@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Bots                                                    [Use with your agent] █
+ Answer requests, follow tasks and choose who can reach your Bots.             █
+ !  ▾ 1 computer has its Hoody service paused. 1         Retry failed requests █
+      computer needs an update. 1 computer has an                              █
+      unavailable service. And 1 other computer.                               █
+      atlas: The Hoody service is paused.                                      █
+      Open computer  Try again  Details                                        █
+      daring-jaguar: The Hoody service needs an update.                        █
+      Open computer  Try again  Details                                        █
+      daring-puffin: The service is unavailable right                          █
+      now.                                                                     █
+      Open computer  Try again  Details                                        █
+      sunny-panda: The request took too long.                                  █
+      Open computer  Try again  Details                                        █
+ · No Bot lists available                                                      █
+   The Hub couldn’t check any of the running computers for Bots.               █
+                                                                               ▀
+ Questions
+ ▸ What is a Bot, and where does it run?
+ ▸ What is the default Bot of a realm?
+ ▸ What is a link, and what do keys do?
+ ▸ What do Other websites (CORS) and the call limits mean?
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

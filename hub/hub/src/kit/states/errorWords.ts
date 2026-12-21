@@ -73,6 +73,16 @@ const CODES: Readonly<Record<string, ErrorWordKey>> = {
   auto_review_refused_no_model: 'err.reviewNoModel',
   auto_review_refused_reviewer: 'err.reviewReviewer',
   auto_review_refused_tool_ceiling: 'err.reviewToolCeiling',
+  // Billing details and documents (Billing > Documents): the API's refusals, nothing saved or created. A page may
+  // say more (the fields to fix, the replacement to open); these are the words wherever it does not.
+  BILLING_PROFILE_INVALID: 'err.billingDetailsInvalid',
+  BILLING_PROFILE_CHANGED: 'err.billingDetailsChanged',
+  BILLING_PROFILE_REQUIRED: 'err.billingDetailsRequired',
+  INVOICE_NOT_ELIGIBLE: 'err.invoiceNotEligible',
+  INVOICE_DETAILS_UNCHANGED: 'err.invoiceUnchanged',
+  INVOICE_SUPERSEDED: 'err.invoiceReplaced',
+  INVOICE_REISSUE_REVIEW_REQUIRED: 'err.invoiceReview',
+  DOCUMENT_RENDER_UNAVAILABLE: 'err.documentPdfUnavailable',
 };
 
 // The Hub's own refusals (core/api.ts), sent nowhere.
@@ -88,10 +98,12 @@ const LOCAL: Readonly<Record<string, ErrorWordKey>> = {
 // The standalone Hub (one HTML file) sends no payment: shared.js refuses every money route unsent with STANDALONE_HANDOFF.
 // The person pays in the served Hub, on the same page; the words link there. A billing settings switch that charges
 // nothing (auto-renew, cancel) is refused the same way with its own code, and its words say "change this" instead of
-// naming payments. A refusal before sending, so never pending.
+// naming payments. A read the build hands off (billing details and the documents that carry them) says "open this".
+// A refusal before sending, so never pending.
 const HANDOFFS: Readonly<Record<string, ErrorWordKey>> = {
   STANDALONE_HANDOFF: 'err.standaloneHandoff',
   STANDALONE_SETTINGS_HANDOFF: 'err.standaloneSettings',
+  STANDALONE_READ_HANDOFF: 'err.standaloneRead',
 };
 function handoff(info: ErrorInfo, key: ErrorWordKey): ErrorWords {
   const href = servedHubUrl(info.page ? `/${info.page}` : '');

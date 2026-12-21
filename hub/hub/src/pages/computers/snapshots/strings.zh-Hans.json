@@ -125,7 +125,7 @@
   "row.busy": "等待上方显示的更改处理完毕。",
   "take.heldReason": "先检查可能已经创建的快照。",
   "take.fullReason": "这台电脑的快照已达上限。先删除一份。",
-  "glance.title": "概况",
+  "glance.title": "备份概况",
   "glance.kept": "已保留快照",
   "glance.kept.max": "{{count}} / {{max}}",
   "glance.kept.noMax": "{{count}}",

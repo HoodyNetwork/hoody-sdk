@@ -29,6 +29,9 @@ type T = ReturnType<typeof useStrings<typeof strings>>;
 const ONE_REALM = /^(?:global|[0-9a-f]{24})$/;
 const col = createColumnHelper<McpServer>();
 const word = (t: T, k: string, v?: Record<string, string | number>): string => t(k as never, v as never);
+/** What the table's search box matches: the server's name. The columns are display columns, so a list of column ids
+ *  would give the search nothing to read and every typed word would empty the table. */
+const searchOf = (s: McpServer): readonly string[] => [s.name];
 
 export interface McpSectionProps {
   /** The shown computer's name for words. */
@@ -422,7 +425,7 @@ function Listing({ computer, at, list, hold, write, t, reload, bind }: ListingPr
       { id: 'remove', label: t('remove'), icon: 'trash', tone: 'danger', isDisabled: off, ...(why ? { disabledReason: why } : {}), onAction: open({ kind: 'remove', row, layers }) },
     ];
   };
-  const view = useDataView({ rows: list?.servers ?? [], columns, getRowId: (r: McpServer) => r.name, search: [], param: 'mcp', pageSize: 6, more: true });
+  const view = useDataView({ rows: list?.servers ?? [], columns, getRowId: (r: McpServer) => r.name, search: searchOf, param: 'mcp', pageSize: 6, more: true });
   const nowOf = (name: string) => list?.servers.find((s) => s.name === name) ?? null;
   // Compare never edits on its own: an add reopens its kept draft (checked against the hashes seen at that reopen); an edit
   // reopens only when the entry now is readable AND still comes from the layer the edit was for, so its scope never changes.

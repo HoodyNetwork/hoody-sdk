@@ -42,6 +42,24 @@ describe('ShellJobRows: rows', () => {
     expect(items()[2]!).toHaveTextContent('cmd cMay still be running');
     expect(items()[2]!).not.toHaveTextContent('could not be read');
   });
+  it('a key in a job\'s command or last line is hidden, as everywhere agent text shows; a bidi control in the last line is dropped', async () => {
+    const KEY = 'sk-live0123456789abcdef';
+    const { stops } = await storeWith([row('a', { command: `curl -H "x: ${KEY}" https://example.com`, last_line: `token=${KEY} ‮done` })]);
+    render(<ShellJobRows stops={stops} now={T0} />);
+    expect(items()[0]!.textContent).not.toContain(KEY);
+    expect(items()[0]!.textContent).not.toContain('‮');
+    expect(items()[0]!).toHaveTextContent('curl -H "x:');
+    expect(items()[0]!).toHaveTextContent('done');
+    expect(screen.getByRole('button', { name: /^Stop curl/ }).getAttribute('aria-label')).not.toContain(KEY);
+  });
+  it('a last line loses its directional marks, and one cut at its bound ends with an ellipsis', async () => {
+    const { stops } = await storeWith([row('a', { last_line: 'a‏b' }), row('b', { last_line: 'x'.repeat(450) + ' FAILED' })]);
+    render(<ShellJobRows stops={stops} now={T0} />);
+    expect(items()[0]!.textContent).not.toContain('‏');
+    expect(items()[0]!).toHaveTextContent('ab');
+    expect(items()[1]!.textContent).toContain('x'.repeat(400) + '…');
+    expect(items()[1]!.textContent).not.toContain('FAILED');
+  });
   it('with nothing running it renders nothing, and shownShellJobs says so, so the panel keeps its own words', async () => {
     const { stops } = await storeWith([row('a', { state: 'ended' })]);
     const { container } = render(<ShellJobRows stops={stops} now={T0} />);

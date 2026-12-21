@@ -106,7 +106,7 @@ describe("keys: New key's and Edit's footer summary matches the body the press s
     expect(leaves(body.permissions)).toContain("resources.create_tokens");
   }, 30000);
 
-  it("chosen rights: the three rights ticked are the three the body gives, and the footer says 3 of 43 rights", async () => {
+  it("chosen rights: the three rights ticked are the three the body gives, and the footer says 3 of 44 rights", async () => {
     const d = await openNew();
     await userEvent.type(within(d).getByLabelText(strings["nk.name"]), "sum-rights");
     await userEvent.click(within(d).getByRole("radio", { name: new RegExp(strings["nk.choose"]) }));
@@ -114,7 +114,8 @@ describe("keys: New key's and Edit's footer summary matches the body the press s
     await userEvent.click(await box(d, "See computers"));
     await userEvent.click(await box(d, "Read logs"));
     await userEvent.click(await box(d, "SSH keys"));
-    expect(footer(d)).toContain("3 of 43 rights");
+    // 44: the catalogue gained "See billing details" (financial.billing.read_details)
+    expect(footer(d)).toContain("3 of 44 rights");
     const body = await make(d);
     expect(leaves(body.permissions)).toEqual(["computers.actions.logs", "computers.read", "resources.ssh_keys"]);
     expect(body).toMatchObject({ vault_access: false, event_access: false });

@@ -569,7 +569,7 @@ function TilePlate({ tile }: { tile: TourTile }) {
       {place && (place.city || place.flag || place.server) && (
         <span className={s.platePlace}>
           {place.city ? <CountryFlag code={place.flag}>{place.city}</CountryFlag> : place.flag && <CountryFlag code={place.flag} />}
-          {place.server && <span className={s.plateServer}>{place.server}</span>}
+          {place.server && <bdi className={s.plateServer}>{place.server}</bdi>}
         </span>
       )}
       {tile.status && (

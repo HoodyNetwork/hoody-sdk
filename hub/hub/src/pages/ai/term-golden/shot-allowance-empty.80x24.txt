@@ -5,20 +5,20 @@
  ‹ 3   Antigravity   Hoody AI allowance   Spending   Advanced   Questions
  ───────────────────━━━━━━━━━━━━━━━━━━━━───────────────────────────────────────
  ── Hoody AI allowance ───────────────────────────────────────────────────────
- Each server you own has its own free AI allowance, shared by every
+ Each server you own has its own Hoody AI allowance, shared by every
  computer on it.
 
  Your servers
- · No server yet
-   You don't own a server yet, so there is no
-   allowance to show. A server plan comes with its
-   own free AI.                                                               ▄
-   [See server plans]                                                         █
-                                                                              █
- AI credit                                                                    ▀
- Not available yet. AI credit is planned; for more AI today, take a bigger
- server plan.
- See server plans
+ · No server allowance to show yet.
+   AI allowance is shown for each server you own.
+ [See server plans]
+
+ AI credit                                                                    █
+ Credit unavailable                                                           █
+ Paid AI uses your AI credit. Adding funds tops up your wallet separately.    █
  ── Spending ─────────────────────────────────────────────────────────────────
  What each model has cost, as this computer recorded it.
+ (•) 7 days  ( ) 30 days  ( ) All time
+ Recorded total No cost recorded. Your provider's own bill is the final word.
+ · Credit unavailable
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

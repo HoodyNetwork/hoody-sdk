@@ -17,8 +17,8 @@ On atlas ▾             │  │ Bots                    Terminal
  Tunnels               │  │ Keyboard                Files https://6a00…0001-c0a7…00a1-files-1.n12.fixture.invalid
  Notes                 │  │ Look                    ⧉ copy [Open Files]                                               █
  AI                    │                            Browser https://6a00…0001-c0a7…00a1-browser-1.n12.fixture.invalid █
- VMs                   │                            ⧉ copy [Open Browser]                                             ▀
-                       │                            Code https://6a00…0001-c0a7…00a1-code-1.n12.fixture.invalid ⧉ copy
+ VMs                   │   [j] [k] move between     ⧉ copy [Open Browser]                                             ▀
+                       │   sections                 Code https://6a00…0001-c0a7…00a1-code-1.n12.fixture.invalid ⧉ copy
                        │                            [Open Code]
                        │                            Notes https://6a00…0001-c0a7…00a1-notes-1.n12.fixture.invalid
                        │                            ⧉ copy [Open Notes]

@@ -87,9 +87,10 @@ describe('fouc.js: Performance mode before the first paint', () => {
     expect(rest).not.toBe(foucSource);
     // A missing or invalid hub_theme_v1 follows the device's scheme.
     // The digest covers the rest of fouc.js byte for byte;
-    // a change to any other line of that file changes it (last: the language block, which stores a link's ?lang=
-    // and takes it out of the address; AGENTS.md "Languages").
-    expect(createHash('sha256').update(rest).digest('hex')).toBe('43b8bbae4eb9e7d87e74c393fedc3e2e3f874a88a6a96eca2dd191b69a03b451');
+    // a change to any other line of that file changes it (last: the look block, which draws a stored hub_look_v1
+    // only when it is in fouc.js's own `looks` list, held to shell/looks.ts by app/conformance.looks.test.ts; a look
+    // joining that list changes it too).
+    expect(createHash('sha256').update(rest).digest('hex')).toBe('0b2f1bd375cd539e41a14d3eed2994420f38db1555d7d6eda1d2f3b0dc551ba2');
   });
 });
 

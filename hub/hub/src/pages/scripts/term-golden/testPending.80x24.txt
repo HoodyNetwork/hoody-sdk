@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY  Scripts                     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ‹ Scripts  Esc
+ Order status  ✗ Failing                                                    [⋯]
+ /orders/:id  ·  atlas
+
+  Overview   Code   Test   Settings
+ ──────────────────━━━━━━──────────────────────────────────────────────────────
+                                                                              █
+ Request                                                                      █
+ Send one request to the script as it is saved, and see what it answers.      █
+ Method  Address                                                              █
+ │ GET ▾ │ /orders/hub-probe                                                  █
+                                                                              █
+  ▷ Send                                                                      █
+                                                                              █
+ Test name                                                                    ▀
+ │ ____________________________________________________________ [Save as test]
+ Enter a test name to save this request.
+
+
+ Answer
+ ──────────────────────────────────────────────────────────────────────────────
+                                         [▷ Try it]  [✦ Fix with the assistant]
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

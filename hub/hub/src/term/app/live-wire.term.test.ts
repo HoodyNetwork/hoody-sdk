@@ -85,6 +85,15 @@ const kitPost = defineRoute({ method: 'POST', path: '/wt/make', scope: 'kit', ki
 const runGet = defineRoute({ method: 'GET', path: '/', scope: 'kit', kit: 'exec', index: 1, run: true });
 const hoodyPost = defineRoute({ method: 'POST', path: '/wt/things', scope: 'base', body: ['name'] });
 const hoodyRead = defineRoute({ method: 'GET', path: '/wt/things', scope: 'base', query: ['q'] });
+/** The billing-document changes as the Billing page declares them (the API's member routes; bodies per its schema). */
+const billingDocumentChanges: Array<[Route, CallInput<unknown>]> = [
+  [defineRoute({ method: 'PATCH', path: '/wallet/billing-profile', scope: 'base', body: ['expected_version', 'change_ref', 'clear', 'buyer_type', 'legal_name', 'country_code'] }) as Route,
+    { body: { expected_version: 0, buyer_type: 'individual', legal_name: 'Ada', country_code: 'GB' } }],
+  [defineRoute({ method: 'POST', path: '/wallet/invoices/generate/:id', scope: 'base', query: ['expected_profile_version'], body: [] }) as Route,
+    { params: { id: 't1' }, query: { expected_profile_version: 1 } }],
+  [defineRoute({ method: 'POST', path: '/wallet/invoices/:id/reissue', scope: 'base', body: ['expected_profile_version'] }) as Route,
+    { params: { id: 'i1' }, body: { expected_profile_version: 1 } }],
+];
 
 interface Hit { leg: 'api' | 'computer'; method: string; url: string; headers: Record<string, string>; body: string | null; journal: string }
 interface Quirks { noAttempt?: boolean; otherUrl?: boolean; otherBody?: boolean; leakBearer?: boolean; cookie?: boolean }
@@ -430,6 +439,9 @@ test('a change needs its record', async () => {
     [commerceRoutes.autoRenewRoute as Route, { params: { id: 'x1' }, body: { auto_renew: false } }],
   ];
   for (const [route, input] of money) expect(await refusal(api(route, input)), route.path).toBe('NOT_DURABLE/not_sent/true');
+  // Billing documents (Billing > Documents): saving or clearing the billing details, creating an invoice for a past
+  // purchase and replacing one are handed to the web Hub; at the wire they are refused unsent like money.
+  for (const [route, input] of billingDocumentChanges) expect(await refusal(api(route, input)), route.path).toBe('NOT_DURABLE/not_sent/true');
   // The terminal's own routes, sent without their own record (a plain api()), are refused unsent too.
   expect(await refusedWith(api(agentSignInRoutes.bootstrap, { target: T1, body: { token: BOOT }, recovers: true }))).not.toBe('SENT');
   expect(await refusal(api(termTokenRevokeRoute, { params: { id: 'tokA' } }))).toBe('NOT_DURABLE/not_sent/true');

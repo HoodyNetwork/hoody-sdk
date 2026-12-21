@@ -17,7 +17,7 @@ describe('the held band', () => {
     it(`on ${path}: names the server, says it is on hold, and offers Pay now`, async () => {
       await renderPage(page, { path });
       const b = await band();
-      expect(b).toHaveTextContent(/^fra-7: On hold/);
+      expect(b).toHaveTextContent(/^Bright Lynx: On hold/);
       expect(within(b).getByRole('button', { name: /^Pay now/ })).toHaveTextContent(new RegExp(`^${payNow}`));
       expect(document.querySelectorAll('[data-band="held-server"]')).toHaveLength(1);
     });
@@ -32,7 +32,7 @@ describe('the held band', () => {
   it('a held server that can be started again offers Start it again, with the words of its row', async () => {
     await renderPage(page, { state: 'retry', path: '/billing' });
     const b = await band();
-    expect(b).toHaveTextContent(`fra-7: ${strings['subs.stResumeFailed']}`);
+    expect(b).toHaveTextContent(`Bright Lynx: ${strings['subs.stResumeFailed']}`);
     expect(within(b).getByRole('button', { name: new RegExp(`^${strings['subs.resumeRetry']}`) })).toHaveTextContent(strings['subs.resumeRetry']);
   });
 
@@ -61,7 +61,7 @@ describe('the held band', () => {
     const b = await band();
     const lines = [...b.querySelectorAll('[data-held-line]')].map((el) => el.textContent ?? '');
     expect(lines).toHaveLength(3);
-    lines.forEach((line, i) => expect(line).toMatch(new RegExp(`^held-${i + 1}: On hold — deleted `)));
+    lines.forEach((line, i) => expect(line).toMatch(new RegExp(`^Workshop ${i + 1}: On hold — deleted `)));
     expect(b).toHaveTextContent('2 more servers are held');
   });
 
@@ -76,7 +76,7 @@ describe('the held band', () => {
   // Two servers share the last 8 characters: pressing Pay now on the Wallet row opens that server's own payment.
   it('two servers sharing the last 8 characters: Pay now on the Wallet row opens that server\'s own payment', async () => {
     const { router } = await renderPage(page, { state: 'held-clash', path: '/billing?view=wallet' });
-    const btn = await screen.findByRole('button', { name: /^Pay now.*clash-2/ }, { timeout: 10_000 });
+    const btn = await screen.findByRole('button', { name: /^Pay now.*Build 2/ }, { timeout: 10_000 });
     expect(Boolean(btn.closest('[data-band="held-server"]'))).toBe(false);
     await userEvent.click(btn);
     // The link carries the whole id: the shared ending would name neither.
@@ -84,8 +84,8 @@ describe('the held band', () => {
     const d = await screen.findByRole('dialog');
     expect(await within(d).findByRole('button', { name: strings['subs.payConfirm'] }, { timeout: 10_000 })).toBeInTheDocument();
     expect(within(d).queryByText(strings.payAmbiguous)).toBeNull();
-    expect(within(d).getAllByText(/clash-2/).length).toBeGreaterThan(0);
-    expect(within(d).queryByText(/clash-1/)).toBeNull();
+    expect(within(d).getAllByText(/Build 2/).length).toBeGreaterThan(0);
+    expect(within(d).queryByText(/Build 1/)).toBeNull();
   });
 
   it("a verified credit's Continue for a payment of clash-2 opens clash-2's own payment, not a refusal", async () => {
@@ -100,7 +100,7 @@ describe('the held band', () => {
     const { router } = await renderPage(page, { state: 'usage-twins', path: '/billing?view=wallet' });
     await waitFor(() => expect(document.querySelector('[data-section="usage"]')).not.toBeNull(), { timeout: 10_000 });
     const sec = document.querySelector('[data-section="usage"]') as HTMLElement;
-    await userEvent.click(await within(sec).findByRole('button', { name: /^Upgrade twin-2/ }, { timeout: 10_000 }));
+    await userEvent.click(await within(sec).findByRole('button', { name: /^Upgrade Development 2/ }, { timeout: 10_000 }));
     await waitFor(() => expect(router.state.location.search).toMatchObject({ checkout: 'upgrade', sub: `${'d'.repeat(16)}0a0b0c0d` }));
   });
 
@@ -136,14 +136,14 @@ describe('the held band', () => {
   it('Upgrade on a twin server\'s row menu opens that server\'s own upgrade, not a refusal', async () => {
     const { router } = await renderPage(page, { state: 'plans-sub-twins', path: '/billing?view=wallet' });
     const table = await screen.findByRole('table', { name: strings['subs.heading'] }, { timeout: 10_000 });
-    const row = within(table).getAllByRole('row').find((r) => /twin-2/.test(r.textContent ?? '')) as HTMLElement;
+    const row = within(table).getAllByRole('row').find((r) => /Development 2/.test(r.textContent ?? '')) as HTMLElement;
     expect(row).toBeDefined();
     await userEvent.click(within(row).getByRole('button', { name: /row actions/i }));
     await userEvent.click(await screen.findByRole('menuitem', { name: strings['up.button'] }));
     await waitFor(() => expect(router.state.location.search).toMatchObject({ checkout: 'upgrade', sub: `${'d'.repeat(16)}0a0b0c0d` }));
     const d = await screen.findByRole('dialog');
     await waitFor(() => expect(within(d).queryByText(strings.payAmbiguous)).toBeNull());
-    expect(await within(d).findAllByText(/twin-2/, {}, { timeout: 10_000 })).not.toHaveLength(0);
+    expect(await within(d).findAllByText(/Development 2/, {}, { timeout: 10_000 })).not.toHaveLength(0);
   });
 
   it('no held server, no band', async () => {

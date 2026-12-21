@@ -1,13 +1,13 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │ Upgrade n12                                                                          [× Close]
+ Home                  │ Upgrade Swift Otter                                                                  [× Close]
  Computers             │ Choose plan
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │
  Email               3 │
  Domains               │   ↑ New plan                                                                  Price
  Board                 │   Pro                                                                         $25.00 / month
- Demo                  │   n12 is on Plus. Pick a bigger plan for it.
- Vault                 │   ×5 the free AI allowance
+ Demo                  │   Swift Otter is on Plus. Pick a bigger plan for it.
+ Vault                 │   Included Hoody AI
                        │
 On atlas ▾             │
  Programs              │ Computers                                                                                   30
@@ -28,13 +28,13 @@ Account                │ Custom computer URLs                                 
 ▌Plans & Billing       │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Referrals             │ Bot URLs                                                                                   250
  Keys and tokens       │ ──────────────────────────────────────────────────────────────────────────────────────────────
- API                   │ Free AI                                                                                     5×
+ API                   │ Included Hoody AI                                                 5× the standard AI allowance
  Notifications      26 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Account               │
-                       │ Upgrades can't be undone: n12 can't move back to a smaller plan later. What an upgrade does
- + Rent servers        │
+                       │ Upgrades can't be undone: Swift Otter can't move back to a smaller plan later.
+ + Rent servers        │ What an upgrade does
  Guide                 │
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                               [Cancel]   Next
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

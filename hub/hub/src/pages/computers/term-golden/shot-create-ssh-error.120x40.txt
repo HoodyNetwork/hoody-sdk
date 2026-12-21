@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Get a computer                                                                       [× Close]
+▌Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │   [How to use Hoody AI from you…
+ Bots                  │   Programs on it can call Hoody
+ Email               3 │   AI, free model included, with
+ Domains               │   no key. You can turn it off
+ Board                 │   later.
+ Demo                  │
+ Vault                 │
+                       │
+On atlas ▾             │   ── Machine ────────────────────────────────────────────────────────────────────────────────
+ Programs              │
+ Schedules             │   Autostart                       [■ on ]
+ Scripts               │   Start the computer as soon as
+ Logs                  │   it is ready.
+ Tunnels               │
+ Notes                 │   RAM disk                        [■ on ]
+ AI                    │   Fast temporary storage in
+ VMs                   │   memory.                                                                                    █
+                       │                                                                                              █
+                       │   Virtual machine                 [□ off]                                                    █
+                       │   Gives the computer /dev/kvm,                                                               █
+                       │   so you can run VMs inside it.                                                              █
+                       │   Only on servers allowed to run                                                             █
+                       │   VMs: rented bare-metal                                                                     █
+Account                │   servers.                                                                                   █
+ Plans & Billing       │                                                                                              █
+ Referrals             │                                                                                              █
+ Keys and tokens       │                                                                                              █
+ API                   │   ── Access ─────────────────────────────────────────────────────────────────────────────────
+ Notifications      26 │
+ Account               │   SSH key                         ┃ incomplete
+                       │   Paste a public key to connect
+ + Rent servers        │   from your own SSH client.
+ Guide                 │                                   ✗ That is not a public SSH key.
+ Support             2 │                                   ▸ How do I get a key?
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │ Check the SSH key                                                      [Cancel]  Get computer
+ Typing · page shortcuts paused

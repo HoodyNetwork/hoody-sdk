@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Plans & Billing                           ! Wallet $42.50  Low · 1 unpaid server   Add funds
- Computers             │  See what’s due, pay for your servers and track Free AI.
+ Computers             │  Manage your servers, check your balance and track AI usage.
  Files                 │
- Bots                  │   Plans   Bare metal   Wallet & usage
+ Bots                  │   Plans   Bare metal   Wallet & usage   Documents
  Email               3 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
- Domains               │  │ ✗ fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)                          [Pay now]
+ Domains               │  │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)                    [Pay now]
  Board                 │
  Demo                  │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐█
- Vault                 │  │                                           │  │ Next renewals                             │█
+ Vault                 │  │                                           │  │ Next renewals and end dates               │█
                        │  │    Available balance                      │  │                                           │█
-On atlas ▾             │  │   $42.50                                  │  │   production-eu-central-primary-database- │█
- Programs              │  │                                           │  │ P and-api-gateway-node-01                 │█
- Schedules             │  │                                           │  │   Renews Nov 22, 2026                     │█
- Scripts               │  │   Use your balance for servers and        │  │                                           │█
- Logs                  │  │   renewals.                               │  │ P Plus server                             │█
- Tunnels               │  │   Review AI usage Reservation history     │  │   Renews Dec 11, 2026                     │█
- Notes                 │  └───────────────────────────────────────────┘  │                                           │█
- AI                    │                                                 │ Paid servers 4 · Auto-renew on 2          │▀
- VMs                   │                                                 │                                           │
-                       │                                                 │ Manage subscriptions                      │
-                       │                                                 └───────────────────────────────────────────┘
+On atlas ▾             │  │   $42.50                                  │  │ T Tokyo Workshop                          │█
+ Programs              │  │                                           │  │   Rental ends Nov 14, 2026                │█
+ Schedules             │  │                                           │  │                                           │█
+ Scripts               │  │   Use your balance for servers and        │  │   Central production database and API     │█
+ Logs                  │  │   renewals.                               │  │ C gateway                                 │█
+ Tunnels               │  │   Review AI usage Reservation history     │  │   Renews Nov 22, 2026                     │█
+ Notes                 │  └───────────────────────────────────────────┘  │                                           │
+ AI                    │                                                 │ Manage servers and renewals               │
+ VMs                   │                                                 └───────────────────────────────────────────┘
                        │
                        │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
                        │  │  GitHub bonus                                                                            │
                        │  │ Claim $10.00 in wallet credit.                                                           │
-Account                │  │ [Claim bonus] GitHub account: @octocat                                                   │
-▌Plans & Billing       │  │ One bonus per Hoody account and per GitHub account.                                      │
- Referrals             │  └──────────────────────────────────────────────────────────────────────────────────────────┘
- Keys and tokens       │
- API                   │
- Notifications      26 │  Server subscriptions
- Account               │  Pay, upgrade or change when a server renews. What happens when auto-renew is off
-                       │
- + Rent servers        │  / Search                   State ▾                                    4 servers  [↻ Refresh]
+                       │  │ [Claim bonus] GitHub account: @octocat                                                   │
+                       │  │ One bonus per Hoody account and per GitHub account.                                      │
+Account                │  └──────────────────────────────────────────────────────────────────────────────────────────┘
+▌Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │  Your servers
+ API                   │  Dedicated servers don’t auto-renew. Choose Extend rental before the end date to pay from
+ Notifications      26 │  your wallet. Adding funds alone won’t extend it. Turning on plan auto-renew is free. At
+ Account               │  renewal we use referral credit, then your wallet balance. If it’s off or funds run short,
+                       │  the server stops.
+ + Rent servers        │  What happens when auto-renew is off
  Guide                 │
- Support             2 │    Server                       State                       Price Auto-renew
-                       │    Plus server                  ● Setting up            $10.00/mo [■ on ] On                ⋯
-hub.example.test       │    SG production-eu-central-pr… ● Active                $10.00/mo [■ on ] On      [Upgrade] ⋯
+ Support             2 │  / Search                   Filters ▾                                  6 servers  [↻ Refresh]
+                       │
+hub.example.test       │    DE Bright Lynx                                          ✗ On hold                [Pay now]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

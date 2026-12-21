@@ -18,6 +18,8 @@
 //   - E2 knows a rejection by its binding (catch, `.catch(fn)`, `.then(ok, fn)`, a const alias of one) or by the
 //     usual names (e, err, error, ...); a value passed into a translation (`t('k', { m: e.message })`) is not followed.
 //   - E3 reads the page strings files, not text written directly in TSX.
+//   - E1 reads a ComputerReads `failures` list, a readFailed state's failures and a GroupNotes `notes` list written inline
+//     (arrays, conditions, a `.map` returning an object); a list kept in a name or built by a call is not judged.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import ts from 'typescript';
@@ -36,7 +38,10 @@ const pages = read((f) => isSource(f) && /^pages\/[^/]+\//.test(f));
 const only = process.env.HUB_CHECK_PAGE;
 const inScope = (file: string): boolean => !only || file.startsWith(`pages/${only}/`);
 
-const SURFACES = new Set(['ErrorState', 'OutcomeBanner', 'OutcomeSlot', 'Outcome', 'FormFooter', 'Band']);
+// ComputerReads: each failure takes its own `error` (its Details) or a known `reason` (a stopped or starting computer has no
+// error to detail); so does each failure of a readFailed pane state (`{ kind: 'readFailed', failures }`). GroupNotes: a note
+// has no `error` at all, so a warn or danger note is an error with no Details (a failed read belongs in ComputerReads).
+const SURFACES = new Set(['ErrorState', 'OutcomeBanner', 'OutcomeSlot', 'Outcome', 'FormFooter', 'Band', 'ComputerReads', 'GroupNotes']);
 const parse = (text: string, file: string): ts.SourceFile =>
   ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
 
@@ -192,6 +197,8 @@ function tagUnwired(tag: ts.JsxOpeningElement | ts.JsxSelfClosingElement, sf: ts
   if (name === null || !SURFACES.has(name)) return false;
   if (exempt(tag, sf)) return false;
   const props = readTag(tag);
+  if (name === 'ComputerReads') return listUnwired(prop(props, 'failures'), failureUnwired);
+  if (name === 'GroupNotes') return listUnwired(prop(props, 'notes'), noteUnwired);
   if (present(prop(props, 'error'))) return false;
   // Not error surfaces: a literal done banner/line, and a Band that is not warn/danger (no tone at all is neutral).
   if (name === 'Band') {
@@ -204,6 +211,98 @@ function tagUnwired(tag: ts.JsxOpeningElement | ts.JsxSelfClosingElement, sf: ts
   // Not error surfaces either: a literal done outcome, or none at all (`outcome={null}`, an idle slot).
   if (name !== 'ErrorState' && (safeValue(kind, ['done', 'idle']) || doneObject(kind) || nullValue(kind))) return false;
   return true;
+}
+
+/** A list prop of entries (ComputerReads `failures`, GroupNotes `notes`, a readFailed state's `failures`): one entry the check
+ *  finds unwired makes the surface unwired. An inline array (spreads of inline arrays too), a condition (either side) and a
+ *  `.map` whose callback returns an object literal are read; an unread spread on the tag may set the list (counted). A list
+ *  in a name or built by a call the scan cannot see into is not judged (a known limit). */
+function listUnwired(v: ReturnType<typeof prop>, entry: (o: ts.ObjectLiteralExpression) => boolean): boolean {
+  if (v === 'absent') return false;
+  if (v === 'unknown') return true;
+  let e: Value = v.value;
+  if (e && ts.isJsxExpression(e)) e = e.expression ?? null;
+  return !!e && ts.isExpression(e) && entriesUnwired(e, entry);
+}
+function entriesUnwired(raw: ts.Expression, entry: (o: ts.ObjectLiteralExpression) => boolean, depth = 0): boolean {
+  const e = bare(raw);
+  if (depth > 6) return false;
+  if (ts.isConditionalExpression(e)) return entriesUnwired(e.whenTrue, entry, depth + 1) || entriesUnwired(e.whenFalse, entry, depth + 1);
+  if (ts.isObjectLiteralExpression(e)) return entry(e);
+  if (ts.isArrayLiteralExpression(e)) return e.elements.some((x) => (ts.isSpreadElement(x) ? entriesUnwired(x.expression, entry, depth + 1) : entriesUnwired(x, entry, depth + 1)));
+  if (ts.isCallExpression(e) && ts.isPropertyAccessExpression(e.expression) && /^(map|flatMap)$/.test(e.expression.name.text)) {
+    const cb = e.arguments[0] && bare(e.arguments[0]);
+    if (cb && (ts.isArrowFunction(cb) || ts.isFunctionExpression(cb)) && ts.isExpression(cb.body)) return entriesUnwired(cb.body, entry, depth + 1);
+  }
+  return false;
+}
+/** One read failure: its own `error` (Details), or a known `reason`, or a `noDetails:` reason written in it. */
+function failureUnwired(o: ts.ObjectLiteralExpression): boolean {
+  if (exempt(o, o.getSourceFile())) return false;
+  // Every way the entry can come out: whether `error` and `reason` hold something once its members apply in order. Both
+  // sides of a spread `c ? { … } : { … }` are read; a spread of anything else (or a computed key) may set either to
+  // undefined, so each key is unknown (null) until a later member sets it again; only a key known to hold something wires
+  // that way (fail closed, as a note's tone is).
+  type Way = { error: boolean | null; reason: boolean | null };
+  const UNKNOWN: Way = { error: null, reason: null };
+  const apply = (ways: Way[], x: ts.Expression, depth: number): Way[] => {
+    const e = bare(x);
+    if (depth > 4) return ways.map(() => UNKNOWN);
+    if (ts.isConditionalExpression(e)) return [...apply(ways, e.whenTrue, depth + 1), ...apply(ways, e.whenFalse, depth + 1)];
+    if (!ts.isObjectLiteralExpression(e)) return ways.map(() => UNKNOWN);
+    let cur = ways;
+    for (const p of e.properties) {
+      if (ts.isSpreadAssignment(p)) {
+        cur = apply(cur, p.expression, depth + 1);
+        continue;
+      }
+      const name = p.name ? nameOf(p.name) : null;
+      if (name === null) {
+        cur = cur.map(() => UNKNOWN);
+        continue;
+      }
+      if (name !== 'error' && name !== 'reason') continue;
+      const holds = ts.isPropertyAssignment(p) ? holdsValue(p.initializer) : ts.isShorthandPropertyAssignment(p) ? holdsValue(p.name) : true;
+      cur = cur.map((w) => ({ ...w, [name]: holds }));
+    }
+    return cur;
+  };
+  return apply([{ error: false, reason: false }], o, 0).some((w) => w.error !== true && w.reason !== true);
+}
+/** One group note: a warn or danger tone (or one not written out) is an error that cannot carry Details. */
+function noteUnwired(o: ts.ObjectLiteralExpression): boolean {
+  if (exempt(o, o.getSourceFile())) return false;
+  // The tones a note can end up with: its own `tone`, or one a spread brings (both sides of `c ? { … } : { … }` read; a
+  // spread of anything else may bring any tone).
+  const tones = (x: ts.Expression, depth: number): (string | null)[] => {
+    const e = bare(x);
+    if (depth > 4) return [null];
+    if (ts.isConditionalExpression(e)) return [...tones(e.whenTrue, depth + 1), ...tones(e.whenFalse, depth + 1)];
+    if (!ts.isObjectLiteralExpression(e)) return [null];
+    let out: (string | null)[] = [];
+    for (const p of e.properties) {
+      if (ts.isSpreadAssignment(p)) {
+        const more = tones(p.expression, depth + 1);
+        out = more.length ? [...out, ...more] : out;
+        continue;
+      }
+      const name = p.name ? nameOf(p.name) : null;
+      if (name === null) out = [null];
+      else if (name === 'tone') out = [ts.isPropertyAssignment(p) ? literal(p.initializer) : null];
+    }
+    return out;
+  };
+  return tones(o, 0).some((lit) => lit === null || lit === 'warn' || lit === 'danger');
+}
+/** E1: a readFailed pane state written out (`{ kind: 'readFailed', failures }`) whose failures carry no Details. */
+function stateUnwired(o: ts.ObjectLiteralExpression, sf: ts.SourceFile): boolean {
+  const props: Props = { known: new Map(), open: false };
+  readObject(o, props);
+  const kind = prop(props, 'kind');
+  if (typeof kind === 'string' || literal(kind.value ?? undefined) !== 'readFailed' || exempt(o, sf)) return false;
+  const failures = prop(props, 'failures');
+  if (typeof failures === 'string') return failures === 'unknown';
+  return !!failures.value && ts.isExpression(failures.value) && entriesUnwired(failures.value, failureUnwired);
 }
 
 /** `outcome={null}`: written as no outcome. */
@@ -251,6 +350,7 @@ export function surfacesWithoutDetails(text: string, file = 'x.tsx'): number {
   walk(sf, (node) => {
     if ((ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) && tagUnwired(node, sf, k)) n++;
     else if (ts.isCallExpression(node) && toastUnwired(node, sf, k)) n++;
+    else if (ts.isObjectLiteralExpression(node) && stateUnwired(node, sf)) n++;
   });
   return n;
 }
@@ -453,7 +553,6 @@ const E1_BASELINE: Readonly<Record<string, number>> = {
   'pages/bots/parts/SettingsDrawer.tsx': 4,
   'pages/bots/parts/WorkTab.tsx': 1,
   'pages/bots/view.tsx': 1,
-  'pages/bots/widget.tsx': 1,
   'pages/computers/parts/AccessDrawer.tsx': 2,
   'pages/computers/parts/ExitIp.tsx': 2,
   'pages/computers/parts/Held.tsx': 1,
@@ -464,8 +563,6 @@ const E1_BASELINE: Readonly<Record<string, number>> = {
   'pages/computers/widget.tsx': 1,
   'pages/demo/view.tsx': 1,
   'pages/files/storage/StorageTab.tsx': 4,
-  'pages/guide/parts/FactsRail.tsx': 1,
-  'pages/guide/parts/Sections.tsx': 1,
   'pages/home/parts/Bands.tsx': 2,
   'pages/home/parts/SetupPanel.tsx': 3,
   'pages/home/parts/WidgetFrame.tsx': 1,
@@ -492,7 +589,6 @@ const E1_BASELINE: Readonly<Record<string, number>> = {
   'pages/programs/parts/OpNote.tsx': 8,
   'pages/programs/sandbox/SandboxEditor.tsx': 7,
   'pages/programs/sandbox/SandboxPanel.tsx': 12,
-  'pages/programs/view.tsx': 1,
   'pages/schedules/parts/Editor.tsx': 2,
   'pages/schedules/parts/OpNote.tsx': 3,
   'pages/schedules/view.tsx': 1,
@@ -502,7 +598,6 @@ const E1_BASELINE: Readonly<Record<string, number>> = {
   'pages/scripts/parts/SettingsTab.tsx': 4,
   'pages/scripts/parts/VersionPreview.tsx': 1,
   'pages/scripts/parts/opcheck.ts': 0,
-  'pages/scripts/view.tsx': 1,
   'pages/vault/parts/EditDrawer.tsx': 2,
   'pages/vault/parts/Holds.tsx': 2,
 };
@@ -649,6 +744,39 @@ describe('error details', () => {
       // Outcomes that cannot show an error.
       ['<Outcome outcome={null} />', 0],
       ['<OutcomeSlot outcome="idle"><b /></OutcomeSlot>', 0],
+      // ComputerReads: each failure carries its error (Details) or a known reason
+      ['<ComputerReads failures={[{ id: "a", error: e, retry }]} />', 0],
+      ['<ComputerReads failures={[{ id: "a", reason: "stopped" }]} />', 0],
+      ['<ComputerReads failures={[{ id: "a", context: t("x"), retry }]} />', 1],
+      ['<ComputerReads failures={[{ id: "a", error: e }, { id: "b", error: undefined }]} />', 1],
+      ['<ComputerReads failures={ok ? [] : [{ id: "a", retry }]} />', 1],
+      ['<ComputerReads failures={rows.map((r) => ({ id: r.id, retry }))} />', 1],
+      ['<ComputerReads failures={rows.map((r) => ({ id: r.id, error: r.error }))} />', 0],
+      ['<ComputerReads failures={[{ id: "a", retry /* noDetails: the page says why above */ }]} />', 0],
+      // a spread in a failure is read where it can be; one the scan cannot read may unset the error (fail closed)
+      ['<ComputerReads failures={[{ id: "a", ...extra }]} />', 1],
+      ['<ComputerReads failures={[{ id: "a", error: e, ...extra }]} />', 1],
+      ['<ComputerReads failures={[{ id: "a", ...extra, error: undefined }]} />', 1],
+      ['<ComputerReads failures={[{ id: "a", ...extra, error: e }]} />', 0],
+      ['<ComputerReads failures={[{ id: "a", error: e, ...(ok ? { action } : {}) }]} />', 0],
+      ['<ComputerReads failures={[{ id: "a", ...(ok ? { action } : {}) }]} />', 1],
+      ['<ComputerReads failures={[{ id: "a", ...(ok ? { error: e } : { reason: "stopped" }) }]} />', 0],
+      ['<ComputerReads failures={[{ id: "a", ...(ok ? { error: e } : {}) }]} />', 1],
+      ['<ComputerReads failures={[{ id: "a", error: e, ...(ok ? { error: undefined } : {}) }]} />', 1],
+      ['<ComputerReads {...p} />', 1],
+      ['<ComputerReads failures={failures} />', 0],
+      // the readFailed pane state: the same per failure
+      ['<ListDetailPage list={null} state={{ kind: "readFailed", failures: [{ id: "a", error: e }] }} />', 0],
+      ['<ListDetailPage list={null} state={{ kind: "readFailed", failures: [{ id: "a", retry }] }} />', 1],
+      ['<ListDetailPage list={null} state={c ? { kind: "readFailed", failures: [{ id: "a", retry }] } : undefined} />', 1],
+      // GroupNotes: a note has no error, so a warn or danger note cannot carry Details
+      ['<GroupNotes name="atlas" notes={[{ id: "a", text: t("x") }]} />', 0],
+      ['<GroupNotes name="atlas" notes={[{ id: "a", text: t("x"), tone: "neutral" }]} />', 0],
+      ['<GroupNotes name="atlas" notes={[{ id: "a", text: t("x"), tone: "warn" }]} />', 1],
+      ['<GroupNotes name="atlas" notes={[{ id: "a", text: t("x"), tone: t }]} />', 1],
+      ['<GroupNotes name="atlas" notes={[{ id: "a", text: t("x"), ...(a ? { action: a } : {}) }]} />', 0],
+      ['<GroupNotes name="atlas" notes={[{ id: "a", text: t("x"), ...(a ? { tone: "danger" } : {}) }]} />', 1],
+      ['<GroupNotes name="atlas" notes={[{ id: "a", text: t("x"), ...p }]} />', 1],
     ])('E1 %s → %i', (code, n) => {
       expect(surfacesWithoutDetails(`const v = () => ${code};`)).toBe(n);
     });

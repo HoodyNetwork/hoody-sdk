@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Notes                                                     [Use with your agent]   + New note
+ Computers             │  The notes on your computers. Everyone who opens Notes on a computer
+ Files                 │  shares the same notes.
+ Bots                  │
+ Email               3 │  !  ▾ 1 computer didn’t answer in time. 3 computers have an unavailable  Retry failed requests
+ Domains               │       service.
+ Board                 │       atlas: The request took too long.              Try again  Details
+ Demo                  │       borealis: The service is unavailable right     Try again  Details
+ Vault                 │       now.
+                       │       granite: The service is unavailable right      Try again  Details
+On atlas ▾             │       now.
+ Programs              │       harbor: The service is unavailable right now.  Try again  Details
+ Schedules             │  / Search                   Computer ▾                             [↻ Refresh]  View options ▾
+ Scripts               │
+ Logs                  │
+ Tunnels               │  ✗ Notes
+▌Notes                 │    Notes couldn't be read on 4 computers.
+ AI                    │    ▸ Details
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

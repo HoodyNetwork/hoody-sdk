@@ -43,5 +43,14 @@
   "chrome.title": "パソコンの Chrome",
   "chrome.menu": "Chrome の三点メニューを開きます。",
   "chrome.share": "「キャスト、保存、共有」を選択します。",
-  "chrome.install": "「ページをアプリとしてインストール」を選択します。"
+  "chrome.install": "「ページをアプリとしてインストール」を選択します。",
+  "file": "1つのファイルとしてダウンロード",
+  "file.title": "1つのファイルになった Hub",
+  "file.open": "Hub 自体は完全にオープンソースです。",
+  "file.http": "Hoody はすべてシンプルな HTTP なので、Hub 全体が1つの .html ファイルに収まります。保存しておくことも、ディスクから開くことも、任意の HTTPS サイトでホストすることもできます。",
+  "file.agent": "エージェントを使って好きなだけカスタマイズできます。",
+  "file.download": ".html をダウンロード",
+  "file.star": "GitHub でスターを付ける",
+  "file.source": "ソースを見る",
+  "file.help": "Hub 全体を1つの .html ファイルに。保存しておくことも、任意の HTTPS サイトでホストすることもできます。"
 }

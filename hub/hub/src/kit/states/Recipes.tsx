@@ -66,7 +66,7 @@ export interface NoAccessStateProps {
   /** One way out (a kit Link back to the list, or "Switch realm"). */
   action?: ReactNode;
   /** The way out of a session that cannot use this page (an access key, a realm sign-in): the shell's own Sign out as
-   * the state's action (Leave the Hub in the terminal, which also takes the focus there, as the view's one action).
+   * the state's action (Leave the Hub in the terminal, which never takes the focus by itself: Tab reaches it).
    * Nothing when the shell has no sign-out. `action` wins when both are given. */
   signOut?: boolean;
   /** Title shown above the content. */

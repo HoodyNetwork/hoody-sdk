@@ -10,7 +10,7 @@
 // have gone through", Check again re-reads the notice and settles nothing (a reply has no key, so matching text is no
 // proof), and the warned Stop tracking frees only the hold that was shown. The draft text stays in this module's memory,
 // never in the stored hold.
-import { alive, api, attemptFor, capture, coreSource, useCore, defineQuery, defineRoute, heldAttempts, holdAttempt, outcomeOf, useAttemptsVersion, useCan, type AttemptHold, type HeldAttempt, type HubError } from '@core';
+import { alive, api, attemptFor, capture, coreSource, useCore, defineQuery, defineRoute, heldAttempts, holdAttempt, onAuthPurge, outcomeOf, useAttemptsVersion, useCan, type AttemptHold, type HeldAttempt, type HubError } from '@core';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { parseNoticeDetail, parseNoticeList, parseReplyAnswer, type AbuseNotice, type AbuseNoticeDetail, type AbuseNoticePage } from './abuseLogic';
 
@@ -158,6 +158,13 @@ const stopChanged = () => {
   stopVersion += 1;
   for (const l of stopListeners) l();
 };
+// A sign-out forgets the text of held replies and the remembered failed stops: a long-lived runtime (the terminal, the
+// one-file Hub) must not keep a signed-out account's reply text in memory.
+onAuthPurge(() => {
+  drafts.clear();
+  stopFailed.clear();
+  stopChanged();
+});
 const useStopVersion = () =>
   useSyncExternalStore(
     (l) => (stopListeners.add(l), () => void stopListeners.delete(l)),

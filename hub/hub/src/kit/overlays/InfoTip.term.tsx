@@ -37,7 +37,7 @@ type Mode = 'glance' | 'pinned';
 let current: { hide: () => void } | null = null;
 
 /** Terminal InfoTip — reveal contextual help by pointer or keyboard. */
-export const InfoTip: typeof Web.InfoTip = ({ text, subject, faq, children, link }) => {
+export const InfoTip: typeof Web.InfoTip = ({ text, subject, faq, children, name: termName, link }) => {
   const t = useStrings(strings);
   const [mode, setMode] = useState<Mode | null>(null);
   const [hover, setHover] = useState(false);
@@ -74,7 +74,8 @@ export const InfoTip: typeof Web.InfoTip = ({ text, subject, faq, children, link
           shrink={0}
           aside
           handle={handle}
-          sem={{ name: term ? (plainText(children) || subject || t('info.more')) : subject ? t('info.about', { subject }) : t('info.more'), expanded: shown !== null }}
+          // The term form's name: the caller's `name` when its visible words say too little alone ("1/5"), as on the web.
+          sem={{ name: term ? (termName || plainText(children) || subject || t('info.more')) : subject ? t('info.about', { subject }) : t('info.more'), expanded: shown !== null }}
           onPress={() => (mode === 'pinned' ? hide() : show('pinned'))}
           onFocusChange={(f) => {
             if (f && !muted && mode === null) show('glance');

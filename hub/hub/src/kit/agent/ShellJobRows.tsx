@@ -12,7 +12,7 @@ import { useSyncExternalStore } from 'react';
 import { TextButton } from '../controls/Link';
 import { useStrings } from '../strings';
 import type { ShellJobStops } from './shellJobStop';
-import { attemptWords, jobName, shownShellJobs, stateWords, type ShownJob } from './ShellJobRows.pure';
+import { attemptWords, jobLine, jobName, shownShellJobs, stateWords, type ShownJob } from './ShellJobRows.pure';
 import strings from './ShellJobRows.strings.en.json';
 import s from './ShellJobRows.module.css';
 
@@ -35,14 +35,15 @@ export function ShellJobRows({ stops, now }: ShellJobRowsProps) {
     <ul className={s.list} aria-label={t('sj.list')}>
       {shown.map(({ row: r, listed }) => {
         const name = jobName(r, t);
-        const a = snap.attempts.get(r.jobId);
+        const line = jobLine(r);
+        const a =snap.attempts.get(r.jobId);
         const can = stops.canStop(r.jobId);
         const gated = can.k === 'refused' && can.why === 'capability';
         return (
           <li key={r.jobId} className={s.row}>
             <span className={s.name} translate="no">{name}</span>
             <span className={s.muted}>{listed ? stateWords(r, now, t) : t('sj.notListed')}{listed && gated && !a ? ` · ${t('sj.stops')}` : ''}</span>
-            {listed && r.lastLine && <span className={s.line} translate="no">{r.lastLine}</span>}
+            {listed && line && <span className={s.line} translate="no">{line}</span>}
             {a && <span className={a.phase === 'unknown' ? s.unknown : s.muted} role="status">{attemptWords(a, t)}</span>}
             {(can.k === 'ok' || (a?.phase === 'unknown' && !a.checking)) && (
               <span className={s.actions}>

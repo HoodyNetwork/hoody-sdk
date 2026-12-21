@@ -1,3 +1,4 @@
+import { buyerFixtures } from '@core';
 // Fake-API states of the Email page for hub:dev, hub:shots, tests and specs. One account (fixtureWorld's Ada) with a
 // mail world the writes change: mailboxes, addresses, a thread-rich inbox, sends with delivery states, two offered
 // domains, a custom domain, webhooks, sender rules and forwarding. Addresses use example.test and the offered domains;
@@ -255,6 +256,63 @@ export const usageItems = (o: { sendsUsed?: number; mailboxesUsed?: number; mail
   ];
 };
 
+/** What a plan below the paid ones changes in the usage items, as the API answers them: `no_server` is the receiving plan
+ *  (one mailbox, one name on a Hoody domain, no subdomain, no sending, no forwarding or auto-reply; a free server's plan
+ *  unlocks the mailbox count, the subdomain and sending), `free` the free server's plan (two mailboxes, five sends a
+ *  day, five recipients). `zero`: a no-server plan whose mailbox ceiling staff set to 0. `noUsed`: a key limited to one
+ *  realm, told no counts and no unlocking plan. Every other item stays as usageItems gives it. */
+const TIER_ITEMS: Record<'no_server' | 'free', (o: { zero?: boolean; sendsUsed?: number; mailboxesUsed?: number }) => Record<string, W>> = {
+  no_server: (o) => ({
+    subdomain_granted: { allowed: false, unlocked_by: 'free' },
+    max_mailboxes: { max: o.zero ? 0 : 1, unlocked_by: 'free' },
+    // One base name per mailbox here: in use once the mailbox is.
+    max_base_addresses: { max: 1, used: Math.min(1, o.mailboxesUsed ?? 0), unlocked_by: 'paid' },
+    custom_domains_allowed: { allowed: false, unlocked_by: 'paid' },
+    max_custom_domains: { max: 0, used: 0, unlocked_by: 'paid' },
+    sending_mode: { value: 'none', unlocked_by: 'free' },
+    sends_per_account_per_day: { max: 0, used: 0, unlocked_by: 'free' },
+    sends_per_mailbox_per_day: { max: 0, unlocked_by: 'free' },
+    recipients_per_message: { max: 0, unlocked_by: 'free' },
+    forwarding_allowed: { allowed: false, unlocked_by: 'paid' },
+    max_forward_destinations: { max: 0, used: 0, unlocked_by: 'paid' },
+    forwards_per_day: { max: 0, used: 0, unlocked_by: 'paid' },
+    auto_reply_allowed: { allowed: false, unlocked_by: 'paid' },
+  }),
+  free: (o) => ({
+    max_mailboxes: { max: 2, unlocked_by: 'paid' },
+    custom_domains_allowed: { allowed: false, unlocked_by: 'paid' },
+    max_custom_domains: { max: 0, used: 0, unlocked_by: 'paid' },
+    sending_mode: { value: 'full' },
+    sends_per_account_per_day: { max: 5, used: o.sendsUsed ?? 0, unlocked_by: 'paid' },
+    sends_per_mailbox_per_day: { max: 5, unlocked_by: 'paid' },
+    recipients_per_message: { max: 5, unlocked_by: 'paid' },
+    forwarding_allowed: { allowed: false, unlocked_by: 'paid' },
+    max_forward_destinations: { max: 0, used: 0, unlocked_by: 'paid' },
+    forwards_per_day: { max: 0, used: 0, unlocked_by: 'paid' },
+    auto_reply_allowed: { allowed: false, unlocked_by: 'paid' },
+  }),
+};
+/** The usage items of the no-server or the free server's plan (TIER_ITEMS), from usageItems. */
+export const tierItems = (tier: 'no_server' | 'free', o: { mailboxesUsed?: number; zero?: boolean; noUsed?: boolean; sendsUsed?: number } = {}): W[] => {
+  const over = TIER_ITEMS[tier]({ ...o, mailboxesUsed: o.mailboxesUsed ?? 0 });
+  return usageItems({ mailboxesUsed: o.mailboxesUsed ?? 0, noUsed: o.noUsed }).map((it) => {
+    const k = String(it.key);
+    const o2 = over[k];
+    if (!o2) return it;
+    // A plan's own daily count has no ramp of the paid plan's; a key limited to one realm is told no count and no unlock.
+    const merged: W = { ...it, ...o2 };
+    if (k === 'sends_per_account_per_day') {
+      delete merged.effective_max;
+      delete merged.ramp_next_at;
+    }
+    if (o.noUsed) {
+      delete merged.used;
+      delete merged.unlocked_by;
+    }
+    return merged;
+  });
+};
+
 export interface Opts {
   /** The first email's AI filter and webhook decisions (the API's words: keep, spam, quarantine, delete, wake). */
   readonly decided?: { readonly ai: string; readonly hook: string };
@@ -274,7 +332,18 @@ export interface Opts {
   /** Not on the activation pilot: no domain is offered (empty list) and activate answers 403 MAIL_PLATFORM_DOMAIN_NOT_AVAILABLE. */
   readonly notPilot?: boolean;
   readonly mailboxesFull?: boolean;
+  /** The account holds no server: the receiving no-server plan (one mailbox, receive only; a free server's plan unlocks
+   *  more mailboxes and sending). 'zero': staff set its mailbox ceiling to 0. */
+  readonly noServer?: boolean | 'zero';
+  /** The account's plan is the free server's (two mailboxes, five sends a day, five recipients). */
+  readonly freeTier?: boolean;
+  /** Only Ada's main mailbox (one mailbox: the no-server plan at its ceiling). */
+  readonly solo?: boolean;
   readonly suspended?: boolean;
+  /** With `suspended`: the hold's reason (default auto_bounce; pool_low: the send pool's low-pool pause). */
+  readonly holdReason?: string;
+  /** An editor with no mailbox of their own: only the shared orders@ mailbox (Work on). Use with `editor` (its mail reads as the main mailbox's). */
+  readonly sharedOnly?: boolean;
   /** The account is frozen by an operator: mail reads, writes are off. */
   readonly frozen?: boolean;
   readonly notEntitled?: boolean;
@@ -352,7 +421,11 @@ const REFUSED_CC = "o'neil@lab.example.test";
 const ownerReduced = (d: W): W => ({ id: d.id, name: d.name, state: d.state, catch_all_enabled: d.catch_all_enabled, catch_all_mailbox_id: d.catch_all_mailbox_id });
 
 function freshWorld(o: Opts): World {
-  const mailboxes = o.empty || o.noAccount ? [] : [
+  const mailboxes = o.empty || o.noAccount ? [] : o.sharedOnly ? [
+    mailbox(MB_SHARED, `orders@${PD_TWO.name}`, { display_name: 'Orders', role: 'edit', realm_ids: [REALM], project_id: PROJECT_SHARED }),
+  ] : o.solo ? [
+    mailbox(MB_MAIN, `${USER}@${PD_MAIN.name}`, { is_default: true, unread: { inbox: 2, held: 1, spam: 1 } }),
+  ] : [
     mailbox(MB_MAIN, `${USER}@${PD_MAIN.name}`, { is_default: true, subdomain: SUB, unread: { inbox: 2, held: 1, spam: 1 } }),
     mailbox(MB_WORK, `work@${SUB.domain_name}`, { display_name: 'Ada at work', unread: { inbox: 1, held: 0, spam: 0 }, storage: { used_bytes: o.near ? 1_990_000_000 : 64_000_000, max_bytes: 2048 * 1024 * 1024, as_of: NOW } }),
     mailbox(MB_SHARED, `orders@${PD_TWO.name}`, { display_name: 'Orders', role: o.member ? 'read' : o.editor ? 'edit' : 'owner', realm_ids: [REALM], project_id: o.shared || o.member ? PROJECT_SHARED : null }),
@@ -370,15 +443,16 @@ function freshWorld(o: Opts): World {
       kind: 'throwaway', generated: true, note: i % 3 === 0 ? 'Newsletter' : null, state: i % 7 === 0 ? 'paused' : 'active', expires_at: null, created_at: NOW - (i + 2) * DAY,
     })),
   ];
-  const addresses = o.soleAddresses ? everyAddress.filter((a) => a.kind === 'primary') : everyAddress;
+  // `solo`: only the main mailbox and its own base address (no subdomain on the no-server plan).
+  const addresses = o.solo ? everyAddress.filter((a) => a.mailbox_id === MB_MAIN && a.domain === 'base') : o.soleAddresses ? everyAddress.filter((a) => a.kind === 'primary') : everyAddress;
   return {
     account: o.noAccount ? { state: 'none' } : {
-      state: o.frozen ? 'frozen' : 'active', subdomain: o.empty ? null : SUB, subdomain_catch_all: o.soleAddresses !== true, default_mailbox_id: o.empty ? null : MB_MAIN,
-      sending_state: o.suspended ? 'held' : 'ok', holds: o.suspended ? [{ reason_code: 'auto_bounce', scope: 'send', since: NOW - 3 * HOUR }] : [], subdomain_changed_at: NOW - 40 * DAY, created_at: NOW - 40 * DAY,
+      state: o.frozen ? 'frozen' : 'active', subdomain: o.empty || o.solo ? null : SUB, subdomain_catch_all: o.soleAddresses !== true, default_mailbox_id: o.empty ? null : MB_MAIN,
+      sending_state: o.suspended ? 'held' : 'ok', holds: o.suspended ? [{ reason_code: o.holdReason ?? 'auto_bounce', scope: 'send', since: NOW - 3 * HOUR }] : [], subdomain_changed_at: NOW - 40 * DAY, created_at: NOW - 40 * DAY,
     },
     mailboxes,
     addresses,
-    messages: o.empty || o.noAccount ? [] : makeMessages(120, o.arrivals === true),
+    messages: o.empty || o.noAccount ? [] : makeMessages(120, o.arrivals === true).filter((m) => !o.solo || m.mailbox_id === MB_MAIN),
     sends: o.empty ? [] : [
       { id: id24('5e', 11), mailbox_id: MB_MAIN, kind: 'compose', state: 'sent', block_reason: null, recipient_count: 1, size_bytes: 5_200, created_at: NOW - 2 * HOUR, updated_at: NOW - 2 * HOUR, recipients: [{ idx: 0, role: 'to', domain: 'acme.example.test', status: 'sent', internal: false, smtp_enhanced: '2.0.0', attempts: 1, next_attempt_at: null, address: 'billing@acme.example.test' }] },
       { id: id24('5e', 22), mailbox_id: MB_MAIN, kind: 'reply', state: 'deferred', block_reason: null, recipient_count: 1, size_bytes: 3_900, created_at: NOW - HOUR, updated_at: NOW - 30 * MIN, recipients: [{ idx: 0, role: 'to', domain: 'lab.example.test', status: 'deferred', internal: false, smtp_enhanced: '4.2.0', attempts: 2, next_attempt_at: NOW + 20 * MIN, address: 'reports@lab.example.test' }] },
@@ -498,7 +572,8 @@ export function world(o: Opts = {}): FixtureRule[] {
     return ms;
   };
   const summary = () => {
-    const mbs = visible().map((m) => ({ id: m.id, address: m.address, unread: m.unread }));
+    // A shared-only editor's summary lists none of theirs, as the API's (it counts the person's own mailboxes).
+    const mbs = visible().filter((m) => !o.sharedOnly || m.role === 'owner').map((m) => ({ id: m.id, address: m.address, unread: m.unread }));
     return {
       mailboxes: mbs, unread_total: mbs.reduce((n, m) => n + Number((m.unread as W).inbox), 0), sending_state: o.suspended ? 'held' : 'ok',
       forwarding_paused: o.fwdPaused === true, domains_failing: o.domainFailing ? 1 : 0, poll_seconds: 60, ...(o.realmLimited ? {} : { sends_today: 12, sends_max: 100 }),
@@ -517,13 +592,21 @@ export function world(o: Opts = {}): FixtureRule[] {
       return ok(w.account);
     }),
     reply(mailSummaryRoute, () => ok(summary())),
-    reply(routes.usage, () => ok({
-      ...(o.realmLimited ? {} : { tier: 'paid' }), resets_at: NOW + 15 * HOUR,
-      items: usageItems({ sendsUsed: sendsFull ? 100 : o.sendsUsed, mailboxesUsed: o.mailboxesFull ? 10 : visible().length, mode: o.notEntitled ? 'none' : 'full', forwarding: !o.forwardingOff, noUsed: o.realmLimited === true, noDomains: o.notEntitled === true, zeroAliases: o.zeroAliases }),
-      sending: { mode: o.notEntitled ? 'none' : 'full', state: o.suspended ? 'held' : 'ok', ...(o.suspended ? { reason_code: 'auto_bounce' } : {}), external_available: true },
-      forwarding: { available: o.forwardingOff ? 'off' : 'on' }, hooks: { computer_targets_available: !o.computerHooksOff }, image_proxy: !o.noImageProxy, ai_filter: { available: true },
-      mailboxes: visible().map((m) => ({ id: m.id, address: m.address, storage_used_bytes: (m.storage as W).used_bytes, storage_max_bytes: (m.storage as W).max_bytes, sends_today: 4, sends_max: 250 })),
-    })),
+    reply(routes.usage, () => {
+      // The account's own mailboxes (the usage answer counts and lists only the caller's own).
+      const ownCount = visible().filter((m) => m.role === 'owner').length;
+      const lower = o.noServer ? 'no_server' as const : o.freeTier ? 'free' as const : null;
+      return ok({
+        ...(o.realmLimited ? {} : { tier: lower ?? 'paid' }), resets_at: NOW + 15 * HOUR,
+        // The API names the plan that unlocks a limit: on the no-server plan, a free server's for mailboxes and sending.
+        items: lower
+          ? tierItems(lower, { mailboxesUsed: ownCount, zero: o.noServer === 'zero', noUsed: o.realmLimited === true, sendsUsed: sendsFull ? 5 : o.sendsUsed })
+          : usageItems({ sendsUsed: sendsFull ? 100 : o.sendsUsed, mailboxesUsed: o.mailboxesFull ? 10 : visible().length, mode: o.notEntitled ? 'none' : 'full', forwarding: !o.forwardingOff, noUsed: o.realmLimited === true, noDomains: o.notEntitled === true, zeroAliases: o.zeroAliases }),
+        sending: { mode: o.notEntitled || o.noServer ? 'none' : 'full', state: o.suspended ? 'held' : 'ok', ...(o.suspended ? { reason_code: o.holdReason ?? 'auto_bounce' } : {}), external_available: true },
+        forwarding: { available: o.forwardingOff ? 'off' : 'on' }, hooks: { computer_targets_available: !o.computerHooksOff }, image_proxy: !o.noImageProxy, ai_filter: { available: true },
+        mailboxes: visible().filter((m) => !lower || m.role === 'owner').map((m) => ({ id: m.id, address: m.address, storage_used_bytes: (m.storage as W).used_bytes, storage_max_bytes: (m.storage as W).max_bytes, sends_today: lower === 'free' ? Math.min(4, o.sendsUsed ?? 0) : lower ? 0 : 4, sends_max: lower === 'free' ? 5 : lower ? 0 : 250 })),
+      });
+    }),
     reply(routes.platformDomains, () => (o.notPilot ? ok({ items: [] }) : ok({ items: [
       { id: PD_MAIN.id, name: PD_MAIN.name, is_default: true, subdomains: true, usable: true },
       // A key limited to one realm is never told the plan detail: `unavailable` in place of `tier`.
@@ -1011,6 +1094,12 @@ const loading = (): FixtureRule[] => [
 export default defineFixtures({
   default: 'many',
   states: {
+    buyerWidgets: world({ empty: true, noServer: true }),
+    eligibleWidgets: world({ empty: true, noServer: true }),
+    unreadWidgets: world({ empty: true, noServer: true }),
+    buyer: [...buyerFixtures('buyer'), ...world({ empty: true, noServer: true })],
+    eligible: [...buyerFixtures('eligible'), ...world({ empty: true, noServer: true })],
+    availabilityUnread: [...buyerFixtures('availabilityUnread'), ...world({ empty: true, noServer: true })],
     /** Three mailboxes (one shared, read level), 120 messages in threads, sends, two offered domains, a custom domain, webhooks, rules, forwarding. */
     many: world(),
     /** As many, with received mail that reached Ada at an alias and at catch-all names (the list's To column, the
@@ -1030,6 +1119,8 @@ export default defineFixtures({
     notEntitled: world({ notEntitled: true }),
     /** Every mailbox slot used. */
     limitMailboxes: world({ mailboxesFull: true }),
+    /** No server on the account: no mailbox, and the way to the free server where Create mailbox would be. */
+    noServer: world({ empty: true, noServer: true }),
     /** A mailbox near its storage limit. */
     usageNear: world({ near: true }),
     /** Sending held (bounce rate). */

@@ -139,6 +139,10 @@ describe('route declarations', () => {
     expect(() => ok({ method: 'PUT', path: '/x', scope: 'agent', cas: { via: 'what' } as never })).toThrow(/ROUTE_INVALID: cas/);
     expect(() => ok({ method: 'PUT', path: '/x', scope: 'agent', cas: { via: 'etag', keys: ['a'] } as never })).toThrow(/ROUTE_INVALID: cas/);
     expect(ok({ method: 'PUT', path: '/x', scope: 'agent', cas: { via: 'etag' } }).cas).toEqual({ via: 'etag' });
+    // The optional form: only `optional: true`, only beside via 'etag'.
+    expect(ok({ method: 'PUT', path: '/x', scope: 'agent', cas: { via: 'etag', optional: true } }).cas).toEqual({ via: 'etag', optional: true });
+    expect(() => ok({ method: 'PUT', path: '/x', scope: 'agent', cas: { via: 'etag', optional: false } as never })).toThrow(/ROUTE_INVALID: cas/);
+    expect(() => ok({ method: 'PUT', path: '/x', scope: 'agent', body: ['a'], cas: { via: 'body', keys: ['a'], optional: true } as never })).toThrow(/ROUTE_INVALID: cas/);
   });
   it('an agent DELETE takes a body only when it declares deleteBody; kit and base are unchanged', () => {
     expect(() => ok({ method: 'DELETE', path: '/x', scope: 'agent', body: ['a'] })).toThrow(/body on DELETE/);
@@ -290,6 +294,20 @@ describe('typed refusals: daemon_paused, tool envelopes, ETags', () => {
     }
     await expect(api(put, { params: { id: 's' } })).rejects.toMatchObject({ notSent: true, code: 'CAS_REQUIRED' });
     expect(calls).toHaveLength(0);
+  });
+  it('an optional cas etag write: no ETag sends it with no If-Match (an agent that reports no revision); a quoted strong ETag is sent; anything else is refused unsent', async () => {
+    boot({ realm: R1 });
+    const put = defineRoute<unknown>({ method: 'PUT', path: `${S}/auto-review`, scope: 'agent', cas: { via: 'etag', optional: true } });
+    onFetch(() => ({ status: 200, body: { status: 'ok' } }));
+    await api(put, { params: { id: 's' } });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.headers['if-match']).toBeUndefined();
+    await api(put, { params: { id: 's' }, ifMatch: TAG });
+    expect(calls[1]!.headers['if-match']).toBe(TAG);
+    for (const v of ['W/"1"', '7', '*', '']) {
+      await expect(api(put, { params: { id: 's' }, ifMatch: v })).rejects.toMatchObject({ notSent: true, code: 'IF_MATCH_INVALID' });
+    }
+    expect(calls).toHaveLength(2);
   });
   it('a route without a cas etag refuses any ifMatch (agent routes included)', async () => {
     boot({ realm: R1 });

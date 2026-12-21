@@ -188,9 +188,10 @@ export function NewProject({ projects, inRealm, open, onOpenChange, pickGen, onW
             setName(v);
             setTaken(false);
           }}
-          // Enter makes the project (the drawer has no form element, so it never sends the computer).
+          // Enter makes the project (the drawer has no form element, so it never sends the computer). An Enter that ends an
+          // input method's composition (isComposing, or Safari's keyCode 229) is the IME's.
           onKeyDown={(e) => {
-            if (e.key !== 'Enter') return;
+            if (e.key !== 'Enter' || e.nativeEvent.isComposing || e.keyCode === 229) return;
             e.preventDefault();
             send();
           }}

@@ -1,5 +1,5 @@
 // Vitest: a shared-access (access key) session on every view of Notifications. Inbox and Notices both keep the page's
-// tabs, say where the account's lists are and offer the one way out (SignOutAction); Get notified opens. Core refuses the
+// tabs, say where the account's lists are and offer the one way out (the kit NoAccessState's `signOut`); Get notified opens. Core refuses the
 // account's lists unsent: no request of the inbox or the notices list ever reaches the server, whichever tab is opened.
 import type { FixtureRule } from '@core';
 import { describe, expect, it, vi } from 'vitest';
@@ -8,10 +8,12 @@ import { abuseRoutes } from './abuse';
 import { routes } from './data';
 import page from './page';
 import strings from './strings.en.json';
+import kitStates from '@kit/states/strings.en.json';
 
-// The shell's Sign out (renderPage draws no shell): the one way out both views offer.
+// The shell's Sign out (renderPage draws no shell): the one way out both views offer. The kit's NoAccessState reads it
+// from the shell context, so that is where it is given.
 const shell = vi.hoisted(() => ({ signOut: vi.fn() }));
-vi.mock('@kit', async (orig) => {
+vi.mock('@shell/context', async (orig) => {
   const m = await orig<Record<string, unknown>>();
   const real = m.useShellData as () => Record<string, unknown>;
   return { ...m, useShellData: () => ({ ...real(), signOut: shell.signOut }) };
@@ -28,12 +30,12 @@ describe('Notifications tabs in a shared-access session', () => {
     sent.length = 0;
     await renderPage(page, { state: 'access-key', path: '/notifications', rules });
     expect(await screen.findByText(strings['token.title'])).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: strings['token.signOut'] })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: kitStates['recipe.noAccess.signOut'] })).toBeInTheDocument();
     await tabs();
     await userEvent.click(screen.getByRole('tab', { name: strings['h.tab.notices'] }));
     expect(await screen.findByText(strings['an.noTokenTitle'])).toBeInTheDocument();
     expect(screen.getByText(strings['an.noToken'])).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: strings['token.signOut'] }));
+    await userEvent.click(screen.getByRole('button', { name: kitStates['recipe.noAccess.signOut'] }));
     expect(shell.signOut).toHaveBeenCalledTimes(1);
     await tabs();
     await userEvent.click(screen.getByRole('tab', { name: strings['h.tab.learn'] }));

@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Computers                                                               [Use with your agent]
+▌Computers             │  Your computers: start them, open a terminal, and manage access.
+ Files                 │   Computers   Servers   Projects
+ Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ Email                 │
+ Domains               │  · Enter your invite code
+ Board                 │    An invite code lets you request the Free plan.
+ Demo                  │    You can buy a server without a code.
+ Vault                 │
+                       │  Choose a shared plan to get started, or rent a whole server with bare metal.
+On this computer       │  [View shared plans] [Bare metal] [Add funds]
+ Programs              │  Adding funds tops up your wallet. Choose a server separately.
+ Schedules             │
+ Scripts               │    Invite code
+ Logs                  │    │ ______________ [Show what you typed]
+ Tunnels               │     Redeem
+ Notes                 │
+ AI                    │
+ VMs                   │  Questions
+                       │  ▸ What does a new computer come with?
+                       │  ▸ What are realms and projects?
+                       │  ▸ What does First project mean?
+                       │  ▸ How do People and Access rules work together?
+                       │  ▸ What can I do in a project shared with me?
+                       │  ▸ Why is a project marked “Not in this realm”?
+Account                │  ▸ Who can open my computer's programs?
+ Plans & Billing       │  ▸ How does the firewall work, and what does No internet block?
+ Referrals             │  ▸ How do I use a computer as a proxy, and what is an exit?
+ Keys and tokens       │  ▸ How do I use my own domain for a web address?
+ API                   │  ▸ How do I get a shell on my computer?
+ Notifications      26 │  ▸ What is the difference between a snapshot and a zip backup?
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

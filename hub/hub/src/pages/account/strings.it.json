@@ -10,7 +10,6 @@
   "token.title": "Le impostazioni dell'account restano associate all'account",
   "token.body": "Accedi direttamente all'account per vedere o modificare le impostazioni di accesso e sicurezza.",
   "token.section": "Sessione con accesso condiviso",
-  "token.signOut": "Esci",
   "loadFailed": "Caricamento non riuscito",
   "p.title": "Profilo",
   "p.email": "Email",

@@ -32,6 +32,7 @@ import {
   useMedia,
   useStrings,
   hubLocale,
+  unisolateShown,
 } from "@kit";
 import {
   alive,
@@ -150,6 +151,15 @@ const ZONE = (() => {
 })();
 const localTime = (ms: number): string =>
   new Intl.DateTimeFormat(hubLocale(), { dateStyle: "medium", timeStyle: "short" }).format(new Date(ms));
+/** Text built with t() whose raw values stay byte for byte: `build` puts each raw value in as a stand-in (one
+ *  private-use character, which no Latin run takes in, so the page isolates nothing around it), the page's own isolates
+ *  come out of the built text (unisolateShown), and the raw values replace their stand-ins after that. A realm named
+ *  `⁦--prod⁩` keeps its marks; the page's marks around a link or a token are gone. */
+function rawFilled(build: (raw: (value: string) => string) => string): string {
+  const values: string[] = [];
+  const text = unisolateShown(build((value) => String.fromCharCode(0xe000 + values.push(value) - 1)));
+  return text.replace(/[-]/g, (c) => values[c.charCodeAt(0) - 0xe000] ?? c);
+}
 
 export interface ShareDrawerProps {
   realms: readonly Realm[] | undefined;
@@ -467,18 +477,23 @@ export function ShareDrawer({
     const res = await mint(
       ctx,
       body as unknown as Record<string, unknown>,
+      // The message and the prompt are data (held, copied, pasted elsewhere): built with t(), so on an RTL page the
+      // isolates the page drew its Latin runs with come out before they are held (rawFilled), and the raw values (the
+      // realm's name, the addresses, the token) go in byte for byte after that, their own marks included.
       (token, expires) =>
-        shareText({
-          head: t("share.textHead", { place: where }),
-          how: site ? t("share.textHow", { url: site }) : null,
-          realm: t("share.textRealm", { realm: where }),
-          can: t("share.textCan", { rights: can }),
-          token: t("share.textToken", { token }),
-          ends: expires ? t("share.textEnds", { date: utc(expires) }) : null,
-        }),
+        rawFilled((raw) =>
+          shareText({
+            head: t("share.textHead", { place: raw(where) }),
+            how: site ? t("share.textHow", { url: raw(site) }) : null,
+            realm: t("share.textRealm", { realm: raw(where) }),
+            can: t("share.textCan", { rights: can }),
+            token: t("share.textToken", { token: raw(token) }),
+            ends: expires ? t("share.textEnds", { date: utc(expires) }) : null,
+          }),
+        ),
       asked,
       api
-        ? (token, expires) => sharePromptOf(t, { place: where, can, api, expires }, token)
+        ? (token, expires) => rawFilled((raw) => sharePromptOf(t, { place: raw(where), can, api: raw(api), expires }, raw(token)))
         : undefined,
       site ? (token) => shareLink(site, token, target) : undefined,
     );

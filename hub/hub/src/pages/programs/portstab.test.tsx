@@ -3,6 +3,7 @@
 // ready, loading, failed, empty, and a token session without the alias permission.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { aliasRoutes, answers, reply } from '@core';
 import type * as Core from '@core';
 import page from './page';
 import strings from './strings.en.json';
@@ -133,6 +134,16 @@ describe('Programs: Ports & aliases tab', () => {
     await renderPage(page, { state: 'ports-long-noscripts', path: PATH });
     const table = await aliasesTable();
     expect(await within(rowOf(table, 'lively-harbor-aik27wtzxcjd0vw3')).findByText("Script at /probe-ai (couldn't check)")).toBeInTheDocument();
+  });
+
+  it('a public link with no script folder number (0) says it could not be checked, never "checking" for good', async () => {
+    const zero = { id: 'al-zero', alias: 'calm-heron-z0kq', url: 'https://calm-heron-z0kq.atlas.computers.example.test/', index: 0, program: 'exec', target_path: '/probe-ai', allow_path_override: false, created_at: '2026-10-20T10:00:00Z' };
+    await renderPage(page, { path: PATH, rules: [reply(aliasRoutes.list, answers.ok({ data: { aliases: [zero] } }))] });
+    const table = await aliasesTable();
+    const path = strings['pa.to.inFolder'].replace('{{path}}', '/probe-ai').replace('{{n}}', '0');
+    const row = await waitFor(() => rowOf(table, 'calm-heron-z0kq'));
+    expect(await within(row).findByText(strings['pa.to.scriptUnchecked'].replace('{{path}}', path))).toBeInTheDocument();
+    expect(within(row).queryByText(strings['pa.to.scriptReading'].replace('{{path}}', path))).toBeNull();
   });
 
   it('how to use your own domain lives in the Questions FAQ without a duplicate disclosure card', async () => {

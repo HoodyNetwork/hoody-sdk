@@ -53,9 +53,12 @@ export const TextField: typeof Web.TextField = (props) => {
   useImperativeHandle(inputRef as Ref<HTMLInputElement & HTMLTextAreaElement> | undefined, () => elementLike(handle, () => latestValue.current), []);
   const [focused, setFocused] = useState(false);
   const atFocus = useRef(value);
+  // Whether the last key came without Shift, Alt (meta), Ctrl or Super: only such an Enter is the field's `onEnter`, as on
+  // the web; a modified Enter goes to the form as any other Enter would.
+  const plainKey = useRef(true);
   const v = useValidation({
     name: props.name, value, empty: value === '', isRequired: props.isRequired, validate: props.validate,
-    isInvalid: props.isInvalid, errorMessage, validationBehavior: props.validationBehavior, focus: () => handle.current?.focus(),
+    isInvalid: props.isInvalid, errorMessage, validationBehavior: props.validationBehavior, isDisabled, focus: () => handle.current?.focus(),
   });
   const hadError = useRef(false);
   useEffect(() => {
@@ -94,8 +97,13 @@ export const TextField: typeof Web.TextField = (props) => {
         autoFocus={props.autoFocus}
         colour={mono ? 'ink' : undefined}
         sem={fieldSem({ label: label || props['aria-label'], description, error: v.error, invalid: v.invalid, required: props.isRequired })}
-        onSubmit={() => form?.submit()}
-        onKey={props.onKeyDown ? (k) => { const d = domKey(k); props.onKeyDown!(d.event as never); return d.taken(); } : undefined} // contract-any: a DOM-shaped key slice, not a KeyboardEvent
+        // A single-line field's `onEnter` takes the Enter, as on the web (no form submit); a terminal key is never composing.
+        onSubmit={() => { if (props.onEnter && !multiline && plainKey.current) props.onEnter(); else form?.submit(); }}
+        onKey={(k) => {
+          plainKey.current = !(k.ctrl || k.meta || k.option || k.shift || k.super);
+          if (!props.onKeyDown) return false;
+          const d = domKey(k); props.onKeyDown(d.event as never); return d.taken(); // contract-any: a DOM-shaped key slice, not a KeyboardEvent
+        }}
         onFocusChange={(f) => {
           setFocused(f);
           if (f) { atFocus.current = latestValue.current; props.onFocus?.(FOCUS_EVENT); props.onFocusChange?.(true); }
@@ -273,7 +281,7 @@ export const Checkbox: typeof Web.Checkbox = ({ label, description, disabledReas
   });
   const on = state.isSelected;
   const mixed = rest.isIndeterminate === true;
-  const v = useValidation({ name: rest.name, value: on, empty: !on, isRequired: rest.isRequired, validate: rest.validate, isInvalid: rest.isInvalid, validationBehavior: rest.validationBehavior, focus: () => {} });
+  const v = useValidation({ name: rest.name, value: on, empty: !on, isRequired: rest.isRequired, validate: rest.validate, isInvalid: rest.isInvalid, validationBehavior: rest.validationBehavior, isDisabled, focus: () => {} });
   // Indeterminate is a look over the stored value: a press flips that value, as the web's native checkbox does.
   const toggle = (): void => state.toggle();
   return (
@@ -337,7 +345,8 @@ export const CheckboxGroup: typeof Web.CheckboxGroup = ({ label, description, er
   const validate = rest.validate;
   const v = useValidation<readonly string[]>({
     name: rest.name, value, empty: value.length === 0, isRequired: rest.isRequired, validate: validate ? (list) => validate([...list]) : undefined,
-    isInvalid: rest.isInvalid, errorMessage, validationBehavior: rest.validationBehavior, focus: () => {},
+    // The web group spreads pageErrorProps after the caller's props: a page error validates 'aria' whatever was asked.
+    isInvalid: rest.isInvalid, errorMessage, validationBehavior: (rest.isInvalid ?? errorMessage) ? 'aria' : rest.validationBehavior, isDisabled, focus: () => {},
   });
   return (
     <CheckboxGroupContext.Provider value={{ value, toggle, disabled: isDisabled, readOnly, limit: rest.limit }}>

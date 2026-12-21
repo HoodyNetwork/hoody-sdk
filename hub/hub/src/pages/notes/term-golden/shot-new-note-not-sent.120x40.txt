@@ -37,4 +37,4 @@ Account                │    ember This computer needs attention before its not
  Support             2 │
                        │
 hub.example.test       │
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

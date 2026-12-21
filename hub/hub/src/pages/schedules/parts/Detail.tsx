@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type HistoryRun, useHistory, useReveal } from '../data';
 import { mask, type SchedRow } from '../logic';
 import strings from '../strings.en.json';
-import { firstOutputLine, newestFailed } from './failLine';
+import { firstOutputLine, newestFailed, opensOutput } from './failLine';
 import { LastPill } from './LastPill';
 import { termNameCell } from './NameCell';
 import { OpNote } from './OpNote';
@@ -120,8 +120,8 @@ function History({ row, now, zone, history, open, onOpened }: { row: SchedRow; n
         getRowId={(r) => r.id}
         bare
         fill={false}
-        canExpand={(r) => r.result === 'failed' || r.result === 'lost'}
-        renderExpanded={(r) => (r.output ? <CodeBlock code={mask(r.output)} label={t('hist.output')} wrap lang="ansi" /> : <RowNote>{t('hist.noOutput')}</RowNote>)}
+        canExpand={opensOutput}
+        renderExpanded={(r) => (r.output?.trim() ? <CodeBlock code={mask(r.output)} label={t('hist.output')} wrap lang="ansi" /> : <RowNote>{t('hist.noOutput')}</RowNote>)}
         {...(ask ? { openRow: ask } : {})}
         onRowOpened={opened}
       />
@@ -296,8 +296,10 @@ export function Detail({ row, now, zone, op, onPause, onDelete, onCheck, onDismi
           {failedRun && failLine && (
             <Stack gap={1}>
               <Row gap={2} wrap align="center">
-                <LastPill tone="danger">{lastWord}</LastPill>
-                {failedRun.at != null && <RowNote><When at={failedRun.at} /></RowNote>}
+                {/* What History says of this run (the row's last result may be from an earlier read, e.g. "Worked"). */}
+                <LastPill tone={histTone(failedRun.result)}>{histWord(t, failedRun)}</LastPill>
+                {/* The time as History writes it (the schedule's clock and zone), so the line and the run's row agree. */}
+                {failedRun.at != null && <RowNote><When at={failedRun.at} text={lastWhen(failedRun.at)} /></RowNote>}
                 <TextButton onPress={() => setOpenAsk({ id: failedRun.id, row: row.key, seq: (askSeq.current += 1) })}>{t('hist.seeOutput')}</TextButton>
               </Row>
               <RowNote>{failLine}</RowNote>

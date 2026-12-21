@@ -1,3 +1,4 @@
+import { FreePlanAvailability } from '@kit';
 // The bots page: every Bot on the realm's running computers in a searchable table, and one Bot's
 // page beside it. Selection, tabs, settings and drawers live in the URL (?sel=, ?tab=,
 // ?settings=, ?drawer=), so Back works and every state deep-links.
@@ -35,17 +36,17 @@ import {
   useSearchParam,
   useSelection,
   useStrings,
+  ComputerReads,
   GroupNotes,
   ItemList,
   type DataTableProps,
-  type GroupNote,
+  type ComputerReadFailure,
   type RowActionEntry,
   OutcomeBanner,
   Tag,
   HeldFromLink,
   ComputerLink,
   CountryFlag,
-  PageLinkTo,
   flagged,
   followPageLink,
   usePageLink,
@@ -96,6 +97,10 @@ export default function BotsPage() {
   // The computer whose Resume was pressed last, with the context of that press: what a refused one names, only while that
   // context lives (another realm or account never sees it). One that may have gone through names its own (core holds it).
   const [resumedOn, setResumedOn] = useState<{ computerId: string; ctx: Ctx } | null>(null);
+  // Try again shows busy until its reads answer: a failed computer's note stays up while it is read again (useBotLists
+  // holds the failure), so without this the press would show nothing at all. Declared before every use (the grouped notes
+  // read it while the table's groups are built).
+  const [retrying, setRetrying] = useState(false);
   const [selected] = useSelection();
   // Another Bot picked in the list beside an open Bot keeps every scroller where it is: the router would otherwise copy the
   // last Bot's scroll onto the new one after it is drawn, and its log, which opens at its end, would open where the last
@@ -134,7 +139,7 @@ export default function BotsPage() {
   // measure cannot size: they keep their widths and cut with the cell tooltip.
   // Bots group by computer once they span more than one (a computer with only a note counts: its note lives in its group):
   // a row under its computer's header does not name it again, in the list or the table (no COMPUTER column then).
-  const noted = computers.filter(hasNotes);
+  const noted = computers.filter((c) => c.hasMore);
   const spanning = new Set([...bots.map((b) => b.computerId), ...noted.map((c) => c.id)]).size > 1;
   // The web cards and open list share groups. The table keeps the computer groups.
   const [present, setPresent] = usePresentation('bots', 'cards');
@@ -425,6 +430,14 @@ export default function BotsPage() {
   );
 
   const loading = computersQ.isPending || botsQ.isPending;
+  const checking = computers.some((c) => c.reading);
+  const startingUp = computers.some((c) => c.state === 'starting');
+  const refreshComputers = computersQ.refetch;
+  useEffect(() => {
+    if (!startingUp) return;
+    const timer = setInterval(() => void refreshComputers({ cancelRefetch: false }), 15_000);
+    return () => clearInterval(timer);
+  }, [startingUp, refreshComputers]);
   // ?computer=<id> naming a computer that is not running: its Bots are not listed, so say why instead of a bare no-match;
   // one that names no computer here says so, whether or not anything runs (the raw id is never printed).
   // The param is the filter's own value, a computer id; Computers, Logs and Guide link with its handle (name.last4), which
@@ -457,7 +470,7 @@ export default function BotsPage() {
       { id: 'needs', label: t('filter.needs'), value: (r) => (needsYou(r) ? 'yes' : undefined), options: [{ value: 'yes', label: t('filter.needs.yes') }] },
     ],
     isLoading: loading,
-    error: botsQ.error,
+    error: botsQ.data ? null : botsQ.error,
     pageSize: 20,
   });
   const rows = view.rows;
@@ -496,7 +509,7 @@ export default function BotsPage() {
   // read (before that, the pager still has rows to give).
   const moreSayable = view.q.trim() === '' && view.query.q.trim() === '' && view.page >= view.pages;
   const sayMore = (c: Computer): boolean => moreSayable && bots.some((b) => b.computerId === c.id);
-  const notesNow = (c: Computer): boolean => hasNotes(c.hasMore && !sayMore(c) ? { ...c, hasMore: false } : c);
+  const notesNow = (c: Computer): boolean => c.hasMore && sayMore(c);
   // Bots paused after a sign-in change: the agent never lists them, it only counts them per computer (suspended_count). So
   // they are a Paused group of their own, under "Needs your attention" (or first, by computer): one line per computer with
   // its count, the reason and its Resume (that computer's Bots). A computer with Bots in the list counts its paused ones as
@@ -519,10 +532,8 @@ export default function BotsPage() {
     })),
   ];
   const pausedInTable = (byPriority || grouped) && bots.length > 0 && view.matched > 0;
-  // By computer: the Paused group first, then a computer with something to fix (Bots paused, a read that failed), then the
-  // computer with a waiting Bot; a computer with only another note comes after those with Bots. Each computer's own notes
-  // (a failed read, more than listed, starting, another realm) are its group's first row, and its paused Bots also show
-  // as a count beside its name, which a collapsed group keeps.
+  // Paused Bots still have their own actions. Unread computers are accounted for once
+  // above the list, never as empty groups with an invented zero count.
   const groups: TableGroup[] = (() => {
     if (byPriority) {
       const labels = { requests: t('list.groupNeed'), active: t('list.busy'), others: t('list.quiet'), helpers: t('list.idleHelpers') };
@@ -534,7 +545,7 @@ export default function BotsPage() {
     }
     if (!grouped) return [];
     const ids = [...new Set([...rows.map((r) => r.computerId), ...computers.filter(notesNow).map((c) => c.id)])];
-    const fix = (id: string) => computers.some((c) => c.id === id && (c.suspended > 0 || c.listState === 'failed'));
+    const fix = (id: string) => computers.some((c) => c.id === id && c.suspended > 0);
     const rank = (id: string) => (fix(id) ? -1 : Math.min(Number.MAX_SAFE_INTEGER, ...rows.filter((r) => r.computerId === id).map((r) => STATUS_RANK[r.status])));
     return [...pausedGroups, ...ids
       .sort((a, b) => rank(a) - rank(b))
@@ -545,11 +556,11 @@ export default function BotsPage() {
           id,
           label: c ? flagged(c.flag, c.name) : id,
           // The count in words (countLabel): "2 Bots", and "No Bots" for a group that holds only its note.
-          // Never a count that is not known or not true: a computer whose Bots could not be read says so, and one
+          // Failed reads have their own notice above the list. A computer
           // whose only Bots are paused shows no count of them (its paused count says "1 paused").
           // Paused Bots are counted in the same quiet words, after it: "3 Bots · 1 paused", or "1 paused" alone.
-          countLabel: [n > 0 ? t('list.count', { count: n }) : c?.listState === 'failed' ? t('group.countFailed') : c && c.suspended > 0 ? '' : t('group.countNone'), c && c.suspended > 0 ? t('group.paused', { count: c.suspended }) : ''].filter(Boolean).join(' · '),
-          ...(c && notesNow(c) ? { note: <ComputerNotes computer={c} named={false} more={sayMore(c)} onRetry={() => refetch()} /> } : {}),
+          countLabel: [n > 0 ? t('list.count', { count: n }) : c && c.suspended > 0 ? '' : t('group.countNone'), c && c.suspended > 0 ? t('group.paused', { count: c.suspended }) : ''].filter(Boolean).join(' · '),
+          ...(c && notesNow(c) ? { note: <GroupNotes name={c.name} notes={[{ id: 'more', text: t('notice.more') }]} /> } : {}),
         };
       })];
   })();
@@ -560,11 +571,12 @@ export default function BotsPage() {
     setResumedOn({ computerId, ctx: capture() });
     void resume.run({ action: 'resume', computerId, suspended: computers.find((c) => c.id === computerId)?.suspended });
   };
-  const failed = computersQ.isError || botsQ.isError;
+  const failed = (computersQ.isError && !computersQ.data) || (botsQ.isError && !botsQ.data);
+  const staleList = !failed && (computersQ.isError || botsQ.isError);
   const parsedSel = parseBotKey(selected);
   const refetch = () => {
-    void computersQ.refetch();
-    void botsQ.refetch();
+    setRetrying(true);
+    void Promise.allSettled([computersQ.refetch(), botsQ.refetch()]).then(() => setRetrying(false));
   };
 
   const firstRequest = webCards ? rows.find(needsYou) : undefined;
@@ -602,14 +614,31 @@ export default function BotsPage() {
     ];
   };
 
+  // A short all-stopped list and the filtered stopped screen already own their Start actions.
+  // A stopped computer is listed only when it is the one the person filtered to, or when nothing runs and the stopped
+  // list is long (folded here): one running computer's failed read never lists every stopped computer.
+  const gaps = staleList || !!stoppedFilter || computers.some((c) => c.listState !== 'ok' || c.state === 'starting' || c.state === 'attention');
+  const foldedStops = !running.length && !stoppedFilter && stopped.length > 5;
+  const unread = computers.filter((c) => c.state === 'stopped'
+    ? foldedStops || (running.length > 0 && c.id === computerParam)
+    : c.listState !== 'ok' || c.state !== 'running');
+  const emptyKind = checking ? 'checking' : running.every((c) => c.listState !== 'ok') ? 'unavailable' : 'incomplete';
   const notices = (
     <ComputerNotesStrip
       computers={grouped && bots.length > 0 && view.matched > 0 ? [] : computers}
+      unread={unread}
+      retryFor={computersQ.retryBots}
+      actionFor={(c) => {
+        if (c.state === 'stopped') return { label: t('list.stoppedComputer.start'), onPress: () => void start.run({ computerId: c.id }), busy: start.running, disabled: start.heldComputer(c.id) };
+        const open = computerGoes(c).openComputer;
+        return open && c.state !== 'starting' ? { label: t('row.openComputer'), onPress: open } : undefined;
+      }}
       paused={pausedInTable ? [] : pausedOn}
       pausedWords={pausedWords}
       sayMore={sayMore}
       allComputers={computers}
       onRetry={refetch}
+      retrying={retrying}
       rereadBots={computersQ.rereadBots}
       onResume={resumeOn}
       resuming={resume.running}
@@ -634,6 +663,7 @@ export default function BotsPage() {
   else if (failed) list = <ErrorState title={t('list.error')} error={computersQ.error ?? botsQ.error} onRetry={refetch} />;
   else if (computers.length === 0)
     list = (
+      <FreePlanAvailability title={t('list.computerRequired')}>
       <EmptyState
         icon="computer"
         title={t('list.noComputer.title')}
@@ -644,6 +674,7 @@ export default function BotsPage() {
           ) : undefined
         }
       />
+      </FreePlanAvailability>
     );
   else if (running.length === 0 && unknownFilter)
     list = (
@@ -679,12 +710,12 @@ export default function BotsPage() {
     list = (
       <EmptyState
         icon="play"
-        title={t('list.noRunning.title')}
-        body={t('list.noRunning.body')}
-        action={
+        title={t(stopped.length ? 'list.noRunning.title' : 'list.attention')}
+        body={t(stopped.length ? 'list.noRunning.body' : 'list.attentionBody')}
+        action={!foldedStops && stopped.length > 0 &&
           <div className={p.stoppedList}>
             <ul className={p.stoppedRows} aria-label={t('list.noRunning.title')}>
-              {stopped.slice(0, 5).map((comp, i) => (
+              {stopped.map((comp, i) => (
                 <li key={comp.id} className={p.stoppedRow}>
                   <span className={p.cell}>
                     <span aria-hidden="true"><CountryFlag code={comp.flag} /></span>
@@ -705,7 +736,6 @@ export default function BotsPage() {
             </ul>
           </div>
         }
-        secondary={stopped.length > 5 ? <PageLinkTo href={computerLinks.list} variant="nav" plain>{t('list.moreStopped', { count: stopped.length - 5 })}</PageLinkTo> : undefined}
       />
     );
   else {
@@ -724,7 +754,6 @@ export default function BotsPage() {
           bot, menu, host: computerOf(bot.computerId), action: responseFor(bot), primary: bot.key === firstRequest?.key,
           task: bot.key === firstWorking?.key ? task : undefined, now: nowLine(bot), notes: appNotes(bot, false),
         }) : undefined}
-        railLayout={webRail ? { reserveGutter: true } : undefined}
         // The Cards | List switch is the kit's, in the list toolbar as on Computers, Notes, Vault and Schedules (beside an
         // open Bot the kit leaves it out: the rail draws rows either way; on a phone it folds into the view options).
         presentChoice={{ value: present, onChange: setPresent }}
@@ -744,15 +773,15 @@ export default function BotsPage() {
           bots.length === 0 ? (
             <EmptyState
               icon="bot"
-              title={t(sum.suspended ? 'list.suspended' : 'empty.title')}
-              body={t(sum.suspended ? 'list.suspendedBody' : 'empty.body')}
-              hint={<ChatNames text={t('empty.reach', CHAT_SLOTS)} />}
-              action={
+              title={sum.suspended ? t('list.suspended') : checking || gaps ? t(`list.${emptyKind}`) : t('empty.title')}
+              body={sum.suspended ? t('list.suspendedBody') : checking || gaps ? t(`list.${emptyKind}Body`) : t('empty.body')}
+              hint={!checking && !gaps && <ChatNames text={t('empty.reach', CHAT_SLOTS)} />}
+              action={(!gaps || sum.suspended > 0) && !checking &&
                 <Button variant={sum.suspended ? 'secondary' : 'primary'} icon="plus" onPress={() => setDrawer('new')}>
                   {t('action.new')}
                 </Button>
               }
-              secondary={
+              secondary={!checking && !gaps &&
                 <>
                   <GuideConnectLink />
                   <FaqLink item={byId.whatIsBot}>{t('empty.more')}</FaqLink>
@@ -765,7 +794,7 @@ export default function BotsPage() {
     );
   }
 
-  const subtitle = running.length === 0 && computers.length > 0 ? t('subtitle.noRunning') : t('subtitle');
+  const subtitle = running.length === 0 && stopped.length > 0 ? t('subtitle.noRunning') : t('subtitle');
 
   return (
     <>
@@ -775,14 +804,21 @@ export default function BotsPage() {
         header={{
           title: t('title'),
           subtitle,
-          primaryQuiet: !!firstRequest,
+          // One accent per screen: an open Bot's pane owns it, so New Bot stays in the header, quiet, in every desktop layout
+          // (the list hidden, Details open); a one-pane screen hides the header under an open Bot, and no floating button
+          // covers it (ListDetailPage primaryAsFab).
+          primaryQuiet: !!firstRequest || !!parsedSel,
           actions: <AgentHint page="bots" facts={agentFacts} />,
-          // The empty list's own New Bot is the one primary while it shows; an open Bot's pane has its own (a view has one primary action).
-          primary: running.length === 0 || (tableDrawn && bots.length === 0) || parsedSel ? undefined : { label: t('action.new'), icon: 'plus', onPress: () => setDrawer('new') },
+          // The empty list's own New Bot is the one primary while it shows.
+          primary: running.length === 0 || (tableDrawn && bots.length === 0) ? undefined : { label: t('action.new'), icon: 'plus', onPress: () => setDrawer('new') },
         }}
+        banner={staleList ? <ComputerReads failures={[{
+          id: 'inventory', inventory: true, context: t('list.last'), error: computersQ.error ?? botsQ.error,
+          retry: refetch, busy: retrying,
+        }]} /> : undefined}
         toolbar={tableDrawn && bots.length > 0 ? (parsedSel ? undefined : summary) : notices}
         list={list}
-        detail={parsedSel ? <BotPane row={bots.find((b) => b.key === selected)} botKey={selected as string} computers={computers} realms={realms} models={models} listLoaded={!loading} /> : null}
+        detail={parsedSel ? <BotPane row={bots.find((b) => b.key === selected)} botKey={selected as string} computers={computers} realms={realms} models={models} listLoaded={!loading && !computerOf(parsedSel.computerId)?.reading} /> : null}
       />
       <Suspense fallback={null}>
         <NewBotDrawer
@@ -811,28 +847,9 @@ function AgentOutNote({ computer: c, reread }: { computer: Computer; reread: (co
   return <AgentSignIn comp={comp} state={state} place="own" />;
 }
 
-/** A computer has something to say about its Bots list: its read failed or serves another realm, it is starting, or it has
- * more Bots than listed. Its paused Bots are the Paused group's (PausedList). */
 /** One notice of the strip in its own box (a rule under it). */
 function NoticeBox({ children }: { children: ReactNode }) {
   return <div className={p.noticeBox}>{children}</div>;
-}
-
-const hasNotes = (c: Computer): boolean => c.listState !== 'ok' || c.hasMore || c.state === 'starting';
-
-/** What reading one computer's Bots gave: one note each, with its one action, through the kit's shared GroupNotes
- * In the notices strip each names the computer; in the computer's own group (`named` false)
- * the header above already does, and each action's name says which computer it acts on. */
-function ComputerNotes({ computer: c, named = true, more = true, onRetry }: { computer: Computer; named?: boolean; more?: boolean; onRetry: () => void }) {
-  const t = useStrings(strings);
-  const notes: GroupNote[] = [
-    // A computer's list keeps only that its read failed, not why; Try again reads it again.
-    ...(c.listState === 'failed' ? [{ id: 'failed', tone: 'warn' as const, text: t('notice.failedShort'), action: { label: t('action.tryAgain'), onPress: onRetry } }] : []),
-    ...(c.listState === 'other_realm' ? [{ id: 'realm', text: t('notice.otherRealm') }] : []),
-    ...(c.state === 'starting' ? [{ id: 'starting', text: t('notice.starting') }] : []),
-    ...(c.hasMore && more ? [{ id: 'more', text: t('notice.more') }] : []),
-  ];
-  return <GroupNotes name={c.name} named={named} notes={notes} />;
 }
 
 /** The Paused group's lines where the table draws no groups (no Bot matches, one computer, no Bot listed): one kit row per
@@ -901,7 +918,11 @@ function StartHeldNotice({ h, name, onCheck, onDismiss }: { h: StartHold; name: 
 }
 
 /** The list's notices, one stack: a held start, the sign-in, then each computer's notes. In the table's `toolbarNote`, or above an empty state. */
-export function ComputerNotesStrip({ computers, paused = [], pausedWords, allComputers, holds, onRetry, rereadBots, onResume, resuming, resumed, starting, onCheckStart, onDismissStart, sayMore = () => true }: { computers: readonly Computer[]; paused?: readonly Computer[]; pausedWords?: (c: Computer) => string; allComputers: readonly Computer[]; holds: readonly StartHold[]; onRetry: () => void; sayMore?: (c: Computer) => boolean; rereadBots?: (computerId: string) => Promise<boolean>; onResume: (computerId: string) => void; resuming: boolean; resumed?: ResumeShown; starting: boolean; onCheckStart: () => void; onDismissStart: (shown: { computerId: string; hold: string }) => void }) {
+export function ComputerNotesStrip({ computers, unread = computers.filter((c) => c.listState !== 'ok' || c.state !== 'running'), retryFor, actionFor, paused = [], pausedWords, allComputers, holds, onRetry, retrying = false, rereadBots, onResume, resuming, resumed, starting, onCheckStart, onDismissStart, sayMore = () => true }: {
+  unread?: readonly Computer[];
+  retryFor?: (id: string) => (() => unknown) | undefined;
+  actionFor?: (c: Computer) => ComputerReadFailure['action'];
+  computers: readonly Computer[]; paused?: readonly Computer[]; pausedWords?: (c: Computer) => string; allComputers: readonly Computer[]; holds: readonly StartHold[]; onRetry: () => void; retrying?: boolean; sayMore?: (c: Computer) => boolean; rereadBots?: (computerId: string) => Promise<boolean>; onResume: (computerId: string) => void; resuming: boolean; resumed?: ResumeShown; starting: boolean; onCheckStart: () => void; onDismissStart: (shown: { computerId: string; hold: string }) => void }) {
   const t = useStrings(strings);
   const { target } = useCore();
   // A Resume that may have gone through shows here with Check again (a read) and the warned Dismiss; a refused one says so.
@@ -918,11 +939,18 @@ export function ComputerNotesStrip({ computers, paused = [], pausedWords, allCom
   // The warning belongs to the sends shown when it armed (the kit's one rule, useStopQuestion): its confirm frees those,
   // never one held after, and other sends in their place, or a settled Resume, close it.
   const resumeStop = useStopQuestion(resumeRows === undefined ? undefined : resumeHeld.map((r) => r.hold).join(' '), !!resumed && resumeKind === 'pending' && resumeFreeable);
-  // A sign-in acts only on the computer the Hub shows, so its box sits here whether or not that computer has a group row (which keeps the failed line).
+  // Sign-in acts only on the selected computer, independent of the list's grouping.
   const signedOut = rereadBots ? allComputers.find((c) => c.agentOut === true && c.id === target?.container?.id) : undefined;
   // A computer's "more Bots" note counts only where the page says it now (sayMore).
-  const rows = computers.filter((c) => hasNotes(c.hasMore && !sayMore(c) ? { ...c, hasMore: false } : c));
-  if (rows.length === 0 && paused.length === 0 && !starting && holds.length === 0 && !signedOut && resumeKind === null) return null;
+  const rows = computers.filter((c) => c.hasMore && sayMore(c));
+  // The selected signed-out computer has the sign-in box above: no second row for it (its Try again cannot help).
+  const failures = unread.filter((c) => c.id !== signedOut?.id).map((c): ComputerReadFailure => ({
+    id: c.id, name: c.name, error: c.readError, at: c.readAt,
+    reason: c.state !== 'running' ? c.state : c.agentOut ? 'signedOut' : c.listState === 'other_realm' ? 'chooseRealm' : undefined,
+    retry: c.state === 'running' && c.listState === 'failed' ? retryFor?.(c.id) ?? onRetry : undefined,
+    action: actionFor?.(c), busy: retrying,
+  }));
+  if (failures.length === 0 && rows.length === 0 && paused.length === 0 && !starting && holds.length === 0 && !signedOut && resumeKind === null) return null;
   const nameOf = (id: string): string | null => allComputers.find((c) => c.id === id)?.name ?? null;
   const resumeName = resumeAt ? nameOf(resumeAt) : null;
   return (
@@ -949,9 +977,10 @@ export function ComputerNotesStrip({ computers, paused = [], pausedWords, allCom
         onConfirm={resumeStop.confirm}
       />
       {signedOut && rereadBots ? <NoticeBox><AgentOutNote key={signedOut.id} computer={signedOut} reread={rereadBots} /></NoticeBox> : null}
+      <ComputerReads failures={failures} />
       {paused.length > 0 && <PausedList computers={paused} words={pausedWords ?? ((c) => t('list.count', { count: c.suspended }))} onResume={onResume} resuming={resuming} />}
       {rows.map((c) => (
-        <ComputerNotes key={c.id} computer={c} more={sayMore(c)} onRetry={onRetry} />
+        <GroupNotes key={c.id} name={c.name} named notes={[{ id: 'more', text: t('notice.more') }]} />
       ))}
     </>
   );

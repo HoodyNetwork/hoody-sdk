@@ -7,8 +7,10 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { queryClient } from '@core/query';
-import { boot, onFetch, settle } from '@core/test/env';
-import { useFreeServer, useServerKinds } from './data';
+import { refreshServerNames } from '@core';
+import { boot, onFetch, settle, UID } from '@core/test/env';
+import { useFreeServer, useServerKinds, useUsage } from './data';
+import { aiUsage, freeName } from './logic';
 
 function Probe() {
   const free = useFreeServer();
@@ -47,8 +49,46 @@ const FREE = 'aa11bb22cc33dd44ee55ff66';
 const PAID = '0102030405060708090a0b0c';
 const row = (id: string, o: Record<string, unknown> = {}, server: Record<string, unknown> = {}) => ({ server_id: id, ...o, server: { id, name: 'ash-3', ...server } });
 
+function Usage() {
+  const kinds = useServerKinds();
+  const usage = useUsage();
+  const rows = aiUsage(usage.data, [], [], kinds.data, kinds.placements);
+  return <p data-testid="usage">{rows.servers.map((r) => r.name).join(' / ')} | {freeName(usage.data, kinds.data ?? {}, kinds.placements)}</p>;
+}
+
 describe('the Free column read: GET /rentals, the kinds read', () => {
   beforeEach(() => queryClient.clear());
+
+  it.each([undefined, 'Bright Lynx'])('updates usage and the free-server notice by id without refreshing the lanes (previous name %s)', async (previous) => {
+    boot();
+    let usageCalls = 0;
+    let renamed = false;
+    onFetch((c) => {
+      if (c.url.endsWith('/rentals')) return { status: 200, body: { data: [
+        row(FREE, { is_free_tier: true }, { city: 'Denver', display_name: renamed ? 'Denver Lab' : previous }),
+        row(PAID, { is_free_tier: false }, { is_vm: false, display_name: renamed ? 'Calm Falcon' : 'Swift Otter' }),
+        row(PAID, { status: 'expired' }, { display_name: 'Past rental' }),
+      ] } };
+      if (c.url.endsWith('/free-ai-usage')) {
+        usageCalls++;
+        return { status: 200, body: { data: { servers: [
+          { status: 'ok', server: { id: PAID, display_name: 'Swift Otter' } },
+          { status: 'unavailable', server: { id: FREE, display_name: previous } },
+        ] } } };
+      }
+      return { status: 200, body: { data: [] } };
+    });
+    const view = render(<QueryClientProvider client={queryClient}><Usage /></QueryClientProvider>);
+    await act(flush);
+    const initial = previous ?? 'Free · Denver';
+    expect(screen.getByTestId('usage')).toHaveTextContent(`Swift Otter / ${initial} | ${initial}`);
+    renamed = true;
+    await act(() => refreshServerNames(UID));
+    await act(flush);
+    expect(screen.getByTestId('usage')).toHaveTextContent('Calm Falcon / Denver Lab | Denver Lab');
+    expect(usageCalls).toBe(1);
+    view.unmount();
+  });
 
   it('the free row gives its computer count; both hooks share one request', async () => {
     expect(await read({ data: [row(PAID), row(FREE, { is_free_tier: true }, { computer_capacity: { used: 1, max: 3 } })] })).toEqual({

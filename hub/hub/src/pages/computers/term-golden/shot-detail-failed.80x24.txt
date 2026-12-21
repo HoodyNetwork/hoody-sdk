@@ -3,7 +3,7 @@
  ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
  ‹ Computers  Esc
  cedar  ● Stopped                                   ▷ Start  [Make current] [⋯]
- SG n12 · Singapore · Home base · █  Personal
+ SG Swift Otter · Singapore · Home base · █  Personal
 
  │ ✗ cedar didn't change
  │   It changed in the meantime. Check the current state, then try again.
@@ -20,5 +20,5 @@
  │ Disk 200 GB                                                               │
  │ Turn on Show usage to read CPU, memory and disk.                          │
  │ SSH address  cedar.ssh.cloud.example  ⧉ copy                              │
- │ CPU and memory are shared with the other computers on n12; none is        │
+ │ CPU and memory are shared with the other computers on Swift Otter; none   │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

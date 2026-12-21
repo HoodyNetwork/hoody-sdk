@@ -1,18 +1,48 @@
 // columnText.ts: the conversation column's words as data, with no UI: a reply as drawn, times, and a step trail as the
 // kit's steps block. The dock's column (Column.tsx) and the read source pages hold (source.ts, registered at boot) share
 // them, so the source does not bring the column's UI into the boot chunk.
+import { onBump } from '@core';
 import { formatTime, type useStrings } from '@kit';
 import type { ConvBlock, StepView } from '@kit/agent/source';
 import { clean, scrubSecrets } from './code';
-import * as C from './conv';
+import type * as C from './conv';
 import type { Step } from './logic';
 import type strings from './strings.en.json';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
 
+/** shownReply's answers by text, the most recently used last. The source projects every reply of a chat again on each paint of
+ *  a streaming one, and the scrub reads each whole text; the answer depends on the text alone. Bounded in characters (each key,
+ *  and an answer only where it differs from its key: SAME), so the growing prefixes of a streaming reply push out only one another
+ *  and the oldest. The keys are model text as it came, so the cache is emptied whenever the shown account changes or goes (every
+ *  core bump): one account's text is never kept for the next. */
+const SAME = Symbol('same');
+const shown = new Map<string, string | typeof SAME>();
+const SHOWN_CHARS = 2_000_000;
+let shownChars = 0;
+const sizeOf = (k: string, v: string | typeof SAME): number => k.length + (v === SAME ? 0 : v.length);
+onBump(() => { shown.clear(); shownChars = 0; });
+
 /** Model text as drawn: controls, escapes and bidi overrides out. Scrubbed first, since cleaning can glue a key to the word before it. */
 export function shownReply(text: string): string {
-  return clean(scrubSecrets(text)).text;
+  const hit = shown.get(text);
+  if (hit !== undefined) {
+    shown.delete(text);
+    shown.set(text, hit);
+    return hit === SAME ? text : hit;
+  }
+  const out = clean(scrubSecrets(text)).text;
+  const kept = out === text ? SAME : out;
+  const size = sizeOf(text, kept);
+  if (size > SHOWN_CHARS / 4) return out;
+  for (const [k, v] of shown) {
+    if (shownChars + size <= SHOWN_CHARS) break;
+    shown.delete(k);
+    shownChars -= sizeOf(k, v);
+  }
+  shown.set(text, kept);
+  shownChars += size;
+  return out;
 }
 
 /** Formats elapsed time for a step in the transcript. */

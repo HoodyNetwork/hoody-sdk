@@ -9,13 +9,14 @@
 //   Open it that would open the ticket already on screen;
 // - a ticket's status has its own mark (`!` Waiting for you, `◷` Waiting for support), the category is plain words;
 // - who wrote a message is followed by " · " and the time, with one blank row between messages;
-// - a session Support cannot serve offers Leave the Hub, focused; New ticket's limits are one warn note, its message box
+// - a session Support cannot serve offers Leave the Hub, never focused by itself; New ticket's limits are one warn note, its message box
 //   grows with its lines.
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { renderPage } from '../../../scripts/term/render';
 import { act, queryAllByRole, semanticsOf, type Role, type SemNode } from '../../term/prim/semantics';
 import { requestLog } from './fixtures';
 import strings from './strings.en.json';
+import kitStates from '@kit/states/strings.en.json';
 
 type S = Awaited<ReturnType<typeof renderPage>>;
 let s: S | null = null;
@@ -131,13 +132,14 @@ test('the list: each status has its own mark, the category is plain words', asyn
   expect(frame, frame).toContain('Computers');
 }, 120_000);
 
-test('a token session: the way out is Leave the Hub, and it has the focus', async () => {
+test('a token session: the way out is Leave the Hub, and it does not take the focus', async () => {
   const frame = await open('/support', 80, 24, 'token');
-  await until(() => all('button', strings['action.leave']).length > 0);
-  const b = all('button', strings['action.leave']);
+  await until(() => all('button', kitStates['recipe.noAccess.leave']).length > 0);
+  const b = all('button', kitStates['recipe.noAccess.leave']);
   expect(b.length, frame).toBe(1);
-  expect(b[0]!.states.focused, frame).toBe(true);
-  expect(all('button', strings['action.signOut']).length, frame).toBe(0);
+  // A second Enter or a typed space would leave the Hub (kit/states/Recipes.term.tsx); Tab reaches it.
+  expect(b[0]!.states.focused === true, frame).toBe(false);
+  expect(all('button', kitStates['recipe.noAccess.signOut']).length, frame).toBe(0);
 }, 120_000);
 
 test('New ticket near its limits: one warn note with its mark, and the message box grows with its lines', async () => {

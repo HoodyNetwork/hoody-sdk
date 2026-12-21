@@ -11,7 +11,7 @@ const ID = 'cccccccccccccccccccc9f3e';
 const full = {
   id: ID, name: 'glad-silver-falcon', status: 'running', project_id: 'p1', project_alias: 'Main', color: '#3366ff',
   realm_ids: [R1, R2], computer_image: 'ubuntu/24.04', ssh_hostname: 'glad.ssh.example', created_at: '2026-10-01T08:00:00Z',
-  server: { name: 'sg-2', city: 'Singapore', country: 'SG' },
+  server: { name: 'sg-2', display_name: 'Bright Lynx', city: 'Singapore', country: 'SG' },
 };
 const realms: RealmRow[] = [{ id: R1, name: { kind: 'alias', text: 'Personal' }, tint: '', computers: 1 }];
 
@@ -22,7 +22,7 @@ describe('containerRowOf: a whole answer', () => {
     expect(row.name).toBe('glad-silver-falcon');
     expect(row.state).toBe('running');
     expect(row.image).toEqual({ label: 'Ubuntu 24.04', distro: 'ubuntu' });
-    expect(row.region).toEqual({ flag: 'SG', city: 'Singapore', server: 'sg-2' });
+    expect(row.region).toEqual({ flag: 'SG', city: 'Singapore', server: 'Bright Lynx' });
     expect(row.project).toBe('Main');
     expect(row.color).toBe('#3366ff');
     expect(row.sshHost).toBe('glad.ssh.example');
@@ -84,7 +84,7 @@ describe('containerRowOf: what it cannot prove', () => {
     for (const k of ['color', 'project', 'sshHost', 'createdAt'] as const) expect(k in bare).toBe(false);
   });
   it('a server_name alone is a region with only its server', () => {
-    expect(containerRowOf({ id: ID, name: 'x', server_name: 'sg-2' }, null)!.region).toEqual({ server: 'sg-2' });
+    expect(containerRowOf({ id: ID, name: 'x', server_name: 'sg-2' }, null)!.region).toEqual({ server: 'Server' });
   });
   it('an unreadable created_at is absent', () => {
     expect('createdAt' in containerRowOf({ id: ID, name: 'x', created_at: 'soon' }, null)!).toBe(false);

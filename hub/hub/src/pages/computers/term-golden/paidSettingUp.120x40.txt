@@ -1,5 +1,5 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │ fra-7                                                                                [× Close]
+ Home                  │ Bright Lynx                                                                          [× Close]
 ▌Computers             │ Frankfurt · Shared hardware
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │                                                                                              █
@@ -9,32 +9,32 @@
  Demo                  │ └───────────────────────────────────────────────────────────────────────────────────────────┘█
  Vault                 │                                                                                              █
                        │ ── About this server ────────────────────────────────────────────────────────────────────────█
-On atlas ▾             │ Plan                                                                                     Paid█
+On atlas ▾             │ Technical name                                                                   fra-7 ⧉ copy█
  Programs              │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- Schedules             │ Place                                                                            DE Frankfurt█
+ Schedules             │ Server ID                                                                         5e00…0007 ⧉█
  Scripts               │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- Logs                  │ Kind                                                                          Shared hardware█
+ Logs                  │ Plan                                                                                     Paid█
  Tunnels               │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- Notes                 │ Allowed to run VMs                                                                         No█
+ Notes                 │ Place                                                                            DE Frankfurt█
  AI                    │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- VMs                   │                                                                                              █
-                       │                                                                                              █
-                       │ ── Plan limits ──────────────────────────────────────────────────────────────────────────────▀
-                       │ What the Medium plan gives this server.
-                       │ Computers                                                                                   8
+ VMs                   │ Kind                                                                          Shared hardware█
+                       │ ─────────────────────────────────────────────────────────────────────────────────────────────▀
+                       │ Allowed to run VMs                                                                         No
                        │ ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │ vCPU                                                                                        4
-Account                │ ─────────────────────────────────────────────────────────────────────────────────────────────
- Plans & Billing       │ Memory                                                                                   8 GB
+                       │
+                       │
+                       │ ── Plan limits ──────────────────────────────────────────────────────────────────────────────
+Account                │ What the Medium plan gives this server.
+ Plans & Billing       │ Computers                                                                                   8
  Referrals             │ ─────────────────────────────────────────────────────────────────────────────────────────────
- Keys and tokens       │ Disk                                                                                    80 GB
+ Keys and tokens       │ vCPU                                                                                        4
  API                   │ ─────────────────────────────────────────────────────────────────────────────────────────────
- Notifications      26 │ Disk speed                                                                          200 MiB/s
+ Notifications      26 │ Memory                                                                                   8 GB
  Account               │ ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │ Network                                                                              500 Mbps
+                       │ Disk                                                                                    80 GB
  + Rent servers        │ ─────────────────────────────────────────────────────────────────────────────────────────────
- Guide                 │ Snapshots per computer                                                                      3
+ Guide                 │ Disk speed                                                                          200 MiB/s
  Support             2 │ ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │ Custom computer URLs                                                                        5
+                       │ Network                                                                              500 Mbps
 hub.example.test       │ ─────────────────────────────────────────────────────────────────────────────────────────────
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

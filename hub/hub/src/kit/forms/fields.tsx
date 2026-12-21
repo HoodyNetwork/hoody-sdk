@@ -30,6 +30,7 @@ import b from './fieldBox.module.css';
 import s from './fields.module.css';
 import { useFieldLock } from './lock';
 import { describedProps } from './described';
+import { isOwnEnter } from './ime';
 import { pageErrorProps } from './pageError';
 import { FieldLabel, FieldNotes } from './FieldShell';
 import { useWipeOn } from './wipe';
@@ -72,6 +73,12 @@ interface TextFieldBase extends Omit<AriaTextFieldProps, 'className' | 'style' |
   /** `line`: an entry written on a ticket (a blank code slot): the label in quiet mono capitals, the input on one line
    *  over a single rule, no box. Single-line fields without prefix or suffix only; focus keeps the kit ring. */
   appearance?: 'line';
+  /**
+   * Enter pressed in a single-line field, as the person's own key: never the Enter an input method uses to pick a
+   * candidate (`isComposing`, or Safari's keyCode 229; kit `isComposingEnter`). The field takes that Enter: it does not
+   * also submit the form around it. Enter with Shift, Alt, Ctrl or Meta is not it. Ignored on a multiline field.
+   */
+  onEnter?: () => void;
 }
 
 export type TextFieldProps = TextFieldBase &
@@ -94,8 +101,25 @@ export type TextFieldProps = TextFieldBase &
   );
 
 /** Edit text with an associated label, description and error. */
-export function TextField({ label, description, errorMessage, className, placeholder, multiline, rows = 4, mono, prefix, suffix, focusOnError, reserveError, width, inputRef, action, keepRows: _keepRows, appearance, ...rest }: TextFieldProps) {
+export function TextField({ label, description, errorMessage, className, placeholder, multiline, rows = 4, mono, prefix, suffix, focusOnError, reserveError, width, inputRef, action, keepRows: _keepRows, appearance, onEnter, ...rest }: TextFieldProps) {
   const isDisabled = useFieldLock(rest.isDisabled);
+  const ownKeyDown = rest.onKeyDown;
+  const onKeyDown: typeof ownKeyDown =
+    onEnter && !multiline
+      ? (e) => {
+          ownKeyDown?.(e);
+          // An Enter the caller's own handler already took (a popup's choice) is not the field's either. React Aria hands
+          // each handler a copy of the event, so the copy's `defaultPrevented` never moves: ask the event itself.
+          if (!isOwnEnter(e) || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey || e.isDefaultPrevented()) {
+            // React Aria stops a key a handler was given: every other key goes on as it would without onEnter (a
+            // caller's own handler decides for itself).
+            if (!ownKeyDown) e.continuePropagation();
+            return;
+          }
+          e.preventDefault();
+          onEnter();
+        }
+      : ownKeyDown;
   const invalid = rest.isInvalid ?? (errorMessage ? true : undefined);
   const ref = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
   useImperativeHandle(inputRef as Ref<HTMLInputElement & HTMLTextAreaElement> | undefined, () => ref.current as HTMLInputElement & HTMLTextAreaElement);
@@ -125,7 +149,7 @@ export function TextField({ label, description, errorMessage, className, placeho
     </div>
   );
   return (
-    <AriaTextField data-field-control="" {...pageErrorProps(invalid)} {...rest} {...describedProps(description)} isDisabled={isDisabled} isInvalid={invalid} className={cx(s.field, fieldWidthClass(width), action && s.withAction, line && s.line, className)}>
+    <AriaTextField data-field-control="" {...pageErrorProps(invalid)} {...rest} onKeyDown={onKeyDown} {...describedProps(description)} isDisabled={isDisabled} isInvalid={invalid} className={cx(s.field, fieldWidthClass(width), action && s.withAction, line && s.line, className)}>
       <FieldLabel>{label}</FieldLabel>
       {control}
       {/* A sibling of the box, not a wrapper around it: an action that comes or goes never remounts the input (focus,

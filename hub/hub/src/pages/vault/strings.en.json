@@ -18,7 +18,6 @@
   "token.body": "The vault opens when you sign in with your account. It is not available with an access key.",
   "forbidden.title": "This login cannot open the vault",
   "forbidden.body": "This login has no access to the vault of {{name}}. Ask the account owner, or sign out and sign in with an account that has it.",
-  "access.signOut": "Sign out",
   "stats.label": "Vault use",
   "stats.entries": "Entries here",
   "stats.size": "Size here",

@@ -1,7 +1,6 @@
 {
   "token.title": "알림은 계정에 보관돼요",
   "token.body": "계정으로 로그인하면 알림을 볼 수 있어요. 액세스 키로는 알림을 볼 수 없어요.",
-  "token.signOut": "로그아웃",
   "lead": "컴퓨터, 임대, 로그인, 키 등 내 계정 관련 메시지예요.",
   "which": "알림 선택",
   "unread": "읽지 않음",
@@ -279,7 +278,7 @@
   "action.computers": "컴퓨터 페이지 열기",
   "action.projects": "프로젝트 열기",
   "action.servers": "서버 열기",
-  "action.setup": "설정 계속하기",
+  "action.viewStatus": "상태 보기",
   "action.reservations": "예약 보기",
   "action.subscriptions": "요금제 및 결제 열기",
   "action.wallet": "지갑 열기",

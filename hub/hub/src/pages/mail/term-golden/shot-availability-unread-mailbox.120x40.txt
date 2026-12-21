@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ New mailbox                                                                          [× Close]
+ Computers             │ A new inbox with its own address.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+▌Email                 │ Name
+ Domains               │ ┃                                                                                 @hoody.email
+ Board                 │
+ Demo                  │ Domain
+ Vault                 │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
+                       │ │ (•) @hoody.email                           │ │ ( ) @hoodymail.test                        │
+On this computer       │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘
+ Programs              │
+ Schedules             │ Display name
+ Scripts               │ │ ____________________________________________________________________________________________
+ Logs                  │ The name people see next to your address.
+ Tunnels               │
+ Notes                 │
+ AI                    │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │ Type a name.                                                                [Cancel]   Create
+ Typing · page shortcuts paused

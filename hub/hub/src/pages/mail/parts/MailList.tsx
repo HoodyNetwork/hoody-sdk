@@ -12,14 +12,14 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ALL_PAGES_MAX, ThreadIncomplete, batchesOf, messagesBySource, source, useAllPages, useJoinedPages, useWrite, type ListParams, type MsgRef, type MsgSet } from '../data';
 import {
-  FOLDERS, SEND_STATES, arrivalOf, arrivalShown, batchNeeds, deliveredInternally, mailboxToShow, parseSummary, recipientParts, senderParts, senderText, sendingMode, sendTone, type Address, type Arrival, type BatchAction, type BatchItemResult, type Domain, type Folder, type ListAction,
+  FOLDERS, SEND_STATES, arrivalOf, arrivalShown, batchNeeds, deliveredInternally, mailboxToShow, parseSummary, recipientParts, senderParts, senderText, sendingMode, sendTone, heldEverywhere, type Address, type Arrival, type BatchAction, type BatchItemResult, type Domain, type Folder, type ListAction,
   type MessageRow, type Paged, type Send,
 } from '../logic';
 import strings from '../strings.en.json';
 import { links as billingLinks } from '../../billing/links';
 import { links as supportLinks } from '../../support/links';
 import { manageOff, sendOff } from './access.pure';
-import { FirstMailboxState, HeldWrites, LimitBand, NotYetState, StoppedBand, mailNotYet, roleAllows, sendsFromShared, susText, tell, useMailCtx } from './common';
+import { FirstMailboxState, HeldWrites, LimitBand, NotYetState, ReceiveOnlyBand, StoppedBand, mailNotYet, receiveOnlyText, roleAllows, sharedToSendFrom, susText, tell, useFreeServerWay, useMailCtx } from './common';
 import { MailIdentity } from './MailIdentity';
 import s from './MailList.module.css';
 import { Reader } from './Reader';
@@ -657,9 +657,12 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
   };
 
   const mode = sendingMode(ctx.usage);
-  // As the rail's Compose says it (view.tsx): the plan, the paused sending, reply-only, then the account and the key.
-  // A mailbox shared with the person that they may send from goes by its owner's plan, as the rail says it.
-  const composeOff = sendsFromShared(ctx.mailboxes) ? sendOff(t, ctx) : mode === 'none' ? t('compose.offPlan') : ctx.usage?.sending.held ? t('compose.offHeld') : mode === 'reply_only' ? t('compose.replyOnly') : sendOff(t, ctx);
+  // As the rail's Compose says it (view.tsx): the account and the key, then the plan, the paused sending, reply-only.
+  // The person's own sending mode and holds count on every mailbox, a shared one included (the API checks both).
+  const freeGo = useFreeServerWay();
+  // A hold that leaves some mailbox free (the low-pool pause, with a shared mailbox to send from) keeps Compose on.
+  // The account stopped and the key first (no plan or free server would lift them), then the plan's words.
+  const composeOff = sendOff(t, ctx) ?? (mode === 'none' ? receiveOnlyText(t, ctx.usage, freeGo) : heldEverywhere(ctx.usage, sharedToSendFrom(ctx.mailboxes)) ? t('compose.offHeld') : mode === 'reply_only' ? t('compose.replyOnly') : undefined);
   const fullBoxes = (ctx.mailboxes ?? []).filter((m) => m.storageUsed !== null && m.storageUsed >= m.storageMax);
   const firstUse = ctx.mailboxes !== undefined && ctx.mailboxes.length === 0;
   const selected = view.activeId;
@@ -674,6 +677,7 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
       <HeldWrites write={batch as never} text={t('held.batch')} dismissOnly />
       <HeldWrites write={moveOne as never} text={t('held.batch')} />
       <StoppedBand />
+      <ReceiveOnlyBand />
       {ctx.usage?.sending.held ? (
         <Band tone="danger" /* noDetails: a state of the account or address, not a failed request */ icon="warn" actions={<PageLinkTo href={supportLinks.newTicket}>{t('sus.ask')}</PageLinkTo>}>
           {susText(t, ctx.usage.sending.reasonCode)}{ctx.usage.sending.reasonCode === 'ban' || ctx.usage.sending.reasonCode === 'deletion' ? null : ` ${t('sus.next')}`}
@@ -722,7 +726,8 @@ export function MailList({ onCompose, railCompose }: { onCompose: () => void; ra
         header={{ title: t('tab.mail') }}
         // A plan with no mailboxes (a ceiling of zero): Create mailbox is off, and the band says why and what changes it.
         // A paused account: its band says why every change is off.
-        banner={<><StoppedBand /><LimitBand usage={ctx.usage} k="max_mailboxes" /></>}
+        // A receiving account a free server would let send: Receive only, with the way to the free server.
+        banner={<><StoppedBand /><LimitBand usage={ctx.usage} k="max_mailboxes" /><ReceiveOnlyBand /></>}
         list={
           // Create mailbox; or no mailbox in this realm while others have some, with Show all realms (FirstMailboxState).
           <FirstMailboxState />

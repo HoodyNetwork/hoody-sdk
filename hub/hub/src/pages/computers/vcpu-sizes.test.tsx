@@ -8,7 +8,7 @@ import { serverOptions } from './create-logic';
 import { computers } from './fixtures';
 import { coresText, cpuKind, serverCpuKind, sizeParts, sizeText, specsText } from './logic';
 import { ComputerCard } from './parts/ComputerCard';
-import { Summary } from './parts/create/Summary';
+import { ServerPicker } from './parts/create/Where';
 import strings from './strings.en.json';
 import type { Server } from './types';
 
@@ -17,7 +17,7 @@ const t = (k: string, v?: Record<string, unknown>) => {
   const key = plural ? `${k}_${v?.count === 1 ? 'one' : 'other'}` : k;
   return interpolate((strings as Record<string, string>)[key] ?? k, v as never);
 };
-const srv = (over: Partial<Server>): Server => ({ id: 's', name: 'node', place: '', cpu: 8, ram: 32, disk: null, free: false, days: null, status: 'active', cap: null, ...over }) as Server;
+const srv = (over: Partial<Server>): Server => ({ id: 's', name: 'node', displayName: 'Swift Otter', place: '', cpu: 8, ram: 32, disk: null, free: false, days: null, status: 'active', cap: null, ...over }) as Server;
 const desc = (over: Partial<Server>) => serverOptions([srv(over)], { t: t as never, computers: undefined, inRealm: true, market: false })[0]?.description;
 
 describe('cores by hardware', () => {
@@ -87,32 +87,30 @@ describe('cores by hardware, as drawn', () => {
   });
 });
 
-describe('Get a computer: the size on its plate', () => {
-  const plateOf = (over: Partial<Server>) => {
+describe('Get a computer: the size in each server row', () => {
+  const serverRow = (over: Partial<Server>) => {
     cleanup();
-    render(<Summary missing={null} server={srv({ cpu: 16, ram: 64, ...over })} autostart={false} />);
-    return screen.getByRole('group', { name: strings['create.sum.label'] });
+    const server = srv({ cpu: 16, ram: 64, ...over });
+    render(<ServerPicker servers={[server]} value={server.id} onChange={() => {}} inRealm />);
+    return screen.getByRole('radio');
   };
 
   it('a whole machine: dedicated cores, shared only by the user\'s own computers', () => {
-    const p = plateOf({ kind: 'metal' });
+    const p = serverRow({ kind: 'metal' });
     expect(p).toHaveTextContent('16');
     expect(p).toHaveTextContent(strings['card.dedicated_other']);
     expect(p).toHaveTextContent('64 GB');
-    expect(p).toHaveTextContent(strings['create.sum.shareOwn']);
   });
 
-  it('a slice of a shared host keeps shared note and vCPU; a kind not known keeps plain cores and shared note', () => {
-    const slice = plateOf({ kind: 'subserver' });
+  it('a slice of a shared host keeps vCPU; a kind not known keeps plain cores', () => {
+    const slice = serverRow({ kind: 'subserver' });
     expect(slice).toHaveTextContent('16');
     expect(slice).toHaveTextContent(strings['card.vcpu']);
     expect(slice).toHaveTextContent('64 GB');
-    expect(slice).toHaveTextContent(strings['create.sum.share']);
 
-    const unknown = plateOf({ kind: null });
+    const unknown = serverRow({ kind: null });
     expect(unknown).toHaveTextContent('16');
     expect(unknown).toHaveTextContent(strings['card.cores_other']);
     expect(unknown).toHaveTextContent('64 GB');
-    expect(unknown).toHaveTextContent(strings['create.sum.share']);
   });
 });

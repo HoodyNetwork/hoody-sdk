@@ -4,11 +4,12 @@
 // one place that sends verification mail and reports rate limits. Pending two-step changes and low backup codes are
 // reflected in both the verdict and the two-step row so the headline and checklist always agree.
 import { ItemList, Skeleton, Stack, Verdict, scrollSettingsSection, useStrings, type ActionSpec, type ItemProps } from '@kit';
-import { useNewCodes, useProfile, useSessions, useSetGate, useStartSetup, useTurnOff, useTwoFactor, useVerifySetup } from '../data';
+import { useProfile, useSessions, useTwoFactor } from '../data';
 import { otherActiveCount } from '../logic';
 import strings from '../strings.en.json';
-import { useAnyPending, useOpLock } from './locks';
+import { useAnyPending } from './locks';
 import { useMailAsk } from './mailAsk';
+import { useTwoStepPending } from './twoStepPending';
 
 /** What the checklist says: its lines and the verdict over them; null while the three reads are loading. */
 type VerdictKey = 'check' | 'incomplete' | 'verify' | 'address' | 'enable' | 'codes' | 'complete';
@@ -19,26 +20,8 @@ function useSecurityChecks(onOpen: (sheet: 'setup') => void): { shown: ItemProps
   const twofa = useTwoFactor();
   const sessions = useSessions('active');
   const verify = useMailAsk('verify');
-  const startSetup = useStartSetup();
-  const verifySetup = useVerifySetup();
-  const turnOff = useTurnOff();
-  const newCodes = useNewCodes();
-  const gate = useSetGate();
-  const setupLock = useOpLock('setup');
-  const codesLock = useOpLock('codes');
-  const offLock = useOpLock('off');
-  const gateLock = useOpLock('gate');
   const anyPending = useAnyPending();
-  const twoStepPending =
-    setupLock === 'pending' ||
-    codesLock === 'pending' ||
-    offLock === 'pending' ||
-    gateLock === 'pending' ||
-    startSetup.pending ||
-    verifySetup.pending ||
-    turnOff.pending ||
-    newCodes.pending ||
-    gate.pending;
+  const twoStepPending = useTwoStepPending();
   const checking = anyPending || twoStepPending;
   if (profile.isPending || twofa.isPending || sessions.isPending) return null;
 

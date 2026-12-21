@@ -4,8 +4,8 @@
  Files                 │
  Bots                  │  ── Pick a computer ─────────────────────────────────────────────────────── All computers › ─█
  Email               3 │  Choose the computer this dashboard should show.                                             █
- Domains               │  · atlas                                                                        Singapore, SG█
- Board                 │  · orion                                                                        Singapore, SG█
+ Domains               │  · atlas                                                                          Swift Otter█
+ Board                 │  · orion                                                                          Swift Otter█
  Demo                  │                                                                                              █
  Vault                 │  ── Start something ─────────────────────────── ── Bots ──────────────────────── View all › ─█
                        │                                                   Chief · atlas    ◆ Waiting for you [Review]█
@@ -26,10 +26,10 @@ On this computer ▾     │  New Bot                 Open the Board           S
                        │  $42.50                                         ✗ Computer atlas stopped          19 days ago█
 Account                │  Wallet balance                                 ✓ Payment received for borealis   19 days ago█
  Plans & Billing       │                                                 ! Server cedar rental ends in 3 days         █
- Referrals             │  Servers                                          19 days ago                                █
- Keys and tokens       │    fra-7                              ✗ On hold ✓ Computer dune is running        19 days ago█
- API                   │  ✓ n12                        Renews in 11 days Mark all read                                █
- Notifications      26 │  ✓ Singapore M                  Ends in 24 days                                              ▀
+ Referrals             │  Plan subscriptions                               19 days ago                                █
+ Keys and tokens       │    Bright Lynx                        ✗ On hold ✓ Computer dune is running        19 days ago█
+ API                   │  ✓ Swift Otter                Renews in 11 days Mark all read                                █
+ Notifications      26 │  ✓ Calm Falcon                  Ends in 24 days                                              ▀
  Account               │
                        │  ── Email ──────────────────────── View all › ─ ── Your realms ──────────────────────────────
  + Rent servers        │  3                                              Each realm is a separate space. Pick one to

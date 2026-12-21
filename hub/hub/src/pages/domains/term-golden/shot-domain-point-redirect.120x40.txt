@@ -8,7 +8,7 @@
  Board                 │  ── Points to ──────────────────────────────────────────────────────────── [× Stop pointing] ─
  Demo                  │  Computer                                                                              atlas ›
  Vault                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │  Web address                                                       https://www.ada.dev  ⧉ copy
+                       │  Web address                                                     https://www.ada.dev ⇗  ⧉ copy
 On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────────
  Programs              │  Port                                                                                     3000
  Schedules             │  ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -27,7 +27,7 @@ On atlas ▾             │  ────────────────�
 Account                │  .dev uses HTTPS only.
  Plans & Billing       │
  Referrals             │  [x] Also send ada.dev to www.ada.dev
- Keys and tokens       │  No changes yet.                                                              [Discard]  Save
+ Keys and tokens       │  No changes yet.                                                                         Save
  API                   │
  Notifications      26 │
  Account               │

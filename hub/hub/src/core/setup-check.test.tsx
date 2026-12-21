@@ -9,7 +9,7 @@ import { boot, onFetch, R1, type Call, type Reply } from './test/env';
 afterEach(() => { resetSetup(); installTransport(null); });
 
 const isList = (c: Call) => c.url.includes('/computers?');
-const isGate = (c: Call) => c.url.endsWith('/users/me/free-tier-status');
+const isGate = (c: Call) => c.url.endsWith('/users/me/free-tier-status?eligibility=full');
 // No paid server: the subscriptions and the rentals answer empty lists (setup.paid.test.tsx covers the paid reads).
 const noPaid = (c: Call): Reply => (c.url.includes('/subserver-subscriptions') ? { status: 200, body: { data: [], total: 0, limit: 200, offset: 0 } } : c.url.endsWith('/rentals') ? { status: 200, body: { data: [] } } : { status: 404, body: {} });
 function answers(gate: Reply, list: Reply = { status: 200, body: { data: { computers: [] } } }) { onFetch((c) => (isList(c) ? list : isGate(c) ? gate : noPaid(c))); }

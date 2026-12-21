@@ -27,7 +27,7 @@ describe('computers: an expired computer offers no Start', () => {
     await renderPage(page, { state: 'detailExpired', path: '/computers?sel=atlas.00a1' });
     const hd = await head();
     expect(within(hd).queryByRole('button', { name: new RegExp(`^${strings['menu.start']}`) })).toBeNull();
-    const way = within(hd).getByRole('link', { name: interpolate(strings['head.toServer'], { server: 'n12' }) });
+    const way = within(hd).getByRole('link', { name: interpolate(strings['head.toServer'], { server: 'Swift Otter' }) });
     expect(way.getAttribute('href') ?? '').toContain(links.server(computers.find((c) => c.name === 'atlas')!.server_id!));
   }, 40000);
 

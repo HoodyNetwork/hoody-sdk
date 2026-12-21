@@ -126,7 +126,7 @@ export const allow: PageAllow = {
     'parts/Default.tsx overlay:ai-default-model-picker': 5, // Scoped to this overlay by its literal overlayId.
     'parts/DeleteDialog.tsx overlay:ai-chat-delete': 1,
     'parts/GptStep.tsx': 1,
-    'parts/Pane.tsx': 7, // All computers with no row names each computer's gap above the empty state (GroupNotes notes, a prop the rule does not know)
+    'parts/Pane.tsx': 7, // All computers with no row names each computer's gap above the empty state (GroupNotes notes, a list built by flatMap the rule cannot read)
     'parts/raw.tsx': 1, // the raw view's one explain gap
     'parts/RenameDialog.tsx overlay:ai-chat-rename': 2,
     'safety.tsx': 4, // the rule reads usePauseDescription as the kit's pause description; the rest are the page's own lines
@@ -219,10 +219,10 @@ export const allow: PageAllow = {
     'view.tsx': 2, // SettingsPage.notice holds an <ErrorState>
   },
   'layout.state': {
-    'agents/AgentsView.tsx': 2,
+    'agents/AgentsView.tsx': 1,
     'agents/List.tsx': 1, // the table's `empty` prop holds an EmptyState (the DataTable empty slot; the kit state renderer is a Section's)
     'agents/Source.tsx': 3,
-    'agents/Tools.tsx': 4,
+    'agents/Tools.tsx': 4, // +1: the failed tools read (ComputerReads) replaces the content; no kit holder with state yet
     'auto/loops/List.tsx': 3,
     'auto/todos/List.tsx': 3,
     'auto/todos/Thread.tsx': 2,

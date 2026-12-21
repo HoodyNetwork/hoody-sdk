@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Computers                                              [Use with your agent]   + New project
+▌Computers             │  Projects group your computers. Each computer is in one project.
+ Files                 │   Computers   Servers   Projects
+ Bots                  │  ──────────────────────━━━━━━━━━━─────────────────────────────────────────────────────────────
+ Email                 │
+ Domains               │    Keep work separate           │  Choose a realm              │  Share a project
+ Board                 │    Use a project for each       │  A new project joins the     │  Set teammates’ roles in
+ Demo                  │    client, app or               │  realm selected at the       │  People. Access rules
+ Vault                 │    experiment. Its computers    │  top. Keys limited to that   │  decide who can open
+                       │    can run on different         │  realm see only what’s in    │  programs by address.
+On this computer       │    servers.                     │  it.                         │
+ Programs              │
+ Schedules             │  · No projects here
+ Scripts               │    Make a project to group computers.
+ Logs                  │  The Free plan isn’t available for your account or region right now. Paid plans are available.
+ Tunnels               │  [View shared plans] [Bare metal] [Add funds]
+ Notes                 │  Adding funds tops up your wallet. Choose a server separately.
+ AI                    │
+ VMs                   │
+                       │  Questions
+                       │  ▸ What does a new computer come with?
+                       │  ▸ What are realms and projects?
+                       │  ▸ What does First project mean?
+                       │  ▸ How do People and Access rules work together?
+                       │  ▸ What can I do in a project shared with me?
+Account                │  ▸ Why is a project marked “Not in this realm”?
+ Plans & Billing       │  ▸ Who can open my computer's programs?
+ Referrals             │  ▸ How does the firewall work, and what does No internet block?
+ Keys and tokens       │  ▸ How do I use a computer as a proxy, and what is an exit?
+ API                   │  ▸ How do I use my own domain for a web address?
+ Notifications      26 │  ▸ How do I get a shell on my computer?
+ Account               │  ▸ What is the difference between a snapshot and a zip backup?
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

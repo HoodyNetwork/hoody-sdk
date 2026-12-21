@@ -334,6 +334,42 @@ describe('setup, scope and reads', () => {
     expect(option(/^hoody-free/)).toBeInTheDocument();
     expect(screen.queryByRole('radio', { name: /^Ready/ })).toBeNull();
   });
+
+  it('a failed catalogue read: the band carries the rejection’s Details (Copy details for support)', async () => {
+    render(<Host evidence={evidence7k('catalogueFailed')} value={FREE} />);
+    await flush();
+    expect(screen.getByRole('button', { name: 'Details' })).toBeInTheDocument();
+  });
+});
+
+describe('the list is not redrawn needlessly', () => {
+  it('an arrow key in the list redraws no row it did not move between (the view is kept)', async () => {
+    const drawn: string[] = [];
+    render(<Host renderProbe={(s) => drawn.push(s)} />);
+    await flush();
+    const opts = within(list()).getAllByRole('option');
+    act(() => opts[0]!.focus());
+    await flush();
+    drawn.length = 0;
+    act(() => opts[1]!.focus());
+    await flush();
+    const moved = new Set([opts[0]!.getAttribute('data-spec'), opts[1]!.getAttribute('data-spec')]);
+    expect(drawn.filter((s) => !moved.has(s))).toEqual([]);
+  });
+
+  it('a caller passing a fresh `offer` each render rebuilds no row (the rows read only the rules and the words)', async () => {
+    const drawn: string[] = [];
+    // Everything else the caller passes stays the same object, as a page's would.
+    const rules = providers.rulesFor('bot');
+    const evidence = evidence7k('threeReady');
+    const probe = (s: string) => drawn.push(s);
+    const { rerender } = render(<Host rules={rules} evidence={evidence} renderProbe={probe} offer={{ endpoint: true }} />);
+    await flush();
+    drawn.length = 0;
+    rerender(<Host rules={rules} evidence={evidence} renderProbe={probe} offer={{ endpoint: true }} />);
+    await flush();
+    expect(drawn).toEqual([]);
+  });
 });
 
 describe('a failed read, the carried search and focus', () => {

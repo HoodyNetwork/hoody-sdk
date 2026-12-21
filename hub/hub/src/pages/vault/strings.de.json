@@ -18,7 +18,6 @@
   "token.body": "Du kannst den Tresor öffnen, wenn du dich mit deinem Konto anmeldest. Mit einem Zugriffsschlüssel hast du keinen Zugriff.",
   "forbidden.title": "Diese Anmeldung hat keinen Zugriff auf den Tresor",
   "forbidden.body": "Diese Anmeldung hat keinen Zugriff auf den Tresor von {{name}}. Frag die Person, der das Konto gehört, oder melde dich ab und mit einem Konto an, das Zugriff hat.",
-  "access.signOut": "Abmelden",
   "stats.label": "Tresornutzung",
   "stats.entries": "Einträge hier",
   "stats.size": "Größe hier",

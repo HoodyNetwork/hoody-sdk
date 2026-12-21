@@ -1,10 +1,10 @@
- ≡  ▐━┓ HOODY                 ◆ Personal ▾  … Loading computers… ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY                   ◆ Personal ▾  Loading computers… ▾  [A]  ^K · ?
  Plans & Billing                                       Wallet ····  [Add funds]
  Your computers run on a server. A larger plan lets you run more of them
  or give each one more power.
-  Plans   Bare metal   Wallet & usage
+  Plans   Bare metal   Wallet & usage   Documents
  ━━━━━━━───────────────────────────────────────────────────────────────────────
- (•) Buy a new server  ( ) Upgrade a server                                   █
+ (•) Buy a new server  ( ) Upgrade a server  Manage servers and renewals      █
                                                                               █
                                                                               █
  ◷ Loading…

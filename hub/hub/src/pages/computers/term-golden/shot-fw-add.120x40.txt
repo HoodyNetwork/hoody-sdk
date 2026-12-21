@@ -37,4 +37,4 @@ Account                │ IPv4 addresses or ranges (203.0.113.5, 10.0.0.0/8), s
  Support             2 │ [■ on ] On
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                            [Cancel]  Add rule
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

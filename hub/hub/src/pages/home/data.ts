@@ -3,11 +3,12 @@
 // view, the setup state (read only when the account has no computer), the API keys list and
 // this page's account preference.
 import {
+  computerPresentation, serverDisplay,
   defineQuery,
   defineRoute,
   api,
   claimRetryMinute,
-  redeemRoute,
+  redeemRoute, redeemedWithoutServer, policyChanged,
   resetSetup,
   retrySetupRoute,
   setupLocks,
@@ -48,7 +49,7 @@ import { useWidgetPrefs } from './parts/useWidgetPrefs';
 // up (core reads it again by itself); never a free-server reason.
 // checkWaiting … checkRefused: the free-server check (core CheckKind); checkAhead is checkRequired for an invitation
 // that came ahead of stock (its own line).
-export type SetupKind = 'provisioning' | 'stalled' | 'invite' | 'inviteFailed' | 'waiting' | 'capacity' | 'mailbox' | 'review' | 'reviewDenied' | 'held' | 'heldEnded' | 'heldClaim' | 'emailChange' | 'expired' | 'reinstalled' | 'paidSetup'
+export type SetupKind = 'unavailable' | 'replacing' | 'owned' | 'paidReserved' | 'provisioning' | 'stalled' | 'invite' | 'inviteFailed' | 'waiting' | 'capacity' | 'mailbox' | 'review' | 'reviewDenied' | 'held' | 'heldEnded' | 'heldClaim' | 'emailChange' | 'expired' | 'reinstalled' | 'paidSetup'
   | 'checkWaiting' | 'checkRequired' | 'checkAhead' | 'checkPhone' | 'checkPassed' | 'checkReview' | 'checkRefused';
 /** The free-server check states, in every view (as a hold: the panel shows whatever realm is shown when asked). */
 export const CHECK_KINDS: readonly SetupKind[] = ['checkWaiting', 'checkRequired', 'checkAhead', 'checkPhone', 'checkPassed', 'checkReview', 'checkRefused'];
@@ -69,7 +70,7 @@ export interface HomeComputer {
   country?: string;
   /** Its server's city as the list gave it (the Welcome map pins it there). */
   city?: string;
-  /** Server name, e.g. "n12". */
+  /** Friendly server label from this computer’s placement. */
   server?: string;
 }
 
@@ -103,6 +104,11 @@ export interface Overview {
   setupUnknown?: boolean;
   /** That read's rejection, for the panel's details. */
   setupError?: unknown;
+  setupCanStart?: boolean;
+  setupPreparing?: boolean;
+  setupInviteAllowed?: boolean;
+  replacement?: boolean;
+  reserved?: boolean;
   /** 'reviewDenied' only: why, in the Hoody team's words (plain text), when the server said. */
   setupDeniedReason?: string;
   /** 'checkRefused' only: the message written for the person (plain text), when one was written. */
@@ -167,6 +173,7 @@ interface Row extends HomeComputer {
 
 export function rowOf(r: RawComputer | null): Row | null {
   if (!r || typeof r.id !== 'string' || !r.id) return null;
+  const placement = computerPresentation(r);
   const country = typeof r.server?.country === 'string' ? r.server.country.toUpperCase() : '';
   const name = typeof r.name === 'string' && r.name ? r.name : r.id.slice(0, 8);
   return {
@@ -178,8 +185,8 @@ export function rowOf(r: RawComputer | null): Row | null {
     handle: computerHandle({ id: r.id, name }),
     flag: flagOf(country),
     country: /^[A-Z]{2}$/.test(country) ? country : undefined,
-    city: typeof r.server?.city === 'string' && r.server.city.trim() ? r.server.city.trim() : undefined,
-    server: typeof r.server_name === 'string' ? r.server_name : undefined,
+    city: placement.city || undefined,
+    server: r.server || r.server_name || placement.display ? serverDisplay(placement).label : undefined,
     projectId: typeof r.project_id === 'string' ? r.project_id : '',
     status: r.status,
     // Core's strict reader (realmSetOf): a list holding anything but realm ids is no membership, never the ids that parse.
@@ -255,8 +262,8 @@ function useComingComputer(o: { account: boolean; empty: boolean; rows: number; 
   const arrived = o.rows > 0 || (st?.kind === 'empty' && st.accountComputers === true);
   if (arrived) seen.current = null;
   else if (st && AWAY.includes(st.kind)) seen.current = { account: o.shownAccount };
-  else if (st && !(st.kind === 'empty' && st.claimed === true)) seen.current = null;
-  const coming = hostEnv().browserPage !== true && o.account && o.empty && seen.current !== null && st?.kind === 'empty' && st.claimed === true;
+  else if (st && !st.claimed) seen.current = null;
+  const coming = hostEnv().browserPage !== true && o.account && o.empty && seen.current !== null && st?.claimed === true;
   if (coming && seen.current && seen.current.since === undefined) seen.current.since = Date.now();
   return { coming, since: coming ? seen.current?.since : undefined };
 }
@@ -304,15 +311,16 @@ export function useOverview(o: { setupAsked?: boolean } = {}): OverviewResult {
     const state = setup.data;
     // Zero computers in the account (not only in this realm): the realm list counts them and the all-realms
     // view is the whole account. A realm with none while another holds computers is only an empty realm.
-    const holdState = state?.kind === 'review' || state?.kind === 'held' || state?.kind === 'emailChange' || (!!state && CHECK_KINDS.includes(state.kind as SetupKind));
-    const accountEmpty = empty && (all || total === 0 || (setupAsked && holdState));
+    const holdState = state?.kind === 'unavailable' || state?.kind === 'replacing' || state?.kind === 'owned' || state?.kind === 'paidReserved' || state?.kind === 'review' || state?.kind === 'held' || state?.kind === 'emailChange' || (!!state && CHECK_KINDS.includes(state.kind as SetupKind));
+    const accountEmpty = empty && (all || (state?.accountComputers !== true && state?.accountComputers !== null && (state?.accountComputers === false || total === 0 || (setupAsked && holdState))));
     // The one computer is the shown one only when the list is whole (another may sit on a later page).
     const pickedId = rows.find((c) => c.id === current?.container.id)?.id ?? (rows.length === 1 && whole ? rows[0]?.id : undefined);
     // No setup state read yet (or none readable) is no state: never "being prepared" (unread waits on the skeleton, failed is the read error).
     // The free server became the account's a moment ago (seen here): its computer is being prepared, whatever the
     // list read before it says.
     const sk: SetupKind | undefined = !accountEmpty || !state ? undefined
-      : state.kind === 'empty' ? (coming ? 'provisioning' : undefined)
+      : coming ? 'provisioning'
+      : state.kind === 'empty' ? undefined
       : state.kind === 'invite' && state.signupCodeFailed ? 'inviteFailed'
       : state.kind === 'review' && state.denied ? 'reviewDenied'
       : state.kind === 'held' && state.claim ? 'heldClaim'
@@ -326,10 +334,15 @@ export function useOverview(o: { setupAsked?: boolean } = {}): OverviewResult {
       computers: rows.map(({ id, name: n, running, state: st, displayState, handle, flag, country, city, server }) => ({ id, name: n, running, state: st, displayState, handle, flag, country, city, server })),
       pickedId,
       accountEmpty: accountEmpty && (state?.kind !== 'empty' || coming), // 'empty' is the empty realm view; facts.computer keeps the proven absence
-      ...(sk === 'provisioning' && state?.kind === 'empty' ? { setupComing: true, setupComingSince: comingSince } : {}),
+      ...(sk === 'provisioning' && coming ? { setupComing: true, setupComingSince: comingSince } : {}),
       setup: sk,
+      setupCanStart: state?.canStart,
+      setupPreparing: state?.preparing,
+      setupInviteAllowed: state?.inviteAllowed,
+      reserved: state?.reserved,
+      replacement: state?.replacement,
       setupRead: accountEmpty && state ? sk : undefined,
-      ...(sk === 'reinstalled' ? { setupRoom: state?.room ?? null } : {}),
+      ...(sk === 'reinstalled' || sk === 'owned' ? { setupRoom: state?.room ?? null } : {}),
       // An earlier answer under a failed latest read: shown read-only (no new send from a state that may be gone).
       ...(sk && setup.isError ? { setupUnknown: true, setupError: setup.error } : {}),
       ...(sk === 'held' && state?.releaseAt ? { setupReleaseAt: state.releaseAt } : {}),
@@ -415,7 +428,10 @@ function useSetup<V, R>(id: string, send: (vars: V, ctx: Ctx) => Promise<R>, aft
         // A press that sent nothing (cooldown, read-back first) leaves the last answer's alert alone.
         if (r.outcome !== 'not_sent') setBlocked(undefined);
         // A definite refusal can have changed the state it refused from (a claim that turned into a review): read again.
-        if (r.outcome === 'failed') afterRefused?.();
+        if (r.outcome === 'failed') {
+          if (policyChanged(r)) afterDone();
+          else afterRefused?.();
+        }
         if (r.outcome !== 'done') return;
         const b = blockedOf(r.data);
         if (b) setBlocked(b);
@@ -485,15 +501,19 @@ export function useRetrySetup(afterDone: () => void, afterRefused?: () => void) 
 // the free-server check's (check_*: the code was taken and the account goes on to the check; the next read shows it).
 const redeemBlocked = (a: { data?: { server?: unknown; claim_blocked_reason?: unknown } } | undefined) => {
   const r = a?.data?.claim_blocked_reason;
-  return a?.data && !a.data.server && typeof r === 'string' && r !== 'pool_empty' && r !== 'mailbox_already_used' && !r.startsWith('check_') ? ('code' as const) : undefined;
+  return a?.data && !a.data.server && typeof r === 'string' && !['none', 'not_available', 'replacement_pending', 'already_claimed', 'hold_waiting', 'hold_review', 'invite_required', 'email_change_window'].includes(r) && r !== 'pool_empty' && r !== 'mailbox_already_used' && !r.startsWith('check_') ? ('code' as const) : undefined;
 };
 
-export function useRedeemInvite(afterDone: () => void) {
+export function useRedeemInvite(afterDone: () => void, receipt?: () => void) {
   return useSetup<{ code: string }, { data?: { server?: unknown; claim_blocked_reason?: unknown } }>(
     'invite.redeem',
     (v, ctx) => {
       const code = v.code.trim().toUpperCase();
-      return code ? api(redeemRoute, { body: { code }, ctx }) : Promise.reject(unsent('EMPTY_CODE'));
+      if (!code) return Promise.reject(unsent('EMPTY_CODE'));
+      return api(redeemRoute, { query: { eligibility: 'full' }, body: { code }, ctx }).then(answer => {
+        if (redeemedWithoutServer(answer)) receipt?.();
+        return answer;
+      });
     },
     afterDone,
     undefined,

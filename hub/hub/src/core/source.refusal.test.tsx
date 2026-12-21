@@ -39,6 +39,15 @@ function read(key: string): () => UseQueryResult<unknown, SourceError> {
 afterEach(() => { resetToken(); removeTestLocks(); });
 
 describe('a coreSource read core refused before sending', () => {
+  it('keeps the delay from an agent read through the source and Details', async () => {
+    boot({ realm: R1 });
+    queryClient.clear();
+    onFetch(() => ({ status: 429, body: { code: 'rate_limited' }, headers: { 'retry-after': '7' } }));
+    const q = read('todos');
+    await act(flush);
+    expect(errorInfo(q().error)).toMatchObject({ status: 429, code: 'rate_limited', retryAfterMs: 7000 });
+  });
+
   it('an agent read that needs one realm, under All realms: not_sent AGENT_REALM_REQUIRED, nothing sent', async () => {
     boot({ realm: 'all' });
     queryClient.clear();

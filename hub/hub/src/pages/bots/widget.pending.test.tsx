@@ -37,6 +37,14 @@ describe('the Bots widget while the computers read has not answered', () => {
     expect(screen.getByText('Chief · nder')).toBeInTheDocument();
   });
 
+  it('preserves working rows and names the service that could not answer', () => {
+    reads.bots = { isPending: false, isError: false, data: [row({})] };
+    reads.computers = { data: [{ id: 'c-cinder', name: 'cinder', listState: 'failed', readError: { status: 504 } }], retryBots: () => vi.fn() };
+    render(<BotsWidget />);
+    expect(screen.getByText('Chief')).toBeInTheDocument();
+    expect(screen.getByText(/cinder: The request took too long/)).toBeInTheDocument();
+  });
+
   it('still shows the skeleton while the Bots read itself runs', () => {
     reads.bots = { isPending: true, isError: false, data: undefined, refetch: () => undefined };
     reads.computers = { isPending: false, isError: false, data: [], refetch: () => undefined };

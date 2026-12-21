@@ -864,6 +864,46 @@ describe('a machine that never restores the record', () => {
       vi.useRealTimers();
     }
   });
+
+  it('one that keeps stalling is asked less often (10 s, 10 s, 20 s, 40 s, then every 60 s), never given up on', async () => {
+    await lostSend();
+    onFetch(never);
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+    try {
+      render(<Band />, { wrapper: wrap });
+      await act(flush);
+      const step = async (ms: number) => {
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(ms);
+        });
+        await act(flush);
+        return gets().length;
+      };
+      let n = gets().length;
+      // The first two replacements as before: 10 s each.
+      expect(await step(10_000)).toBeGreaterThan(n);
+      n = gets().length;
+      expect(await step(10_000)).toBeGreaterThan(n);
+      n = gets().length;
+      // The third machine gets 20 s: nothing new at 10 s, a new read by 20 s.
+      expect(await step(10_000)).toBe(n);
+      expect(await step(10_000)).toBeGreaterThan(n);
+      n = gets().length;
+      // The fourth 40 s; from then on 60 s, and it keeps going.
+      expect(await step(39_000)).toBe(n);
+      expect(await step(1_000)).toBeGreaterThan(n);
+      for (let i = 0; i < 3; i++) {
+        n = gets().length;
+        expect(await step(59_000)).toBe(n);
+        expect(await step(1_000)).toBeGreaterThan(n);
+      }
+      // All along the band stays, its actions waiting for a machine that restored the record.
+      expect(band()).not.toBeNull();
+      expect(isOff(check())).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 // The held top-up's "Send the same request again" opens a payment page, so a suspended

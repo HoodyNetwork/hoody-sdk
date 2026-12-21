@@ -2,23 +2,23 @@
  Plans & Billing           ! Wallet $42.50  Low · 2 unpaid servers  [Add funds]
  Your computers run on a server. A larger plan lets you run more of them
  or give each one more power.
-  Plans   Bare metal   Wallet & usage
+  Plans   Bare metal   Wallet & usage   Documents
  ━━━━━━━───────────────────────────────────────────────────────────────────────
  │ ✗ 2 servers on hold · first deleted in 6 days              [Review servers]
- │   n12: On hold — deleted in 6 days (Nov 17, 2026 UTC)
- │   fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)
- ( ) Buy a new server  (•) Upgrade a server 1                                 █
+ │   Swift Otter: On hold — deleted in 6 days (Nov 17, 2026
+ │   UTC)
+ │   Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026
+ │   UTC)
+ ( ) Buy a new server  (•) Upgrade a server 1                                 ▀
 
  │ Server to upgrade ▾
- n12 can't be upgraded right now. Choose Buy a new server above, or another of
- your servers.
+ Swift Otter can't be upgraded right now. Choose Buy a new server above, or
+ another of your servers.
+
+ Manage servers and renewals
 
  ┌───────────────────────────────────────────────────────────────────────────┐
  │ Shared server · 2 on this plan                                            │
  │ Plus                                                                      │
  │ $10 / month                                                               │
- │ Paid monthly from your wallet                                             │
- │                                                                           │
- │                  │                  │                  │                  │
- │ 3                │ 6 GB             │ 75 GB            │ up to 50 Mbps    │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

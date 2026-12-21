@@ -12,7 +12,7 @@ import { HOOK_KINDS, HOOK_OUTCOMES, maskUrlQuery, hookDecides, hookPatch, hookPa
 import strings from '../strings.en.json';
 import { Breakable } from './Breakable';
 import { manageOff, sendOff } from './access.pure';
-import { HeldWrites, hookResultWords, LimitBand, ShowAllRealms, StoppedBand, limitReason, tell, useMailCtx, type MailCtx } from './common';
+import { HeldWrites, hookResultWords, LimitBand, ShowAllRealms, StoppedBand, limitReason, receiveOnlyText, tell, useFreeServerWay, useMailCtx, type MailCtx } from './common';
 
 const col = createColumnHelper<Hook>();
 const dcol = createColumnHelper<HookDelivery>();
@@ -276,14 +276,17 @@ function AddHook({ onClose }: { onClose: () => void }) {
   const [created, setCreated] = useState<{ id: string | null } | null>(null);
   const add = useWrite<HookVars, { hook: Hook | null; secret: string | null }>('hookAdd');
   const computerTargets = ctx.usage?.computerHooks === true;
-  // A pre-send hook decides on mail you send: with no sending on the plan it is never offered.
+  // A pre-send hook decides on mail you send: with no sending on the plan it is never offered, and the receive-only
+  // words say why (with the free server where the API names it). Incoming hooks stay offered.
   const sendingNone = ctx.usage?.sending.mode === 'none';
   const presendOff = kind === 'presend' && sendingNone;
+  const freeGo = useFreeServerWay();
+  const noSendWords = receiveOnlyText(t, ctx.usage, freeGo);
   const oneRealm = !ctx.realmLimited && shell.realmId !== 'all';
   const scope = scopeNeed(t, oneRealm, mbs, everyRealm);
   const ready = targetReady(target, url, computer, port) && scope === undefined;
   // Why Create waits, in words on the drawer (touch has no hover).
-  const why = presendOff ? t('compose.offPlan') : !targetReady(target, url, computer, port) ? targetNeed(t, target, url, shell.computers.length) : scope;
+  const why = presendOff ? noSendWords : !targetReady(target, url, computer, port) ? targetNeed(t, target, url, shell.computers.length) : scope;
   const submit = async () => {
     const r = await add.run({ kind, target, url: target === 'external' ? url : undefined, computer: target === 'computer' ? computer : undefined, port: target === 'computer' ? port : undefined, path: target === 'computer' ? path : undefined, mailboxes: mbs, timeoutMs: timeout, onTimeout });
     if (!tell(t, t('hook.addFailed'), r, () => add.check())) return;
@@ -327,7 +330,7 @@ function AddHook({ onClose }: { onClose: () => void }) {
         <>
           <FormSection>
             <RadioGroup variant="cards" label={t('hook.kindLabel')} value={kind} onChange={setKind}
-              options={HOOK_KINDS.map((k) => ({ value: k, label: t(`hook.kind.${k}`), description: k === 'presend' && sendingNone ? t('compose.offPlan') : t(`hook.kindHelp.${k}`), ...(k === 'presend' && sendingNone ? { isDisabled: true } : {}) }))} />
+              options={HOOK_KINDS.map((k) => ({ value: k, label: t(`hook.kind.${k}`), description: k === 'presend' && sendingNone ? noSendWords : t(`hook.kindHelp.${k}`), ...(k === 'presend' && sendingNone ? { isDisabled: true } : {}) }))} />
           </FormSection>
           <TargetFields kind={kind} target={target} setTarget={setTarget} url={url} setUrl={setUrl} computer={computer} setComputer={setComputer} port={port} setPort={setPort} path={path} setPath={setPath}
             mbs={mbs} setMbs={setMbs} everyRealm={everyRealm} setEveryRealm={setEveryRealm} timeout={timeout} setTimeoutMs={setTimeoutMs} onTimeout={onTimeout} setOnTimeout={setOnTimeout} computerTargets={computerTargets} inDrawer keep={keep} />

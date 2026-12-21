@@ -5,7 +5,7 @@
  Bots                  │
  Email               3 │
  Domains               │   Server                                                                         Charged now
- Board                 │   fra-7                                                                          $25.00
+ Board                 │   Bright Lynx                                                                    $25.00
  Demo                  │   Pro
  Vault                 │
                        │
@@ -37,4 +37,4 @@ Account                │
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │ Tick the box to agree to the terms first.                          [Cancel]   Confirm payment
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

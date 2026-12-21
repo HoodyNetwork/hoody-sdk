@@ -10,6 +10,7 @@ import type * as Core from '@core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFailure, type Computer } from './data';
 import strings from './strings.en.json';
+import read from '@kit/data/GroupNotes.strings.en.json';
 import { ComputerNotesStrip } from './view';
 
 const w = vi.hoisted(() => ({ calls: [] as string[], result: { kind: 'signedIn' } as { kind: string }, unsure: false, told: new Set<() => void>() }));
@@ -64,9 +65,10 @@ describe('readFailure', () => {
 });
 
 describe('a signed-out Bots read in the notes strip', () => {
-  it('on the computer the Hub shows: the sign-in box above its failed line; a sign-in reads that computer\'s Bots again', async () => {
+  it('on the computer the Hub shows: the sign-in box alone (no failed line whose Try again cannot help); a sign-in reads that computer\'s Bots again', async () => {
     render(strip([comp('c-shown', { agentOut: true })]));
-    expect(screen.getByText((text) => text.includes(strings['notice.failedShort']))).toBeInTheDocument();
+    expect(screen.queryByText((text) => text.includes(read['read.signedOut']))).toBeNull();
+    expect(screen.queryByRole('button', { name: strings['action.tryAgain'] })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: signInStrings['signin.press'] }));
     await waitFor(() => expect(w.calls).toEqual(['signIn', 'reread:c-shown']));
   });
@@ -75,14 +77,14 @@ describe('a signed-out Bots read in the notes strip', () => {
     const shown = comp('c-shown', { agentOut: true });
     const other = comp('c-other', { listState: 'ok' });
     render(strip([], [other, shown]));
-    expect(screen.queryByText((text) => text.includes(strings['notice.failedShort']))).toBeNull();
+    expect(screen.queryByText((text) => text.includes(read['read.signedOut']))).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: signInStrings['signin.press'] }));
     await waitFor(() => expect(w.calls).toEqual(['signIn', 'reread:c-shown']));
   });
 
   it('on another computer: the plain failed line with Try again, and no sign-in box', async () => {
     render(strip([comp('c-other', { agentOut: true })]));
-    expect(screen.getByText((text) => text.includes(strings['notice.failedShort']))).toBeInTheDocument();
+    expect(screen.getByText((text) => text.includes(read['read.signedOut']))).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: signInStrings['signin.press'] })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: strings['action.tryAgain'] }));
     expect(w.calls).toEqual(['retry']);
@@ -90,7 +92,7 @@ describe('a signed-out Bots read in the notes strip', () => {
 
   it('any other failure on the shown computer keeps the failed line and offers no sign-in', () => {
     render(strip([comp('c-shown')]));
-    expect(screen.getByText((text) => text.includes(strings['notice.failedShort']))).toBeInTheDocument();
+    expect(screen.getByText((text) => text.includes(read['read.unknown']))).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: signInStrings['signin.press'] })).toBeNull();
   });
 });
@@ -109,5 +111,19 @@ describe('a sign-in whose answer was lost', () => {
     expect(await screen.findByText(signInStrings['signin.unknown.own'])).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: signInStrings['signin.press'] })).toBeNull();
     expect(w.calls.filter((c) => c === 'signIn')).toHaveLength(1);
+  });
+});
+
+describe('Try again while its read is out', () => {
+  // The failed line stays up while the computer is read again (useBotLists holds the failure), so the press itself shows busy.
+  it('shows busy and refuses a second press until the read answers', async () => {
+    const { rerender } = render(<ComputerNotesStrip {...strip([comp('c-other')]).props} retrying />);
+    const b = screen.getByRole('button', { name: strings['action.tryAgain'] });
+    expect(b).toHaveAttribute('data-pending', 'true');
+    await userEvent.click(b);
+    expect(w.calls).toEqual([]);
+    rerender(<ComputerNotesStrip {...strip([comp('c-other')]).props} retrying={false} />);
+    await userEvent.click(screen.getByRole('button', { name: strings['action.tryAgain'] }));
+    expect(w.calls).toEqual(['retry']);
   });
 });

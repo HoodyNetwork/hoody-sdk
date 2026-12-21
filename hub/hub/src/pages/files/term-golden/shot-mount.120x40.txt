@@ -37,4 +37,4 @@ Account                │    Without waiting, files not yet sent stay in the mo
  Support             2 │  ────────────────────────────────────────────────────────────────────────────────────────────
                        │
 hub.example.test       │  Files address                   https://••••                             ⧉ copy [QR] [Mount]
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

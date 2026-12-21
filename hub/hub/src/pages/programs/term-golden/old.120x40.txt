@@ -4,12 +4,12 @@
  Files                 │   Running programs   Apps   Ports & aliases
  Bots                  │  ━━━━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────
  Email               3 │
- Domains               │
- Board                 │  ✗ Update this computer
- Demo                  │    atlas runs an older version that can't list its programs here. Update
- Vault                 │    the computer to manage them.
+ Domains               │  !  Update this computer                                                How to update  Details
+ Board                 │     atlas runs an older version that can't list its programs here.
+ Demo                  │     Update the computer to manage them.
+ Vault                 │
                        │
-On atlas ▾             │     How to update
+On atlas ▾             │
 ▌Programs              │
  Schedules             │
  Scripts               │

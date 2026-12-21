@@ -1,5 +1,5 @@
 // Bots grouped by computer: a group header never gives a count that is not known or not true (for example
-// "mellow-canyon No Bots" above "Couldn't read this computer's Bots", and "No Bots" beside paused Bots).
+// "No Bots" beside failed reads or paused Bots).
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { localSetting } from '../../core/prefs';
@@ -24,12 +24,24 @@ async function headOf(p: PageSession, name: string): Promise<string> {
   return '';
 }
 
-test('a computer whose Bots could not be read is headed "Couldn\'t read Bots"', async () => {
+test('a failed computer is named once above the list and has no empty group', async () => {
   s = await renderPage({ page: 'bots', cols: 120, rows: 40, fx: 'railLong', afterBoot: asList });
   const text = await s.settle();
-  const head = await headOf(s, 'cinder-production-worker-eu-central-01');
-  expect(head).toContain("Couldn't read Bots");
+  expect(text).toContain('cinder-production-worker-eu-central-01:');
+  expect(text).toContain('Try again');
+  expect(await headOf(s, 'cinder-production-worker-eu-central-01')).toBe('');
   expect(text).not.toContain('No Bots');
+  expect(s.failures).toEqual([]);
+}, 180_000);
+
+test('ten unavailable computers share one disclosure and no loading rows', async () => {
+  s = await renderPage({ page: 'bots', cols: 120, rows: 40, fx: 'readOutage', afterBoot: asList });
+  const frame = await s.settle();
+  // One notice for the seven reads that failed; the three stopped computers are not listed beside them.
+  expect(frame).toContain('7 computers didn’t answer.');
+  expect(frame).not.toContain('computers are stopped');
+  expect(frame).toContain('No Bot lists available');
+  expect(frame).not.toContain('No Bots yet');
   expect(s.failures).toEqual([]);
 }, 180_000);
 

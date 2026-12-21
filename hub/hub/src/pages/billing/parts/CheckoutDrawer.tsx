@@ -5,7 +5,7 @@ import { ReceiptHead } from '../concept/ReceiptHead';
 // sent again only through the separate, confirmed "Send the same request again" (never a new key). Review, consent
 // and the shortfall step are all here; the state machine is
 // checkout-logic.ts, the quotes and the send are hub-core's.
-import { commerceRules, isStandalone, listingRules, servedHubUrl, useCore } from '@core';
+import { useFreePlanStatus, commerceRules, isStandalone, listingRules, servedHubUrl, useCore } from '@core';
 import {
   Button,
   Checkbox,
@@ -78,7 +78,7 @@ import {
   useUsage,
 } from '../data';
 import { type CheckoutKind, type CheckoutQuote, type CheckoutState, type QuoteLine, canClose, confirmFooter, failedNext, planInSubtitle, shortfall } from '../checkout-logic';
-import type { Listing, ReserveNewShown } from '../data';
+import type { CheckoutRenew, Listing, ReserveNewShown } from '../data';
 import { type SpecRow, cents, heldRef, pickHeld, refusedHere, subByWholeId, subHandleShared, subHandleShort, subPlaceName, freeName, hostLabel, planByHandle, planCard, planRows, subHandle, termName, upgradeAi, upgradeCandidates, validPlan } from '../logic';
 import { type PaidPlace, type PaidRegion, placeName } from '../plans-regions';
 import { carriedReturn, links, returnPath, viewOf } from '../links';
@@ -189,10 +189,9 @@ function Resolver({ t, onReceipt, kind, plan, exact, sub, item, days, check, ter
   const marketPlace = usePlace('market');
   const computers = usePlace('computers');
   const support = usePlace('support');
-  // This checkout's own Hub route (path and query): the served Hub's link to it on the standalone Hub.
+  // Preserve this checkout, including the selected plan or listing, in the served Hub.
   const pathname = usePathname();
   const search = useSearch();
-  const here = `${pathname}?${new URLSearchParams(search).toString()}`;
   // The account or realm changed under the open drawer: it closes (an unknown outcome stays in the page's band).
   const core = useCore();
   const receipt = useRef(onReceipt);
@@ -214,6 +213,7 @@ function Resolver({ t, onReceipt, kind, plan, exact, sub, item, days, check, ter
   // The subscription by the link's whole id only: a later read never retargets this drawer, and a subscription that
   // leaves the list is gone.
   const subRec = needSub ? subByWholeId(subs.data?.subs, sub) : null;
+  const upgradePlace = kind === 'upgrade' ? subPlaceName(subRec) : null;
   const lst = market ? (listing.data ?? null) : null;
   const [picked, setPicked] = useState<string | null>(null);
   const [sel, setSel] = useState<string | undefined>(undefined);
@@ -308,7 +308,8 @@ function Resolver({ t, onReceipt, kind, plan, exact, sub, item, days, check, ter
   const shownSubject = heldTitle ?? subject;
   const usage = useUsage();
   const kinds = useServerKinds();
-  const freeServer = freeName(usage.data, kinds.data ?? {});
+  const { status } = useFreePlanStatus();
+  const freeServer = status && (status.policy === 'legacy' || status.holding) && !usage.isError && !kinds.isError ? freeName(usage.data, kinds.data ?? {}, kinds.placements) : null;
   const { state } = co;
   const go = useGo();
   // An upgrade refused for its ended period goes on to that subscription's payment (its own review, nothing sent),
@@ -670,7 +671,7 @@ function Resolver({ t, onReceipt, kind, plan, exact, sub, item, days, check, ter
     // one (`why`); the footer explains the lock unless the body already says why.
     const cf = confirmFooter(shown, banned, kind);
     // The standalone Hub sends no payment (shared.js refuses it unsent): this checkout is finished in the served Hub.
-    const handoff = isStandalone() ? servedHubUrl(here) : null;
+    const handoff = isStandalone() ? servedHubUrl(pathname + '?' + new URLSearchParams(search).toString()) : null;
     const confirmLabel =
       kind === 'upgrade' ? t('up.confirm') : kind === 'pay' ? t('subs.payConfirm') : kind === 'buy' ? t('buy.confirm') : t('mkt.confirmCta');
     const step = state.phase === 'review' || state.phase === 'quoting' || state.phase === 'quote_error' || state.phase === 'posting' ? 1 : 2;
@@ -802,7 +803,7 @@ function Resolver({ t, onReceipt, kind, plan, exact, sub, item, days, check, ter
             />
           ),
         // An upgrade changes the plan, never the place: the server's location is a fact of the review.
-        stays: kind === 'upgrade' && subRec && subPlaceName(subRec) ? t('loc.stays', { server: hostLabel(subRec), place: subPlaceName(subRec) as string }) : null,
+        stays: subRec && upgradePlace ? t('loc.stays', { server: hostLabel(subRec), place: upgradePlace }) : null,
       }),
       // The review steps use the kit Drawer's structured footer (reason line, Cancel, Confirm): on a phone the reason takes
       // its own row above the buttons. Every other step (and the hand-off, which has no Confirm) keeps its own footer.
@@ -1017,12 +1018,12 @@ function HeldGone({
               {t('buy.checkAgain')}
             </Button>
             {onResend && (
-              <Resend overlayId="billing-resend-held" busy={busy} prepare={shownNow} chargeOf={(sh) => ({ maxCents: sh?.maxCents ?? null, place })} onSend={onResend} />
+              <Resend overlayId="billing-resend-held" busy={busy} prepare={shownNow} chargeOf={(sh) => ({ maxCents: sh?.maxCents ?? null, place, renew: sh?.renew ?? null })} onSend={onResend} />
             )}
           </>
         )
       }
-      hint={!lost && onResend ? <ResendHint what={{ maxCents: shownNow()?.maxCents ?? null, place }} /> : undefined}
+      hint={!lost && onResend ? <ResendHint what={{ maxCents: shownNow()?.maxCents ?? null, place, renew: shownNow()?.renew ?? null }} /> : undefined}
     />
     {/* What the last Check again found: one status line, mounted empty before the first answer so that one is read
         aloud too, and empty while a check runs. */}
@@ -1071,7 +1072,7 @@ function choosePlanFrame({ t, sub, plans, sel, onSel, onPick, market }: ChoosePr
             >
               <Stack gap={1}>
                 <bdi>{t('up.lede', { server, plan: sub.plan?.title ?? '' })}</bdi>
-                {ai && <bdi>{say(t, ai)}</bdi>}
+                {ai && <bdi>{t('ai.included')}</bdi>}
               </Stack>
             </ReceiptHead>
             <Facts layout="spec" columns={1} label={t('co.whatYouGet')} items={planMeta(only)} />
@@ -1096,7 +1097,7 @@ function choosePlanFrame({ t, sub, plans, sel, onSel, onPick, market }: ChoosePr
               return {
                 value: p.id,
                 name: c.title,
-                line: ai ? say(t, ai) : undefined,
+                line: ai ? t('ai.included') : undefined,
                 cue: <RowNote>{t('buy.perMonth', { price: cents(c.priceCents) })}</RowNote>,
                 detailWide: true,
                 detail: <Facts layout="spec" columns={1} label={t('co.whatYouGet')} items={planMeta(p)} />,
@@ -1151,7 +1152,7 @@ interface BodyProps {
   /** The plan being bought or upgraded to: its spec rows show before paying. Null when paying for a server you have. */
   specs: SpecRow[] | null;
   /**
-   * The standalone Hub: the served Hub's address of this same checkout ('' while no Hoody is chosen); null in the
+   * The standalone Hub: the same checkout in the served Hub ('' while no Hoody is chosen); null in the
    * served Hub. When set, the review, quoting and quote-error steps open with a band that says payments are made there
    * and links to it, and the footer has no Confirm: nothing here can send a payment.
    */
@@ -1271,7 +1272,9 @@ function LocationField({
     const on = Array.from(box.current?.querySelectorAll<HTMLInputElement>('input[type="radio"]') ?? []).filter((r) => !r.disabled);
     const el = radios ? (on.find((r) => r.checked) ?? on[0]) : trigger.current;
     el?.focus();
-    wantFocus.current = !el || el.ownerDocument.activeElement !== el;
+    // Taken when the document says so; a host without one (the terminal's nodes have no ownerDocument) took it with focus().
+    const doc = el?.ownerDocument;
+    wantFocus.current = !el || (!!doc && doc.activeElement !== el);
   };
   useEffect(() => {
     focusRef.current = focusNow;
@@ -1520,6 +1523,21 @@ function Consent({ t, on, onChange, disabled }: { t: T; on: boolean; onChange: (
   );
 }
 
+/**
+ * A reservation's automatic renewal: one box, unticked, with what each renewal costs and that the card is never charged.
+ * When the renewal costs other than this first payment (a setup fee or a first-term price), the sentence says "after
+ * the first term", and the order confirms that price.
+ */
+function RenewChoice({ t, renew, onChange, disabled }: { t: T; renew: CheckoutRenew; onChange: (v: boolean) => void; disabled: boolean }) {
+  const v = { count: renew.days, price: cents(renew.priceCents) };
+  return <Checkbox isSelected={renew.on} isDisabled={disabled} onChange={onChange} label={t('mkt.renewLabel')} description={t(renew.differs ? 'mkt.renewAfter' : 'mkt.renewSame', v)} />;
+}
+
+function moneyRoute(kind: CheckoutKind) {
+  if (kind === 'rent' || kind === 'reserve') return '/billing?view=servers';
+  return kind === 'buy' ? '/billing?view=plans' : '/billing?view=wallet';
+}
+
 function renderBody({ t, onReceipt, co, state, kind, heading, subject, days, onFunds, banned, freeServer, listing, specs, handoff, term, location, stays, keptPlace }: BodyProps): ReactNode {
   const q = state.quote;
   // The standalone hand-off does not wait on the price: the footer has no Confirm while quoting or after a failed quote
@@ -1528,7 +1546,7 @@ function renderBody({ t, onReceipt, co, state, kind, heading, subject, days, onF
   // error) say so and give the web Hub's address. Never beside a send in flight (posting, reconciling): its "nothing was
   // sent" would contradict it.
   const noSendStep = state.phase === 'review' || state.phase === 'quoting' || state.phase === 'quote_error';
-  const handoffBand = handoff === null && moneyInWebHub() ? noSendStep && <MoneyHandoff /> : handoff !== null && (
+  const handoffBand = handoff === null && moneyInWebHub() ? noSendStep && <MoneyHandoff to={moneyRoute(kind)} /> : handoff !== null && (
     <Band
       tone="info"
       dataAttr="handoff"
@@ -1640,6 +1658,7 @@ function renderBody({ t, onReceipt, co, state, kind, heading, subject, days, onF
               ))}
             </Stack>
           )}
+          {kind === 'reserve' && co.renew && <RenewChoice t={t} renew={co.renew} onChange={co.setRenew} disabled={lock} />}
           <Consent t={t} on={state.consent} onChange={co.setConsent} disabled={lock} />
         </>
       );
@@ -1793,7 +1812,8 @@ function UnknownBody({
       {resend && (
         <div data-resend="">
           <RowNote>
-            {state.retryIn > 0 ? <RetryIn s={state.retryIn} /> : <ResendHint what={{ maxCents: co.resendMax, place }} />}
+            {/* A kept reservation that asked for auto-renew: the sentence says it asks again, at the price it carries. */}
+            {state.retryIn > 0 ? <RetryIn s={state.retryIn} /> : <ResendHint what={{ maxCents: co.resendMax, place, renew: kind === 'reserve' ? co.resendRenew : null }} />}
           </RowNote>
         </div>
       )}
@@ -2017,7 +2037,7 @@ function renderFooter({ t, co, state, kind, days, keptPlace, onClose, banned, co
           {resend && (
             <Resend
               overlayId="billing-resend-checkout"
-              chargeOf={(sh) => ({ maxCents: sh?.maxCents ?? null, place: keptPlace })}
+              chargeOf={(sh) => ({ maxCents: sh?.maxCents ?? null, place: keptPlace, renew: sh?.renew ?? null })}
               busy={checking}
               countdown={state.retryIn}
               countdownInLabel={false}

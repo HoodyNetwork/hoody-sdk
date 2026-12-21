@@ -5,7 +5,6 @@
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor } from '@app/testing';
 import { links } from './links';
-import { links as market } from '../market/links';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -26,10 +25,11 @@ describe('computers zero state: a reinstalled server', () => {
     expect(screen.queryByText(strings['zero.expired.title'])).toBeNull();
   }, 30000);
 
-  it('Rent a server opens the market', async () => {
+  it('Rent a server opens Bare metal', async () => {
     const r = await renderPage(page, { state: 'emptyReinstalled', realm: R1 });
     await userEvent.click(await screen.findByRole('button', { name: strings['zero.capacity.rent'] }, { timeout: 8000 }));
-    await waitFor(() => expect(r.router.state.location.pathname).toBe(market.list));
+    await waitFor(() => expect(r.router.state.location.pathname).toBe('/billing'));
+    expect(r.router.state.location.search).toMatchObject({ view: 'servers' });
   }, 30000);
 
   it('with a server that has room: offers Projects and Get a computer, no Rent and no Renew', async () => {

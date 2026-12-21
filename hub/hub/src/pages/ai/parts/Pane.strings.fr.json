@@ -40,6 +40,7 @@
   "list.count_many": "{{count}} de chats",
   "list.count_other": "{{count}} chats",
   "list.partial": "Certains chats peuvent manquer",
+  "group.openComputer": "Ouvrir l’ordinateur",
   "group.notRead.stopped": "Lecture impossible : l’ordinateur est à l’arrêt. Démarrez-le pour voir ses chats.",
   "group.notRead.starting": "Lecture en attente : l’ordinateur démarre.",
   "group.notRead.attention": "Non lu : attention requise.",
@@ -80,5 +81,6 @@
   "main.pickBody": "Vos chats sur {{computer}} sont triés par dernière activité. Ceux qui nécessitent votre intervention s’affichent en premier.",
   "main.back": "← Chats",
   "noComputer.title": "Choisir un ordinateur",
+  "noComputer.needs": "Les chats IA s’exécutent sur un ordinateur.",
   "noComputer.body": "L’IA s’exécute sur l’un de vos ordinateurs. Choisissez-en un dans la barre du haut."
 }

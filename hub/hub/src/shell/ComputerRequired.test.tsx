@@ -18,7 +18,7 @@ const go = vi.fn();
 vi.mock('@kit/nav', async (orig) => ({ ...(await orig<typeof Nav>()), useGo: () => go }));
 // The account capability: a token session never has it.
 const caps = vi.hoisted(() => ({ account: true }));
-vi.mock('@core', async (orig) => ({ ...(await orig<typeof Core>()), useCan: (cap: string) => (cap === 'account' ? caps.account : true) }));
+vi.mock('@core', async (orig) => ({ ...(await orig<typeof Core>()), useSetupState: () => ({ data: { kind: 'empty' } }), useCan: (cap: string) => (cap === 'account' ? caps.account : true) }));
 
 const page = (id: string) => ({ id, path: `/${id}`, title: id, strings: {}, status: 'ready' }) as unknown as PageManifest;
 const inHub = (pages: PageManifest[], ui: ReactNode) => render(<PagesProvider pages={pages}>{ui}</PagesProvider>);

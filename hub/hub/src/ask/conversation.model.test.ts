@@ -208,11 +208,20 @@ async function rig(first: Scene, restore = '') {
     expect(found, where + ' / ' + text).toHaveLength(visible ? 1 : 0);
     checks++;
   };
+  /** `text` is in that area, withheld with the steps (could not be checked), never drawn as a reply. */
+  const withheld = (where: Area, text: string) => {
+    displayed();
+    const items = area(where);
+    expect(items.some(b => b.k === 'reply' && b.text.includes(text)), where + ' / not a reply: ' + text).toBe(false);
+    expect(JSON.stringify(items), where + ' / withheld: ' + text).toContain(text);
+    expect(JSON.stringify(view().blocks), where + ' / its notice').toContain('could not check its last response');
+    checks++;
+  };
   const counted = (expectedSteps: number, expectedChecks: number) => {
     expect(expectedChecks).toBeGreaterThan(0);
     expect([steps, checks]).toEqual([expectedSteps, expectedChecks]);
   };
-  return { w, engine, ref, io, view, area, ordered, log, empty, source, dock, post, check, reads, state, turns, ledger, receipt, receipts, replay, flush, move, wire, event, deliver, frames, see, counted,
+  return { w, engine, ref, io, view, area, ordered, log, empty, source, dock, post, check, reads, state, turns, ledger, receipt, receipts, replay, flush, move, wire, event, deliver, frames, see, withheld, counted,
     cursors, reopen, disconnect: (why?: 'budget') => { for (const s of [...streams]) s.error(why); } };
 }
 
@@ -331,12 +340,14 @@ it('shows an interrupted open span across a dormant receipt, failed replay and r
   expect(r.replay.mock.results.length).toBeGreaterThan(0);
   expect(r.receipt.mock.calls.some(a => a[1] === capture.interrupted.receipt.turn_id)).toBe(true);
   r.see('recent', 'Interrupted');
-  r.see('recent', 'Partial response');
+  // (the stream was lost before the turn's end and the replay failed: its last response could not be checked against a refusal a
+  // shutdown may have cut, so it is withheld with the steps, never drawn as an answer)
+  r.withheld('recent', 'Partial response');
   r.move(fx.restarted);
   r.engine().wake();
   await r.flush(35000);
   r.see('recent', 'Interrupted');
-  r.see('recent', 'Partial response');
+  r.withheld('recent', 'Partial response');
   expect(r.post).not.toHaveBeenCalled();
   r.counted(0, 5);
 });
@@ -881,7 +892,7 @@ it('installs a transcript with thinking and outcome reports without exposing the
   r.counted(0, 3);
 });
 
-it('shows the finished turn in both saved history and this visit', async () => {
+it('draws a finished turn of this visit once saved history holds it', async () => {
   const r = await rig(fx.first);
   const wait = gate<unknown>();
   r.reads.mockReturnValueOnce(wait.promise);
@@ -892,17 +903,17 @@ it('shows the finished turn in both saved history and this visit', async () => {
   wait.release(fx.second.transcript);
   await r.flush();
   r.ordered('saved', 'First', 'Done successfully', 'Second', 'Done');
-  r.log(['saved', 'First'], ['saved', 'Done successfully'], ['saved', 'Second'], ['saved', 'Done'],
-    ['recent', 'Second'], ['recent', 'Done']);
-  expect(r.area('recent').map(b => b.operation)).toEqual([fx.second.post.turn_id, fx.second.post.turn_id]);
+  r.log(['saved', 'First'], ['saved', 'Done successfully'], ['saved', 'Second'], ['saved', 'Done']);
+  expect(r.area('recent')).toEqual([]);
   r.move(fx.complete);
   await r.check();
   r.log(['saved', 'First'], ['saved', 'Done successfully'], ['saved', 'Second'], ['saved', 'Done'],
-    ['saved', 'Third'], ['saved', 'Still collecting the notes for the next step.'], ['recent', 'Second'], ['recent', 'Done']);
+    ['saved', 'Third'], ['saved', 'Still collecting the notes for the next step.']);
   await r.reopen();
-  r.ordered('recent', 'Second', 'Done');
+  r.log(['saved', 'First'], ['saved', 'Done successfully'], ['saved', 'Second'], ['saved', 'Done'],
+    ['saved', 'Third'], ['saved', 'Still collecting the notes for the next step.']);
   r.ordered('saved', 'First', 'Done successfully', 'Second', 'Done', 'Third', 'Still collecting the notes for the next step.');
-  expect(r.area('recent').map(b => b.operation)).toEqual([fx.second.post.turn_id, fx.second.post.turn_id]);
+  expect(r.area('recent')).toEqual([]);
   r.counted(4, 6);
 });
 
@@ -951,7 +962,8 @@ it('leaves the gap with its result when the next turn has full coverage', async 
   r.deliver({ name: 'lagged', body: { code: 'replay_gap' } });
   await r.flush();
   r.see('progress', 'Third');
-  r.move(fx.complete);
+  // The record read keeps the third turn open, so its gap stays shown with it in this visit.
+  r.move(fx.complete, fx.third.transcript);
   r.frames(fx.complete, 23);
   await r.flush();
   r.event(30, 'user_echo', { text: 'Fourth' }, 'next');
@@ -1130,8 +1142,10 @@ it('keeps the visit order when a read starts before completion and returns newer
   r.event(19, 'agent_done', { turns: 2, outcome: 'completed' }, 'active');
   earlier.release(fx.complete.transcript);
   await r.flush();
+  // The record holds the finished turn (its second saved turn): drawn there once.
   r.log(['saved', 'First'], ['saved', 'Done successfully'], ['saved', 'Second'], ['saved', 'Done'],
-    ['saved', 'Third'], ['saved', 'Still collecting the notes for the next step.'], ['recent', 'Second'], ['recent', 'Done']);
+    ['saved', 'Third'], ['saved', 'Still collecting the notes for the next step.']);
+  // A shorter read is held, not taken: unsure, the turn is shown for this visit again, in its place.
   later.release(fx.second.transcript);
   await r.flush();
   r.ordered('recent', 'Second', 'Done');
@@ -1204,7 +1218,7 @@ it('leaves no empty results heading after a clear', async () => {
 });
 
 
-it('keeps two visit results independently readable', async () => {
+it('draws two finished turns of this visit once each when saved history holds both', async () => {
   const r = await rig(fx.first);
   r.move(fx.second);
   r.frames(fx.second, 16);
@@ -1214,21 +1228,16 @@ it('keeps two visit results independently readable', async () => {
   await r.flush();
   r.ordered('saved', 'First', 'Done successfully', 'Second', 'Done', 'Third', 'Still collecting the notes for the next step.');
   const operations = () => r.area('recent').flatMap(b => b.k === 'user' ? [b.operation] : []);
-  expect(operations()).toEqual([fx.second.post.turn_id, fx.complete.post.turn_id]);
+  expect(operations()).toEqual([]);
   const ui = render(createElement(SessionView, { source: r.source(), size: 's' }));
   try {
     const log = within(ui.getByRole('log'));
-    const prompts = log.getAllByText('Second');
-    expect(prompts).toHaveLength(2);
-    expect(log.getAllByText('Done')).toHaveLength(2);
-    expect(log.getByText('This visit').closest('details')).toBeNull();
-    const turn = prompts[1]!.closest('section')!;
-    expect(turn.querySelector('[data-k="author"]')).toBeTruthy();
-    expect(turn.querySelector('[data-author=you] time') ?? turn.querySelector('[data-visit-time]')).toBeTruthy();
-    const item = within(turn);
-    expect(item.getByText('Done')).toBeTruthy();
+    expect(log.getAllByText('Second')).toHaveLength(1);
+    expect(log.getAllByText('Done')).toHaveLength(1);
+    expect(log.getAllByText('Third')).toHaveLength(1);
+    expect(log.queryByText('This visit')).toBeNull();
+    expect(log.queryByText('Saved history')).toBeNull();
     expect(log.queryByRole('button', { name: /^(?:hide|remove|keep).*copy$/i })).toBeNull();
-    expect(operations()).toEqual([fx.second.post.turn_id, fx.complete.post.turn_id]);
     r.see('saved', 'Third');
     r.counted(12, 2);
   } finally { ui.unmount(); }
@@ -1295,7 +1304,7 @@ it('keeps a prompt-only save above the finished reply, even after a clear and la
     ['progress', 'Third'], ['recent', 'Third'], ['recent', reply]);
   r.move(fx.complete);
   await r.check();
-  r.ordered('recent', 'Third', reply);
+  r.ordered('saved', 'First', 'Done successfully', 'Second', 'Done', 'Third', reply);
   r.move(fx.first);
   r.event(30, 'agent_done', {});
   await r.flush();
@@ -1822,7 +1831,7 @@ it.each([true, false])('treats a late trim success as discovery after refresh, H
   r.counted(1, 3);
 });
 
-it('explains duplicates again when a clear is followed by a newly saved exchange', async () => {
+it('draws a newly saved exchange once after a clear', async () => {
   const r = await rig(fx.first);
   r.wire.history = { ...fx.clear.transcript, session_id: r.ref.sid };
   r.event(17, 'clear', {});
@@ -1841,10 +1850,42 @@ it('explains duplicates again when a clear is followed by a newly saved exchange
   r.event(19, 'agent_done', { outcome: 'completed', turns: 1 }, id);
   await r.flush(2000);
   r.ordered('saved', 'Hello', 'Welcome');
-  r.ordered('recent', 'Hello', 'Welcome');
-  r.see('notice', 'also appear');
+  r.see('notice', 'This visit', false);
+  r.see('notice', 'also appear', false);
+  expect(r.area('recent')).toEqual([]);
   expect(runningHelp).toHaveLength(0);
   r.counted(3, 4);
+});
+
+it.each([[false, true], [true, true], [false, false], [true, false]])('draws a turn of this visit once when the saved record holds that turn, earlier turn %s, turn ids %s', async (earlier, ids) => {
+  const r = await rig(fx.first);
+  let seq = 17;
+  if (!earlier) {
+    r.wire.history = { ...fx.clear.transcript, session_id: r.ref.sid };
+    r.event(seq++, 'clear', {});
+    await r.flush();
+    r.empty();
+  }
+  const id = 'turn-4f1c2a9e0b7d3c51-1';
+  const answer = "Hello! I'm hoody, your coding agent. What would you like to work on?";
+  r.post.mockResolvedValueOnce({ state: 'dispatched', turn_id: id });
+  expect(r.engine().send('Hello!')).toBe(true);
+  await r.flush();
+  r.event(seq++, 'stream_chunk', { text: answer }, id);
+  await r.flush();
+  r.ordered('current', 'Hello!', answer);
+  const before = earlier ? fx.first.transcript.messages : [];
+  const n = earlier ? 2 : 1;
+  r.wire.history = { ...fx.first.transcript, turns_total: n, turns_returned: n, turn_boundaries: earlier ? [1, 3] : [1],
+    ...(ids ? { turn_boundary_ids: earlier ? ['', id] : [id], saved_turns: { [id]: 1765856000000000 }, history: { rev: 1765856000000000, gen: 1 } } : {}),
+    messages: [...before, ...['Hello!', answer].map((text, i) => ({ role: i ? 'assistant' : 'user', blocks: [{ kind: 'text', text }] }))] };
+  r.receipts.set(id, { turn_id: id, state: 'completed' });
+  r.event(seq++, 'agent_done', { outcome: 'completed', turns: 1 }, id);
+  await r.flush(2000);
+  r.ordered('saved', ...(earlier ? ['First', 'Done successfully', 'Hello!', answer] : ['Hello!', answer]) as [string, ...string[]]);
+  expect(r.area('recent')).toEqual([]);
+  expect(r.area('current')).toEqual([]);
+  expect(r.view().blocks.filter(b => b.key.startsWith('ask.visit') || b.key === 'ask.savedHistory')).toEqual([]);
 });
 
 it.each([false, true])('separates unsupported user content in history and preview, mixed %s', async mixed => {

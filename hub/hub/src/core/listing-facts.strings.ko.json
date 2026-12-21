@@ -1,4 +1,11 @@
 {
+  "server.paid": "유료",
+  "server.free": "Free",
+  "server.dedicated": "전용",
+  "server.server": "서버",
+  "server.vcpu": "{{count}} vCPU",
+  "server.cores_other": "{{count}}코어",
+  "server.dedicatedCores_other": "전용 코어 {{count}}개",
   "fact.cpu": "프로세서",
   "fact.cores": "코어",
   "fact.score": "CPU 점수",

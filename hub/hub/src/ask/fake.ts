@@ -234,6 +234,15 @@ export class FakeAgent implements AgentIO {
     if (this.ring.length > (this.o.ringMax ?? 1024)) this.ring.shift();
     for (const x of [...this.subs]) if (x.sid === sid) x.h.frame(type.slice(6), JSON.stringify(env));
   }
+  /** Tests: a frame that arrives late, stamped with an earlier stream place (`seq`, at or below what was sent since): an event the
+   *  page must take as older than what it already has. Not kept in the ring. */
+  emitLate(sid: string, turnId: string | undefined, type: string, data: Rec, seq: number): void {
+    const env: Env = { seq, incarnation: this.inc, event: { type, data } };
+    if (turnId) env.turn_id = turnId;
+    for (const x of [...this.subs]) if (x.sid === sid) x.h.frame(type.slice(6), JSON.stringify(env));
+  }
+  /** Tests: the stream place of the last frame sent. */
+  get lastSeq(): number { return this.seq; }
   private parkGate(sid: string, tid: string | undefined, b: { k: 'confirm' | 'question'; tool?: string; params?: Rec; detail?: string; risk?: string; offerSession?: boolean; question?: string; options?: string[] }, resume: (ok: boolean) => void, helper?: string, lane = false): Gate {
     const dnum = ++this.n, gid = 'gate-' + dnum;
     const ref = { id: gid, generation: 1, type: b.k };
@@ -957,6 +966,10 @@ export class FakeAgent implements AgentIO {
   cancelTaskLost = false;
   /** Tests: the cancel of a task is answered 200 with this body instead of the agent's acknowledgement. */
   cancelTaskBody: Rec | null = null;
+  /** Tests: the HTTP status the cancel's success answer carries. */
+  cancelTaskStatus = 200;
+  /** Tests: the cancel's answer waits until this is called (set before the Stop). */
+  cancelTaskHold: (() => void) | null = null;
   /** Tests: a review report the agent kept without its frames reaching this page (a restart, a gap). */
   keepReport(sid: string, data: Rec): void {
     const list = (this.reports.get(sid) ?? []).filter((r) => r.turn_id !== data.turn_id);
@@ -971,18 +984,26 @@ export class FakeAgent implements AgentIO {
   }
   /** Tests: a review a person asked for reports a step or its end (`data` is the agent's shape, with its own `review:` turn id). */
   requestedReview(sid: string, data: Rec): void { this.reviewEvent(sid, undefined, data); }
+  /** Tests: the reports read waits until this is called (set before the read). */
+  reviewReportsHold: (() => void) | null = null;
   reviewReports(sid: string, _realm: string, turnId?: string) {
     this.rec('reviewReports', sid, turnId);
     try { this.session(sid); } catch (e) { return Promise.reject(e); }
-    const rows = (this.reports.get(sid) ?? []).filter((r) => !turnId || r.turn_id === turnId);
-    return this.ok({ session_id: sid, reports: rows });
+    const answer = () => ({ session_id: sid, reports: (this.reports.get(sid) ?? []).filter((r) => !turnId || r.turn_id === turnId) });
+    if (this.reviewReportsHold) return new Promise((r) => { this.reviewReportsHold = () => r(answer()); });
+    return this.ok(answer());
   }
   cancelTask(sid: string, taskId: string) {
     this.rec('cancelTask', sid, taskId);
     try { this.session(sid); } catch (e) { return Promise.reject(e); }
     if (this.cancelTaskLost) return this.no(504, 'gateway_timeout', { pending: true });
-    if (this.cancelTaskBody) return this.ok(this.cancelTaskBody);
-    return this.ok({ status: 'ok', note: 'cancel requested' });
+    if (this.cancelTaskHold) {
+      const answer = { status: this.cancelTaskStatus, body: { status: 'ok', note: 'cancel requested' } };
+      return new Promise((r) => { this.cancelTaskHold = () => r(answer); });
+    }
+    // The route reads the success status (readsStatus): the answer is {status, body}.
+    if (this.cancelTaskBody) return this.ok({ status: this.cancelTaskStatus, body: this.cancelTaskBody });
+    return this.ok({ status: this.cancelTaskStatus, body: { status: 'ok', note: 'cancel requested' } });
   }
   stream(sid: string, cursor: L.Cursor | null, _realm: string, h: StreamHandlers) {
     this.rec('stream', sid, cursor);

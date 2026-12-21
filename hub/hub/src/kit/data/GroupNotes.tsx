@@ -1,7 +1,8 @@
 // GroupNotes: what a list says about one of its computers (its read failed, it is off or starting, it lists fewer than
 // it has, its items are paused). One shared piece for every list grouped by computer (Bots, Scripts, the AI chat list),
 // drawn in the computer's own group (TableGroup.note) as flush Bands, the group's first row, or as a notices strip
-// above an ungrouped list (`named`, or one GroupNotes whose notes each carry `of`).
+// above an ungrouped list (`named`, or one GroupNotes whose notes each carry `of`). A failed read is not a note: it is the
+// kit's one read-failure notice, ComputerReads (a page notice, or the readFailed pane state), drawn beside these notes.
 import { Button } from '../controls/Button';
 import { TextButton } from '../controls/Link';
 import type { IconName } from '../icons';
@@ -38,7 +39,7 @@ export interface GroupNotesProps {
    *  notes each say theirs (`of`). */
   name?: string;
   /** Explanations keyed to the groups they describe. */
-  notes: readonly GroupNote[];
+  notes?: readonly GroupNote[];
   /** Outside the computer's group: each note names the computer. */
   named?: boolean;
 }
@@ -47,9 +48,9 @@ export interface GroupNotesProps {
  *  action's accessible name says which computer it acts on (a screen reader moving between buttons never hears the
  *  header). With `named` each note names its computer and its action keeps the short name; a note with `of` names its
  *  computer in both. */
-export function GroupNotes({ name, notes, named = false }: GroupNotesProps) {
+export function GroupNotes({ name, notes = [], named = false }: GroupNotesProps) {
   const t = useStrings(strings);
-  if (notes.length === 0) return null;
+  if (!notes.length) return null;
   return (
     <>
       {notes.map((n) => {

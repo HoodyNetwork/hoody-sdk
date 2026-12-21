@@ -44,5 +44,13 @@
   "det.helper": "보조 에이전트 “{{name}}”의 요청",
   "det.helperAnon": "보조 에이전트의 요청",
   "det.show": "표시",
-  "det.files": "파일 변경 사항"
+  "det.files": "파일 변경 사항",
+  "det.tab.reviews": "리뷰",
+  "det.reviews.reading": "이 채팅의 리뷰를 읽는 중…",
+  "det.reviews.failed": "이 채팅의 리뷰를 읽지 못했어요",
+  "det.reviews.none": "아직 리뷰가 없어요",
+  "det.reviews.kept": "컴퓨터에는 이 채팅의 최근 리뷰 16건의 보고서가 보관돼요.",
+  "det.reviews.asked": "직접 요청한 리뷰 · {{when}}에 종료",
+  "det.reviews.auto": "자동 리뷰 · {{when}}에 종료",
+  "det.reviews.again": "다시 읽기"
 }

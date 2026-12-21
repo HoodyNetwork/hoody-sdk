@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { ComputerRow } from '@core';
 import { hostEnv } from '../../core/host-env';
-import { startAgentConversation, useAskDock, type AskStartOutcome } from '../ask';
+import { openAskDock, startAgentConversation, type AskStartOutcome } from '../ask';
 import { Button } from '../controls/Button';
 import { Disclosure } from '../controls/Disclosure';
 import { CodeBlock, CopyButton } from '../data/Ids';
@@ -211,7 +211,6 @@ export function AskAgentButton({ ask }: { ask: AskAgent }) {
 /** Ask the Agent for one section: the head action, plus the drawer (or the step's panel) the page renders once. */
 export function useAskAgent(o: UseAskAgentOptions): AskAgent {
   const t = useStrings(strings);
-  const dock = useAskDock();
   const [isOpen, setOpen] = useState(false);
   // The words typed, per key, while the hook is mounted: another key (another computer) shows its own, and coming back
   // shows these again.
@@ -338,10 +337,10 @@ export function useAskAgent(o: UseAskAgentOptions): AskAgent {
   // actions are a row at the body's end (the `sm` drawer's footer has no room for them beside the line, Close and Explain).
   const looks = held ? (
     <>
-      <Button size="sm" variant="ghost" onPress={() => dock.open()}>{t('aa.look')}</Button>
+      <Button size="sm" variant="ghost" onPress={() => openAskDock()}>{t('aa.look')}</Button>
       <Button size="sm" variant="ghost" onPress={() => setReleasing(true)}>{t('aa.release')}</Button>
     </>
-  ) : said === 'sent' ? <Button size="sm" variant="ghost" onPress={() => dock.open()}>{t('aa.look')}</Button> : undefined;
+  ) : said === 'sent' ? <Button size="sm" variant="ghost" onPress={() => openAskDock()}>{t('aa.look')}</Button> : undefined;
   // The reason nothing can be sent now (the page-wide one first, else the typed words' own) stays said after an outcome.
   const why = footReason !== undefined;
   const line = said || held || why ? (

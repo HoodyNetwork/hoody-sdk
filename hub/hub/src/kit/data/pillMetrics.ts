@@ -3,9 +3,12 @@
 // together: pillMetrics.test.ts reads the CSS and fails when they differ.
 import type { TextMetrics } from './DataTableLayout';
 
+/** The face of a StatusPill and a Tag (Display.module.css). A plain value, so building TAG reads nothing at load. */
+const PILL_FAMILY = '"Geist", "Twemoji Country Flags", system-ui, -apple-system, "Segoe UI", roboto, sans-serif';
+
 // Keep the default label and its optional dot in sync with Display.module.css.
 export const STATUS_PILL = {
-  family: '"Geist", "Twemoji Country Flags", system-ui, -apple-system, "Segoe UI", roboto, sans-serif',
+  family: PILL_FAMILY,
   size: 12,
   weight: 500,
   trackingEm: 0,
@@ -30,7 +33,7 @@ export function statusPillMetrics(dot = true): TextMetrics {
 
 // Keep a plain Tag (no remove button) in sync with Display.module.css `.tag`.
 export const TAG = {
-  family: STATUS_PILL.family,
+  family: PILL_FAMILY,
   size: 12,
   weight: 500,
   padX: 4,

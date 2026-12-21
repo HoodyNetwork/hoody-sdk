@@ -1,6 +1,6 @@
 // The programs page's data: its routes, queries and mutations, declared in one place, on core
 // (defineQuery / defineMutation): live in the Hub, core's fixture transport in dev, shots and tests.
-import { aliasList, capture, computerRuntime, computerState, defineMutation, defineRoute, execIndex, execRoot, programProves, restartReceiptVerdict, temporaryStopProves, defineQuery, fixtureComputer, fixtureModeActive, heldChanges, programLock, programOp, programRoutes, useCore, useCurrentComputer, type HubError, type ProgramAct, type ProgramOp, type ProgramOverviewWire, type ProgramRestartReceipt, type HeldChange, type Target, type AliasRow } from '@core';
+import { queryClient, aliasList, capture, computerRuntime, computerState, defineMutation, defineRoute, execIndex, execRoot, programProves, restartReceiptVerdict, temporaryStopProves, defineQuery, fixtureComputer, fixtureModeActive, heldChanges, programLock, programOp, programRoutes, useCore, useCurrentComputer, type HubError, type ProgramAct, type ProgramOp, type ProgramOverviewWire, type ProgramRestartReceipt, type HeldChange, type Target, type AliasRow } from '@core';
 import { useShellData, type OutcomeKind } from '@kit';
 import { useMemo } from 'react';
 import type { Action, RawOverview } from './logic';
@@ -47,10 +47,11 @@ const overviewQ = defineQuery<ProgramOverviewWire, RawOverview, Target | undefin
   select: (w) => w as RawOverview,
 });
 
-/** The daemon's programs overview, read again every 30 s while shown; with no computer shown, not read at all. */
-export function useOverview() {
+/** The daemon's programs overview, read again every 30 s while shown; with no computer shown, or while `enabled` is
+ *  false (the shown computer is stopped), not read at all. */
+export function useOverview(enabled = true) {
   const target = useCurrentComputer();
-  const q = overviewQ.use(undefined, { refetchInterval: 30000, enabled: target !== null });
+  const q = overviewQ.use(undefined, { refetchInterval: 30000, enabled: enabled && target !== null });
   // A refresh asked later (an action that settled, a Check) skips `enabled`, so it looks at core's computer when it
   // runs: none shown by then (All computers), it asks nothing.
   // A proxy, not a copy: a copy would read (and so subscribe to) every field of the result.
@@ -130,8 +131,15 @@ export function useRuntime(enabled: boolean) {
  * only a network answer that landed after this call began, never the cache, so a check judges a read taken
  * after the send. Throws when no fresh answer came. */
 export async function readOverview(target: Target): Promise<RawOverview> {
+  const key = overviewQ.key(target);
+  const before = queryClient.getQueryState(key)?.errorUpdateCount ?? 0;
   const got = await overviewQ.readFresh(target);
-  if (!got) throw new Error('READ_FAILED');
+  if (!got) {
+    // Never diagnose a cancelled or invalid answer with an older rejection from the cache.
+    const state = queryClient.getQueryState(key);
+    if (state?.error && state.errorUpdateCount > before) throw state.error;
+    throw new Error('READ_FAILED');
+  }
   return got.data;
 }
 

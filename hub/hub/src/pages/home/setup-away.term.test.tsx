@@ -25,7 +25,7 @@ const allRealms = async (): Promise<void> => {
 };
 const wait = (ms: number): Promise<void> => new Promise((r) => { setTimeout(r, ms); });
 async function until(ok: () => boolean, tries = 40): Promise<void> { for (let i = 0; i < tries && !ok(); i++) { await wait(50); await s!.settle(); } }
-const atlas = { id: 'a'.repeat(24), name: 'atlas', status: 'running', project_id: 'b'.repeat(24), server_name: 'n12', realm_ids: [], created_at: '2026-11-11T08:59:00.000Z', server: { country: 'SG', city: 'Singapore' } };
+const atlas = { id: 'a'.repeat(24), name: 'atlas', status: 'running', project_id: 'b'.repeat(24), server_name: 'n12', realm_ids: [], created_at: '2026-11-11T08:59:00.000Z', server: { country: 'SG', city: 'Singapore', display_name: 'Swift Otter' } };
 
 test('the check done in a browser: the panel goes and the computer shows, with no key pressed', async () => {
   setupAwayPoll.ms = 60;
@@ -58,7 +58,7 @@ test('the check done in a browser: the panel goes and the computer shows, with n
   // The computer is made a moment later: the list is read again until it shows.
   world.made = true;
   // Home's own line for the shown computer (the header's context: realm, computer, server), from Home's list read.
-  const context = (): string => s!.frame.split('\n').find((l) => l.includes('All realms') && l.includes('n12')) ?? '';
+  const context = (): string => s!.frame.split('\n').find((l) => l.includes('All realms') && l.includes('Swift Otter')) ?? '';
   await until(() => context().includes('atlas'));
   expect(context()).toContain('atlas');
   expect(s.failures).toEqual([]);
@@ -116,7 +116,7 @@ test('the computer comes late: Home says it is being prepared, keeps checking, a
   expect(s.frame).not.toContain(strings['setup.retry']);
   // It comes late: the slow checks find it.
   world.made = true;
-  const context = (): string => s!.frame.split('\n').find((l) => l.includes('All realms') && l.includes('n12')) ?? '';
+  const context = (): string => s!.frame.split('\n').find((l) => l.includes('All realms') && l.includes('Swift Otter')) ?? '';
   await until(() => context().includes('atlas'), 80);
   expect(context()).toContain('atlas');
   expect(s.frame).not.toContain(strings['setup.provisioning.title']);

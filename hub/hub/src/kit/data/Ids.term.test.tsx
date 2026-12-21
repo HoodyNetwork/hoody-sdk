@@ -86,6 +86,19 @@ test('CodeBlock: shell lines with a prompt, never cut (a long line wraps); Copy 
   s.renderer.destroy();
 });
 
+test('CodeBlock ansi: a closing newline draws no empty line (as every other language), with or without a prompt', async () => {
+  for (const prompt of [false, true]) {
+    const draw = async (code: string) => {
+      const t = await drawTest(<FocusRoot><Box dir="column"><CodeBlock code={code} lang="ansi" noCopy prompt={prompt} /><Box dir="row"><CodeBlock code="end" lang="plain" noCopy /></Box></Box></FocusRoot>, { width: 40, height: 8 });
+      const f = await t.settle();
+      t.renderer.destroy();
+      return f;
+    };
+    const closed = await draw('\x1b[32mok\x1b[0m\n');
+    expect(closed, closed).toBe(await draw('\x1b[32mok\x1b[0m'));
+  }
+});
+
 test('CodeLine draws the value and its copy; pure helpers are the shared ones', async () => {
   const t = await drawTest(<FocusRoot><CodeLine value="/setprivacy" /></FocusRoot>, { width: 40, height: 2 });
   const copied = copies(t);

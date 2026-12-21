@@ -62,7 +62,7 @@ export interface Computer {
 export type Loaded =
   | { state: 'loading' }
   | { state: 'ok'; me: Me; recent: Recent }
-  | { state: Exclude<NotesState, 'ok' | 'dropped'>; waiting?: boolean };
+  | { state: Exclude<NotesState, 'ok' | 'dropped'>; waiting?: boolean; readError?: unknown; noReply?: boolean };
 
 /** One table row: a note of one computer. */
 export interface Row {
@@ -80,6 +80,7 @@ export interface Row {
 
 /** One computer's Notes in a fixture state (fixtures.ts, fixtureApi.ts). */
 export interface FxNotes {
+  readError?: Rejection;
   state: Exclude<NotesState, 'dropped'>;
   notes?: NoteRow[];
   partial?: boolean;

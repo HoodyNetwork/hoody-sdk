@@ -11,10 +11,11 @@ import type { ReactNode } from 'react';
 import { Button, Icon, Skeleton, useSearchParam, useStrings } from '@kit';
 import { Box, Text, cellWidth, useBoxSize } from '@term/prim';
 import { revealAnchor } from '../../../kit/layouts/termScroll';
-import { useProfile, useSessions, useTwoFactor, useVerifySetup } from '../data';
+import { useProfile, useSessions, useTwoFactor } from '../data';
 import { otherActiveCount } from '../logic';
 import strings from '../strings.en.json';
 import { useMailAsk } from './mailAsk';
+import { useTwoStepPending } from './twoStepPending';
 import type * as Web from './SecuritySummary';
 
 /** The mark's gutter, and the cells a small button's face adds around its label (`[Label]`) plus the gap before it. */
@@ -52,7 +53,9 @@ export const SecuritySummary: typeof Web.SecuritySummary = ({ onOpen }) => {
   const sessions = useSessions('active');
   const [, setSection] = useSearchParam('section');
   const verify = useMailAsk('verify');
-  const verifySetup = useVerifySetup();
+  // A two-step change that may have gone through, as the web's line: a clock, "may have gone through" and Check again,
+  // never Turn on or Start setup again over it.
+  const twoStepPending = useTwoStepPending();
 
   // A failed read is unknown, as on the web: never "not verified", and it offers Try again.
   const me = profile.error ? null : profile.data;
@@ -64,8 +67,12 @@ export const SecuritySummary: typeof Web.SecuritySummary = ({ onOpen }) => {
   const noPassword = me?.hasPassword === false;
   // Off (not unfinished) is worded by whether the account has a password: that line waits for the profile.
   const offNeedsProfile = !twofaUnread && !tf.enabled && !tf.setupUnfinished;
-  // While setup's last step is held, its drawer is locked: no Start setup again to press meanwhile.
-  const restartable = !twofaUnread && !tf.enabled && tf.setupUnfinished && !verifySetup.pending;
+  // While a two-step change is held, its drawer is locked: no Start setup again to press meanwhile (the web's rule).
+  const setupUnfinished = !twofaUnread && !tf.enabled && tf.setupUnfinished;
+  const restartable = setupUnfinished && !twoStepPending;
+  // Held and not an unfinished setup: the line says it may have gone through and its button goes to the section's Check again.
+  const heldLine = twoStepPending && !setupUnfinished;
+  const toTwoStep = () => { setSection('two-step', { replace: true }); revealAnchor('hub-set-two-step'); };
   const list = sessions.error ? null : sessions.data;
   const others = list ? otherActiveCount(list.sessions) : null;
   // The summary reads the first page of sessions only: with more pages its count is a floor, never the total.
@@ -125,34 +132,42 @@ export const SecuritySummary: typeof Web.SecuritySummary = ({ onOpen }) => {
           {!profile.isPending && pendingTo !== null && <Line mark={<Icon name="clock" tone="warn" />} text={t('sum.emailPending', { email: pendingTo })} />}
           {twofa.isPending || (profile.isPending && offNeedsProfile) ? waiting : (
             <Line
-              mark={<Icon name={tf?.enabled && !lowCodes ? 'check-circle' : 'warn'} tone={tf?.enabled && !lowCodes ? 'ok' : 'warn'} />}
+              mark={
+                twoStepPending ? <Icon name="clock" tone="warn" /> : <Icon name={tf?.enabled && !lowCodes ? 'check-circle' : 'warn'} tone={tf?.enabled && !lowCodes ? 'ok' : 'warn'} />
+              }
               // A setup that was started and not finished says so. Low backup codes prompt a review on Two-step sign-in.
               // An account with no password has none that signs in: the line says only that it is off and offers no Turn on.
               text={
-                twofaUnread
-                  ? t('sum.twofaUnknown')
-                  : lowCodes
-                    ? t('sum.twofaLowCodes', { count: tf.codesLeft ?? 0 })
-                    : t(tf.enabled ? 'sum.twofaOn' : tf.setupUnfinished ? 'sum.twofaUnfinished' : noPassword ? 'sum.twofaOffNoPassword' : 'sum.twofaOff')
+                heldLine
+                  ? t('sum.twofaPending')
+                  : twofaUnread
+                    ? t('sum.twofaUnknown')
+                    : lowCodes
+                      ? t('sum.twofaLowCodes', { count: tf.codesLeft ?? 0 })
+                      : t(tf.enabled ? 'sum.twofaOn' : tf.setupUnfinished ? 'sum.twofaUnfinished' : noPassword ? 'sum.twofaOffNoPassword' : 'sum.twofaOff')
               }
               actionLabel={
-                twofaUnread
-                  ? t('sum.tryAgain')
-                  : lowCodes
-                    ? t('sum.review')
-                    : tf.enabled
-                      ? undefined
-                      : tf.setupUnfinished
-                        ? (restartable ? t('2fa.restart') : undefined)
-                        : noPassword
-                          ? undefined
-                          : t('2fa.turnOn')
+                heldLine
+                  ? t('check.again')
+                  : twofaUnread
+                    ? t('sum.tryAgain')
+                    : lowCodes
+                      ? t('sum.review')
+                      : tf.enabled
+                        ? undefined
+                        : tf.setupUnfinished
+                          ? (restartable ? t('2fa.restart') : undefined)
+                          : noPassword
+                            ? undefined
+                            : t('2fa.turnOn')
               }
               action={
-                twofaUnread ? (
+                heldLine ? (
+                  <Button size="sm" onPress={toTwoStep}>{t('check.again')}</Button>
+                ) : twofaUnread ? (
                   <Button size="sm" onPress={() => void twofa.refetch()}>{t('sum.tryAgain')}</Button>
                 ) : lowCodes ? (
-                  <Button size="sm" onPress={() => { setSection('two-step', { replace: true }); revealAnchor('hub-set-two-step'); }}>{t('sum.review')}</Button>
+                  <Button size="sm" onPress={toTwoStep}>{t('sum.review')}</Button>
                 ) : tf.enabled ? undefined : tf.setupUnfinished ? (
                   restartable ? <Button size="sm" onPress={() => onOpen('setup')}>{t('2fa.restart')}</Button> : undefined
                 ) : noPassword ? undefined : (

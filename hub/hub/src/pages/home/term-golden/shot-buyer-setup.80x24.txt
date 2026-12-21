@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                          ◆ Lab ▾  No computers yet ▾  [A]  ^K · ?
+ Welcome, Ada
+ ■ Lab
+
+ · Choose a server
+   Your account is ready.
+   The Free plan isn’t available for your account or region right now. Paid
+   plans are available.
+   Choose a shared plan to get started, or rent a whole server with bare
+   metal.
+    View shared plans  [Bare metal] [Add funds]
+   Adding funds tops up your wallet. Choose a server separately.
+ Read the 2-minute Guide
+
+
+
+
+
+
+
+
+
+
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

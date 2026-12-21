@@ -111,11 +111,11 @@ export function useFunds(t: T, onCancel: () => void, cancelLabel: string, need: 
   const browser = hostEnv().browserPage === true;
   // The wallet row reads the page's one balance read; it gates nothing here (a top-up needs no balance).
   const balance = useBalance();
-  // The standalone Hub sends no payment: a fresh one is started in the served Hub, at this same route (path and
-  // query). Null on the served Hub; '' when the served Hub's address is not known yet (the reason shows, no link).
+  // The standalone Hub opens a fresh Add funds drawer online. Never carry form values into that link.
+  // Null on the served Hub, '' while the served address is unknown.
   const pathname = usePathname();
   const search = useSearch();
-  const handoff = isStandalone() ? servedHubUrl(`${pathname}?${new URLSearchParams(search).toString()}`) : null;
+  const handoff = isStandalone() ? servedHubUrl(pathname + '?' + new URLSearchParams(search).toString()) : null;
   // The live terminal sends no payment either (moneyHandoff.term.tsx): the body says so with the web Hub's address, and
   // the footer has no "Continue to payment".
   const webHub = handoff === null && moneyInWebHub();
@@ -542,7 +542,7 @@ export function useFunds(t: T, onCancel: () => void, cancelLabel: string, need: 
   const body = (
     <Stack gap={3}>
       {/* Never beside a payment that is not confirmed or held: its "nothing was sent" would contradict that banner. */}
-      {webHub && !unknown && !held ? <MoneyHandoff /> : null}
+      {webHub && !unknown && !held ? <MoneyHandoff to="/billing?sheet=funds" /> : null}
       {handoff !== null && (
         <Band
           tone="info"

@@ -62,6 +62,7 @@
   "col.tool": "工具",
   "col.strength": "强度",
   "col.confidence": "置信度",
+  "confidence.pct": "{{n}}%",
   "col.updated": "更新时间",
   "col.when": "时间",
   "strength": "强度 {{n}}/10",

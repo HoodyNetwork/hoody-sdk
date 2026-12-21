@@ -44,5 +44,13 @@
   "det.helper": "Anfrage vom Hilfsagenten „{{name}}“",
   "det.helperAnon": "Anfrage von einem Hilfsagenten",
   "det.show": "Anzeigen",
-  "det.files": "Dateiänderungen"
+  "det.files": "Dateiänderungen",
+  "det.tab.reviews": "Prüfungen",
+  "det.reviews.reading": "Prüfungen dieses Chats werden gelesen…",
+  "det.reviews.failed": "Die Prüfungen dieses Chats konnten nicht gelesen werden",
+  "det.reviews.none": "Noch keine Prüfungen",
+  "det.reviews.kept": "Der Computer speichert die Berichte der letzten 16 Prüfungen dieses Chats.",
+  "det.reviews.asked": "Du hast diese Prüfung angefordert · beendet {{when}}",
+  "det.reviews.auto": "Automatische Prüfung · beendet {{when}}",
+  "det.reviews.again": "Erneut lesen"
 }

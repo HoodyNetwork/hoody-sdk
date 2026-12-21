@@ -37,4 +37,4 @@ Account                │ in 17 days                                           
  Support             2 │
                        │
 hub.example.test       │
- Typing · Esc leaves the field · Ctrl+K commands
+ Typing · page shortcuts paused

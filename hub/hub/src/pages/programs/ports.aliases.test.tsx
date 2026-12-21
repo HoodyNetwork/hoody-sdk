@@ -143,8 +143,8 @@ describe('the inspector: the alias read', () => {
     await renderPage(page, { state: 'aliases-fail-once', path: '/programs?sel=prog%3A1' });
     const line = await screen.findByText("Couldn't load this computer's aliases");
     expect(screen.queryByRole('link', { name: /alias of port 3000/ })).toBeNull();
-    const failed = line.closest('[data-outcome]') as HTMLElement;
-    expect(failed).toHaveAttribute('data-outcome', 'failed');
+    const failed = line.closest('[data-computer-reads]') as HTMLElement;
+    expect(within(failed).getByRole('button', { name: 'Details' })).toBeInTheDocument();
     await act(async () => { within(failed).getByRole('button', { name: 'Try again' }).click(); });
     expect(await screen.findByRole('link', { name: /alias of port 3000/ })).toHaveAttribute('href', 'https://shop-front.custom-domain.example.test/');
     await waitFor(() => expect(screen.queryByText("Couldn't load this computer's aliases")).toBeNull());

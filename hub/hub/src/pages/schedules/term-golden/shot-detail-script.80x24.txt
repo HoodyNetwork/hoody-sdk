@@ -3,7 +3,7 @@
  queue-drain  ✗ Failed                                                     [⋯]█
  Script · Change in Scripts                                                   █
                                                                               █
- ✗ Failed 19 days ago See output                                              █
+ ✗ Failed · exit 1 Today 08:54 See output                                     █
  queue-drain: lock held by pid 4411                                           █
                                                                               █
  Schedule                                                     Every 10 minutes█

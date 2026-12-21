@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { act, renderPage, screen, waitFor, within } from "@app/testing";
 import { accountContainersRoute, answers, fixtureWorld, type FixtureAnswer, type FixtureRequest } from "@core";
+import { flagged } from "@kit";
 import fixtures, { REALM_A, REALM_B, createBodies, shareComputersFixture, slowGate } from "./fixtures";
 import { links } from "./links";
 import page from "./page";
@@ -32,6 +33,15 @@ describe("share drawer: the computers it reaches", () => {
   });
   // A held answer never outlives its test, even a failed one.
   afterEach(() => slowGate.reset());
+
+  it("keeps the flag next to the old API placement even when the city is part of the label", async () => {
+    const server = { country: "US", city: "Denver", paid_subserver: true, specs: { cpu_cores: 6, ram_gb: 16 } };
+    const computers = [{ ...row(1), server, project_alias: PROJECT_A }];
+    shareComputersFixture.answer = () => answers.ok({ data: { computers } });
+    await renderPage(page, { state: "shared", path: links.shareRealm(REALM_A) });
+    const item = await within(await list(await drawer())).findByRole("listitem");
+    expect(item.textContent).toContain(flagged("US", "Paid · Denver · 6 vCPU · 16 GB") + " · " + PROJECT_A);
+  });
 
   it("in a realm view it lists that realm's computers by name, read with realm_id on the base list", async () => {
     await renderPage(page, { state: "shared", path: links.shareRealm(REALM_A) });

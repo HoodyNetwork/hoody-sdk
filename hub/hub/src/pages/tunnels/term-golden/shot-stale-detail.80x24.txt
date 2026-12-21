@@ -1,7 +1,7 @@
  ≡  ▐━┓ HOODY  Tunnels                     ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- ! Could not read this computer's tunnels. Showing what  [↻ Try again]  Details
-   was read
-   now.
+ !  Could not read this computer's tunnels                   Try again  Details
+    The service is unavailable right now.
+    Showing what was read now
  ‹ Tunnels  Esc
  :6379 inside this computer  · As of                                        [⋯]
 

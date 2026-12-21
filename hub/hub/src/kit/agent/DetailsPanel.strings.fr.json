@@ -44,5 +44,13 @@
   "det.helper": "demande de l’agent auxiliaire « {{name}} »",
   "det.helperAnon": "demande d’un agent auxiliaire",
   "det.show": "Afficher",
-  "det.files": "Fichiers modifiés"
+  "det.files": "Fichiers modifiés",
+  "det.tab.reviews": "Revues",
+  "det.reviews.reading": "Lecture des revues de ce chat…",
+  "det.reviews.failed": "Impossible de lire les revues de ce chat",
+  "det.reviews.none": "Aucune revue pour l’instant",
+  "det.reviews.kept": "L’ordinateur conserve les rapports des 16 dernières revues de ce chat.",
+  "det.reviews.asked": "Revue demandée par vous · terminée {{when}}",
+  "det.reviews.auto": "Revue automatique · terminée {{when}}",
+  "det.reviews.again": "Relire"
 }

@@ -18,7 +18,7 @@ for (const cols of [80, 100, 140]) test(`allowance at ${cols} cols: each lane re
   const row = (name: string) => lines.find((l) => l.includes(` ${name} `) && l.includes('%')) ?? '';
   // Every percent on the row stands whole, right before its own bar (a lit or an unlit block); a bar wider than its
   // column is cut once, at its end.
-  for (const name of ['atlas', 'build-box']) {
+  for (const name of ['Vivid Hawk', 'Bright Lynx']) {
     const r = row(name);
     expect(r, s.frame).toMatch(/\d+% [█░]/);
     expect(r.match(/\d+%/g)!.length, r).toBe(r.match(/\d+% [█░]/g)!.length);

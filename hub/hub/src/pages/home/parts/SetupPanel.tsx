@@ -23,7 +23,8 @@ import { links as computers } from '../../computers/links';
 import { Arrival, Opportunities, WaitDetails, lowestMonthly, planOffers, priceText, sceneFor, usePlans, type Stage } from '../../onboarding/links';
 import { links as guide } from '../../guide/links';
 import { CheckElsewhere } from './CheckElsewhere';
-import { links as market } from '../../market/links';
+import { policyChanged } from '@core';
+import { FreePlanAvailability } from '@kit';
 import { links as support } from '../../support/links';
 import { pageFaq } from '../faq';
 import { POLL_MS } from '../logic';
@@ -32,7 +33,10 @@ import { usePageTarget } from './usePageTarget';
 import s from './parts.module.css';
 
 interface Props {
-  kind: SetupKind;
+  kind: Exclude<SetupKind, 'unavailable' | 'paidReserved' | 'replacing' | 'owned'>;
+  canStart?: boolean;
+  onRedeemed?: () => void;
+  inviteAllowed?: boolean;
   /** 'reinstalled' only: the server list's room (core reinstalledOffers: Get a computer and/or Rent). */
   room?: SetupRoom | null;
   /** 'held' only: when the hold ends (ISO time), when the server said. */
@@ -57,20 +61,20 @@ interface Props {
 }
 
 /** Render the account setup panel for free-server checks, invites, holds, waiting, and provisioning. */
-export function SetupPanel({ kind: shownKind, room = null, releaseAt, deniedReason, refusedMessage, unknown = false, unknownError, ageSec, polls, since, stopped = false, onReread, onRestart }: Props) {
+export function SetupPanel({ onRedeemed, canStart, inviteAllowed, kind: shownKind, room = null, releaseAt, deniedReason, refusedMessage, unknown = false, unknownError, ageSec, polls, since, stopped = false, onReread, onRestart }: Props) {
   const t = useStrings(strings);
   const go = useGo();
   const check = useClaimCheck();
   // A check whose poll said the phone step is asked shows the phone state at once, and keeps it after the check ends
   // (failed or expired: I don't have a phone stays offered).
   const kind: SetupKind = shownKind === 'checkRequired' || shownKind === 'checkAhead' ? (check.phone === true ? 'checkPhone' : shownKind) : shownKind;
-  const startable = kind === 'checkRequired' || kind === 'checkAhead' || kind === 'checkPhone';
+  const startable = canStart !== false && (kind === 'checkRequired' || kind === 'checkAhead' || kind === 'checkPhone');
   // Where a check can start: a web page, not framed. Elsewhere a line says where to do it.
   const checkWhere: 'here' | 'framed' | 'terminal' = hostEnv().browserPage !== true ? 'terminal' : isFramed() ? 'framed' : 'here';
   // On the phone step the step's own words stay and the running check's code shows under them.
   const phoneRunning = kind === 'checkPhone' && check.phase === 'running';
   const checkLine = startable && !unknown && checkWhere === 'here' && !phoneRunning ? checkLineOf(check, t) : null;
-  const marketLink = usePageLink('market');
+  const marketLink = usePageLink('billing');
   // Get a computer opens the create form when this load serves Computers; usePageTarget gives nothing otherwise.
   const get = usePageTarget('computers', computers.create);
   // Waiting's two ways to spend the wait: the Guide, and the paid plans only where this session may buy (the purchase
@@ -80,8 +84,10 @@ export function SetupPanel({ kind: shownKind, room = null, releaseAt, deniedReas
   const supportTarget = usePageTarget('support', support.list);
   const mayBuy = useCan('financial.subscriptions.purchase') && !isFramed();
   const offers = reinstalledOffers(room);
-  const toMarket = () => marketLink && (marketLink.kind === 'hub' ? go(market.list) : followPageLink(marketLink, go));
+  const toMarket = () => marketLink && (marketLink.kind === 'hub' ? go(billing.servers()) : followPageLink(marketLink, go));
+  const [code, setCode] = useState('');
   const afterAction = useCallback(() => {
+    setCode('');
     void onReread();
     onRestart();
   }, [onReread, onRestart]);
@@ -93,8 +99,7 @@ export function SetupPanel({ kind: shownKind, room = null, releaseAt, deniedReas
     void onReread().finally(() => { setChecking(false); });
   }, [onReread]);
   const retry = useRetrySetup(afterAction, reread);
-  const redeem = useRedeemInvite(afterAction);
-  const [code, setCode] = useState('');
+  const redeem = useRedeemInvite(afterAction, onRedeemed);
   const [emptyTried, setEmptyTried] = useState(false);
   const [editedAfterFail, setEditedAfterFail] = useState(false);
   const computersLink = usePageLink('computers');
@@ -102,12 +107,13 @@ export function SetupPanel({ kind: shownKind, room = null, releaseAt, deniedReas
   // A pending answer is the whole story: an earlier refusal does not stay as the headline over it. Only a refused
   // code is "that code did not work"; a refusal that is not about the code (429, 5xx that did answer) says so
   // and keeps the title neutral. A 5xx that may have gone through is pending, shown by the lock.
-  const refused = redeem.data?.outcome === 'failed' && [400, 404, 409, 422].includes(redeem.data.status ?? 0);
-  const serverTrouble = !pending && redeem.data?.outcome === 'failed' && !refused;
-  const failedCode = !pending && !serverTrouble && (kind === 'inviteFailed' || refused);
+  const moving = redeem.data?.outcome === 'failed' && policyChanged(redeem.data);
+  const refused = !moving && redeem.data?.outcome === 'failed' && [400, 404, 409, 422].includes(redeem.data.status ?? 0);
+  const serverTrouble = !moving && !pending && redeem.data?.outcome === 'failed' && !refused;
+  const failedCode = !moving && !pending && !serverTrouble && (kind === 'inviteFailed' || refused);
   // A claim that was refused (the hold has not ended for this account yet, or no free server came): try again later.
   // A lost answer is pending, shown by the lock; the cooldown and the support stop have their own lines.
-  const claimFailed = !unknown && kind === 'heldClaim' && !pending && retry.data?.outcome === 'failed' && retry.data.code !== 'COOLDOWN';
+  const claimFailed = !unknown && kind === 'heldClaim' && !pending && retry.data?.outcome === 'failed' && !policyChanged(retry.data) && retry.data.code !== 'COOLDOWN';
 
   // A press that sent nothing for a reason of this browser (its storage or its tabs could not keep the change safe):
   // say so, with the way to try again. The cooldown, a held change has its own; a cancelled prompt (no code) says nothing.
@@ -126,7 +132,7 @@ export function SetupPanel({ kind: shownKind, room = null, releaseAt, deniedReas
   const inLine = kind === 'waiting' || kind === 'checkWaiting' || kind === 'checkPassed';
   const plans = usePlans(webSetup && inLine && !!plansTarget && mayBuy);
   const lowest = plans.data && !plans.isError ? lowestMonthly(planOffers(plans.data)) : null;
-  const description = checkLine ?? (kind === 'provisioning' && stopped ? t('setup.provisioning.bodyStopped') : t(`setup.${head}.body`));
+  const description = checkLine ?? (kind === 'invite' ? t('setup.invite.optional') : kind === 'provisioning' && stopped ? t('setup.provisioning.bodyStopped') : t(`setup.${head}.body`));
   const until = kind === 'held' && releaseAt ? t('setup.held.until', { time: formatDateTime(releaseAt) }) : undefined;
   const noEstimate = kind === 'held' || kind === 'review' || kind === 'checkReview' || kind === 'paidSetup' || inLine;
   const body = (
@@ -170,7 +176,7 @@ export function SetupPanel({ kind: shownKind, room = null, releaseAt, deniedReas
           time={until ?? (noEstimate ? t('setup.waiting.when') : undefined)}
         /> : until && <Band>{until}</Band>}
         {!web && (kind === 'checkWaiting' || kind === 'checkPassed') && <Band icon="mail">{t(kind === 'checkWaiting' ? 'setup.checkWaiting.email' : 'setup.waiting.email')}</Band>}
-        {(kind === 'invite' || kind === 'inviteFailed' || kind === 'reviewDenied') && (
+        {(kind === 'invite' || kind === 'inviteFailed' || (kind === 'reviewDenied' && inviteAllowed !== false) || inviteAllowed) && (
           <FieldRow gap={2}>
             <TextField
               label={t('setup.invite.field')}
@@ -187,7 +193,7 @@ export function SetupPanel({ kind: shownKind, room = null, releaseAt, deniedReas
             <Button
               variant="primary"
               busy={redeem.isPending}
-              isDisabled={redeem.locked}
+              isDisabled={redeem.locked || (moving && !code.trim())}
               onPress={() => {
                 const trimmed = code.trim();
                 if (!trimmed) {
@@ -201,11 +207,6 @@ export function SetupPanel({ kind: shownKind, room = null, releaseAt, deniedReas
               }}>
               {t('setup.invite.redeem')}
             </Button>
-            {kind === 'reviewDenied' && marketLink && (
-              <Button variant="secondary" onPress={toMarket}>
-                {t('setup.rentFirst')}
-              </Button>
-            )}
           </FieldRow>
         )}
         {kind === 'stalled' && (
@@ -278,10 +279,11 @@ export function SetupPanel({ kind: shownKind, room = null, releaseAt, deniedReas
             <Button variant={kind === 'capacity' ? 'primary' : 'secondary'} busy={checking} onPress={checkNow}>{t('setup.capacity.again')}</Button>
           </Row>
         )}
-        {(kind === 'mailbox' || kind === 'expired') && marketLink && (
+        {/* The mailbox case offers the shared paid choices below (shared plans, Bare metal, Add funds), as Computers does. */}
+        {kind === 'expired' && marketLink && (
           <Row>
             <Button variant="primary" onPress={toMarket}>
-              {kind === 'expired' ? t('setup.rent') : t('setup.rentFirst')}
+              {t('setup.rent')}
             </Button>
           </Row>
         )}
@@ -310,6 +312,7 @@ export function SetupPanel({ kind: shownKind, room = null, releaseAt, deniedReas
           <OutcomeBanner kind="failed" title={t(retry.blocked === 'support' ? 'setup.blocked.support' : 'setup.blocked.code')} body={null} />
         )}
         {/* A send that may have gone through: the page's band, with its warned Stop tracking only. */}
+        {(!inLine || unknown) && (!progress || unknown) && kind !== 'paidSetup' && kind !== 'reinstalled' && kind !== 'expired' && <FreePlanAvailability mode={unknown ? 'unknown' : 'choices'} compact />}
         <HeldSetup />
       </div>
   );

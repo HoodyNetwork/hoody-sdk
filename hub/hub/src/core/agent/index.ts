@@ -20,5 +20,9 @@ export {
   sameLayer as sameAutoReviewLayer, withEnabled as autoReviewWithEnabled,
   type AutoReviewApi, type AutoReviewLayer, type AutoReviewSettings, type AutoReviewSetResult, type AutoReviewSource, type ReviewNowResult, type ReviewSeverity,
 } from './autoReview';
+export {
+  chatStateOf, HELPERS_MODES, helpersLayerOf, helpersOf, helpersSetOf, helpersShows, MAX_PARALLEL_HELPERS, parallelHelpersApi, parallelHelpersRoutes, sameHelpers, withHelpers,
+  type ChatSettingsState, type HelpersLayer, type HelpersMode, type HelpersSettings, type HelpersSource, type ParallelHelpersApi,
+} from './parallelHelpers';
 export { APPROVAL_CODES, approvalApi, approvalOf, approvalRoutes, readApproval, sendApproval, shows as approvalShows, type Approval, type ApprovalApi, type ApprovalChange, type ApprovalMode, type ApprovalSend } from './approval';
-export { parseAutoReview, parseAutoReviewReports, REQUESTED_REVIEW_PREFIX, REVIEW_FINDING_STATUSES, REVIEW_STATUSES, reviewSupersedes, reviewTaskRoutes, type AutoReview, type ReviewCounts, type ReviewFinding, type ReviewFindingStatus, type ReviewProgress, type ReviewReport, type ReviewStatus } from './autoReviewEvent';
+export { cancelForwarded, parseAutoReview, parseAutoReviewReports, REQUESTED_REVIEW_PREFIX, REVIEW_FINDING_STATUSES, REVIEW_STATUSES, reviewSupersedes, reviewTaskRoutes, type AutoReview, type ReviewCounts, type ReviewFinding, type ReviewFindingStatus, type ReviewProgress, type ReviewReport, type ReviewStatus } from './autoReviewEvent';

@@ -4,10 +4,10 @@
 import crypto from 'node:crypto';
 import { FILE_MEMORY_SCRIPT } from '../src/standalone/fileMemory';
 
-/** The file with every language is about 15.2 MiB (15,886,339 bytes measured 2026-12-08, with the Email page; about
- *  10.5 MiB of it the English-only file, the 11 language blocks about 4.6 MiB); the limit leaves room for about a tenth
- *  more, rounded up to a whole MiB. */
-export const SIZE_BUDGET = 17 * 1024 * 1024;
+/** The file with every language is about 17.2 MiB (18,042,762 bytes measured 2026-12-20, with the Email page and the
+ *  Hub looks; 15,886,339 bytes on 2026-12-08); the limit leaves room for about a tenth more, rounded up to a whole
+ *  MiB. */
+export const SIZE_BUDGET = 19 * 1024 * 1024;
 /** How a language block holds its tables: gzip + base64 (smaller file, decoded on use) or the JSON as it is. */
 export type LanguageEncoding = 'gzip' | 'json';
 
@@ -211,9 +211,10 @@ export function buildCsp(scriptHashes: readonly string[], styleHashes: readonly 
 
 /**
  * Whether shared.js (its source as written) lists an alternative Hoody: its two origin constants differ. Each must be
- * declared exactly once as a plain quoted literal, and two different ones need the file's STANDALONE_ALT flag (a
- * published shared.js has none); anything else answers a problem (the build is refused). The values are only compared,
- * never written anywhere.
+ * declared exactly once as a plain quoted literal, and two different ones need the file's STANDALONE_ALT flag; anything
+ * else answers a problem (the build is refused). A published shared.js has neither the flag nor STANDALONE_ALT_ORIGIN
+ * (the release removes both with the local-build part): one that names neither lists one Hoody. The values are only
+ * compared, never written anywhere.
  */
 export function listsAlternative(sharedJs: string): { alt: boolean } | { problem: string } {
   const one = (name: string): string | null => {
@@ -221,12 +222,30 @@ export function listsAlternative(sharedJs: string): { alt: boolean } | { problem
     return found.length === 1 ? (found[0]?.[1] ?? null) : null;
   };
   const main = one('STANDALONE_ORIGIN');
+  if (main !== null && !/\bSTANDALONE_ALT(?:_ORIGIN)?\b/.test(sharedJs)) return { alt: false };
   const alt = one('STANDALONE_ALT_ORIGIN');
   if (main === null || alt === null) return { problem: 'shared.js: STANDALONE_ORIGIN and STANDALONE_ALT_ORIGIN must each be one plain literal' };
   // A published shared.js has no alternative left (no STANDALONE_ALT flag): two different origins there would only
   // open the loopback sources of the policy while the file still refuses every choice.
   if (main !== alt && !/^var STANDALONE_ALT = /m.test(sharedJs)) return { problem: 'shared.js: two different origins, but this shared.js lists one Hoody only (it carries no alternative); set STANDALONE_ALT_ORIGIN to STANDALONE_ORIGIN' };
   return { alt: main !== alt };
+}
+
+/**
+ * shared.js as the file inlines it. A published shared.js names no second origin and is inlined as written. One that
+ * lists one Hoody but still declares the second (its two origins the same and no STANDALONE_ALT flag) never reads
+ * STANDALONE_ALT_ORIGIN, so that declaration is left out of the inlined copy and the file names only the origin it
+ * signs in to. Any other shared.js (one that still carries the alternative, the
+ * same origins included) is inlined as written. A problem (the build is refused) when the origins cannot be read
+ * (listsAlternative), or when such a shared.js names STANDALONE_ALT_ORIGIN anywhere but its declaration.
+ */
+export function sharedForInline(sharedJs: string): { text: string } | { problem: string } {
+  const listed = listsAlternative(sharedJs);
+  if ('problem' in listed) return listed;
+  if (listed.alt || /\bSTANDALONE_ALT\b/.test(sharedJs)) return { text: sharedJs };
+  const text = sharedJs.replace(/^var STANDALONE_ALT_ORIGIN = '[^'\\\r\n]*';\r?$/m, '');
+  if (/\bSTANDALONE_ALT_ORIGIN\b/.test(text)) return { problem: 'shared.js: it lists one Hoody, yet names STANDALONE_ALT_ORIGIN beyond its declaration' };
+  return { text };
 }
 
 export interface Assembled {

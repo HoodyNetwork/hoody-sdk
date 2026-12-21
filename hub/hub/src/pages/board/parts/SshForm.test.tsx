@@ -12,7 +12,7 @@ import boardStrings from '../strings.en.json';
 
 const STARTED_NOT_ADDED = (n: number) => (boardStrings as Record<string, string>)['ssh.startedNotAdded']!.replace('{{name}}', 'ops@db.example.com').replace(/\{\{computer\}\}/g, 'atlas').replace(/\{\{n\}\}/g, String(n));
 
-const pc = (id: string, name: string, status = 'running') => ({ id, name, project_id: 'p1', server_name: 'n12', status }) as BoardComputer;
+const pc = (id: string, name: string, status = 'running') => ({ id, name, project_id: 'p1', server_name: 'n12', placement: { display: 'Swift Otter' }, status }) as BoardComputer;
 const alpha = pc('c0000000000000000000a001', 'alpha');
 const beta = pc('c0000000000000000000b002', 'beta');
 const props = { failed: false, onRetry: vi.fn(), taken: () => [], onPick: vi.fn(), onBack: vi.fn() };
@@ -155,7 +155,7 @@ describe('SshForm: the computer', () => {
     expect(within(list).getByText('beta')).toBeTruthy();
     expect(within(list).queryByText('gamma')).toBeNull();
     expect(within(list).getAllByText(/Running/).length).toBe(2);
-    expect(within(list).getAllByText(/n12/).length).toBe(2);
+    expect(within(list).getAllByText(/Swift Otter/).length).toBe(2);
   });
 });
 

@@ -4,7 +4,7 @@
 // again no longer has it; a lost answer shows "may have gone through" with Check again and is never sent twice.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as Core from '@core';
-import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { resetChanges } from '@core/changes';
 import { showToast } from '@kit';
 import { routes } from './data';
@@ -148,5 +148,38 @@ describe('programs: Remove a program you added', () => {
     // Nothing is held: Remove can be asked again.
     const item = within(await moreActions()).getByRole('menuitem', { name: REMOVE_WEB });
     expect(item.getAttribute('aria-disabled')).not.toBe('true');
+  });
+
+  it('Back from a program with its Remove confirm open, then another program: the confirm does not come back', async () => {
+    const { router } = await renderPage(page, { state: 'many', path: '/programs' });
+    await userEvent.click(within(await rowMenu('web')).getByRole('menuitem', { name: REMOVE_WEB }));
+    await screen.findByRole('alertdialog');
+    await act(async () => { router.history.back(); });
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull(), { timeout: 10000 });
+    await act(async () => { router.history.push('/programs?sel=prog%3A2'); });
+    await screen.findByRole('region', { name: 'Details' });
+    await within(pane()).findAllByText('api');
+    await act(async () => { await new Promise((r) => setTimeout(r, 500)); });
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.queryByText(strings['rm.title'].replace('{{name}}', 'web'))).toBeNull();
+    expect(world.sends).toEqual([]);
+  });
+
+  it('Back to the Ports tab with the same program selected, then Running again: the confirm left open there does not come back', async () => {
+    const { router } = await renderPage(page, { state: 'many', path: '/programs?sel=prog%3A1&tab=ports' });
+    await act(async () => { router.history.push('/programs?sel=prog%3A1'); });
+    await screen.findByRole('region', { name: 'Details' }, { timeout: 10000 });
+    await within(pane()).findAllByText('web');
+    await userEvent.click(within(await moreActions()).getByRole('menuitem', { name: REMOVE_WEB }));
+    await screen.findByRole('alertdialog');
+    await act(async () => { router.history.back(); });
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull(), { timeout: 10000 });
+    await act(async () => { router.history.push('/programs?sel=prog%3A1'); });
+    await screen.findByRole('region', { name: 'Details' }, { timeout: 10000 });
+    await within(pane()).findAllByText('web');
+    await act(async () => { await new Promise((r) => setTimeout(r, 500)); });
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.queryByText(strings['rm.title'].replace('{{name}}', 'web'))).toBeNull();
+    expect(world.sends).toEqual([]);
   });
 });

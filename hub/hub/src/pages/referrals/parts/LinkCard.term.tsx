@@ -53,8 +53,12 @@ export const LinkCard: typeof Web.LinkCard = ({ t, me, copy, noCustom, release, 
   const customs = me.codes.filter((c) => c.kind === 'vanity');
   const active = customs.filter((c) => c.state === 'active').length;
   const now = active === 0 ? t('codes.noneActive') : t('codes.active', { count: active });
-  const none = active >= 3 ? t('codes.unavailableFull', { active: now }) : t('codes.unavailable');
-  const counter = !copy ? undefined : noCustom ? none : me.vanityLeft !== null && me.vanityLeft > 0 ? t('codes.counter', { active: now, count: me.vanityLeft }) : now;
+  // At the three active codes no new one can be made, as on the web (LinkCard.tsx MAX_ACTIVE_CODES): the line says so
+  // and the form is not drawn, whatever count of new codes the account has left.
+  const atActiveLimit = active >= 3;
+  const cantCreate = !copy || noCustom || atActiveLimit;
+  const none = atActiveLimit ? t('codes.unavailableFull', { active: now }) : t('codes.unavailable');
+  const counter = !copy ? undefined : noCustom || atActiveLimit ? none : me.vanityLeft !== null && me.vanityLeft > 0 ? t('codes.counter', { active: now, count: me.vanityLeft }) : now;
   // One code column for every row, as wide as the widest head, so the links start at one x.
   const head = Math.max(0, ...me.codes.map((c) => headCells(t, c, c.kind !== 'vanity')));
   // Share material, as on the web: only while the account copies links and a code has one.
@@ -94,7 +98,7 @@ export const LinkCard: typeof Web.LinkCard = ({ t, me, copy, noCustom, release, 
                     ))}
                   </Box>
                 )}
-                {form}
+                {!cantCreate && form}
               </Box>
               {copy && (
                 <Box dir="column" shrink={0}>

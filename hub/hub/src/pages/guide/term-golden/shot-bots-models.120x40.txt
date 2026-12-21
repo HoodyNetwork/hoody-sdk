@@ -17,8 +17,8 @@ On atlas ▾             │  │▌Bots                     Chat apps
  Tunnels               │  │ Keyboard                             2. Anthropic-compatible base
  Notes                 │  │ Look                                  https://‹bot›.hoody.bot
  AI                    │                                          ⧉ copy (Make a Bot first)
- VMs                   │                                         3. Use it with Claude Code
-                       │                                          ANTHROPIC_BASE_URL=https://‹bot›.hoody.bot          █
+ VMs                   │   [j] [k] move between                  3. Use it with Claude Code
+                       │   sections                               ANTHROPIC_BASE_URL=https://‹bot›.hoody.bot          █
                        │                                          ANTHROPIC_API_KEY="$HOODY_BOT_KEY" claude           █
                        │                                          ⧉ copy (Make a Bot first)                           ▀
                        │                                         Make a Bot

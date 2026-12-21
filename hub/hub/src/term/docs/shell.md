@@ -12,17 +12,59 @@ A port of a page or a kit component does not touch the shell. Read this page to 
 | Top bar (row 0) | The brand cell (the Hoody mark, HOODY, and HUB where the sidebar shows), the page title (only on a page that draws no page header of its own, `shell/headerShown.ts`), the realm switcher, the computer switcher, the account, a key hint. |
 | Sidebar | The navigation groups. Shown from 100 columns, 24 columns wide. Below that, `[` opens the page list as a menu. Main and Build scroll; Account, the foot (Rent servers, Help) and, when the host gave a web origin, the web Hub's address (a terminal hyperlink to the whole address) are pinned at the bottom (`src/term/shell/Sidebar.tsx`). |
 | Page | The page host, in the content pane (a `PaneSize`). |
-| Status line (last row) | One line: a realm switch in progress, a short note, a pending `g`, else the main keys. |
+| Status line (last row) | One line: a realm switch in progress, a short note, a pending `g`, else the keys of what gets them now (see "Key hints"). |
 
 Over the frame, all on the overlay layer: the palette (Ctrl+K), the key sheet (`?`), the menus, the quit and lock
 prompts, the leave and sign-out confirms, the one-time-code dialog, and the toasts.
 
 The page's `FocusRoot` is inactive while any layer is open.
 
+The palette's and the menus' lists (`PickList`, `src/term/shell/layer.tsx`): in the semantics tree a list is a
+`listbox` of `option`s and its search line a `searchbox`.
+
 Not in the terminal shell, though the web has them: core notices, browser alerts, the sidebar resize handle, the
 Theme and Performance menus.
 
 Keys are in [focus-keys.md](focus-keys.md).
+
+## Key hints
+
+The status line names the keys of whatever gets them now. A surface publishes its keys with `useKeyHint`
+(`src/term/prim/hintScope.ts`); it never writes to the status line itself.
+
+**Usage (the stable API for kit overlays, tables and pages).** Import `useKeyHint` and the `KeyHint` type: a kit
+file from `@term/kit` (`src/term/prim/kit.ts`), the shell from `src/term/prim/hintScope.ts`. Nothing else there is
+for callers (`hintFor`, `useHintVersion`, `hintWords`, `joinHint` and `useKeySource` are the status line's own). Call `useKeyHint(hint, active)` in a component drawn INSIDE the surface
+(inside the `Layer` for a dialog, drawer or menu; inside the table for a table), with localized phrases from the
+surface's own strings, and `active` true while the surface has the keys (a table: while it has the focus). Pass
+`null` to publish nothing. It is filed where it is drawn, so there is nothing to clear on close and no layer id to
+pass.
+
+```tsx
+useKeyHint({ keys: [t('hint.save'), t('hint.close')], typing: [t('hint.typing'), t('hint.close')] }, focusedWithin);
+```
+
+- **Each entry is one phrase**: a key and what it does ("Enter save", "Esc close"), already in the reader's words.
+  The line joins them with " · ". `typing`, when given, holds while a text field has the focus.
+- **A hint belongs to where it is drawn.** It is filed under the caller's key source (`useAppContext().keyHandler`):
+  inside a layer that is the layer's own, on the page it is the page's. The line reads the source that gets the
+  keys now, so a hint never outlives its layer or shows for a layer that is not on top. No `Overlay.ts` change.
+- **In a layer** the phrases are the whole line: the layer takes every key except Ctrl+C and Ctrl+Z. A layer that
+  publishes nothing gets the neutral line, "Page shortcuts paused" (typing: "Typing · page shortcuts paused"). It names no key: layers differ (a kit menu closes on Tab, some dialogs take no Esc), and
+  Ctrl+K, `?` and `q` are the layer's own while it is open. The shell's own modals (palette, `?` sheet,
+  menus, prompts) publish their footer line through `Modal` (the palette none while it has no rows). The Ask dock publishes its own: the entered pane "Tab
+  move · Esc back to the page · Alt+J close · Ctrl+K commands" (there Esc leaves the pane, only Alt+J closes it), the
+  sheet "Tab move · Esc close · Ctrl+K commands"; both forward Ctrl+K to the shell. While typing in Ask the line is
+  "Typing · Alt+J close": the composer takes Ctrl+K itself (a line edit there), so it is not offered.
+- **On the page** the phrases replace only the local part ("Tab move · Enter open"); "Ctrl+K commands · ? keys ·
+  q quit" stays after them, and while typing (the surface's `typing` phrases) only "Ctrl+K commands", since `?` and
+  `q` are text then. With nothing published, the line is exactly as before. A page surface (a table: its registration
+  is still to come) publishes only while it has the focus (`active`), so its words go when the focus
+  leaves it.
+- **The newest active one wins** per key source. Changed words keep the registration's place; one that turns
+  inactive drops out and is the newest again when it comes back.
+- Notes still win: a realm switch, a transient note ("Press Ctrl+C again to leave") and a pending `g`.
+- Tests: `src/term/shell/hint-scope.term.test.tsx`.
 
 ## A terminal too small
 

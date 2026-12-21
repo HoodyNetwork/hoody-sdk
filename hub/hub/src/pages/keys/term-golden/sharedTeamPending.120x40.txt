@@ -14,13 +14,13 @@ On atlas ▾             │
  Schedules             │  ▌ C ci-deploy                             Personal        Jan 20, 2027     ● Active         ⋯
  Scripts               │      Developer · Only from 203.0.113.7/32
  Logs                  │    H hoody share bcdefghijklm Robin        Personal        Nov 17, 2026     ● Active         ⋯
- Tunnels               │      5 of 43 rights
+ Tunnels               │      5 of 44 rights
  Notes                 │    H hoody share cdefghijklmn              Personal        Nov 12, 2026     ● Active         ⋯
  AI                    │      Read only
  VMs                   │    H hoody share efghijklmnop Alex         Personal        Nov 15, 2026     ● Active         ⋯
-                       │      3 of 43 rights
+                       │      3 of 44 rights
                        │    H hoody share fghijklmnopq Jamie        Personal        Nov 16, 2026     ● Active         ⋯
-                       │      5 of 43 rights
+                       │      5 of 44 rights
                        │    H hoody-agent auto 7f3a                 All realms      No end date      ● Active         ⋯
                        │      Full · Agent sign-in · Can make keys
                        │    S sdk-readonly                          All realms      Nov 20, 2026     ● Active         ⋯

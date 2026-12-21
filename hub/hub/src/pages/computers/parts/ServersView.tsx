@@ -1,5 +1,7 @@
+import { FreePlanAvailability } from '@kit';
 // One inventory of servers and their subscriptions. The open panel keeps the exact rental identity.
 // A subscription without an openable server retains its own status and any eligible Pay now action.
+import { serverFragment } from '@core';
 import { Band, Button, DataTable, EmptyState, ErrorState, useDataView, createColumnHelper, useSearchParam, useStrings, type RowActionEntry } from '@kit';
 import { useMachinesView } from './machinesView';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -67,16 +69,15 @@ export function ServersView({
     for (const r of [...(subs?.items ?? []).map(subServer), linked]) if (r && !out.some((o) => o.id === r.id)) out.push(r);
     return out;
   }, [servers, subs, linked]);
-  // links.server (`?server=<id or name>`): a computer's Overview asks for its server's panel. An id the servers list
-  // holds opens at once. Otherwise it waits for the list and every subscription page; then an id opens its row, a name
-  // opens the one server that has it (two servers with one name: nothing, never a guess), and an id no row holds is read
-  // from the API. A name nothing has opens nothing, and the key is dropped, unless the list showed but a subscription
-  // read failed: then it stays until Refresh reaches them. A list that failed drops it, as before.
+  // A legacy name needs a complete inventory to prove uniqueness. Once paging stops, a
+  // missing total, cap or failure means we cannot safely resolve it. ID links can still probe.
+  const [unresolved, setUnresolved] = useState(false);
   const [wantServer, setWantServer] = useSearchParam('server');
   const subsOut = (subs === undefined && known.subs) || !!subs?.settling;
   useEffect(() => {
     if (wantServer === undefined) return;
     const open = (r: Server | undefined) => {
+      setUnresolved(!r && !SERVER_ID.test(wantServer));
       setWantServer(undefined, { replace: true });
       if (r) setOpenId(rowKey(r));
     };
@@ -85,15 +86,14 @@ export function ServersView({
     if ((servers === undefined && !error) || subsOut) return;
     const byId = pickRow(rows, (r) => r.id !== '' && r.id === wantServer);
     if (byId) return open(byId);
-    const named = rows.filter((r) => r.name !== '' && r.name === wantServer);
-    if (named.length) return open(new Set(named.map((r) => r.id)).size === 1 ? pickRow(named, () => true) : undefined);
     if (SERVER_ID.test(wantServer)) {
       setProbe(wantServer);
       return open(undefined);
     }
-    if (!error && (!known.subs || subs?.failed)) return;
-    open(undefined);
-  }, [wantServer, setWantServer, servers, error, subsOut, rows, known.subs, subs?.failed]);
+    if (error || !known.subs || subs?.failed || subs?.more) return open(undefined);
+    const named = rows.filter((r) => r.id !== '' && r.name !== '' && r.name === wantServer);
+    open(new Set(named.map((r) => r.id)).size === 1 ? pickRow(named, () => true) : undefined);
+  }, [wantServer, setWantServer, servers, error, subsOut, rows, known.subs, subs?.failed, subs?.more]);
   // The linked server's answer: about that id, it becomes a row and opens; not found, refused or failed, nothing opens.
   useEffect(() => {
     if (probe === null || probed.isPending) return;
@@ -108,7 +108,9 @@ export function ServersView({
   const place = usePlaceServers();
   const entries = useMemo(() => inventory(rows, subs?.items ?? [], known.computers ? computers : undefined, place.data),
     [rows, subs, known.computers, computers, place.data]);
-  const open = useCallback((server: Server) => setOpenId(rowKey(server)), []);
+  const selected = rows.find((r) => rowKey(r) === openId);
+  const shown = selected && entries.find((e) => e.server === selected)?.shown;
+  const open = useCallback((server: Server) => { setUnresolved(false); setOpenId(rowKey(server)); }, []);
   const columns = useMemo(
     () => [
       col.accessor('name', {
@@ -176,7 +178,7 @@ export function ServersView({
     getRowId: (r) => r.key,
     isLoading: waiting,
     error: empty ? error : undefined,
-    search: (r) => [r.name, r.place, r.sub?.plan?.title, t(`srv.group.${r.kind}`)],
+    search: (r) => [r.name, r.place, serverFragment(r.sub?.plan?.title), t(`srv.group.${r.kind}`)],
     filters: kinds.length > 1 ? [{ id: 'type', kind: 'multi', label: local('type'), value: (r) => r.kind, options: kinds }] : [],
     pageSize: 24,
     param: 's',
@@ -184,6 +186,7 @@ export function ServersView({
 
   return (
     <div className={s.workspace}>
+      {unresolved && <Band>{local('unresolvedLink')}</Band>}
       {!!error && !empty && <ErrorState size="sm" title={local('serversFailed')} error={error} onRetry={onRetry} />}
       {(!known.subs || subs?.more) && !empty ? (
         <Band>{!known.subs || subs?.failed ? local('partial') : t('srv.subsMore')}</Band>
@@ -205,23 +208,28 @@ export function ServersView({
         empty={
           !known.subs || subs?.failed
             ? <ErrorState /* noDetails: The subscription read supplies only a failure flag to this view. */ title={local('partial')} onRetry={onRetry} />
-            : <EmptyState icon="server" title={t('srv.empty')} body={t('srv.emptyBody')} action={out.has.market ? <Button onPress={() => out.market()}>{t('srv.browse')}</Button> : undefined} />
+            : <EmptyState icon="server" title={t('srv.empty')} />
         }
         noViewMenu
       />
-      {rows.filter((r) => rowKey(r) === openId).slice(0, 1).map((r) => (
+      {empty && !waiting && !error && known.subs && !subs?.failed && (
+        <FreePlanAvailability compact>
+          {out.has.market ? <Button onPress={() => out.market()}>{t('srv.browse')}</Button> : null}
+        </FreePlanAvailability>
+      )}
+      {selected && (
         <ServerDetailDrawer
-          key={rowKey(r)}
-          server={r}
-          {...(r.rentalId ? { rentalId: r.rentalId } : {})}
+          key={rowKey(selected)}
+          server={shown ? { ...selected, shown } : selected}
+          {...(selected.rentalId ? { rentalId: selected.rentalId } : {})}
           computers={known.computers ? computers : undefined}
           // Not known while a page is being read, or when a page failed and this server's subscription was not among the
           // rest: the panel then says its subscription is unknown, never that it has none.
-          subs={known.subs && subs && !subs.settling && (!subs.failed || subOf(r, subs.items)) ? subs.items : undefined}
+          subs={known.subs && subs && !subs.settling && (!subs.failed || subOf(selected, subs.items)) ? subs.items : undefined}
           isOpen
           onOpenChange={(o) => !o && setOpenId(null)}
         />
-      ))}
+      )}
     </div>
   );
 }

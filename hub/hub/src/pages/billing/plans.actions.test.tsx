@@ -30,26 +30,26 @@ describe('the plans view with a server to upgrade', () => {
   it('Upgrade on the bigger plans, named for the server; its own plan says so and offers nothing', async () => {
     await renderPage(page, { path: '/billing?sub=a1b2c3d4e5f60718293a4b01' });
     await ready();
-    const b = within(column('Pro')).getByRole('button', { name: 'Upgrade to Pro: n12' });
+    const b = within(column('Pro')).getByRole('button', { name: 'Upgrade to Pro: Swift Otter' });
     expect(b).toBeEnabled();
     expect(b).toHaveTextContent('Upgrade to Pro');
-    expect(within(column('Pro')).getByText(/^Changes n12 in place$/)).toBeInTheDocument();
+    expect(within(column('Pro')).getByText(/^Changes Swift Otter in place$/)).toBeInTheDocument();
     const plus = column('Plus');
     expect(within(plus).queryByRole('button', { name: /^(Choose|Upgrade) / })).toBeNull();
-    expect(within(plus).getByText(/^n12 is on this plan, paid until /)).toBeInTheDocument();
+    expect(within(plus).getByText(/^Swift Otter is on this plan, paid until /)).toBeInTheDocument();
     // No Choose anywhere while a server is picked: a Choose would buy a new server, not change n12.
     expect(screen.queryByRole('button', { name: /^Choose / })).toBeNull();
   });
   it('the upgrade note says what the upgrade does; no difference of prices is worked out (the checkout quotes it)', async () => {
     await renderPage(page, { path: '/billing?sub=a1b2c3d4e5f60718293a4b01' });
     await ready();
-    expect(within(column('Pro')).getByText('Changes n12 in place')).toBeInTheDocument();
+    expect(within(column('Pro')).getByText('Changes Swift Otter in place')).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/a month over|\+\$\d/);
   });
   it('a server on the top plan: the smaller plan is not an upgrade for it and its own plan says so', async () => {
     await renderPage(page, { path: '/billing?sub=a1b2c3d4e5f60718293a4b03' });
     await ready();
-    expect(within(column('Plus')).getByText('Not an upgrade for Singapore M')).toBeInTheDocument();
+    expect(within(column('Plus')).getByText('Not an upgrade for Calm Falcon')).toBeInTheDocument();
     expect(within(column('Plus')).queryByRole('button', { name: /^(Choose|Upgrade) / })).toBeNull();
     expect(within(column('Pro')).queryByRole('button', { name: /^(Choose|Upgrade) / })).toBeNull();
   });
@@ -89,12 +89,12 @@ describe('the plans view on a banned account', () => {
 });
 
 describe('live-shaped catalogue data', () => {
-  it('Plus ×2 and Pro ×5 as plain AI multiples; whole-dollar prices; no container wording', async () => {
+  it('Plus and Pro include Hoody AI; whole-dollar prices; no container wording', async () => {
     await renderPage(page, { state: 'plans-live', path: '/billing' });
     const plus = await screen.findByRole('group', { name: 'Plus' }, { timeout: 15_000 });
     const pro = column('Pro');
-    expect(within(plus).getByText(strings['story.ai'].replace('{{count}}', '2'))).toBeInTheDocument();
-    expect(within(pro).getByText(strings['story.ai'].replace('{{count}}', '5'))).toBeInTheDocument();
+    expect(within(plus).getByText(strings['ai.included'])).toBeInTheDocument();
+    expect(within(pro).getByText(strings['ai.included'])).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/containers?/i);
     expect(within(plus).getByText('$10')).toBeInTheDocument();
     expect(within(plus).getByText(strings['term.billed_one'])).toBeInTheDocument();

@@ -7,7 +7,15 @@ import { bump } from '@core/ctx';
 import { installTransport, startFixtureMode, type Transport } from '@core/transport';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { useComputers } from './data';
+import { computerOf, useComputers } from './data';
+
+it('offers Start only for a known stop, and waits for a restart or setup', () => {
+  for (const status of ['stopped', 'paused']) expect(computerOf({ status }).state).toBe('stopped');
+  for (const status of ['restarting', 'starting', 'creating', 'provisioning', 'pending', 'copying', 'claiming']) {
+    expect(computerOf({ status }).state).toBe('starting');
+  }
+  for (const status of ['deleting', 'failed', 'host_reinstalled', 'unknown', null]) expect(computerOf({ status }).state).toBe('attention');
+});
 
 const w = { code: 'unavailable', sent: [] as string[] };
 const live: Transport = {
@@ -39,6 +47,9 @@ describe('a never-read Bots read whose refusal changes', () => {
     const c1 = () => h.result.current.data?.find((c) => c.id === 'c1');
     await waitFor(() => expect(c1()?.listState).toBe('failed'), { timeout: 10_000 });
     expect(c1()?.agentOut).toBeUndefined();
+    w.code = 'daemon_paused';
+    await act(async () => { expect(await h.result.current.rereadBots('c1')).toBe(false); });
+    await waitFor(() => expect(c1()?.readError).toMatchObject({ code: 'daemon_paused', status: 503 }));
     w.code = 'restriction_unknown';
     await act(async () => { expect(await h.result.current.rereadBots('c1')).toBe(false); });
     await waitFor(() => expect(c1()?.agentOut).toBe(true), { timeout: 10_000 });

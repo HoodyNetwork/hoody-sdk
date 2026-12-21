@@ -2,11 +2,11 @@
  Plans & Billing                                     Wallet $42.50  [Add funds]
  Your computers run on a server. A larger plan lets you run more of them
  or give each one more power.
-  Plans   Bare metal   Wallet & usage
+  Plans   Bare metal   Wallet & usage   Documents
  ━━━━━━━───────────────────────────────────────────────────────────────────────
- │ ! fra-7: Payment received — starting again didn't        [↻ Start it again]
+ │ ! Bright Lynx: Payment received — starting again didn't  [↻ Start it again]
  │   complete
- (•) Buy a new server  ( ) Upgrade a server 2                                 █
+ (•) Buy a new server  ( ) Upgrade a server 2  Manage servers and renewals    █
 
  ┌───────────────────────────────────────────────────────────────────────────┐
  │ ✦ Recommended · 2 on this plan                                            │

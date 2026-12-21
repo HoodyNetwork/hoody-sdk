@@ -14,6 +14,7 @@ import { focusInk, heldFocusMark, heldWords } from '../../term/prim/FocusInk';
 import { domKey, useSubmitTarget } from '../forms/termField';
 import { useRouter } from '@tanstack/react-router';
 import { useGoTerm } from '../../term/app/nav';
+import { allowNextNavigation } from '../overlays/shared';
 import { formatShortcut } from './Kbd';
 import { useInButtonStrip } from './ButtonStrip';
 import { buttonLook, softDisabled } from './Button.pure';
@@ -123,7 +124,7 @@ export const Button: typeof Web.Button = ({ variant = 'secondary', tone, size = 
 
 /** A button that goes somewhere: a Hub path through the router. An absolute web address cannot be opened from here; the
  *  press does nothing more than the caller's own onPress (ExtLink shows such an address as a terminal link). */
-export const LinkButton: typeof Web.LinkButton = ({ href, secret, variant = 'secondary', tone, size = 'md', isDisabled, disabledReason, onPress, children, autoFocus, shrink, 'aria-describedby': describedBy }) => {
+export const LinkButton: typeof Web.LinkButton = ({ href, secret, leaveDrawer, variant = 'secondary', tone, size = 'md', isDisabled, disabledReason, onPress, children, autoFocus, shrink, 'aria-describedby': describedBy }) => {
   const go = useGoTerm();
   // An absolute http(s) address is the web's new tab: here the one way out of the Hub (openOutside: the host's
   // browser, else the address copied and shown, never nothing). A Hub route navigates; outside a router (a bare
@@ -136,7 +137,15 @@ export const LinkButton: typeof Web.LinkButton = ({ href, secret, variant = 'sec
   // (outsideLink: marked secret, an id, a credential in its query, a name before its host).
   const outside = outsideLink(href, secret);
   return (
-    <SoftPress off={isDisabled === true} soft={soft} reason={disabledReason} autoFocus={autoFocus} shrink={shrink || wrap} onPress={() => { onPress?.(PRESS); if (/^https?:\/\//i.test(href)) openOutside(href, secretHref(href) || !outside ? { shownAs: maskedLabel(href) } : {}); else if (href.startsWith('/auth/')) openOnWeb(href); else if (routed) go(href); }}
+    <SoftPress off={isDisabled === true} soft={soft} reason={disabledReason} autoFocus={autoFocus} shrink={shrink || wrap} onPress={() => {
+      onPress?.(PRESS);
+      if (/^https?:\/\//i.test(href)) openOutside(href, secretHref(href) || !outside ? { shownAs: maskedLabel(href) } : {});
+      else if (href.startsWith('/auth/')) openOnWeb(href);
+      else if (routed) {
+        if (leaveDrawer) allowNextNavigation();
+        go(href);
+      }
+    }}
       sem={{ role: 'link', name: textOf(children), describedBy }}>
       {({ focused, hovered }) => <Face hovered={hovered} label={children} look={buttonLook(variant, tone)} size={size} focused={focused} disabled={isDisabled === true} busy={false} wrap={wrap} href={outside} />}
     </SoftPress>

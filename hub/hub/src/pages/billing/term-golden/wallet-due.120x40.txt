@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Plans & Billing             ! Wallet $0.01  Low · Renewal $10.00 on Nov 13, 2026   Add funds
+ Computers             │  Manage your servers, check your balance and track AI usage.
+ Files                 │
+ Bots                  │   Plans   Bare metal   Wallet & usage   Documents
+ Email               3 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
+ Domains               │
+ Board                 │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐█
+ Demo                  │  │                                           │  │ Next renewals and end dates               │█
+ Vault                 │  │    Available balance                      │  │                                           │█
+                       │  │   $0.01                                   │  │ S Swift Otter                             │█
+On atlas ▾             │  │                                           │  │   Renews monthly on Nov 13, 2026 ($10.00) │█
+ Programs              │  │                                           │  │                                           │█
+ Schedules             │  │   Use your balance for servers and        │  │ Manage servers and renewals               │█
+ Scripts               │  │   renewals.                               │  └───────────────────────────────────────────┘█
+ Logs                  │  │   Review AI usage Reservation history     │                                               █
+ Tunnels               │  └───────────────────────────────────────────┘                                               █
+ Notes                 │                                                                                              █
+ AI                    │                                                                                              █
+ VMs                   │  Your servers                                                                                █
+                       │  Turning on plan auto-renew is free. At renewal we use referral credit, then your wallet     █
+                       │  balance. If it’s off or funds run short, the server stops.                                  █
+                       │  What happens when auto-renew is off                                                         █
+                       │                                                                                              █
+                       │  / Search                   Filters ▾                                   1 server  [↻ Refresh]█
+                       │                                                                                              ▀
+Account                │    SG Swift Otter                                                        ● Active [Upgrade] ⋯
+▌Plans & Billing       │    Plus plan · Singapore · Renews monthly on Nov 13, 2026 ($10.00) · $10.00/mo
+ Referrals             │     · [■ on ] Auto-renew on · Add $9.99 before this renewal.
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │  AI usage & limits
+                       │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from
+ + Rent servers        │
+ Guide                 │                                                         1 server  [↻ Refresh]  View options ▾
+ Support             2 │
+                       │    S Swift Otter · Plus · Included Hoody AI
+hub.example.test       │    Chat             ████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  40%
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

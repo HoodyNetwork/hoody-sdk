@@ -172,7 +172,7 @@ export const PickerPanel: typeof Web.PickerPanel = ({ label, showLabel, 'aria-de
     // The row's text as the web reads it: the label, its note, then what the aside draws (its words are `keywords`).
     const said = [i.label, i.note].filter((w): w is string => !!w);
     // Then the description (or a disabled row's reason) and the facts: the web reads them as part of the row too.
-    const name = [...said, ...(i.keywords ?? []).filter((w) => !said.includes(w)), ...(i.figures ?? []), sub, i.facts].filter(Boolean).join(' ');
+    const name = [...said, ...(i.keywords ?? []).filter((w) => !said.some((s) => s.includes(w)) && !sub?.includes(w)), ...(i.figures ?? []), sub, i.facts].filter(Boolean).join(' ');
     return (
       <StopBox
         key={i.id}

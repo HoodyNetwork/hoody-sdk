@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Plans & Billing                                                     Wallet $0.01   Add funds
+ Computers             │  Manage your servers, check your balance and track AI usage.
+ Files                 │
+ Bots                  │   Plans   Bare metal   Wallet & usage   Documents
+ Email               3 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
+ Domains               │
+ Board                 │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+ Demo                  │  │                                                                                          │█
+ Vault                 │  │    Available balance                                                                     │█
+                       │  │   $0.01                                                                                  │█
+On atlas ▾             │  │                                                                                          │█
+ Programs              │  │                                                                                          │█
+ Schedules             │  │   Use your balance for servers and renewals.                                             │█
+ Scripts               │  │   Review AI usage Reservation history                                                    │█
+ Logs                  │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+ Tunnels               │                                                                                              █
+ Notes                 │                                                                                              █
+ AI                    │  Your servers                                                                                █
+ VMs                   │                                                                                              █
+                       │  / Search                   Filters ▾                                   1 server  [↻ Refresh]█
+                       │                                                                                              █
+                       │  ! Showing the last answer we got. It may be out of date.  Try again                         █
+                       │  No answer from the server. Check your connection, then try again.                           █
+                       │  ▸ Details                                                                                   █
+                       │    Tokyo Workshop                                               ● Billing details unavailable█
+Account                │                                                                                              █
+▌Plans & Billing       │                                                                                              ▀
+ Referrals             │
+ Keys and tokens       │  AI usage & limits
+ API                   │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from
+ Notifications      26 │
+ Account               │                                                         1 server  [↻ Refresh]  View options ▾
+                       │
+ + Rent servers        │    T Tokyo Workshop
+ Guide                 │    Can't read this server right now. Try again in a minute.
+ Support             2 │
+                       │    [↻ Try again]
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

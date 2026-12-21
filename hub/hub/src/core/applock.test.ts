@@ -1367,10 +1367,6 @@ const SHARED_STORAGE_SITES = [
   "if (tfaOurs) localStorage.removeItem('two_factor_token');",
   "localStorage.removeItem('auth_intent_token');",
   "localStorage.removeItem('auth_return_to');",
-  "localStorage.removeItem('auth_return_to');",
-  "localStorage.removeItem('auth_return_to');",
-  "localStorage.removeItem('auth_self_pkce_verifier');",
-  "localStorage.removeItem('auth_self_pkce_verifier');",
   "localStorage.removeItem('auth_self_pkce_verifier');",
   "localStorage.removeItem('two_factor_token');",
   "localStorage.removeItem(REF_LS_KEY);",
@@ -1402,6 +1398,10 @@ const SHARED_STORAGE_SITES = [
   // purgeRemnant: only the leftovers of the outgoing session (its refresh token, expiry, boot token; never hub_lock:).
   "try { localStorage.removeItem('refresh_token'); } catch (e1) {}",
   "try { localStorage.removeItem('refresh_token_expires_at'); } catch (e2) {}",
+  "try { localStorage.removeItem('auth_return_to'); } catch (e2) {}",
+  "try { localStorage.removeItem('auth_return_to'); } catch (e2) {}",
+  "try { localStorage.removeItem('auth_self_pkce_verifier'); } catch (e2) {}",
+  "try { localStorage.removeItem('auth_self_pkce_verifier'); } catch (e2) {}",
   "try { localStorage.removeItem('hub_boot_token:' + s.uid); } catch (e3) {}",
   // purgeRemnant: an empty access token beside the remnant, a credential key.
   "try { if (localStorage.getItem('access_token') === '') localStorage.removeItem('access_token'); } catch (e5) {}",

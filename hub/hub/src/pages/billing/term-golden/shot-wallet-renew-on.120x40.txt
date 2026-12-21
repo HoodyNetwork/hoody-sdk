@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Plans & Billing                                                   Wallet $120.00   Add funds
+ Computers             │  Manage your servers, check your balance and track AI usage.
+ Files                 │
+ Bots                  │   Plans   Bare metal   Wallet & usage   Documents
+ Email               3 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
+ Domains               │
+ Board                 │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐█
+ Demo                  │  │                                           │  │ Next renewals and end dates               │█
+ Vault                 │  │    Available balance                      │  │                                           │█
+                       │  │   $120.00                                 │  │ T Tokyo Workshop                          │█
+On atlas ▾             │  │                                           │  │   Renews Nov 13, 2026                     │█
+ Programs              │  │                                           │  │                                           │█
+ Schedules             │  │   Use your balance for servers and        │  │ Manage servers and renewals               │█
+ Scripts               │  │   renewals.                               │  └───────────────────────────────────────────┘█
+ Logs                  │  │   Review AI usage Reservation history     │                                               █
+ Tunnels               │  └───────────────────────────────────────────┘                                               █
+ Notes                 │                                                                                              █
+ AI                    │                                                                                              █
+ VMs                   │  Your servers                                                                                █
+                       │  Dedicated servers can renew from your wallet. We never charge your card.                    █
+                       │  What happens when auto-renew is off                                                         █
+                       │                                                                                              █
+                       │  / Search                   Filters ▾                                   1 server  [↻ Refresh]█
+                       │                                                                                              █
+                       │    JP Tokyo Workshop                                                               ● Active ⋯█
+Account                │    Dedicated server (bare metal) · Tokyo · Renews Nov 13, 2026 · $35.00 every 30 days        ▀
+▌Plans & Billing       │     · [■ on ] Auto-renew on
+ Referrals             │     · Paid from your wallet. We never charge your card, so keep enough there.
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │  AI usage & limits
+                       │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from
+ + Rent servers        │
+ Guide                 │                                                         1 server  [↻ Refresh]  View options ▾
+ Support             2 │
+                       │    T Tokyo Workshop · Dedicated server
+hub.example.test       │    Can't read this server right now. Try again in a minute.
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -44,8 +44,11 @@ export function LinkSetup({ link, address, offer, loading, active = 0, checking,
   const applying = link && (fresh || propagationBusy(link.propagation));
   const check = checking || link?.propagation?.state === 'failed' || link?.propagation?.state === 'unknown';
   const enabled = link?.status === 'active' && link.ownerEnabled;
+  // The address status beside the address, lasting while the link is on and open to visitors: online, getting ready or
+  // not working, as the API's own check of the link says (LinkReady). Nothing of the address when it cannot say.
   const addrPending = readyState?.kind === 'pending';
   const addrProblem = readyState?.kind === 'failed' || readyState?.kind === 'stalled';
+  const addrWorking = readyState?.kind === 'ready' || readyState?.kind === 'live';
   const missingAddr = Boolean(link && !address);
   const frozen = link?.status === 'frozen';
   const frozenText = frozen ? (link.statusReason ? `${link.statusReason} ${t('linkGlance.frozenNext')}` : t('linkGlance.frozenNext')) : '';
@@ -75,10 +78,14 @@ export function LinkSetup({ link, address, offer, loading, active = 0, checking,
   const blocked = gateBlocked ?? readyBlocked;
 
   const statusPill = link ? (
-    addrProblem || missingAddr ? (
+    missingAddr ? (
       <StatusPill tone="warn" dot wrap>{w('problem')}</StatusPill>
+    ) : addrProblem ? (
+      <StatusPill tone="warn" dot wrap>{w('notWorking')}</StatusPill>
     ) : addrPending ? (
-      <StatusPill tone="info" dot wrap>{w('gettingReady')}</StatusPill>
+      <StatusPill tone="info" dot live wrap>{w('gettingReady')}</StatusPill>
+    ) : addrWorking ? (
+      <StatusPill tone="ok" dot wrap>{w('working')}</StatusPill>
     ) : (
       <StatusPill tone={LINK_TONE[link.status]} dot wrap>
         {link.status === 'active' ? w('on') : link.status === 'disabled' ? w('off') : t(`link.status.${link.status}`)}
@@ -116,7 +123,7 @@ export function LinkSetup({ link, address, offer, loading, active = 0, checking,
           <b>{w(preview ? 'preview' : 'address')}</b>
           {statusPill}
         </div>
-        {address && <CopyButton className={l.copy} size="md" withLabel text={address} label={w('copy')} />}
+        {address && <CopyButton className={l.copy} size="md" variant="secondary" withLabel text={address} label={w('copy')} />}
         {frozen && (
           <div className={l.bannerNote}>
             <RowNote>{frozenText}</RowNote>

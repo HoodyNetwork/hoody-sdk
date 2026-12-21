@@ -1,11 +1,12 @@
-// Notifications in the terminal: an access-key session's view has one action and no list, so that action starts
-// focused and Enter does what the key line says (parts/noticeBits.term.tsx FIRST_FOCUS). An open server notice draws
-// "Reply" once: the box under it is named for a screen reader and draws no second label (REPLY_LABEL_DRAWN).
+// Notifications in the terminal: an access-key session's view has one action and no list. That action is Leave the Hub
+// (the kit NoAccessState), and it never starts focused: a second Enter or a typed space would leave the Hub (kit/states/
+// Recipes.term.tsx; pages/noaccess-leave.term.test.tsx). An open server notice draws "Reply" once: the box under it is
+// named for a screen reader and draws no second label (REPLY_LABEL_DRAWN).
 //
 // | # | View | Pins |
 // |---|---|---|
-// | 1 | An access-key session, Inbox | Leave the Hub has the focus |
-// | 2 | An access-key session, Notices | Leave the Hub has the focus |
+// | 1 | An access-key session, Inbox | Leave the Hub is drawn and does not have the focus |
+// | 2 | An access-key session, Notices | Leave the Hub is drawn and does not have the focus |
 // | 3 | An open server notice that takes replies | the reply box is named "Your reply", and no "Your reply" line is drawn |
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
@@ -36,14 +37,16 @@ async function focusAfter(o: { fx?: string; path?: string }, words: string): Pro
   return { frame, focused: focusedNode(tree(p)) };
 }
 
-test('an access-key session: the Inbox starts on Leave the Hub', async () => {
+test('an access-key session: the Inbox does not start on Leave the Hub', async () => {
   const { focused } = await focusAfter({ fx: 'access-key' }, 'Notifications are kept in the account');
-  expect(focused?.name).toBe(LEAVE);
+  expect(queryAllByRole(tree(s!), 'button', { name: LEAVE }).length).toBe(1);
+  expect(focused?.name).not.toBe(LEAVE);
 }, 240_000);
 
-test('an access-key session: the Notices view starts on Leave the Hub', async () => {
+test('an access-key session: the Notices view does not start on Leave the Hub', async () => {
   const { focused } = await focusAfter({ fx: 'access-key', path: '/notifications/notices' }, 'Sign in with your account');
-  expect(focused?.name).toBe(LEAVE);
+  expect(queryAllByRole(tree(s!), 'button', { name: LEAVE }).length).toBe(1);
+  expect(focused?.name).not.toBe(LEAVE);
 }, 240_000);
 
 test('an open server notice draws "Reply" once; the box under it keeps its name', async () => {

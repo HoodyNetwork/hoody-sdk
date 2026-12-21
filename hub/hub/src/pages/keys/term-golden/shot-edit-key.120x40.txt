@@ -13,7 +13,7 @@ On atlas ▾             │                                                    
  Programs              │ Realms                                                                                       █
  Schedules             │ Works in                                                                                     █
  Scripts               │ ┌──────────────────────────────────────────┐ ┌──────────────────────────────────────────┐    █
- Logs                  │ │ ( ) All realms (unavailable)             │ │ (•) Pick realms                          │    ▀
+ Logs                  │ │ ( ) All realms (unavailable)             │ │ (•) Pick realms                          │
  Tunnels               │ │     A realm-limited key can't be         │ │     Only the realms you tick.            │
  Notes                 │ │     widened; make a new key for that.    │ │                                          │
  AI                    │ └──────────────────────────────────────────┘ └──────────────────────────────────────────┘
@@ -37,4 +37,4 @@ Account                │ ▸ Which realms can a key work in?
  Support             2 │ │ 203.0.113.7/32
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                                        [Close]
- Typing · Esc leaves the field · Ctrl+K commands
+ Typing · page shortcuts paused

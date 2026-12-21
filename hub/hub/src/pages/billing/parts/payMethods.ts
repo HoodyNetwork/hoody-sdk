@@ -16,8 +16,12 @@ interface Example {
 // Card (hosted card checkout, in USD):
 // - Cards: Visa, Mastercard, American Express.
 // - Alipay.
+// - Apple Pay and Google Pay: the checkout session names no method types, so the checkout shows the methods turned on
+//   for the account, these two wallets included. Each one appears only on a device and browser that supports it (Apple
+//   Pay on Apple devices with a card in Wallet, Google Pay in a browser with a saved card); the card group says so in
+//   its own note. Shown as text chips, like Alipay.
 // - Not shown: methods the checkout does not offer in a USD session (Korean cards, Kakao Pay, Samsung Pay, Bancontact,
-//   EPS, BLIK, WeChat Pay), and wallets not offered yet; add one here when the checkout offers it.
+//   EPS, BLIK, WeChat Pay); add one here when the checkout offers it.
 // Crypto (hosted crypto invoice, coin picked on its page): common coins as examples, "and more" said beside them.
 export const payMethods = {
   card: [
@@ -25,6 +29,8 @@ export const payMethods = {
     { id: 'mastercard', label: names.mastercard, mark: Mastercard },
     { id: 'amex', label: names.amex, mark: Amex },
     { id: 'alipay', label: names.alipay },
+    { id: 'apple', label: names.apple },
+    { id: 'google', label: names.google },
   ],
   crypto: [
     { id: 'btc', label: names.btc, mark: Bitcoin },

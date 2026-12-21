@@ -284,7 +284,7 @@
   "np.out.refused": "La computadora no agregó el programa.",
   "np.out.refusedOnce": "La computadora no inició el programa.",
   "np.out.tooLarge": "Supera lo que la computadora acepta en una sola solicitud.",
-  "np.out.read": "No se pudieron leer los programas de esta computadora, así que no se envió nada. Inténtalo de nuevo.",
+  "np.out.unchecked": "No se pudo comprobar la lista de programas. No se envió nada.",
   "np.out.taken": "Esta computadora ya tiene un programa llamado {{name}}. No se envió nada.",
   "np.out.takenOnce": "Ya hay un programa temporal llamado {{name}}. Elige otro nombre. No se envió nada.",
   "np.out.held": "Un envío anterior de {{name}} sigue sin respuesta, así que no se envió nada más.",

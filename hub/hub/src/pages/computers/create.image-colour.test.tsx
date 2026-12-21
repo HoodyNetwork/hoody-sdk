@@ -40,6 +40,6 @@ describe('Get a computer: image, colour and SSH key', () => {
     const free = within(group).getAllByRole('radio').find((r) => !(r as HTMLInputElement).checked)!;
     await userEvent.click(free);
     expect(within(d).queryByText(/^1 options? changed/)).toBeNull();
-    expect(within(d).getByText(strings['create.moreWhat'])).toBeInTheDocument();
+    expect(within(d).getByText(strings['create.optionsHelp'])).toBeInTheDocument();
   });
 });

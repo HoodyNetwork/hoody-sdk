@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Bots                                                                    [Use with your agent]
+ Computers             │  Answer requests, follow tasks and choose who can reach your Bots.
+ Files                 │
+▌Bots                  │  !  ▸ 1 computer keeps the Hub out with its access settings. 1 computer  Retry failed requests
+ Email               3 │       doesn’t let the Hub read it. 1 computer needs a different
+ Domains               │       permission. And 2 other computers.
+ Board                 │
+ Demo                  │
+ Vault                 │  · No Bot lists available
+                       │    The Hub couldn’t check any of the running computers for Bots.
+On atlas ▾             │
+ Programs              │
+ Schedules             │  Questions
+ Scripts               │  ▸ What is a Bot, and where does it run?
+ Logs                  │  ▸ What is the default Bot of a realm?
+ Tunnels               │  ▸ What is a link, and what do keys do?
+ Notes                 │  ▸ What do Other websites (CORS) and the call limits mean?
+ AI                    │  ▸ What does Allow everything do, and what does mixed mean?
+ VMs                   │  ▸ Who becomes the owner of a chat app, and how do others join?
+                       │  ▸ What does the warning that privacy is on mean?
+                       │  ▸ What does the Bot read in a group?
+                       │  ▸ Which model answers me, and which do the Bot's helpers use?
+                       │  ▸ Can a Bot run on Claude Code instead of a Hoody AI model?
+                       │  ▸ What is the file that Save as HTML makes?
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

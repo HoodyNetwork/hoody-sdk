@@ -88,7 +88,7 @@ export const allow: PageAllow = {
     'view.tsx': 3,
   },
   'ui.pageLook': {
-    'parts/home.module.css': 92,
+    'parts/home.module.css': 90,
     'parts/parts.module.css': 7,
     'widgets/widgets.module.css': 10,
   },

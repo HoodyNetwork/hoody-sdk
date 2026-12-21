@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                          ◆ Personal ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Get a computer                                                                       [× Close]
-▌Computers             │ It's ready to go. Press Get computer, or make it yours first.
- Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │                                                                                              █
- Email               3 │ ┌───────────────────────────────────────────────────────────────────────────────────────────┐█
- Domains               │ │ You get                                                                                   │█
- Board                 │ │ Debian 13                                                                                 │█
- Demo                  │ │ P                                                                                       █ │█
- Vault                 │ │ plucky-ruby-cobra                                                                         │█
-                       │ │ SG A new computer on n12, Singapore.                                                      │█
-On this computer       │ │ dedicated cores 16                                                                        │█
- Programs              │ │ RAM 64 GB                                                                                 │█
- Schedules             │ │ disk 1 TB                                                                                 │█
- Scripts               │ │ The server's size. Your computers on it share its cores, memory and disk.                 │█
- Logs                  │ │ Comes with Terminal Desktop Files Browser AI agent Programs with their own links          │█
- Tunnels               │ │ Developer tools Hoody AI                                                                  │█
- Notes                 │ │ Project █ Home base  Realm █   Personal                                                   │█
- AI                    │ └───────────────────────────────────────────────────────────────────────────────────────────┘█
- VMs                   │                                                                                              █
-                       │ ── Make it yours ────────────────────────────────────────────────────────────────────────────█
+▌Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │                                                                                              █
+ Bots                  │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+ Email               3 │                                                                                              █
+ Domains               │ Name                            ┃ plucky-ruby-cobra   [Suggest another name]                 █
+ Board                 │ Leave this blank to use the                                                                  █
+ Demo                  │ suggested name.                                                                              █
+ Vault                 │                                                                                              █
+                       │ Colour                          ( ) ██ Coral  ( ) ██ Turquoise  ( ) ██ Sky blue              █
+On this computer       │                                 ( ) ██ Sage  ( ) ██ Cream  ( ) ██ Plum  ( ) ██ Mint          █
+ Programs              │                                 (•) ██ Sunflower                                             █
+ Schedules             │                                 Hex code                                                     █
+ Scripts               │                                 │ #F7DC6F                      ████                          █
+ Logs                  │                                                                                              █
+ Tunnels               │ Where it runs                    (•) SG Singapore · 16 dedicated cores · 64 GB RAM · 1 TB di…█
+ Notes                 │ Your computers on this server        Swift Otter                                             █
+ AI                    │ share its cores, memory and      ( ) DE Frankfurt · 4 vCPU · 8 GB RAM · 80 GB disk           █
+ VMs                   │ disk.                                Bright Lynx                                             █
+                       │                                  ( ) US Ashburn · 4 vCPU · 8 GB RAM · 160 GB disk            █
+                       │                                      Vivid Hawk                                              █
+                       │                                 [+ Get a new server]                                         █
                        │                                                                                              █
-                       │ Name and colour                 ┃ plucky-ruby-cobra                    [Suggest another name]█
-                       │ Both are suggested for you.                                                                  █
-                       │ Keep them or choose your own.   ( ) ██ Coral  ( ) ██ Turquoise  ( ) ██ Sky blue              █
-                       │                                 ( ) ██ Sage  ( ) ██ Cream  ( ) ██ Plum  ( ) ██ Mint          █
-Account                │                                 (•) ██ Sunflower                                             █
- Plans & Billing       │                                 Hex code                                                     █
- Referrals             │                                 │ #F7DC6F                      ████                          █
+                       │ Project and realm               │ █ Home base ▾                                              █
+                       │ Project access rules apply.     [+ New project in this realm]                                █
+Account                │                                 Realm  █   Personal                                          █
+ Plans & Billing       │                                        Added automatically                                   █
+ Referrals             │                                                                                              █
  Keys and tokens       │
- API                   │ Where it runs                    (•) SG n12 Singapore
- Notifications      26 │ Computers on a server share                                     16 dedicated cores, 64 GB RAM
- Account               │ its cores, memory and disk.      ( ) DE fra-7 Frankfurt
-                       │                                                                              4 vCPU, 8 GB RAM
- + Rent servers        │                                  ( ) US ash-3 Ashburn
- Guide                 │                                                                              4 vCPU, 8 GB RAM
- Support             2 │                                 [+ Get a new server]
+ API                   │
+ Notifications      26 │ ▸ More options  Software, startup, SSH key, realms, note and variables
+ Account               │
+                       │ ─────────────────────────────────────────────────────────────────────────────────────────────
+ + Rent servers        │ You get
+ Guide                 │
+ Support             2 │   plucky-ruby-cobra
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                        [Cancel]  Get computer
- Typing · Esc leaves the field · Ctrl+K commands
+ Typing · page shortcuts paused

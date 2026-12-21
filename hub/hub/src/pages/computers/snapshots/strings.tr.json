@@ -125,7 +125,7 @@
   "row.busy": "Yukarıda gösterilen değişiklik sonuçlanana kadar bekleyin.",
   "take.heldReason": "Önce alınmış olabilecek anlık görüntüyü kontrol edin.",
   "take.fullReason": "Bu bilgisayar tutabileceği en fazla anlık görüntü sayısına ulaştı. Önce birini silin.",
-  "glance.title": "Özet",
+  "glance.title": "Bir bakışta yedekler",
   "glance.kept": "Saklanan anlık görüntüler",
   "glance.kept.max": "{{count}} / {{max}}",
   "glance.kept.noMax": "{{count}}",

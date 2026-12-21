@@ -21,7 +21,7 @@ vi.mock('../../shell/pageLinks', async (orig) => {
 });
 
 const CHIEF = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
-const serverTag = async () => (await screen.findAllByText(/n12 Singapore/)).find((e) => e.textContent?.trim() === 'n12 Singapore');
+const serverTag = async () => (await screen.findAllByText(/Swift Otter/)).find((e) => e.textContent?.trim() === 'Swift Otter');
 // The server sits behind the header meta's hosting info button, with the realm and where the Bot lives.
 const openMore = async () => userEvent.click(await screen.findByRole('button', { name: strings['bot.hostingTitle'] }));
 
@@ -35,7 +35,7 @@ describe('bots: the Bot pane shows its server', () => {
     links.computers = { kind: 'hub', href: '/computers' };
     await renderPage(page, { path: `/bots?sel=${encodeURIComponent(CHIEF)}` });
     await openMore();
-    const a = (await screen.findAllByRole('link')).find((l) => l.textContent?.includes('n12 Singapore'));
+    const a = (await screen.findAllByRole('link')).find((l) => l.textContent?.includes('Swift Otter'));
     expect(a?.getAttribute('href')).toMatch(new RegExp(`${computersLinks.servers}$`));
   });
 

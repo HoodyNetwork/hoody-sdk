@@ -139,10 +139,10 @@ function Block({ b, turnMenu, row, onReview, onSwitchModel, upgradeHref }: { b: 
       return (
         <ReplyBox>
           {b.underReview ? <Text colour="muted">{UNDER_REVIEW_MARK + t('sv.underReview')}</Text> : null}
-          <Prose text={b.text} caret={b.streaming} marks />
+          <Prose text={b.text} caret={b.streaming} unfinished={b.unfinished} marks />
           {b.cut ? <Text colour="muted">{b.cut}</Text> : null}
-          {b.final && !b.streaming ? <ResultRow text={b.text} files={b.files} onReview={onReview} /> : null}
-          {b.final && !b.streaming ? <ReplyFooter text={b.text} cost={b.cost} at={b.at} menu={turnMenu && b.turn !== undefined ? turnMenu({ key: b.key, turn: b.turn, version: row?.source.snapshot().historyVersion, reply: b.text }) : undefined} /> : null}
+          {b.final && !b.streaming && !b.unfinished ? <ResultRow text={b.text} files={b.files} onReview={onReview} /> : null}
+          {b.final && !b.streaming && !b.unfinished ? <ReplyFooter text={b.text} cost={b.cost} at={b.at} menu={turnMenu && b.turn !== undefined ? turnMenu({ key: b.key, turn: b.turn, version: row?.source.snapshot().historyVersion, reply: b.text }) : undefined} /> : null}
         </ReplyBox>
       );
     case 'decided': return <DecidedLine d={b.d} />;

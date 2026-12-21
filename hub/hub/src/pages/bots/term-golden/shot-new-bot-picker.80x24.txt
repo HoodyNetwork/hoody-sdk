@@ -5,8 +5,8 @@
  ┃ ● SG atlas ▾                         │ plucky-ruby-… [Suggest another name]█
 ┌─ Computer ───────────────────────────────────────────────────────────────────┐
 │ ┃ /  Find a computer                                                         │
-│  (•) ● SG atlas                                                n12 Singapore │
-│  ( ) ● US cinder                                                  a2 Ashburn │
+│  (•) ● SG atlas                                      Singapore · Swift Otter │
+│  ( ) ● US cinder                                        Ashburn · Vivid Hawk │
 └──────────────────────────────────────────────────────────────────────────────┘
  ─────────────────────────────────────────────────────────────────────────────█
                                                                               █

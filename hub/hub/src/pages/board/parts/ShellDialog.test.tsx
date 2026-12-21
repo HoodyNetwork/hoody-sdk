@@ -138,7 +138,8 @@ describe('ShellDialog', () => {
     await waitFor(() => expect(screen.getAllByRole('radio').map((r) => r.getAttribute('value'))).toEqual(['bash', 'zsh', 'fish', 'sh']));
     expect(within(dialog()).queryByText(/runs bash now/)).toBeNull();
     await pick(user, 'zsh');
-    expect(await within(dialog()).findByText('The sessions on this computer could not be read, so nothing was sent. Try again.')).toBeInTheDocument();
+    expect(await within(dialog()).findByText('Sessions unavailable. Nothing was sent.')).toBeInTheDocument();
+    expect(within(dialog()).getByRole('button', { name: 'Details' })).toBeInTheDocument();
     expect(methods()).toEqual([]);
     world.sessions = () => answers.ok([sess({})]);
     await user.click(within(dialog()).getByRole('button', { name: 'End it and change' }));
@@ -504,6 +505,20 @@ describe('ShellDialog: one record per change', () => {
     render(<ShellDialog target={{ computer, session: 3, name: 'terminal-3' }} onClose={vi.fn()} onChanged={vi.fn()} />);
     expect(await within(dialog()).findByRole('button', { name: 'Start zsh' })).toBeEnabled();
   });
+  it('a start answered after the dialog unmounted: the tile still reloads and the toast says so; nothing closes', async () => {
+    const user = userEvent.setup();
+    let answer: (a: FixtureAnswer) => void = () => undefined;
+    const { onClose, onChanged, unmount } = open({ start: new Promise<FixtureAnswer>((r) => { answer = r; }) });
+    await pick(user, 'zsh');
+    await waitFor(() => expect(methods()).toEqual(['DELETE', 'POST']));
+    unmount();
+    answer(answers.ok({ success: true, incarnation: INC_B }));
+    await tick(50);
+    expect(onChanged).toHaveBeenCalledTimes(1);
+    expect(toasts).toEqual([said('shell.done', { name: 'terminal-3', shell: 'zsh' })]);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(methods()).toEqual(['DELETE', 'POST']);
+  });
 
   it('(b) a remount during the read before the ending: the unmounted dialog sends nothing', async () => {
     const user = userEvent.setup();
@@ -557,7 +572,7 @@ describe('ShellDialog: one record per change', () => {
 
   it('(c) a start answered "already there" keeps its record while it reads back: reopened meanwhile, it shows as unknown', async () => {
     const user = userEvent.setup();
-    const { world, close, reopen, onClose } = open({ start: answers.refused(409, 'SESSION_EXISTS') });
+    const { world, close, reopen, onClose, onChanged } = open({ start: answers.refused(409, 'SESSION_EXISTS') });
     await within(dialog()).findByText(/runs bash now/);
     const d = deferred();
     world.sessions = d.next;
@@ -571,9 +586,11 @@ describe('ShellDialog: one record per change', () => {
     d.all(answers.ok([sess({ shell: 'zsh', incarnation: INC_B })]));
     await tick(20);
     expect(methods()).toEqual(['DELETE', 'POST']);
-    // Settled for the opening that sent it, which is gone: it only records, the dialog shown now is not closed.
+    // Settled for the opening that sent it, which is gone: the dialog shown now is not closed, but the tile's frame is
+    // read again and the toast says the shell runs (as Check again does).
     expect(onClose).not.toHaveBeenCalled();
-    expect(toasts).toEqual([]);
+    expect(onChanged).toHaveBeenCalledTimes(1);
+    expect(toasts).toEqual([said('shell.done', { name: 'terminal-3', shell: 'zsh' })]);
   });
 
   it.each([['someone else\'s', 'bash'], ['the picked shell', 'zsh']])('a late "already there" read back finding %s leaves a newer record alone', async (_, found) => {

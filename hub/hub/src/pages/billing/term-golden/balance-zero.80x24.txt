@@ -2,13 +2,13 @@
  Plans & Billing                                      Wallet $0.00  [Add funds]
  Your computers run on a server. A larger plan lets you run more of them
  or give each one more power.
-  Plans   Bare metal   Wallet & usage
+  Plans   Bare metal   Wallet & usage   Documents
  ━━━━━━━───────────────────────────────────────────────────────────────────────
   Free · $0/mo                                                                █
-  Up to 3 computers · Your server ash-3 stays on Free.             About Free ▀
+  Up to 3 computers · Your server Vivid Hawk stays on Free.        About Free ▀
   @ 3 mailboxes · 5 emails a day
 
- (•) Buy a new server  ( ) Upgrade a server
+ (•) Buy a new server  ( ) Upgrade a server  Manage servers and renewals
 
  ┌───────────────────────────────────────────────────────────────────────────┐
  │ ✦ Recommended                                                             │

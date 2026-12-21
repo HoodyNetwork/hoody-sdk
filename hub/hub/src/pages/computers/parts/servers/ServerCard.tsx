@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { serverFragment } from '@core';
 import { CutFrame, Disclosure, Icon, InfoTip, Link, Meter, Monogram, RowNote, StatusPill, TextButton, UpgradeLink, formatMemory, formatStorage, hubLocale, useStrings } from '@kit';
 import { links as billingLinks } from '../../../billing/links';
 import { coresText, handleOf, renewsLine, serverFull, subServerId, subView, type CpuKind } from '../../logic';
@@ -33,7 +34,7 @@ const rentalState = (status: string) => {
 };
 
 export function Location({ entry }: Props) {
-  return entry.place ? <span className={s.place}><Flag cc={entry.cc}><bdi>{entry.place}</bdi></Flag></span> : null;
+  return !entry.shown?.includesCity && entry.place ? <span className={s.place}><Flag cc={entry.cc}><bdi>{entry.place}</bdi></Flag></span> : null;
 }
 
 export function Identity({ entry, onOpen, card }: Props & { onOpen: Open; card?: boolean }) {
@@ -41,7 +42,7 @@ export function Identity({ entry, onOpen, card }: Props & { onOpen: Open; card?:
   const local = useStrings(copy);
   const sd = useStrings(detail);
   const name = entry.name || local('plan');
-  const title = entry.sub?.plan?.title;
+  const title = entry.shown?.includesPlan ? undefined : serverFragment(entry.sub?.plan?.title);
   const kind = entry.kind === 'subserver' ? local('plan') : t(`srv.group.${entry.kind}`);
   // A matching subscription and the dedicated hardware may report different specifications.
   const plan = entry.kind === 'metal' && entry.sub ? specs(planSize(entry.sub), 'shared', t) : '';
@@ -130,10 +131,11 @@ function specs(size: Entry['size'], kind: CpuKind, t: T) {
 export function Specs({ entry, card }: Props & { card?: boolean }) {
   const t = useStrings(strings);
   const local = useStrings(copy);
-  const { cpu, ram, disk } = entry.size;
+  const size = entry.shown?.includesSize ? { cpu: null, ram: null, disk: entry.size.disk } : entry.size;
+  const { cpu, ram, disk } = size;
   const kind = entry.kind === 'metal' ? 'dedicated' : entry.kind === 'other' ? 'unknown' : 'shared';
   const part = kind === 'shared' ? t('card.vcpu') : t(kind === 'dedicated' ? 'card.dedicated' : 'card.cores', { count: cpu ?? 0 });
-  const words = specs(entry.size, kind, t);
+  const words = specs(size, kind, t);
   if (!words) return null;
   return (
     <div className={s.specs}>

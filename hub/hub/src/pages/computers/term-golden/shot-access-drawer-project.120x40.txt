@@ -4,7 +4,7 @@
  Files                 │
  Bots                  │  ‹ Computers  Esc
  Email               3 │  atlas  ● Running  Current computer                                      [Open terminal ⇗] [⋯]
- Domains               │  SG n12 · Singapore · Home base · █  Personal
+ Domains               │  SG Swift Otter · Singapore · Home base · █  Personal
  Board                 │
  Demo                  │  ‹ 2   Permissions   Ports & addresses   Desktop   Network   Run   Programs   Backups    1 ›
  Vault                 │  ─────━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────

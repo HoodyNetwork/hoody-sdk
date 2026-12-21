@@ -1,8 +1,8 @@
  ▐━┓ HOODY HUB                                      ◆ Personal ▾  Computers not loaded ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Plans & Billing                                                                    Add funds
- Computers             │  See what’s due, pay for your servers and track Free AI.
+ Computers             │  Manage your servers, check your balance and track AI usage.
  Files                 │
- Bots                  │   Plans   Bare metal   Wallet & usage
+ Bots                  │   Plans   Bare metal   Wallet & usage   Documents
  Email                 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
  Domains               │
  Board                 │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐█
@@ -19,22 +19,22 @@ On this computer       │  │                                           │  �
  AI                    │  └───────────────────────────────────────────┘                                               █
  VMs                   │                                                                                              █
                        │                                                                                              █
-                       │  Server subscriptions                                                                        █
-                       │  Pay, upgrade or change when a server renews. What happens when auto-renew is off            █
+                       │  Your servers                                                                                █
                        │                                                                                              █
-                       │  / Search                   State ▾                                               [↻ Refresh]█
+                       │  / Search                   Filters ▾                                             [↻ Refresh]█
                        │                                                                                              █
-Account                │                                                                                              █
-▌Plans & Billing       │  ✗ Server subscriptions
- Referrals             │    No answer from the server. Check your connection, then try again.
- Keys and tokens       │    [Try again]
- API                   │    ▸ Details
+                       │                                                                                              █
+Account                │  ✗ Your servers                                                                              █
+▌Plans & Billing       │    Couldn’t refresh paid plans.                                                              ▀
+ Referrals             │    [Try again]
+ Keys and tokens       │    ▸ Details
+ API                   │
  Notifications       2 │
  Account               │
-                       │
- + Rent servers        │  AI usage & limits
- Guide                 │  Each server has its own free AI allowance, shared by all its computers.
- Support               │  Where the allowance comes from
-                       │
-hub.example.test       │  ✗ Couldn't read your AI usage.
+                       │  AI usage & limits
+ + Rent servers        │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from
+ Guide                 │
+ Support               │  ✗ Couldn't read your AI usage.
+                       │    No answer from the server. Check your connection, then try again.
+hub.example.test       │    [Try again]
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

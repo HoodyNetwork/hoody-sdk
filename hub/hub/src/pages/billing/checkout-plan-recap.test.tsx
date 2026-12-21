@@ -43,8 +43,8 @@ describe('What you get, in the plan checkout', () => {
     expect(valueOf(facts, strings['buy.resSnapshots'])).toBe('25');
     expect(valueOf(facts, strings['buy.resAliases'])).toBe('50');
     expect(valueOf(facts, strings['buy.resBotUrls'])).toBe('25');
-    // The multiple in the cards' words (plans.aiMult), never a hard-coded "×2".
-    expect(valueOf(facts, strings['buy.resAi'])).toBe(strings['plans.aiMult'].replace('{{n}}', '2'));
+    // The multiple in the cards' words (plans.aiMultStandard), never a hard-coded "×2".
+    expect(valueOf(facts, strings['buy.includedAi'])).toBe(strings['plans.aiMultStandard'].replace('{{n}}', '2'));
     // Buy a plan: what you pay sits right under the term, above What you get (the shortfall stays above the fold).
     const summary = within(dialog).getByLabelText(strings['co.summary']);
     expect(summary.compareDocumentPosition(trigger) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -56,7 +56,7 @@ describe('What you get, in the plan checkout', () => {
     expect(valueOf(facts, strings['buy.resCpu'])).toBe('6');
     expect(valueOf(facts, strings['buy.resRam'])).toBe(formatStorage(16));
     expect(valueOf(facts, strings['buy.resComputers'])).toBe('30');
-    expect(valueOf(facts, strings['buy.resAi'])).toBe(strings['plans.aiMult'].replace('{{n}}', '5'));
+    expect(valueOf(facts, strings['buy.includedAi'])).toBe(strings['plans.aiMultStandard'].replace('{{n}}', '5'));
     // The same calm spec list as Buy a plan, Computers first.
     expect(facts.querySelector('[class*="spec"]')).not.toBeNull();
     expect(facts.querySelector('dt')?.textContent).toBe(strings['buy.resComputers']);

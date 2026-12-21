@@ -315,3 +315,7 @@ frame, so it is in the page's goldens like anything else.
 | No fixture host gives a browser opener. | No golden shows the `[o Open]` key. Only `src/kit/states/Handoff.term.test.tsx` covers it. |
 | A reason computed at run time is not checked. | Graph R6 reads only literals and strings keys, so a computed reason could be empty. Pass a strings key. |
 | Nothing in the navigation marks a page handed off whole. | The person learns it only after opening the page. |
+
+## Billing destinations
+
+Billing keeps plan browsing in the terminal. Checkout hands off to the shared plans, bare metal or wallet view. Add funds opens the hosted funding sheet. The browser, copied address and QR code use the same destination. The only accepted query strings are `view=plans`, `view=servers`, `view=wallet` and `sheet=funds`. Repeated keys, extra parameters and fragments fall back to the Billing page. Never carry a checkout, plan, invite code, proof or sign-in token across this boundary. The terminal wire continues to refuse payments.

@@ -94,6 +94,12 @@ test('g jumps', () => {
   expect(s.log).toEqual(['go /logs', 'quit']);
 });
 
+// The jump and the typing guard are the live Hub's (STRUCTURAL-TODO "keys/pointer").
+test.todo('keys/pointer: a key a control takes ends a started jump: a letter after it is a key of its own');
+test.todo('keys/pointer: g, then Tab into a field, then l in the same read: the l is the field\'s, no jump');
+test.todo('keys/pointer: g and a letter that names no page: a typed word, the guard holds the rest back ("guy" never runs y)');
+test.todo('keys/pointer: a started jump takes its next letter in the capture phase, before the focused control');
+
 test('g then a capital', () => {
   const s = setup();
   // Shift+L: the engine names it l with Shift (hubKey prints L).

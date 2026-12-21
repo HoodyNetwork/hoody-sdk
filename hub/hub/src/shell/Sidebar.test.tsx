@@ -55,7 +55,7 @@ describe('Sidebar destinations', () => {
       const links = screen.getAllByRole('group').map((group) =>
         within(group).getAllByRole('link').map((a) => a.getAttribute('href')?.slice(1)),
       );
-      expect(links).toEqual(groups.map((ids) => ids.filter((id) => !drawer || !['home', 'ai', 'computers', 'bots'].includes(id))));
+      expect(links).toEqual(groups.map((ids) => ids.filter((id) => !drawer || !['home', 'ai', 'computers', 'bots'].includes(id)).map((id) => id === 'market' ? 'billing?view=servers' : id)));
     });
   }
 });

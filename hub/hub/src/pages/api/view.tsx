@@ -57,6 +57,8 @@ const SPEC_INSTALL = 'npm install hoody-sdk';
 const SPEC_JSON = 'cp node_modules/hoody-sdk/generated/openapi.public.json openapi.json';
 const SPEC_YAML = 'cp node_modules/hoody-sdk/generated/openapi.public.yaml openapi.yaml';
 const col = createColumnHelper<CatalogOp>();
+/** What the endpoint search reads, made once: the data view keeps its search and filters stable (DataTableView.ts). */
+const searchOp = (o: CatalogOp) => [o.path, o.summary, o.id];
 /** A Tag's sides beyond its words: --hx-tag-pad (7 px) and a --bw (1 px) edge, each side. */
 const TAG_SIDES = 2 * 7 + 2 * 1;
 const REFERENCE_PARAMS = ['op', 'q', 'service', 'sort', 'lang', 'page', 'list', 'sel'];
@@ -133,12 +135,17 @@ export default function ApiView() {
     [t, methodFloor],
   );
   const services = useMemo(() => [...new Set((catalog?.ops ?? []).map((o) => o.service))], [catalog]);
+  // Stable, as the data view asks: a new filter list each render ran its whole match, facets and groups again.
+  const filters = useMemo(
+    () => [{ id: 'service', label: t('filter.service'), value: (o: CatalogOp) => o.service, options: services.map((s) => ({ value: s, label: serviceWord(t, s) })) }],
+    [t, services],
+  );
   const list = useDataView<CatalogOp>({
     rows: catalog?.ops as CatalogOp[] | undefined,
     columns,
     getRowId: (o) => o.id,
-    search: (o) => [o.path, o.summary, o.id],
-    filters: [{ id: 'service', label: t('filter.service'), value: (o) => o.service, options: services.map((s) => ({ value: s, label: serviceWord(t, s) })) }],
+    search: searchOp,
+    filters,
     isLoading: catalog === undefined && !read.failed,
     error: read.failed,
   });

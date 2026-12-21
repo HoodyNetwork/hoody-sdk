@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { BUNDLE_FONT_LICENSES, FONT_LICENSES, SIZE_BUDGET, assemble, buildCsp, externalRefs, inlineFonts, languageBlocks, listsAlternative, noticeComment, rawTextProblem } from '../../scripts/build-single-assemble';
+import { BUNDLE_FONT_LICENSES, FONT_LICENSES, SIZE_BUDGET, assemble, buildCsp, externalRefs, inlineFonts, languageBlocks, listsAlternative, noticeComment, rawTextProblem, sharedForInline } from '../../scripts/build-single-assemble';
 import { alertIcon } from '../core/alerts';
 import { FILE_MEMORY_SCRIPT } from './fileMemory';
 
@@ -145,9 +145,15 @@ describe('listsAlternative', () => {
   it('refuses two different origins in a shared.js without the alternative (a published one)', () => {
     expect(listsAlternative(src('https://api.one.test', 'https://api.two.test', false))).toHaveProperty('problem');
   });
+  it('a published shared.js (no STANDALONE_ALT flag, no second origin at all) lists one Hoody', () => {
+    expect(listsAlternative("'use strict';\nvar STANDALONE_ORIGIN = 'https://api.one.test';\nvar X = 1;\n")).toEqual({ alt: false });
+  });
   it('refuses a source where either is missing, written twice or not a plain literal', () => {
     for (const bad of [
-      "var STANDALONE_ORIGIN = 'https://a.test';\n",
+      "var X = 1;\n",
+      "var STANDALONE_ORIGIN = 'https://a.test';\nvar STANDALONE_ALT = true;\n",
+      "var STANDALONE_ORIGIN = 'https://a.test';\nwindow.y = STANDALONE_ALT_ORIGIN;\n",
+      "var STANDALONE_ALT_ORIGIN = 'https://b.test';\n",
       `${src('https://a.test', 'https://b.test')}var STANDALONE_ALT_ORIGIN = 'https://c.test';\n`,
       "var STANDALONE_ORIGIN = 'https://a.test';\nvar STANDALONE_ALT_ORIGIN = 'https://' + 'b.test';\n",
       'var STANDALONE_ORIGIN = "https://a.test";\nvar STANDALONE_ALT_ORIGIN = "https://b.test";\n',
@@ -156,6 +162,55 @@ describe('listsAlternative', () => {
   it("the real shared.js reads (the build refuses a source it cannot read)", () => {
     const shared = fs.readFileSync(path.resolve(__dirname, '../../../public/auth/shared.js'), 'utf8');
     expect(listsAlternative(shared)).toHaveProperty('alt');
+  });
+});
+
+describe('sharedForInline: a shared.js that lists one Hoody goes in without its unread second origin', () => {
+  const src = (a: string, b: string, flag = true, tail = '') =>
+    `'use strict';\nvar STANDALONE_ORIGIN = '${a}';\nvar STANDALONE_ALT_ORIGIN = '${b}';\n${flag ? 'var STANDALONE_ALT = STANDALONE_ALT_ORIGIN !== STANDALONE_ORIGIN;\n' : ''}var X = 1;\n${tail}`;
+  const ONE = 'https://api.one.test';
+  it('the same origins and no STANDALONE_ALT flag: the declaration line goes, every other line stays', () => {
+    expect(sharedForInline(src(ONE, ONE, false))).toEqual({ text: `'use strict';\nvar STANDALONE_ORIGIN = '${ONE}';\n\nvar X = 1;\n` });
+  });
+  it('a published shared.js (no second origin at all) is inlined as written', () => {
+    const published = `'use strict';\nvar STANDALONE_ORIGIN = '${ONE}';\nvar X = 1;\n`;
+    expect(sharedForInline(published)).toEqual({ text: published });
+  });
+  it('a file with CRLF line ends is read the same way: the declaration with its carriage return goes', () => {
+    const crlf = src(ONE, ONE, false).replace(/\n/g, '\r\n');
+    expect(sharedForInline(crlf)).toEqual({ text: `'use strict';\r\nvar STANDALONE_ORIGIN = '${ONE}';\r\n\nvar X = 1;\r\n` });
+    expect(sharedForInline(src(ONE, ONE).replace(/\n/g, '\r\n'))).toEqual({ text: src(ONE, ONE).replace(/\n/g, '\r\n') });
+  });
+  it('a shared.js that still carries the alternative is inlined as written, the same origins included', () => {
+    for (const s of [src(ONE, ONE), src(ONE, 'https://api.two.test')]) expect(sharedForInline(s)).toEqual({ text: s });
+  });
+  it('refuses what listsAlternative refuses: two different origins without the flag, a literal that is not plain, one written twice', () => {
+    for (const bad of [
+      src(ONE, 'https://api.two.test', false),
+      `var STANDALONE_ORIGIN = '${ONE}';\nvar STANDALONE_ALT_ORIGIN = '${ONE}' + '';\n`,
+      `${src(ONE, ONE, false)}var STANDALONE_ALT_ORIGIN = '${ONE}';\n`,
+    ]) {
+      expect(listsAlternative(bad), JSON.stringify(bad)).toHaveProperty('problem');
+      expect(sharedForInline(bad), JSON.stringify(bad)).toEqual(listsAlternative(bad));
+    }
+  });
+  it('refuses a shared.js that lists one Hoody but still names the second origin anywhere else', () => {
+    for (const tail of ['if (STANDALONE_ALT_ORIGIN) X = 2;\n', '// STANDALONE_ALT_ORIGIN is the second origin\n', `window.y = STANDALONE_ALT_ORIGIN;\n`]) {
+      expect(sharedForInline(src(ONE, ONE, false, tail)), tail).toEqual({ problem: 'shared.js: it lists one Hoody, yet names STANDALONE_ALT_ORIGIN beyond its declaration' });
+    }
+  });
+  it('the real shared.js: inlined as written while it carries the alternative or names no second origin; one that lists one Hoody loses at most the declaration and still parses', () => {
+    const shared = fs.readFileSync(path.resolve(__dirname, '../../../public/auth/shared.js'), 'utf8');
+    const out = sharedForInline(shared);
+    expect(out).toHaveProperty('text');
+    const text = 'text' in out ? out.text : '';
+    if (/^var STANDALONE_ALT = /m.test(shared)) expect(text).toBe(shared);
+    else {
+      expect(text).not.toMatch(/STANDALONE_ALT/);
+      const declared = /^var STANDALONE_ALT_ORIGIN = .*$/m.exec(shared)?.[0];
+      expect(shared.split('\n').filter((l) => !text.split('\n').includes(l))).toEqual(declared === undefined ? [] : [declared]);
+    }
+    expect(() => new Function(text)).not.toThrow();
   });
 });
 
@@ -296,7 +351,7 @@ describe('language blocks', () => {
     expect(assemble({ ...input(), languages: '' }).html).toBe(plain.html);
   });
 
-  it('the size limit of the file is 17 MiB (11 languages, keys once, as gzip blocks, with the Email page: about 15.2 MiB)', () => {
-    expect(SIZE_BUDGET).toBe(17 * 1024 * 1024);
+  it('the size limit of the file is 19 MiB (11 languages, keys once, as gzip blocks, with the Email page and the looks: about 17.2 MiB)', () => {
+    expect(SIZE_BUDGET).toBe(19 * 1024 * 1024);
   });
 });

@@ -282,7 +282,7 @@
   "np.out.refused": "电脑未添加此程序。",
   "np.out.refusedOnce": "电脑未启动此程序。",
   "np.out.tooLarge": "超出电脑单次请求可处理的大小。",
-  "np.out.read": "无法读取这台电脑上的程序，因此未发送请求。重试。",
+  "np.out.unchecked": "无法检查程序列表。未发送任何内容。",
   "np.out.taken": "这台电脑已有名为 {{name}} 的程序。未发送请求。",
   "np.out.takenOnce": "这台电脑已有名为 {{name}} 的临时程序。未发送请求，换个名称。",
   "np.out.held": "此前为 {{name}} 发送的请求仍未收到响应，因此未发送新请求。",

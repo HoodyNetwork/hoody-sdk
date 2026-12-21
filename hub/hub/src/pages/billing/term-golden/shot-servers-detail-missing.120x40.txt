@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Plans & Billing                        ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │   Plans   Bare metal   Wallet & usage   Documents
+ Computers             │  ────────━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │  │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)                    [Pay now]
+ Email               3 │  ‹ Plans & Billing  Esc
+ Domains               │  · That server is not in the list. It may have sold out or been removed.
+ Board                 │
+ Demo                  │
+ Vault                 │
+                       │
+On atlas ▾             │
+ Programs              │
+ Schedules             │
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI                    │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+▌Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

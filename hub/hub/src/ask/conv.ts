@@ -57,7 +57,10 @@ export interface UserMsg {
 
 /** A follow-up committed into a running turn: the turn's steps from `step` and segments from `seg` follow it. */
 /** Where a follow-up joined its turn: after `step` steps and `seg` reply segments, and (`dec`) after that many decided cards. */
-export interface Mark { unsupported?: true; commands?: readonly string[]; user: string; step: number; seg: number; dec?: number }
+export interface Mark { unsupported?: true; commands?: readonly string[]; user: string; step: number; seg: number; dec?: number;
+  /** Committed after the turn ended (a replay or a receipt told it late): where it reached the turn is not known, so it cuts nothing;
+   *  its message is drawn just before the turn's final answer. */
+  late?: true }
 /** A decided card, folded to one line where it was decided (after `step` steps of its turn). An answered question: `text` is its
  *  question, `answer` the listed option sent, `typed` an answer the person wrote (never kept: it may hold a secret), `more` how many
  *  further questions the card asked. */
@@ -103,6 +106,9 @@ export interface TurnBlock {
   /** History only: a turn of the saved progress (after the last turn boundary): it may still be running, so an answer a correction
    *  followed is not known to be its last. */
   open?: true;
+  /** This visit only: how many closed turns saved history held when the turn started here (absent: not known). The saved record
+   *  can hold this turn only after those (foldedTurns). */
+  savedBase?: number;
 }
 
 export interface Conv {
@@ -185,7 +191,10 @@ export function addTurn(c: Conv, o: { turnId?: string | null; user?: string | nu
   const prev = current(c);
   const s = prev ? L.nextTurn(prev.s, { turnId: o.turnId, loose: o.loose }) : L.initial({ turnId: o.turnId, loose: o.loose });
   const users = o.user ? [o.user] : [];
-  const t: TurnBlock = { s, users, marks: [], decided: [], startedAt: o.now, endedAt: null, history: false, ...(o.user ? {} : { noPrompt: true as const }) };
+  // A chat not created yet has no saved turn before this one.
+  const savedBase = c.saved ? c.saved.turns.length : c.sid ? undefined : 0;
+  const t: TurnBlock = { s, users, marks: [], decided: [], startedAt: o.now, endedAt: null, history: false, ...(o.user ? {} : { noPrompt: true as const }),
+    ...(savedBase === undefined ? {} : { savedBase }) };
   const priorProgress = o.user && c.saved?.progress.length
     ? { blocks: c.saved.progress, end: c.saved.body.messages.length - 1 } : c.priorProgress;
   return { ...c, priorProgress, turns: [...c.turns, t], loose: o.user ? c.loose.filter((x) => x !== o.user) : c.loose };
@@ -215,10 +224,17 @@ export function addUser(c: Conv, u: UserMsg): Conv {
 }
 
 /** A follow-up reached the running turn (receipt how next_step, or event.command_committed): it is attached
- *  where the turn stands now. */
-export function commitIntoTurn(c: Conv, id: string): Conv {
+ *  where the turn stands now. `late`: placed by its request's receipt, not its frame (a turn that ended then is not split). */
+export function commitIntoTurn(c: Conv, id: string, o: { late?: boolean } = {}): Conv {
   const t = current(c);
   if (!t || !c.users[id] || t.users.includes(id)) return c;
+  // (placed late, by its request's receipt, not its frame, after the turn ended: the turn's text is whole, and a split there would
+  // make its final answer an earlier part; a frame, live or replayed, places it in the stream's order, so it splits there)
+  if (o.late && (t.s.terminal || t.s.done)) {
+    const late: Mark = { user: id, step: t.s.stepsTotal, seg: t.s.segs.length - 1, dec: t.decided.length, late: true };
+    const lt: TurnBlock = { ...t, users: [...t.users, id], marks: [...t.marks, late] };
+    return { ...patchUser({ ...c, turns: [...c.turns.slice(0, -1), lt] }, id, { state: 'sent', turnId: t.s.turnId }), loose: c.loose.filter((x) => x !== id) };
+  }
   const s = L.reduce(t.s, { type: 'split' });
   // A card decided before the follow-up reached the turn (a message queued while an approval waited reaches it only once the
   // approval is answered) stays above it: the decision is the earlier turn's, never an answer to the message.
@@ -414,14 +430,18 @@ export interface NoteRow { k: 'note'; text: string }
 export type Row = TrailRow | NoteRow;
 
 export type Block = { area?: 'current' | 'recent' | 'pending'; operation?: string } & (
-  | { k: 'notice'; key: string; label: NonNullable<TurnBlock['retryNote']> | 'ask.unsupportedItem' | 'ask.visit' | 'ask.visitHelp' | 'ask.visitOnly' | 'ask.visitRunning' | 'ask.shorter' | 'ask.historyUpdated' | 'ask.savedProgress' | 'ask.historyChanged' | 'ask.trimUnknown' | 'ask.gap' | 'ask.effects' | 'ask.savedHistory' | 'ask.recovered' | 'ask.reviewCorrected' | 'ask.reviewChecked' | 'ask.reviewFix' }
+  | { k: 'notice'; key: string; label: NonNullable<TurnBlock['retryNote']> | 'ask.unsupportedItem' | 'ask.visit' | 'ask.visitHelp' | 'ask.visitOnly' | 'ask.visitRunning' | 'ask.shorter' | 'ask.historyUpdated' | 'ask.savedProgress' | 'ask.historyChanged' | 'ask.trimUnknown' | 'ask.gap' | 'ask.effects' | 'ask.savedHistory' | 'ask.recovered' | 'ask.reviewCorrected' | 'ask.reviewChecked' | 'ask.reviewSentFindings' | 'ask.reviewNoAnswer' | 'ask.reviewAnswerMissing' | 'ask.rejectedWithheld' | 'ask.uncheckedWithheld' | 'ask.reviewFix' }
   | { k: 'user'; key: string; msg: UserMsg }
   | { k: 'trail'; key: string; rows: Row[]; total: number; shown: number; live: Step | null; failed: boolean; unknown: boolean; done: boolean; ms: number | null }
   | { k: 'reply'; key: string; text: string; streaming: boolean; cut: boolean; cost: number | null; at: number | null; final: boolean; turn?: number;
       /** The final chunk of a finished turn only: how many files the turn's edit tools changed (or may have), a count, never the list. */
       files?: number;
       /** The turn's own automatic review runs: this answer may still be replaced (event.auto_review `answer: provisional`). */
-      underReview?: true }
+      underReview?: true;
+      /** Its turn has not ended (no receipt, no end frame), or it is saved progress that may still be running (TurnBlock.open): every
+       *  part of it, whatever the caret shows (an earlier part before a follow-up, a background turn's reply, a reply drawn while an
+       *  approval waits). Never a finished answer: nothing copies it or its code as one, and an export marks it unfinished. */
+      unfinished?: true }
   | { k: 'decided'; key: string; d: Decided }
   | { k: 'outcome'; key: string; state: L.Terminal['state']; code: string; retryAt: string | null; effects: boolean; retry: string | null; creditProvider?: L.AskState['creditFailure'] }
   | { k: 'error'; key: string; code: string; retryAt: string | null }
@@ -457,14 +477,93 @@ export function retryable(user: UserMsg, turn: TurnBlock): boolean {
     !!(user.text || user.files?.length || user.imgs?.length) && turn.s.terminal?.state === 'failed';
 }
 
-/** Only a durable operation identity could establish membership in this record. */
-function provenSaved(_item: TurnBlock, _saved?: Saved): boolean {
-  return false;
+/**
+ * The turns of this visit that saved history already draws, so each is drawn once. A turn folds only when it ended completed with
+ * nothing the saved copy cannot show (its review, a step hooks held, a decided approval or question, follow-ups sent into it
+ * here, files or pictures sent with it), and the record holds it: it says so by the agent's turn id
+ * (Saved.proven), or the turn is the next saved turn after those saved history held when it started here (savedBase, taken in
+ * order) and that saved turn has the same prompt and the same answer. A turn still running, or one that ended otherwise (its
+ * outcome and Retry are this visit's), stays in this visit; so does every turn while a rewrite (clear, trim, compaction) or a
+ * shorter read is unsettled. When unsure, both are drawn.
+ */
+export function foldedTurns(c: Conv): Set<TurnBlock> {
+  const out = new Set<TurnBlock>(), saved = c.saved;
+  if (!saved || c.rewritePending || c.shorter || c.trimUnknown) return out;
+  let next = 0;
+  for (const t of c.turns) {
+    if (t.history) continue;
+    if (!t.s.terminal) break;
+    const u = c.users[t.users[0] ?? ''];
+    const fits = t.s.terminal.state === 'completed' && !t.s.review && !t.s.steps.some(s => s.held) && !t.decided.length && t.users.length <= 1 &&
+      !t.marks.length && !u?.files?.length && !u?.imgs?.length && !u?.pics?.length;
+    if (fits && t.s.turnId && saved.proven?.has(t.s.turnId)) { out.add(t); continue; }
+    if (t.savedBase === undefined) continue;
+    const at = Math.max(t.savedBase, next), copy = saved.said?.[at];
+    next = at + 1;
+    const prompt = !t.noPrompt ? u?.text : undefined;
+    if (fits && copy && prompt !== undefined && prompt.trim() === copy.prompt.trim() &&
+      (t.s.segs.at(-1) ?? '').trim() === copy.answer.trim()) out.add(t);
+  }
+  return out;
+}
+
+/** What the saved record holds as the answer of turn `turnId` (the text after its last tool call; '' when it ends in one), when the
+ *  read proves the record holds that turn as the agent saved it (Saved.proven, Saved.ids); undefined otherwise. The agent saves only
+ *  accepted text, so this settles an answer the page could not check. */
+export function savedAnswer(saved: Saved | undefined, turnId: string | null): string | undefined {
+  if (!saved || !turnId || !saved.proven?.has(turnId) || !saved.ids) return undefined;
+  let answers = savedAnswersOf.get(saved);
+  if (!answers) { answers = savedAnswers(saved); savedAnswersOf.set(saved, answers); }
+  return answers.get(turnId) ?? undefined;
+}
+const savedAnswersOf = new WeakMap<Saved, ReadonlyMap<string, string | null>>();
+/** Each turn id's own answer: the last answer of the messages its own boundary closes (from the boundary before it), read alone. An id
+ *  that names more than one boundary, or a boundary that closes no message (an empty turn: boundaries may repeat, or be -1), has
+ *  none (null): the answers projected for the whole record can be fewer than the boundaries, so a position never stands for a turn. */
+function savedAnswers(saved: Saved): ReadonlyMap<string, string | null> {
+  const out = new Map<string, string | null>(), body = saved.body, ids = saved.ids ?? [];
+  if (ids.length !== body.turn_boundaries.length) return out;
+  const known = new Set(['text', 'image', 'tool_use', 'tool_result', 'thinking', 'outcome_claims']);
+  let prev = -1;
+  body.turn_boundaries.forEach((end, i) => {
+    const id = ids[i] ?? '', span = body.messages.slice(prev + 1, end + 1);
+    prev = Math.max(prev, end);
+    if (!id) return;
+    if (out.has(id) || !span.length) { out.set(id, null); return; }
+    const display = span.map((m) => ({ ...m, blocks: m.blocks.map((p) => (known.has(String(p.kind)) ? p : { kind: 'unsupported' })) }));
+    const last = historyFrom({ messages: display, turn_boundaries: [span.length - 1] }, { liveTail: false, idOf: (k) => 'settle-' + k, at: 0 }).turns.at(-1);
+    out.set(id, last ? last.s.segs.at(-1) ?? '' : null);
+  });
+  return out;
 }
 
 /** Identifies a request that still needs a definitive result. */
 export function unresolved(u?: UserMsg): boolean {
   return u?.state === 'queued' || u?.state === 'sending' || u?.state === 'unknown';
+}
+
+/** The text of the reply part at segment `seg` with what the withheld spans cover taken out (`held`, with the steps); a span with no
+ *  end runs through the turn's end. */
+function cutSpans(raw: string, seg: number, spans: { from: L.TextPos; to: L.TextPos | null }[]): { raw: string; held: string } {
+  const iv: [number, number][] = [];
+  for (const sp of spans) {
+    const a = sp.from.seg < seg ? 0 : sp.from.seg === seg ? Math.min(sp.from.len, raw.length) : raw.length;
+    const b = !sp.to || sp.to.seg > seg ? raw.length : sp.to.seg === seg ? Math.min(sp.to.len, raw.length) : 0;
+    if (a < b) iv.push([a, b]);
+  }
+  if (!iv.length) return { raw, held: '' };
+  iv.sort((x, y) => x[0] - y[0]);
+  let kept = '', pos = 0;
+  const held: string[] = [];
+  for (const [a, b] of iv) {
+    if (b <= pos) continue;
+    const from = Math.max(a, pos);
+    kept += raw.slice(pos, from);
+    held.push(raw.slice(from, b));
+    pos = b;
+  }
+  kept += raw.slice(pos);
+  return { raw: kept, held: held.join('').trim() };
 }
 
 /** Builds the ordered display blocks from saved and live conversation state. */
@@ -507,20 +606,67 @@ export function blocks(c: Conv, now: number): Block[] {
     if (t.s.steps.some((x) => x.held)) heldTurn = ti;
     if (t.s.turnId) ahead.add(t.s.turnId);
   });
+  // What followed a turn here is drawn after it; a turn that reads after one not drawn yet waits for that one.
+  const follow = (t: TurnBlock, offset: number) => {
+    if (t.s.turnId) {
+      ahead.delete(t.s.turnId);
+      drawFollowing(t.s.turnId);
+    }
+    // Receipt recovery cannot take over the running dispatch. A new turn
+    // that it identifies still reads after the prompt's original dispatch.
+    if (t.afterTurn && ahead.has(t.afterTurn)) {
+      const list = trailing.get(t.afterTurn) ?? [];
+      list.push(...out.splice(offset));
+      trailing.set(t.afterTurn, list);
+    }
+  };
+  const folded = foldedTurns(c);
   c.turns.forEach((t, ti) => {
-    if (!t.history && provenSaved(t, c.saved)) return;
-    const isCurrent = t === active && running(t);
     const offset = out.length;
+    // Saved history already draws this turn: only what followed it here is drawn.
+    if (folded.has(t)) { follow(t, offset); return; }
+    const isCurrent = t === active && running(t);
     if (t.summary) out.push({ k: 'summary', key: 'c' + ti, text: t.summary });
     if (t.reviewFix) out.push({ k: 'notice', key: 'rvf' + ti, label: 'ask.reviewFix' });
     const live = running(t);
+    // THE rule for a rejected response: on a turn whose refused or filtered response this page has not placed (rejectPending), every
+    // text from the withheld start on is never drawn as an answer, in whatever part it ended up (a follow-up's boundary, a recovered
+    // command, a replay may put parts after it): it goes with the steps, under one line. A rejection placed by its error frame is
+    // dropped from the text itself (logic.ts), so nothing of it is left to draw.
+    // (a cancelled turn with a stretch this page did not see, the stream lost or a replay failed, is unchecked too, from the cancel's
+    // snapshot, until it was seen to its end frame)
+    const blindCancel = !t.s.rejectPending && (t.s.terminal?.state === 'cancelled' || t.s.terminal?.state === 'interrupted') && !!t.blind && !!t.s.cancelFrom && !t.s.cancelChecked;
+    // A reply is final only on the turn's own end (its receipt or its end frame): a turn not running here for another reason (a
+    // background turn whose answer is still coming) shows no final answer, nothing to copy as finished.
+    const ended = !!t.s.terminal || !!t.s.done;
+    // (a turn that ended over missed stretches withholds the response they left unsettled, through its next boundary: L.gapSpan)
+    const gap = L.gapSpan(t.s);
+    const unchecked = (t.s.rejectPending && t.s.rejectWhy === 'unchecked') || blindCancel || !!gap;
+    // An unchecked answer (this page could not check its last response) is settled by the saved transcript read after the turn ended
+    // (the agent saves only accepted text): its answer is drawn as the turn's final one, and the withheld text of that part goes.
+    const settled = unchecked && ended ? savedAnswer(c.saved, t.s.turnId) : undefined;
+    const withheldFrom: L.TextPos | null = t.s.rejectPending ? t.s.rejectFrom ?? L.rejectedFrom(t.s) ?? { seg: 0, len: 0, replyLen: 0, cut: false }
+      : blindCancel ? t.s.cancelFrom : null;
+    let withheldSaid = false;
+    // (the same fact for every part of the turn, kept apart from the caret: the caret is the last part only, and goes while an
+    // approval waits; a saved turn of the progress past the last closed one may still be running, so it is unfinished too)
+    const unfinished = (!t.history && !ended) || !!t.open;
     // The turn's own review while it runs (its answer so far may be replaced), or a saved turn that may still run and whose answer a
     // correction followed: that answer is not known to be its last.
     const own = t.s.review && !t.s.review.requested ? t.s.review : null;
     const provisional = (!!own && own.state !== 'done' && own.answer === 'provisional' && live) || (!!t.open && t.s.fixes.length > 0);
+    // The review's report says it replaced the answer, and this page never saw its last correction begin (its frames were lost in a
+    // gap or a reconnect): the text shown for the answer under review may be one it replaced, so none of it is shown as the answer.
+    // Earlier rounds this page missed change nothing once the last one was seen (the text after it is the answer). Corrections run
+    // in consecutive rounds from the first, so the last correction is round `corrections`.
+    const unseen = !!own && own.state === 'done' && own.answerRevised && own.corrections > 0 &&
+      !t.s.fixes.some((f) => f.by === 'review' && f.round === own.corrections);
+    // (the part the answer under review is in: a person's follow-up after it starts a part the review never covered)
+    const reviewedSeg = t.s.reviewSeg;
     // The first chunk opens with the turn's prompt. A turn started without it (noPrompt: a chat opened while another client's turn
     // runs) holds only follow-ups in `users`, and each of those is drawn at its own mark: never a second time as the prompt.
-    const cuts: Mark[] = [{ commands: t.batch, user: t.noPrompt ? '' : (t.users[0] ?? ''), step: 0, seg: 0 }, ...t.marks];
+    // (a follow-up committed after the turn ended cuts nothing: it is drawn before the final answer, below)
+    const cuts: Mark[] = [{ commands: t.batch, user: t.noPrompt ? '' : (t.users[0] ?? ''), step: 0, seg: 0 }, ...t.marks.filter((x) => !x.late)];
     const drawn = new Set<string>();
     cuts.forEach((m, ci) => {
       const next = cuts[ci + 1];
@@ -543,18 +689,38 @@ export function blocks(c: Conv, now: number): Block[] {
       const replyIdx = segEnd - 1;
       const rows: Row[] = [];
       let noteAt = m.seg;
-      const pushNotes = (upTo: number) => {
-        for (; noteAt < upTo && noteAt < replyIdx; noteAt++) {
+      const pushNotes = (upTo: number, cap = replyIdx) => {
+        for (; noteAt < upTo && noteAt < cap; noteAt++) {
           const text = (t.s.segs[noteAt] ?? '').trim();
           if (text) rows.push({ k: 'note', text });
         }
       };
       for (const st of steps) { pushNotes(st.seg); rows.push({ k: 'step', step: st }); }
-      // A correction in this chunk (the review's findings, or another message of the review machinery): every answer before the last
-      // one goes with the steps, so only the answer after it can be a reply. An earlier answer exists only when text came before it.
-      const fix = [...t.s.fixes].reverse().find((f) => f.seg > m.seg && f.seg <= replyIdx);
-      const earlier = !!fix && t.s.segs.slice(m.seg, fix.seg).some((x) => x.trim() !== '');
-      if (fix) pushNotes(fix.seg);
+      // A correction in this chunk (the review's findings, or another message of the review machinery): every answer before it goes
+      // with the steps, so only an answer after it can be a reply. A correction right where the next part starts (a person's
+      // follow-up came before any new answer) ends this part: its answer goes with the steps too. An earlier answer exists only when
+      // text came before the correction; an end-of-turn check the agent answered nothing after leaves its earlier answer standing.
+      const said = (from: number, to: number) => t.s.segs.slice(from, to).some((x) => x.trim() !== '');
+      let fix = [...t.s.fixes].reverse().find((f) => f.seg > m.seg && f.seg <= segEnd && (next || f.seg < segEnd));
+      let atEnd = !!fix && fix.seg >= segEnd;
+      // Replaced only by an answer this part draws: its reply segment with text (a progress line before a step is not an answer).
+      const replaced = !!fix && !atEnd && (t.s.segs[replyIdx] ?? '').trim() !== '';
+      // An end-of-turn check the agent answered nothing after is no correction at all, wherever it sits (also right before a
+      // person's follow-up): the earlier answer stands. (Its own empty segment is then not this part's answer: the one before it is.)
+      let replyAt = replyIdx;
+      if (fix && fix.by === 'other' && !replaced && !(live && lastChunk)) {
+        if (!atEnd && fix.seg === replyIdx && replyIdx > m.seg) replyAt = replyIdx - 1;
+        fix = undefined;
+        atEnd = false;
+      }
+      const earlier = !!fix && said(m.seg, fix.seg);
+      if (fix) pushNotes(fix.seg, atEnd ? segEnd : replyIdx);
+      // (the part under review, when its correction was not seen: everything it wrote goes with the steps; the last part when this
+      // page never saw the review start)
+      const holdsReviewed = reviewedSeg === null ? lastChunk : m.seg <= reviewedSeg && (lastChunk || reviewedSeg < segEnd);
+      // (not when the saved transcript settles this part: the corrected answer is the one drawn, so nothing of it is missing)
+      const missed = unseen && holdsReviewed && (!live || !lastChunk) && !(settled !== undefined && lastChunk);
+      if (missed) pushNotes(segEnd, segEnd);
       if (total > 0 || rows.length) {
         const liveStep = live && lastChunk ? [...steps].reverse().find((x) => x.ok === null) ?? null : null;
         const first = steps.find((x) => x.at !== undefined), last = [...steps].reverse().find((x) => x.end !== undefined || x.at !== undefined);
@@ -570,15 +736,46 @@ export function blocks(c: Conv, now: number): Block[] {
         // Keyed by the decision's own place in the turn (decided only grows): two cards decided the same way at the same step are two blocks.
         if (from && to) out.push({ k: 'decided', key: 'd' + ti + ':' + di + ':' + d.kind, d });
       });
-      const raw = replyIdx >= m.seg ? t.s.segs[replyIdx] ?? '' : '';
-      const text = raw;
-      const streaming = live && lastChunk;
-      if (fix && earlier && !provisional) out.push({ k: 'notice', key: 'rvc' + ti + ':' + ci, label: fix.by === 'review' ? 'ask.reviewCorrected' : 'ask.reviewChecked' });
+      let raw = replyAt >= m.seg && !atEnd && !missed ? t.s.segs[replyAt] ?? '' : '';
+      let held = '';
+      if (withheldFrom || gap) {
+        const cut = cutSpans(raw, replyAt, [...(withheldFrom ? [{ from: withheldFrom, to: null }] : []), ...(gap ? [gap] : [])]);
+        raw = cut.raw; held = cut.held;
+      }
+      // (the withheld text goes with the steps: into this part's trail when it has one, else a trail of its own; in the last part of
+      // a settled turn the saved answer takes its place)
+      const replacedBySaved = settled !== undefined && lastChunk;
+      if (held && !replacedBySaved) {
+        const trail = out.findLast((b) => b.k === 'trail' && b.key === 't' + ti + ':' + ci) as Extract<Block, { k: 'trail' }> | undefined;
+        if (trail) trail.rows.push({ k: 'note', text: held });
+        else out.push({ k: 'trail', key: 't' + ti + ':' + ci, rows: [{ k: 'note', text: held }], total: 0, shown: 0, live: null, failed: false, unknown: false, done: true, ms: null });
+      }
+      // (settled: nothing is left unchecked, so no line says so)
+      const withheld = !!held && settled === undefined;
+      const text = replacedBySaved ? settled : raw;
+      // (a background turn without its own end is still being written somewhere: unfinished, never a finished answer to copy or export)
+      // (an earlier part of a running turn draws no caret, and is never a finished answer either: `unfinished` says so for every part)
+      const streaming = lastChunk && (live || (!!t.background && !ended && !t.history));
+      // What is said about it matches what is there: an answer after the correction, none yet in this part, or none at all.
+      if (withheld && !withheldSaid) { withheldSaid = true; out.push({ k: 'notice', key: 'rjw' + ti, label: unchecked ? 'ask.uncheckedWithheld' : 'ask.rejectedWithheld' }); }
+      if (missed) out.push({ k: 'notice', key: 'rvm' + ti, label: 'ask.reviewAnswerMissing' });
+      else if (fix && earlier && !provisional && (replaced || !streaming)) {
+        // "Ended before it answered again" only when that is known: the turn's end is read, every event of it reached this page (no
+        // gap, no blind stretch), and its text was not cut at the limit (a cut reply drops whatever came after); otherwise neutral words.
+        const known = !!t.s.terminal && !t.s.cut && !t.s.gap && !t.blind;
+        const label = replaced ? (fix.by === 'review' ? 'ask.reviewCorrected' : 'ask.reviewChecked') : atEnd || !known ? 'ask.reviewSentFindings' : 'ask.reviewNoAnswer';
+        out.push({ k: 'notice', key: 'rvc' + ti + ':' + ci, label });
+      }
+      // (follow-ups committed after the turn ended: before its final answer, their place among its steps not known)
+      if (lastChunk) for (const lm of t.marks) {
+        const msg = lm.late ? c.users[lm.user] : undefined;
+        if (msg && !drawn.has(msg.id)) { drawn.add(msg.id); out.push({ k: 'user', key: 'u' + msg.id, msg }); }
+      }
       if (text || streaming) {
-        out.push({ k: 'reply', ...(provisional && lastChunk ? { underReview: true as const } : {}), key: 'r' + ti + ':' + ci, text, streaming, cut: lastChunk && t.s.cut, cost: lastChunk ? t.s.cost : null, at: lastChunk ? t.endedAt : null, final: lastChunk && !live, ...(lastChunk && !live && t.history && t.idx !== undefined ? { turn: t.idx } : {}), ...(lastChunk && !live && turnFiles(t.s) > 0 ? { files: turnFiles(t.s) } : {}) });
+        out.push({ k: 'reply', ...(provisional && lastChunk ? { underReview: true as const } : {}), ...(unfinished ? { unfinished: true as const } : {}), key: 'r' + ti + ':' + ci, text, streaming, cut: lastChunk && t.s.cut && !replacedBySaved, cost: lastChunk ? t.s.cost : null, at: lastChunk ? t.endedAt : null, final: lastChunk && !live && !t.open && ended, ...(lastChunk && !live && t.history && t.idx !== undefined ? { turn: t.idx } : {}), ...(lastChunk && !live && turnFiles(t.s) > 0 ? { files: turnFiles(t.s) } : {}) });
       }
     });
-    if (t.s.review) out.push({ k: 'review', key: 'rv' + ti, review: t.s.review, since: t.s.reviewSince, ...(!live && t.s.terminal && t.s.review.state !== 'done' ? { lost: true as const } : {}) });
+    if (t.s.review) out.push({ k: 'review', key: 'rv' + ti, review: t.s.review, since: t.s.reviewSince, ...(!live && t.s.review.state !== 'done' ? { lost: true as const } : {}) });
     // Execution can end before a receipt is available. Show the observed
     // result, but only an identified failure with its payload offers Retry.
     if (!t.s.terminal && (t.s.done || t.s.discarded)) {
@@ -613,17 +810,7 @@ export function blocks(c: Conv, now: number): Block[] {
         b.operation = t.s.turnId ?? undefined;
       }
     }
-    if (t.s.turnId) {
-      ahead.delete(t.s.turnId);
-      drawFollowing(t.s.turnId);
-    }
-    // Receipt recovery cannot take over the running dispatch. A new turn
-    // that it identifies still reads after the prompt's original dispatch.
-    if (t.afterTurn && ahead.has(t.afterTurn)) {
-      const list = trailing.get(t.afterTurn) ?? [];
-      list.push(...out.splice(offset));
-      trailing.set(t.afterTurn, list);
-    }
+    follow(t, offset);
   });
   if (c.unsure && !c.turns.length) out.push({ k: 'unsure', key: 'q' });
   for (const id of trailing.keys()) drawFollowing(id);

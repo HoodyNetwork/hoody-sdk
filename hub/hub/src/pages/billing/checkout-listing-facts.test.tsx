@@ -58,7 +58,7 @@ describe('the total comes before the long list of facts', () => {
     const facts = within(dialog).getByRole('button', { name: strings['story.hardwareDetails'] });
     expect(within(summary).getByText(strings['mkt.bdTotal'])).toBeInTheDocument();
     expect(summary.compareDocumentPosition(facts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(facts.compareDocumentPosition(within(dialog).getByRole('checkbox')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(facts.compareDocumentPosition(within(dialog).getByRole('checkbox', { name: /^I understand/ })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
 

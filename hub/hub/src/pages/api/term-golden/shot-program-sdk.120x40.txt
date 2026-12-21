@@ -18,7 +18,7 @@ On atlas ▾             │   const box = await hoody.withComputer({ id: '<comp
  Notes                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
  AI                    │  Service                                                                               Browser
  VMs                   │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │  Docs                                  https://docs.hoody.com/api/browser/instance-management/
+                       │  Docs                                https://docs.hoody.com/api/browser/instance-management/ ⇗
                        │  ─────────────────────────────────────────────────────────────────────────────────────────────
                        │
                        │  Authorisation  A program on your computer. Its proxy permissions decide access; never send it

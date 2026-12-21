@@ -5,7 +5,7 @@
    Your purchase                                               First payment  █
    Singapore M for 30 days                                     $110.00        █
    Singapore, SG                                                              █
-   This adds a new server. Your free server ash-3 stays as it is.             █
+   This adds a new server. Your free server Vivid Hawk stays as it is.        █
                                                                               █
                                                                               █
  Rental                                                                 $90.00█
@@ -15,9 +15,9 @@
  Referral credit (used first)                                           $40.00█
  ! Short by                                                             $10.00█
    [Add funds]                                                                █
-                                                                              █
- This charges at most $110.00. If the price goes up, you are asked again.     █
- If a pre-order cannot be delivered, Hoody may return the payment as Hoody    █
+
+ This charges at most $110.00. If the price goes up, you are asked again.
+ If a pre-order cannot be delivered, Hoody may return the payment as Hoody
  wallet credit while the reservation is still pending.
 
  ──────────────────────────────────────────────────────────────────────────────

@@ -1,15 +1,16 @@
-// The Plans & billing page: three views under one header, switched by the layout's view bar
-// (`views`, ?view=plans|servers|wallet). Plans and Wallet & usage share one DetailPage element (one FAQ root); Bare metal
-// is a list and an inspector. The money notices sit once in the banner, under the view bar, in every view.
+// The Plans & billing page: four views under one header, switched by the layout's view bar
+// (`views`, ?view=plans|servers|wallet|documents). Plans, Wallet & usage and Documents share one DetailPage element (one
+// FAQ root); Bare metal is a list and an inspector. Documents (documents/DocumentsView.tsx): billing details, invoices and
+// receipts, Past purchases. The money notices sit once in the banner, under the view bar, in every view.
 // Money moves only through the Checkout drawer (?checkout=...), the Add funds drawer (?sheet=funds) and Extend rental
 // (?extend=<rental>, a bare-metal rental's extension, parts/ExtendDialog.tsx); a purchase
 // whose outcome is unknown stays on the page as a band with Check again; so does a top-up whose answer is unknown.
 import { DetailPage, type DetailPageProps, Drawer, type PageViews, scrollSettingsSection, useGo, useLocationHash, useSearch, useStrings } from '@kit';
-import { useCore } from '@core';
+import { useCore, useFreePlanStatus } from '@core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { takeBuyIntent, useBalance, useIdentity, useSubs, useUnknownCheckouts } from './data';
 import { links, viewOf } from './links';
-import { centsFromUsd, subByWholeId, upgradeState } from './logic';
+import { centsFromUsd, planQuestions, subByWholeId, upgradeState } from './logic';
 import { HeldServerBands, BannedBand, ReturnBand, UnknownBands } from './parts/Bands';
 import { HeldTopUpSlot } from './parts/HeldTopUp';
 import { pageFaq } from './faq';
@@ -24,7 +25,7 @@ import { SubscriptionsSection } from './parts/SubscriptionsSection';
 import { TermSwitchDialog } from './parts/TermSwitchDialog';
 import { UsageSection } from './parts/UsageSection';
 import { useVisitReceipt } from './parts/Receipt';
-import { WalletBand } from './parts/WalletRail';
+import { DocumentsView } from './documents/DocumentsView';
 import s from './concept/Showroom.module.css';
 import { type Finding, type Held, NOT_HELD, holdSuspension, suspendedState } from './servers/data';
 import { ServersView, SuspensionRecheck } from './servers/View';
@@ -66,11 +67,17 @@ export default function BillingPage() {
   // for Bare metal, a lifted hold or another account ends it, so the banner's Check status never spins for nothing.
   const { banned, rejection } = suspendedState([identity.data?.banned, servers?.banned], [identity.error, servers?.rejection]);
   const plansTitle = useRef<HTMLElement | null>(null);
-  const faqs = pageFaq(t);
+  const { status, pending } = useFreePlanStatus();
+  const showFree = !!status && (status.holding || status.offer);
+  const owns = !!status && (status.holding || status.policy === 'legacy');
+  const faqs = pageFaq(t, status?.policy === 'legacy');
   const view = viewOf(q.view, hash);
-  // Plans shows its own questions (choosing, Free, paying, trust); Wallet and any direct link to an answer, all of them.
-  const faqItems = view === 'plans' && !anchor?.startsWith('faq') ? faqs.plans : faqs.items;
-  const showQuestions = view === 'wallet' || view === 'plans' || anchor?.startsWith('faq');
+  const selectQuestions = (all: readonly string[]) => {
+    const ids = view === 'plans' && !anchor?.startsWith('faq') ? planQuestions : all;
+    return ids.filter(id => id === 'freeServer' ? owns : id !== 'planFree' || showFree);
+  };
+  const waitingForAnswer = pending && (anchor === 'faq-freeServer' || anchor === 'faq-planFree');
+  const showQuestions = !waitingForAnswer && (view === 'wallet' || view === 'plans' || anchor?.startsWith('faq'));
   // On a direct visit the router can look for an anchor before Billing has mounted.
   // Wait for the renewal schedule above the target, and never move focus behind a drawer.
   const sections = useRef<HTMLDivElement>(null);
@@ -124,7 +131,7 @@ export default function BillingPage() {
   const upgradeTarget = target && !subs.isError && upgradeState(target) === 'ok' ? target : null;
 
   // Landing on #plans (a hand-off, "See plans", "Get more AI") moves focus to the plans heading. Nothing opens by itself.
-  const wantsPlans = !q.checkout && (want !== null || hash.endsWith('#plans'));
+  const wantsPlans = !q.checkout && !waitingForAnswer && (want !== null || hash.endsWith('#plans') || (!owns && anchor === 'faq-freeServer') || (!showFree && anchor === 'faq-planFree'));
   const landed = useRef(false);
   useEffect(() => {
     if (!wantsPlans || landed.current || !plansTitle.current) return;
@@ -144,6 +151,7 @@ export default function BillingPage() {
       { id: 'plans', label: t('view.plans') },
       { id: 'servers', label: t('view.servers') },
       { id: 'wallet', label: t('view.wallet') },
+      { id: 'documents', label: t('view.documents') },
     ],
   };
   const banner = (
@@ -170,7 +178,7 @@ export default function BillingPage() {
   // DetailPage's header (no `context`: its pane header has no context row); ServersView takes it as PageHeader props.
   const header: DetailPageProps['header'] = {
     title: t('title'),
-    subtitle: t(view === 'servers' ? 'overview.market' : view === 'wallet' ? 'overview.wallet' : 'subtitle'),
+    subtitle: t(view === 'servers' ? 'overview.market' : view === 'wallet' ? 'overview.wallet' : view === 'documents' ? 'overview.documents' : 'subtitle'),
     // The wallet balance, directly before Add funds, on every view. Bare metal draws the same plate from its own
     // balance read (servers/View.tsx), so this page's read is not mounted there.
     ...(view === 'servers' ? {} : { actions: <PageBalance wallet={view === 'wallet'} /> }),
@@ -193,15 +201,16 @@ export default function BillingPage() {
       {view === 'servers' ? (
         <ServersView header={header} views={views} onSuspension={onSuspension} held={servers} />
       ) : (
-        <DetailPage header={header} views={views} banner={banner} faq={showQuestions ? { items: faqItems, appearance: 'quiet' } : undefined}>
+        <DetailPage header={header} views={views} banner={banner} onSelectQuestions={selectQuestions} faq={showQuestions ? { items: faqs.items, appearance: 'quiet' } : undefined}>
           {/* One column at every width (no rail). Wallet & usage: the wallet is the view's summary card, then the sections. */}
           <div className={s.sections} ref={sections}>
             {view === 'wallet' ? (
               <>
-                <WalletBand t={t} receipts={receipt.history} servers={subs.isError || subs.data?.partial ? undefined : subs.data?.subs} />
-                <SubscriptionsSection t={t} banned={banned} />
+                <SubscriptionsSection key={ctx} t={t} banned={banned} receipts={receipt.history} />
                 <UsageSection t={t} banned={banned} />
               </>
+            ) : view === 'documents' ? (
+              <DocumentsView key={ctx} banned={banned} />
             ) : (
               <PlansSection
                 t={t}

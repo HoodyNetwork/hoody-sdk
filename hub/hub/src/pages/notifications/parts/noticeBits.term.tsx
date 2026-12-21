@@ -46,10 +46,6 @@ export const metaWord: typeof Web.metaWord = (text) => <Text>{text}</Text>;
 
 export const hintRow: typeof Web.hintRow = (hint) => <Box dir="column">{hint}</Box>;
 
-// An access-key session's Inbox and Notices have no list and one action: with nothing focused the key line's Enter
-// would open nothing, so that action takes the focus.
-export const FIRST_FOCUS: typeof Web.FIRST_FOCUS = true;
-
 // The section is titled "Reply" already: the box is named for a screen reader and draws no second label. While the box
 // is read only (a reply is out) the line under it says so first: the field frame says it only on a label line.
 export const REPLY_LABEL_DRAWN: typeof Web.REPLY_LABEL_DRAWN = false;

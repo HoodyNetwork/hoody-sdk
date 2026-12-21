@@ -1,8 +1,8 @@
- ▐━┓ HOODY HUB                                      ◆ Personal ▾  … Loading computers… ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB                                        ◆ Personal ▾  Loading computers… ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Plans & Billing                                                      Wallet ····   Add funds
- Computers             │  See what’s due, pay for your servers and track Free AI.
+ Computers             │  Manage your servers, check your balance and track AI usage.
  Files                 │
- Bots                  │   Plans   Bare metal   Wallet & usage
+ Bots                  │   Plans   Bare metal   Wallet & usage   Documents
  Email                 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
  Domains               │
  Board                 │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
@@ -17,24 +17,24 @@ On this computer       │  │                                                 
  Tunnels               │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
  Notes                 │                                                                                              █
  AI                    │                                                                                              █
- VMs                   │  Server subscriptions                                                                        █
-                       │  Pay, upgrade or change when a server renews. What happens when auto-renew is off            █
+ VMs                   │  Your servers                                                                                █
                        │                                                                                              █
-                       │  / Search                   State ▾                                               [↻ Refresh]█
+                       │  / Search                   Filters ▾                                             [↻ Refresh]█
                        │                                                                                              █
+                       │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░                                            █
                        │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░                                            █
                        │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░                                            █
 Account                │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░                                            █
-▌Plans & Billing       │  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░                                            █
- Referrals             │                                                                                              ▀
- Keys and tokens       │
- API                   │  AI usage & limits
- Notifications       2 │  Each server has its own free AI allowance, shared by all its computers.
- Account               │  Where the allowance comes from
+▌Plans & Billing       │                                                                                              █
+ Referrals             │                                                                                              █
+ Keys and tokens       │  AI usage & limits                                                                           ▀
+ API                   │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from
+ Notifications       2 │
+ Account               │  ◷ Loading…
+                       │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁           ▁▁▁▁▁▁       ▁▁▁▁▁        ▁▁▁▁▁        ▁▁▁▁▁        ▁▁▁▁▁▁▁
+ + Rent servers        │  ▁▁▁▁▁▁▁▁▁▁▁▁▁            ▁▁▁▁▁▁▁      ▁▁▁▁▁▁       ▁▁▁▁▁        ▁▁▁▁▁        ▁▁▁▁▁
+ Guide                 │  ▁▁▁▁▁▁▁▁▁▁▁▁             ▁▁▁▁▁▁       ▁▁▁▁▁▁▁      ▁▁▁▁▁▁       ▁▁▁▁▁        ▁▁▁▁▁
+ Support               │
                        │
- + Rent servers        │  ◷ Loading…
- Guide                 │  ▁▁▁▁▁▁▁▁▁▁▁▁▁▁           ▁▁▁▁▁▁       ▁▁▁▁▁        ▁▁▁▁▁        ▁▁▁▁▁        ▁▁▁▁▁▁▁
- Support               │  ▁▁▁▁▁▁▁▁▁▁▁▁▁            ▁▁▁▁▁▁▁      ▁▁▁▁▁▁       ▁▁▁▁▁        ▁▁▁▁▁        ▁▁▁▁▁
-                       │  ▁▁▁▁▁▁▁▁▁▁▁▁             ▁▁▁▁▁▁       ▁▁▁▁▁▁▁      ▁▁▁▁▁▁       ▁▁▁▁▁        ▁▁▁▁▁
-hub.example.test       │
+hub.example.test       │  Questions
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

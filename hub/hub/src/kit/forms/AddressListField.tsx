@@ -24,6 +24,7 @@ import { SR_ONLY } from '../controls/SrOnly';
 import { Icon } from '../icons';
 import { useStrings } from '../strings';
 import { useFieldLock } from './lock';
+import { isOwnEnter } from './ime';
 import { addressRoom, isMailAddress, takeAddresses } from './AddressListField.pure';
 import strings from './AddressListField.strings.en.json';
 import b from './fieldBox.module.css';
@@ -125,7 +126,8 @@ export function AddressListField({ label, value, onChange, description, errorMes
     inputRef.current?.focus();
   };
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && draft.trim() !== '') {
+    // An input method's Enter (picking a candidate) is the composition's, not a chip.
+    if (isOwnEnter(e) && draft.trim() !== '') {
       e.preventDefault();
       take(draft, true);
     } else if (e.key === 'Backspace' && draft === '' && value.length > 0 && e.currentTarget.selectionStart === 0) {

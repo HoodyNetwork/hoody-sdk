@@ -9,8 +9,8 @@
                                                                               █
                                                                               █
  Realms                                                                       █
-                                                                              █
- Works in                        Only Personal                                ▀
+                                                                              ▀
+ Works in                        Only Personal
  It cannot see or change
  anything in other realms.
  ▸ Which realms can a key work in?

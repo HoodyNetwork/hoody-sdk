@@ -1,7 +1,7 @@
 // "On this computer": the facts that fill the commands and addresses on the page, as the kit's Facts. A value that
 // names something links to it. Unknown is never shown as "none": a failed read says so and offers a retry. In a narrow
 // frame the rail is one fold titled by its summary ("atlas · Running · Acme client") that opens the same facts.
-import { AnatomySection, CountryFlag, Disclosure, ErrorState, Facts, Monogram, Row, StatusPill, Tooltip, useStrings, type Fact, type Tone } from '@kit';
+import { AnatomySection, CountryFlag, Disclosure, RowNote, Facts, Monogram, Row, StatusPill, Tooltip, useStrings, type Fact, type Tone } from '@kit';
 import { links as bots } from '../../bots/links';
 import { links as computers } from '../../computers/links';
 import strings from '../strings.en.json';
@@ -15,12 +15,12 @@ const STATE_TONE: Record<ComputerState, Tone> = { running: 'ok', stopped: 'neutr
 
 interface Props {
   facts: GuideFacts | undefined;
-  failed: boolean;
-  onRetry: () => void;
+  error: unknown;
 }
 
 /** Sidebar rail displaying the active computer, realm, server, and Bot facts used in Guide examples. */
-export function FactsRail({ facts, failed, onRetry }: Props) {
+export function FactsRail({ facts, error }: Props) {
+  const failed = Boolean(error);
   const t = useStrings(strings);
   const web = hostEnv().browserPage === true;
   const c = facts?.computer;
@@ -42,7 +42,7 @@ export function FactsRail({ facts, failed, onRetry }: Props) {
         { label: t('rail.computer'), value: computerValue, href: c ? computers.item(computerHandle(c)) : computers.list },
         ...(c ? [{ label: t('rail.state'), value: <StatusPill tone={STATE_TONE[c.state]} dot>{t(STATE_WORDS[c.state])}</StatusPill> }] : []),
         { label: t('rail.realm'), value: realm },
-        ...(c?.serverName ? [{ label: t('rail.server'), value: <CountryFlag code={c.flag}>{c.serverName}</CountryFlag>, href: computers.servers }] : []),
+        ...(c?.serverName ? [{ label: t('rail.server'), value: <CountryFlag code={c.flag}><bdi>{c.serverName}</bdi></CountryFlag>, href: computers.servers }] : []),
         { label: t('rail.botLabel'), value: facts.botLabel ?? t('rail.makeBot'), href: bots.list },
       ]
     : [];
@@ -51,7 +51,7 @@ export function FactsRail({ facts, failed, onRetry }: Props) {
       <div className={facts && !failed ? s.railFacts : undefined}>
         <AnatomySection id="guide-context" title={t('rail.title')} description={t('rail.explain')} state={!failed && !facts ? { kind: 'loading', rows: 3 } : undefined}>
           {failed ? (
-            <ErrorState size="compact" title={t('rail.unknownShort')} onRetry={onRetry} />
+            <RowNote>{t('rail.listUnread')}</RowNote>
           ) : (
             <Facts items={items} layout="spec" columns={1} />
           )}

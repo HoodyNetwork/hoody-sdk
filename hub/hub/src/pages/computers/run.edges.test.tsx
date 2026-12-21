@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, fireEvent, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { interpolate } from '@kit';
-import { checkFolder } from './cmd-logic';
+import { checkFolder, LIMITS } from './cmd-logic';
 import { execGate, execSends } from './fixtures';
 import page from './page';
 import strings from './strings.en.json';
@@ -44,6 +44,30 @@ describe('computers: Run tab, the folder sent is the folder shown', () => {
     await userEvent.click(screen.getByRole('button', { name: strings['run.go'] }));
     await waitFor(() => expect(execSends.length).toBe(before + 1), { timeout: 8000 });
     expect(lastSent()?.cwd).toBe('/ tmp');
+  });
+});
+
+describe('computers: Run tab, the Command box and the keyboard', () => {
+  it('an Enter that picks an input method\'s candidate runs nothing; the next Enter runs the command once', { timeout: 60000 }, async () => {
+    const before = execSends.length;
+    const box = await openRun('');
+    await userEvent.type(box, 'uptime');
+    fireEvent.keyDown(box, { key: 'Enter', isComposing: true });
+    // Safari ends a composition with keyCode 229 and no isComposing.
+    fireEvent.keyDown(box, { key: 'Enter', keyCode: 229 });
+    await act(async () => { await new Promise((r) => setTimeout(r, 500)); });
+    expect(execSends.length).toBe(before);
+    fireEvent.keyDown(box, { key: 'Enter' });
+    await waitFor(() => expect(execSends.length).toBe(before + 1), { timeout: 8000 });
+    expect(lastSent()?.command).toBe('uptime');
+  });
+
+  it('a command the box refuses is marked, and the reason is the box\'s description', { timeout: 60000 }, async () => {
+    const box = await openRun('');
+    box.focus();
+    await userEvent.paste('a'.repeat(LIMITS.command + 1));
+    await waitFor(() => expect(box).toHaveAttribute('aria-invalid', 'true'), { timeout: 8000 });
+    expect(box).toHaveAccessibleDescription(expect.stringContaining(strings['run.invalid.long']));
   });
 });
 

@@ -30,30 +30,30 @@ const lanesOf = (name: string) => within(footOf(name)).getAllByRole('listitem').
 describe('computers: AI use on each Servers card', () => {
   it('shows the five lanes in order: percent, not used, off and no reading in words', async () => {
     await renderPage(page, { path: '/computers/servers' });
-    await screen.findByText('ash-3', { selector: 'strong' }, { timeout: 8000 });
-    await openLanes('ash-3');
-    expect(lanesOf('ash-3')).toEqual(['Chat40%', 'Quick decisions0%', 'Web search90%', 'SpeechNot on this server', 'TranscriptionNo reading']);
+    await screen.findByText('Vivid Hawk', { selector: 'strong' }, { timeout: 8000 });
+    await openLanes('Vivid Hawk');
+    expect(lanesOf('Vivid Hawk')).toEqual(['Chat40%', 'Quick decisions0%', 'Web search90%', 'SpeechNot on this server', 'TranscriptionNo reading']);
     // The bar carries the full sentence, drop-back time included.
-    const chat = within(footOf('ash-3')).getByRole('meter', { name: /^Chat: 40% used · drops back about / });
+    const chat = within(footOf('Vivid Hawk')).getByRole('meter', { name: /^Chat: 40% used · drops back about / });
     expect(chat.getAttribute('aria-valuenow')).toBe('40');
-    expect(within(footOf('ash-3')).getByRole('meter', { name: 'Web search: 90% used' })).toBeTruthy();
+    expect(within(footOf('Vivid Hawk')).getByRole('meter', { name: 'Web search: 90% used' })).toBeTruthy();
     // fra-7 is at its limit on Chat.
-    await openLanes('fra-7');
-    expect(within(footOf('fra-7')).getByRole('meter', { name: /^Chat: Limit reached · back about / })).toBeTruthy();
+    await openLanes('Bright Lynx');
+    expect(within(footOf('Bright Lynx')).getByRole('meter', { name: /^Chat: Limit reached · back about / })).toBeTruthy();
   });
 
   it('a server the answer could not read says so, with no bar and no percent', async () => {
     await renderPage(page, { path: '/computers/servers' });
-    await screen.findByText('n12', { selector: 'strong' }, { timeout: 8000 });
-    await within(card('n12')).findByText(strings['srv.ai.unavailable'], {}, { timeout: 8000 });
-    expect(within(footOf('n12')).queryByRole('meter')).toBeNull();
-    expect(footOf('n12').textContent).not.toMatch(/%/);
+    await screen.findByText('Swift Otter', { selector: 'strong' }, { timeout: 8000 });
+    await within(card('Swift Otter')).findByText(strings['srv.ai.unavailable'], {}, { timeout: 8000 });
+    expect(within(footOf('Swift Otter')).queryByRole('meter')).toBeNull();
+    expect(footOf('Swift Otter').textContent).not.toMatch(/%/);
   });
 
   it('a failed read says it could not be read on every card, never 0', async () => {
     await renderPage(page, { path: '/computers/servers', state: 'serversAiDown' });
-    await screen.findByText('ash-3', { selector: 'strong' }, { timeout: 8000 });
-    for (const name of ['ash-3', 'fra-7', 'n12']) {
+    await screen.findByText('Vivid Hawk', { selector: 'strong' }, { timeout: 8000 });
+    for (const name of ['Vivid Hawk', 'Bright Lynx', 'Swift Otter']) {
       await within(card(name)).findByText(strings['aiu.loadErr'], {}, { timeout: 8000 });
       expect(within(footOf(name)).queryByRole('meter')).toBeNull();
     }
@@ -61,15 +61,15 @@ describe('computers: AI use on each Servers card', () => {
 
   it('servers past the read say they were not read; a server the answer leaves out says so too', async () => {
     await renderPage(page, { path: '/computers/servers', state: 'serversAiCapped' });
-    await screen.findByText('ash-3', { selector: 'strong' }, { timeout: 8000 });
-    await openLanes('ash-3');
-    for (const name of ['fra-7', 'n12']) expect(within(card(name)).getByText(strings['srv.ai.notReadMore'])).toBeTruthy();
+    await screen.findByText('Vivid Hawk', { selector: 'strong' }, { timeout: 8000 });
+    await openLanes('Vivid Hawk');
+    for (const name of ['Bright Lynx', 'Swift Otter']) expect(within(card(name)).getByText(strings['srv.ai.notReadMore'])).toBeTruthy();
   });
 
   it('a server missing from a complete answer was not read', async () => {
     await renderPage(page, { path: '/computers/servers', state: 'serversKinds' });
-    await screen.findByText('old-1', { selector: 'strong' }, { timeout: 8000 });
-    await within(card('old-1')).findByText(strings['srv.ai.notRead'], {}, { timeout: 8000 });
+    await screen.findByText('Oslo Lab', { selector: 'strong' }, { timeout: 8000 });
+    await within(card('Oslo Lab')).findByText(strings['srv.ai.notRead'], {}, { timeout: 8000 });
   });
 
   it('list view reads no AI use and shows none; switching to cards reads it once', async () => {
@@ -80,19 +80,19 @@ describe('computers: AI use on each Servers card', () => {
     await act(async () => {
       router.history.push('/computers/servers');
     });
-    await screen.findByText('n12', { selector: 'strong' }, { timeout: 8000 });
+    await screen.findByText('Swift Otter', { selector: 'strong' }, { timeout: 8000 });
     await new Promise((r) => setTimeout(r, 300));
     expect(aiReads).toHaveLength(0);
     expect(screen.queryByText(strings['srv.col.ai'])).toBeNull();
     await userEvent.click(screen.getByRole('radio', { name: 'Cards' }));
-    await openLanes('ash-3');
+    await openLanes('Vivid Hawk');
     expect(aiReads).toHaveLength(1);
   });
 
   for (const state of [undefined, 'serversAiDown'] as const) {
     it(`reads once per visit: List and back to Cards never reads again (${state ? 'after a failed read' : 'after a good read'})`, async () => {
       await renderPage(page, { path: '/computers/servers', state });
-      await screen.findByText('ash-3', { selector: 'strong' }, { timeout: 8000 });
+      await screen.findByText('Vivid Hawk', { selector: 'strong' }, { timeout: 8000 });
       await waitFor(() => expect(aiReads).toHaveLength(1), { timeout: 8000 });
       for (let i = 0; i < 2; i += 1) {
         await userEvent.click(screen.getByRole('radio', { name: 'List' }));
@@ -102,10 +102,10 @@ describe('computers: AI use on each Servers card', () => {
       expect(aiReads).toHaveLength(1);
       // The footer still shows the one read's outcome.
       if (state) {
-        await within(card('ash-3')).findByText(strings['aiu.loadErr'], {}, { timeout: 8000 });
+        await within(card('Vivid Hawk')).findByText(strings['aiu.loadErr'], {}, { timeout: 8000 });
       } else {
-        await openLanes('ash-3');
-        expect(within(footOf('ash-3')).getByText(strings['aiu.lane.chat'])).toBeTruthy();
+        await openLanes('Vivid Hawk');
+        expect(within(footOf('Vivid Hawk')).getByText(strings['aiu.lane.chat'])).toBeTruthy();
       }
     });
   }

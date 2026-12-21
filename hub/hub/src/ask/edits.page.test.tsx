@@ -128,7 +128,8 @@ describe('chat edits in Details on the real engine', () => {
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: kc['agent.send'] })); });
     await act(async () => { await w!.flush(3000); });
     await waitFor(() => expect(editRow('/home/ada/shop/old.ts')).toBeInTheDocument());
-    expect(screen.getAllByText(kc['result.file'])).toHaveLength(2);
+    // Saved history holds the finished turn, so its one-file line is drawn once.
+    expect(screen.getAllByText(kc['result.file'])).toHaveLength(1);
 
     expect(document.body.innerHTML).not.toContain(SECRET);
     const bytes = stored();

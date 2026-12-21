@@ -2,12 +2,12 @@
  Plans & Billing           ! Wallet $42.50  Low · 2 unpaid servers  [Add funds]
  Your computers run on a server. A larger plan lets you run more of them
  or give each one more power.
-  Plans   Bare metal   Wallet & usage
+  Plans   Bare metal   Wallet & usage   Documents
  ━━━━━━━───────────────────────────────────────────────────────────────────────
  │ ✗ 2 servers on hold · first deleted in 6 days              [Review servers]
- │   clash-1: On hold — deleted in 6 days (Nov 17, 2026 UTC)
- │   clash-2: On hold — deleted in 6 days (Nov 17, 2026 UTC)
- (•) Buy a new server  ( ) Upgrade a server                                   █
+ │   Build 1: On hold — deleted in 6 days (Nov 17, 2026 UTC)
+ │   Build 2: On hold — deleted in 6 days (Nov 17, 2026 UTC)
+ (•) Buy a new server  ( ) Upgrade a server  Manage servers and renewals      █
 
  ┌───────────────────────────────────────────────────────────────────────────┐
  │ ✦ Recommended                                                             │

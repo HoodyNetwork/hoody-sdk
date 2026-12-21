@@ -1,4 +1,5 @@
 {
+  "up.inviteOptional": "Códigos de convite valem para planos Free elegíveis. Planos pagos não precisam de código.",
   "doc.title": "{{title}} · Hoody",
   "choice.other": "Esta página inicia sua sessão em {{host}} em vez do servidor integrado do Hoody.",
   "choice.useDefault": "Usar servidor integrado",
@@ -167,7 +168,6 @@
   "up.title": "Crie sua conta",
   "up.lead": "Enviamos um link por e-mail para confirmar o endereço. Depois, entre aqui.",
   "up.invite": "Código de convite",
-  "up.inviteLead": "O Hoody pede um código de convite para um servidor grátis. Você também pode adicionar o código depois.",
   "up.create": "Criar conta",
   "up.sending": "Criando sua conta…",
   "up.passwordPlaceholder": "Pelo menos 12 caracteres",

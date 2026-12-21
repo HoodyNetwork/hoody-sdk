@@ -61,7 +61,11 @@
   min-inline-size: 0;
 }
 
+/* The body is the frame's scroll box, so it is the containing block of what it holds (as ScrollRegion's .region and the
+   kit's detail scroll boxes are): an absolute box inside (a visually hidden status line, an IdChip's copy status) is
+   placed against it, never against an outer box at its unscrolled place outside this scroll. */
 .body {
+  position: relative;
   flex: 1 1 auto;
   min-block-size: 0;
   overflow: auto;

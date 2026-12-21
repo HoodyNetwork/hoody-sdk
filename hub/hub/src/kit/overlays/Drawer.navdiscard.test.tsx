@@ -63,6 +63,56 @@ describe('Drawer: Discard on a navigation ask', () => {
     expect(changes).not.toHaveBeenCalled();
   });
 
+  it('the page closing the drawer while the ask shows withdraws the held Back: the address and the app agree again', async () => {
+    let close: (() => void) | null = null;
+    function Page() {
+      const [open, setOpen] = useState(true);
+      close = () => setOpen(false);
+      return (
+        <Drawer resizeKey="test-navdiscard-d" isOpen={open} onOpenChange={setOpen} title="Add access" dirty>
+          <input aria-label="Who" defaultValue="x" />
+        </Drawer>
+      );
+    }
+    const { router, done } = mount(Page);
+    await done;
+    await act(async () => { window.history.back(); });
+    await settle();
+    expect(screen.getByRole('alert')).toHaveTextContent(strings.discardAsk);
+    await act(async () => { close!(); });
+    await settle();
+    // The guard was told (reset): the browser goes back to the entry the app still shows. Left untold, the address stays
+    // moved on while the app never hears of it.
+    expect(router.state.location.search).toEqual({ sel: 'a' });
+    expect(window.location.search).toBe('?sel=a');
+  });
+
+  it('the page unmounting the drawer while the ask shows withdraws the held Back too', async () => {
+    let close: (() => void) | null = null;
+    function Page() {
+      const [shown, setShown] = useState(true);
+      close = () => setShown(false);
+      return (
+        <>
+          {shown && (
+            <Drawer resizeKey="test-navdiscard-e" isOpen onOpenChange={() => setShown(false)} title="Add access" dirty>
+              <input aria-label="Who" defaultValue="x" />
+            </Drawer>
+          )}
+        </>
+      );
+    }
+    const { router, done } = mount(Page);
+    await done;
+    await act(async () => { window.history.back(); });
+    await settle();
+    expect(screen.getByRole('alert')).toHaveTextContent(strings.discardAsk);
+    await act(async () => { close!(); });
+    await settle();
+    expect(router.state.location.search).toEqual({ sel: 'a' });
+    expect(window.location.search).toBe('?sel=a');
+  });
+
   it('a drawer the step itself closed (open follows the URL) gets no extra onOpenChange', async () => {
     const changes = vi.fn();
     function UrlPage() {

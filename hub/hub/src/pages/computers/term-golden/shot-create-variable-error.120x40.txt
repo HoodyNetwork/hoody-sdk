@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Get a computer                                                                       [× Close]
+▌Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │
+ Email               3 │
+ Domains               │   ── Access ─────────────────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │   SSH key                         │
+ Vault                 │   Paste a public key to connect
+                       │   from your own SSH client.
+On atlas ▾             │                                   Optional: Hoody Terminal opens in your browser without a
+ Programs              │                                   key.
+ Schedules             │                                   ▸ How do I get a key?
+ Scripts               │
+ Logs                  │   Other realms                    0 selected
+ Tunnels               │                                    [ ] █   Acme client
+ Notes                 │                                        3 computers
+ AI                    │                                    [ ] █   Lab
+ VMs                   │                                        2 computers
+                       │                                   ▸ What does adding a realm do?
+                       │
+                       │
+                       │
+                       │   ───────────────────────────────────────────────────────────────────────────────────────────
+                       │
+Account                │   Note                            │ What this computer is for                                █
+ Plans & Billing       │   Optional. You, and any agent                                                               █
+ Referrals             │   with access to your account,                                                               █
+ Keys and tokens       │   can read it through the API.                                                               █
+ API                   │                                                                                              █
+ Notifications      26 │                                                                                              █
+ Account               │                                                                                              █
+                       │   Environment variables                                                                      █
+ + Rent servers        │   Values are kept secret and masked as you type.                                             █
+ Guide                 │   ┃ a!                        = │ value          [Show what you typed]    [Remove variable 1]█
+ Support             2 │   ✗ A variable name has letters, numbers and underscores only.                               ▀
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │ Check the variables                                                    [Cancel]  Get computer
+ Typing · page shortcuts paused

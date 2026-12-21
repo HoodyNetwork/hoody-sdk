@@ -10,6 +10,8 @@ import userEvent from '@testing-library/user-event';
 import { queryClient } from '@core';
 import { boot, calls, onFetch, settle, type Reply } from '@core/test/env';
 import { pin } from '@core/realm';
+import { resetChatListsForTests } from '@core/chat-lists';
+import { setRealm } from '@core/ctx';
 import { interpolate } from '@kit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { LoopsList } from './List';
@@ -57,6 +59,8 @@ async function show(o: { href?: boolean; at?: string } = {}) {
 beforeEach(() => {
   boot({ realm: R1 });
   queryClient.clear();
+  // Core's pinned places (a computer whose agent refused `all`) last the session: each test starts with none.
+  resetChatListsForTests();
   pinned = false;
   failList = false;
   badList = false;
@@ -146,14 +150,66 @@ describe('loops list', () => {
     expect(within(row2).getByText(strings['st.paused'])).toBeInTheDocument();
   });
 
-  it('an agent pinned to one realm: the list falls back to this realm and the count says so', async () => {
+  it('an agent pinned to one realm: the list falls back to its plain listing (no realm on the wire) and the count says so', async () => {
     pinned = true;
     await show();
     expect(listCalls().some((c) => realmOf(c.url) === 'all')).toBe(true);
-    expect(listCalls().some((c) => realmOf(c.url) === R1)).toBe(true);
+    expect(listCalls().some((c) => realmOf(c.url) === null)).toBe(true);
     expect(await screen.findByText('Check CI on main')).toBeInTheDocument();
     expect(screen.getByText(subtitle(interpolate(strings.capHere, { n: 1, max: 8, computer: 'atlas' })))).toBeInTheDocument();
     expect(screen.queryByText(within_(interpolate(strings.cap, { n: 1, max: 8, computer: 'atlas' })))).toBeNull();
+  });
+
+  it('an agent pinned to one realm: once refused, `all` is not asked again, and a later failure of it never replaces the realm\'s table', async () => {
+    pinned = true;
+    await show();
+    expect(await screen.findByText('Check CI on main')).toBeInTheDocument();
+    const allCalls = () => listCalls().filter((c) => realmOf(c.url) === 'all').length;
+    const asked = allCalls();
+    // From now on `all` would fail another way (a lost connection behind a proxy): the pinned realm's own read still answers.
+    onFetch((c) => {
+      const p = path(c.url);
+      if (p.endsWith('/agent/loops')) {
+        if (realmOf(c.url) === 'all') return { status: 502, body: { error: 'bad gateway', code: 'bad_gateway' } };
+        return { status: 200, body: { items: loops, meta: { total: loops.length } } };
+      }
+      const m = /\/agent\/sessions\/([^/]+)$/.exec(p);
+      if (m) return sessions[decodeURIComponent(m[1]!)] ?? { status: 404, body: { error: 'session not found', code: 'not_found' } };
+      return { status: 404, body: {} };
+    });
+    await act(async () => { await queryClient.refetchQueries({ predicate: (q) => JSON.stringify(q.queryKey).includes('auto.loops') }); });
+    await flush();
+    expect(allCalls()).toBe(asked);
+    expect(screen.queryByText(strings['error.title'])).toBeNull();
+    expect(screen.getByText('Check CI on main')).toBeInTheDocument();
+    expect(screen.getByText(subtitle(interpolate(strings.capHere, { n: 1, max: 8, computer: 'atlas' })))).toBeInTheDocument();
+  });
+
+  it('an agent pinned to one realm under All realms: the fallback names no realm, so `all` is asked once and never again', async () => {
+    setRealm('all');
+    pinned = true;
+    await show();
+    expect(await screen.findByText('Check CI on main')).toBeInTheDocument();
+    const all = () => listCalls().filter((c) => realmOf(c.url) === 'all').length;
+    expect(all()).toBe(1);
+    expect(listCalls().filter((c) => realmOf(c.url) === null).length).toBeGreaterThan(0);
+    await act(async () => { await queryClient.refetchQueries({ predicate: (q) => JSON.stringify(q.queryKey).includes('auto.loops') }); });
+    await flush();
+    expect(all()).toBe(1);
+    expect(screen.queryByText(strings['error.title'])).toBeNull();
+  });
+
+  it('an agent pinned to one realm: reopening the list on the same computer does not ask `all` again', async () => {
+    pinned = true;
+    await show();
+    expect(await screen.findByText('Check CI on main')).toBeInTheDocument();
+    const asked = listCalls().filter((c) => realmOf(c.url) === 'all').length;
+    cleanup();
+    queryClient.clear();
+    await show();
+    expect(await screen.findByText('Check CI on main')).toBeInTheDocument();
+    expect(listCalls().filter((c) => realmOf(c.url) === 'all').length).toBe(asked);
+    expect(screen.queryByText(strings['error.title'])).toBeNull();
   });
 
   it('no count is claimed while the list cannot be read', async () => {

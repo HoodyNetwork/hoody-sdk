@@ -2,6 +2,11 @@
 import type { Shots } from '@app/shots.types';
 
 export default [
+  { name: 'buyer', state: 'buyer', realm: 'all', computer: false, extra: ['390-dark'] },
+  { name: 'eligible', state: 'eligible', realm: 'all', computer: false },
+  { name: 'availability-unread', state: 'availabilityUnread', realm: 'all', computer: false },
+  { name: 'replacing', state: 'replacing', realm: 'all', computer: false },
+  { name: 'reserved', state: 'paidReserved', realm: 'all', computer: false },
   { name: 'ready', extra: ['390-dark'] },
   { name: 'ready-skipped', state: 'readySkipped' },
   { name: 'long-name', state: 'longName', extra: ['390-dark'] },

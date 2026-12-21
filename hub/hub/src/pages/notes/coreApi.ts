@@ -1,6 +1,6 @@
 // The real Api: every call is one declared route sent through core's api() to a computer's Notes. Reads are
 // always fresh; the create is sent once and never resent (a lost answer is read back by the flow).
-import { api, download, outcomeOf, save, type CallInput, type Route, type Target } from '@core';
+import { api, download, errorInfo, reachOf, outcomeOf, save, type CallInput, type Route, type Target } from '@core';
 import type { NotesApi, Settled } from './api';
 import { MD_BYTES, RECENT, capsRefused, capsState, fileName, parseMe, parseRecent, retryDelay, stateOf } from './logic';
 import { routes } from './routes';
@@ -33,7 +33,11 @@ async function read(route: Route, input: CallInput): Promise<Settled> {
 }
 
 /** A refused read as the computer's state; null when the read was dropped. */
-const failed = (s: NotesState): Loaded | null => (s === 'dropped' ? null : { state: s === 'ok' ? 'unexpected' : s });
+function failed(s: NotesState, rejection: Rejection): Loaded | null {
+  if (s === 'dropped') return null;
+  // The Notes response can include private data. Keep only support facts and the transport verdict.
+  return { state: s === 'ok' ? 'unexpected' : s, readError: errorInfo(rejection), noReply: reachOf(rejection) === 'unreachable' };
+}
 
 export function coreApi(): NotesApi {
   return {
@@ -41,19 +45,19 @@ export function coreApi(): NotesApi {
       const target = targetOf(c);
       const caps = await read(routes.caps, { target });
       if (!caps.ok) {
-        return failed(capsRefused(caps.err));
+        return failed(capsRefused(caps.err), caps.err);
       }
       const cs = capsState(caps.body);
       if (cs !== 'ok') return { state: cs };
       const meR = await read(routes.me, { target });
       if (!meR.ok) {
-        return failed(stateOf(meR.err));
+        return failed(stateOf(meR.err), meR.err);
       }
       const me = parseMe(meR.body);
       if (!me) return { state: 'unexpected' };
       const rec = await read(routes.recent, { target, params: { nb: me.notebookId }, query: { limit: RECENT } });
       if (!rec.ok) {
-        return failed(stateOf(rec.err));
+        return failed(stateOf(rec.err), rec.err);
       }
       const recent = parseRecent(rec.body, me);
       return recent ? { state: 'ok', me, recent } : { state: 'unexpected' };

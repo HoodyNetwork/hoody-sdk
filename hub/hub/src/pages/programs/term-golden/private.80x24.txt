@@ -3,10 +3,10 @@
  On atlas
   Running programs   Apps   Ports & aliases
  ━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────
- ✗ The Hub can't read this computer's programs
-   Ask the owner of atlas for access, or open it from the account that owns
-   it.
-   [Try again]
+ !  The Hub can't read this computer's programs              Try again  Details
+    This computer’s access settings keep the Hub out.
+
+
 
 
 

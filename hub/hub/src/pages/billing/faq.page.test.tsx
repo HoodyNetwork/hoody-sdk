@@ -19,6 +19,21 @@ const peekOf = async () => {
 };
 
 describe('billing questions', () => {
+  it('opens the free server question on a legacy deep link once the status arrives', async () => {
+    await renderPage(page, { path: '/billing#faq-freeServer' });
+    await waitFor(() => expect(screen.getByRole('button', { name: q('freeServer') })).toHaveAttribute('aria-expanded', 'true'));
+    expect(screen.getByText(a('freeServer'))).toBeVisible();
+  });
+
+  it('omits both Free questions on a buyer deep link and keeps the paid questions', async () => {
+    await renderPage(page, { path: '/billing#faq-freeServer', state: 'buyer', realm: 'all', computer: false });
+    await screen.findByRole('button', { name: q('planShared') });
+    for (const id of ['freeServer', 'planFree'] as const) {
+      expect(screen.queryByRole('button', { name: q(id) })).toBeNull();
+      expect(document.getElementById('faq-' + id)).toBeNull();
+    }
+  });
+
   it('Wallet & usage lists every question, each closed, under the kit "Questions" heading', async () => {
     await renderPage(page, { path: '/billing?view=wallet' });
     await screen.findByRole('heading', { name: kitStrings['faq.title'] });

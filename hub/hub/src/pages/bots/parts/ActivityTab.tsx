@@ -2,8 +2,8 @@
 import { taskTitle } from './Team';
 import { BotMark } from './BotMark';
 import { hostEnv } from '@core';
-import { Band, CardScope, CHAT_SLOTS, ChatNames, Drawer, IconButton, Row, SrOnly, Checkbox, Disclosure, EmptyState, ErrorState, Facts, Icon, ItemList, JumpToNewest, Link, NeedsBar, PanelFrame, Prose, Skeleton, Spinner, StatusPill, SubSection, TextButton, Tooltip, When, useSearchParam, useStrings, type GateEntry } from '@kit';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
+import { Band, CardScope, CHAT_SLOTS, ChatNames, Drawer, IconButton, Row, SrOnly, Checkbox, Disclosure, EmptyState, ErrorState, Facts, Icon, ItemList, JumpToNewest, Link, NeedsBar, PanelFrame, Prose, Skeleton, Spinner, StatusPill, SubSection, TextButton, Tooltip, When, useSearchParam, useSteadyPhase, useStrings, StatusSlot, useNow, type GateEntry } from '@kit';
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { useBotModelLabel, type BotRow, type BotView, type BotLink, type Delegate, type LogPage, type LogRow } from '../data';
 import { activityBotName, agyFailKeys, claudeFailOf, claudeSessionOf, isTaskUpdate, leadAgentOf, leadAgentWaiting, leadModelNow, leadModelWaiting, leadNow, leadWaiting, messageText, plainLine, scrubSecrets, senderLine, voiceMarkParts, type RowPlace, type SettingsSection } from '../logic';
 import strings from '../strings.en.json';
@@ -282,7 +282,22 @@ function voiceMarkText(t: T, voice: NonNullable<LogRow['voice']>): string {
 /** One row of a log: a message bubble, or a runtime line (the Activity log and the archive draw rows the same way). */
 type FileBot = { key: string; uid: string; editable: boolean };
 
-export function LogItem({ row: r, place, claudeSession, agyLead, botName, fileBot, grouped = false }: { botName?: string; fileBot?: FileBot; row: LogRow; place?: RowPlaceView | null; claudeSession?: string | null; agyLead?: boolean; grouped?: boolean }) {
+/** `clock`: the render time in WHEN_STEP_MS steps (ActivityLog). A row's "5 seconds ago" is worked out as it draws, so a row
+ *  is drawn again when the step moves on, never frozen at the time it was first drawn. */
+type LogItemProps = { botName?: string; fileBot?: FileBot; row: LogRow; place?: RowPlaceView | null; claudeSession?: string | null; agyLead?: boolean; grouped?: boolean; clock?: number };
+const WHEN_STEP_MS = 5000;
+
+/** Flat objects (a row's place, the file Bot) made anew on each render of the log: equal when every field is. */
+const sameFlat = <O extends object>(a: O | null | undefined, b: O | null | undefined): boolean =>
+  a === b || (!!a && !!b && Object.keys(a).length === Object.keys(b).length && (Object.keys(a) as (keyof O)[]).every((k) => a[k] === b[k]));
+
+const sameItem = (a: LogItemProps, b: LogItemProps): boolean =>
+  a.row === b.row && a.clock === b.clock && a.botName === b.botName && a.claudeSession === b.claudeSession && a.agyLead === b.agyLead && a.grouped === b.grouped
+  && sameFlat(a.place, b.place) && sameFlat(a.fileBot, b.fileBot);
+
+/** Memoized (sameItem): the log draws again on every token of a live reply (`tail`), and a row whose props did not change is
+ *  not drawn again. */
+export const LogItem = memo(function LogItem({ row: r, place, claudeSession, agyLead, botName, fileBot, grouped = false }: LogItemProps) {
   const t = useStrings(strings);
   return r.kind === 'user' || r.kind === 'bot' ? (
     <li className={`${s.bubble} ${r.kind === 'user' && !r.peer ? s.bubbleUser : s.bubbleBot}`} dir="auto" data-seq={r.seq} data-peer={r.peer ? (r.peer.dir ?? 'unknown') : undefined}>
@@ -300,7 +315,12 @@ export function LogItem({ row: r, place, claudeSession, agyLead, botName, fileBo
   ) : (
     <RuntimeRow row={r} place={place} claudeSession={claudeSession} agyLead={agyLead === true} grouped={grouped} />
   );
-}
+}, sameItem);
+
+/** How long after a reply part ends the working row waits for the Bot's read to say the turn still runs (see ActivityLog). */
+const REPLY_SETTLE_MS = 1200;
+const WORKING = { k: 'working' } as const;
+const workingLine = (): string => 'working';
 
 /** The Bot's reply as its session writes it: read-only, from the Bot's current session only; the log row replaces it. */
 function LiveReply({ text, botName }: { text: string; botName?: string }) {
@@ -486,6 +506,8 @@ interface FollowProps {
 
 export function ActivityLog({ botName, fileBot, page, loading, error, errorDetail, onRetry, onLoadOlder, loadingOlder, olderFailed, hideTasks, onHideTasks, onOpenArchive, composer, tail, placeOf, working, taskName, card, lagBand = true, onBehind, onCardSeen, jumpRef, chatBox, showCardRef, revealRef, claudeSession = null, agyLead = false }: LogProps & FollowProps & { agyLead?: boolean; fileBot?: FileBot; hideTasks: boolean; onHideTasks: (hide: boolean) => void; composer?: ReactNode; tail?: string | null; placeOf?: (row: LogRow) => RowPlaceView | null; /** The Bot's current Claude Code conversation (logic.ts claudeSessionOf), for the words of its rows. */ claudeSession?: string | null }) {
   const t = useStrings(strings);
+  // No timer of its own: the time at this render, in steps (a row's relative time moves on with the log's renders, as before).
+  const clock = Math.floor(useNow(false) / WHEN_STEP_MS);
   const colRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const shown = hideTasks && page ? page.rows.filter((r) => !isTaskUpdate(r.kind)) : page?.rows;
@@ -496,6 +518,22 @@ export function ActivityLog({ botName, fileBot, page, loading, error, errorDetai
   const hasCard = card != null;
   // A Bot that waits on the person is not said to be working on it: the card is what is happening.
   const workingRow = !!working && !tail && !hasCard;
+  // The working row, steady (the kit's useSteadyPhase, as the AI chat's working bar): one row per run that stands a moment and
+  // leaves with a collapse, never a flash. Reply text and the card replace it at once. After a reply part ends (its row lands),
+  // the Bot's read may still say the turn runs for a moment: the row comes back only when that lasts REPLY_SETTLE_MS, so it does
+  // not flash under every reply (and between two parts of one, it comes back once the Bot is at work again).
+  const [replyAtWas, setReplyAt] = useState(0);
+  // -1 while reply text shows; then when it went (0: none seen). Read in this render, so the row never shows for a pass.
+  const replyAt = tail ? -1 : replyAtWas === -1 ? Date.now() : replyAtWas;
+  if (replyAt !== replyAtWas) setReplyAt(replyAt);
+  const settling = replyAt > 0 && Date.now() - replyAt < REPLY_SETTLE_MS;
+  const [, settled] = useState(0);
+  useEffect(() => {
+    if (!settling) return undefined;
+    const id = setTimeout(() => settled((n) => n + 1), Math.max(0, replyAt + REPLY_SETTLE_MS - Date.now()));
+    return () => clearTimeout(id);
+  }, [settling, replyAt]);
+  const workingShown = useSteadyPhase(workingRow && !settling ? WORKING : null, workingLine, !!tail || hasCard);
   // The follow rule (the kit's, SessionView): the log lives in the page's one scroll. It opens at the end; while the reader
   // is at the end (within a line) it follows anything new at the end (a row, the live reply growing, the working row, the
   // card); once they have scrolled up it never moves by itself and says it is behind. `wasEnd` is where the reader was
@@ -513,8 +551,10 @@ export function ActivityLog({ botName, fileBot, page, loading, error, errorDetai
   }, [onBehind]);
   const measureCard = useCallback(() => {
     const el = cardRef.current;
+    // No card, or no one to tell: nothing is measured (visibleOf reads layout up the whole ancestor chain).
+    if (!el || !onCardSeen) return;
     const v = visibleOf(colRef.current);
-    if (!el || !v || !onCardSeen) return;
+    if (!v) return;
     const b = el.getBoundingClientRect();
     // A card with no height is not laid out yet (the terminal lays out at its next frame, after this is first asked):
     // its place says nothing, so what was known stands until a measure that sees it. Reading it as off screen drew the
@@ -583,7 +623,7 @@ export function ActivityLog({ botName, fileBot, page, loading, error, errorDetai
     } else setBehind(true);
     wasEnd.current = atEnd(sc) || wasEnd.current;
     measureCard();
-  }, [lastSeq, tailLen, workingRow, hasCard, setBehind, measureCard]);
+  }, [lastSeq, tailLen, workingShown.phase, hasCard, setBehind, measureCard]);
   // Which element scrolls the log can change while it is drawn: below the layout's phone breakpoint the detail area stops
   // scrolling and an ancestor takes over (ListDetailPage.module.css). So the scroll is heard at the document (scroll events
   // do not bubble; the capture phase sees every one) and the scroller is asked again at each event. A new scroller starts
@@ -729,7 +769,7 @@ export function ActivityLog({ botName, fileBot, page, loading, error, errorDetai
             </CardScope>
           </div>
         )}
-        {page && page.rows.length === 0 && !tail && !workingRow && !hasCard && (
+        {page && page.rows.length === 0 && !tail && !workingRow && !workingShown.phase && !hasCard && (
           <div className={s.centeredState}>
             <CardScope>
               <EmptyState size="sm" icon="logs" title={t('activity.empty')} body={t('activity.emptyBody')} />
@@ -750,6 +790,7 @@ export function ActivityLog({ botName, fileBot, page, loading, error, errorDetai
               {(shown ?? []).map((r, i) => (
                 <LogItem
                   key={r.seq}
+                  clock={clock}
                   botName={botName}
                   fileBot={fileBot}
                   row={r}
@@ -762,12 +803,14 @@ export function ActivityLog({ botName, fileBot, page, loading, error, errorDetai
             </ol>
           </>
         )}
-        {tail ? <LiveReply botName={botName} text={tail} /> : workingRow ? (
-          <div className={s.working}>
-            <Spinner label={t('activity.working')} />
-            <bdi aria-hidden="true">{botName ? t('activity.progress', { name: botName }) : t('activity.working')}</bdi>
-            {taskName && <bdi>{taskName}</bdi>}
-          </div>
+        {tail ? <LiveReply botName={botName} text={tail} /> : workingShown.phase ? (
+          <StatusSlot leaving={workingShown.leaving} data-working-slot="">
+            <div className={s.working}>
+              <Spinner label={t('activity.working')} />
+              <bdi aria-hidden="true">{botName ? t('activity.progress', { name: botName }) : t('activity.working')}</bdi>
+              {taskName && <bdi>{taskName}</bdi>}
+            </div>
+          </StatusSlot>
         ) : null}
         {card != null && (
           <div ref={cardRef} className={s.cardEnd} data-card-end="">

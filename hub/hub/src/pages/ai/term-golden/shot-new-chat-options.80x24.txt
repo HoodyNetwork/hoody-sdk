@@ -2,23 +2,23 @@
  The folder applies to this chat on atlas. New chats remember your
  approvals.
  ──────────────────────────────────────────────────────────────────────────────
- ──────────────────────────────────────────────────────────────────────────────
-
- Folder                          ┃ Home folder ▾
- The folder is fixed when the
- chat starts. Access to the
- home folder or the whole
- computer is fixed at the first
- turn.
-
- Approvals                       (•) Default  ( ) Ask every time
- This chat starts with Allow
- everything on: it approves
- actions for you, though some
- can still ask. Turn it off in
+ ─────────────────────────────────────────────────────────────────────────────█
+                                                                              █
+ Folder                          ┃ Home folder ▾                              █
+ The folder is fixed when the                                                 █
+ chat starts. Access to the                                                   █
+ home folder or the whole                                                     █
+ computer is fixed at the first                                               █
+ turn.                                                                        █
+                                                                              █
+ Approvals                       (•) Default  ( ) Ask every time              █
+ This chat starts with Allow                                                  █
+ everything on: it approves                                                   █
+ actions for you, though some                                                 █
+ can still ask. Turn it off in                                                █
  the chat, or pick Ask every
  time here.
 
- ▸ What never asks, even with Ask every time?
+ Automatic review                [□ off]
  ──────────────────────────────────────────────────────────────────────────────
                                                                           Done

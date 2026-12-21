@@ -58,7 +58,7 @@ export const allow: PageAllow = {
   },
   'layout.state': {
     'Archive.tsx': 4,
-    'Find.tsx': 8, // the top read failure (ErrorState/UnreachableState): a Drawer has no Section state renderer
+    'Find.tsx': 8, // +1: the failed top read (ComputerReads) replaces the content; no kit holder with state yet (a Drawer has no Section state renderer)
     'Preview.tsx': 4,
     'StoragePanel.tsx': 1,
     'storage/StorageTab.tsx overlay:files-storage-pending-files': 3,

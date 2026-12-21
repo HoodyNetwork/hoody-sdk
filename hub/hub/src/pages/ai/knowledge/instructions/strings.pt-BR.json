@@ -1,6 +1,6 @@
 {
   "title": "Instruções",
-  "subtitle": "O texto que acompanha as instruções dos agentes deste realm neste computador e a opção de ativá-lo ou desativá-lo.",
+  "subtitle": "Defina as orientações que os agentes deste realm recebem neste computador.",
   "allRealms.title": "Escolha um realm",
   "allRealms.body": "Cada realm tem suas próprias instruções. Escolha um no menu de realms no topo (no celular, toque no quadrado do realm) para ver e alterar as instruções.",
   "loading": "Lendo as instruções",
@@ -14,7 +14,7 @@
   "effect.off": "Desativado. As instruções montadas daqui em diante deixam esse texto de fora. O texto fica guardado.",
   "effect.blank": "Sem texto. As instruções montadas daqui em diante não recebem conteúdo daqui.",
   "text.label": "Texto das instruções",
-  "effect.running": "O chat passa a usar a alteração no próximo turno. Um auxiliar ou uma etapa de fluxo de trabalho que já esteja em execução continua usando a versão que recebeu ao começar.",
+  "effect.running": "Os chats usam suas alterações no próximo turno. Auxiliares e etapas de fluxo de trabalho que já estejam em execução mantêm as instruções originais.",
   "refresh": "Ler de novo",
   "refreshFailed": "Não foi possível reler as instruções ({{code}}). A tela mostra a última leitura e seu texto continua intacto.",
   "refreshFailed.retry": "Tentar de novo",

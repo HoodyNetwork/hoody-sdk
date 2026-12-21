@@ -20,6 +20,7 @@ const raw = (c: (typeof W.computers)[number], createdAt = c.created_at) => ({
   status: c.status,
   project_id: c.project_id,
   server_name: c.server_name,
+  server_display_name: c.server_display_name,
   realm_ids: c.realm_ids,
   created_at: createdAt,
   server: { country: c.server.country, city: c.server.city },
@@ -48,6 +49,15 @@ const check = (kind: Parameters<typeof setupFixtures>[0], o: CheckOpts = {}): Fi
 export default defineFixtures({
   default: 'many',
   states: {
+    buyer: check('unavailable'),
+    eligible: check('invite', { full: true }),
+    oldApi: check('empty', { old: true }),
+    availabilityUnread: check('invite', { partial: true }),
+    replacing: check('replacing'),
+    paidReserved: check('paidReserved'),
+    buyerWidgets: [plainList([raw(here[0]!)]), keys(0), ...freeSetup('unavailable')],
+    eligibleWidgets: [plainList([raw(here[0]!)]), keys(0), ...freeSetup('invite', { full: true })],
+    unreadWidgets: [plainList([raw(here[0]!)]), keys(0), ...freeSetup('invite', { partial: true })],
     many,
     // Two stopped computers in the realm and none chosen (the shell picks a running one by itself, so only a stopped
     // realm or the person's "All computers" choice leaves it unchosen): the dashboard asks which one to show.
@@ -232,10 +242,13 @@ export default defineFixtures({
       keys(0),
     ],
     // The account has no computer and its setup state cannot be read: the read error with Try again, never "being prepared".
+    // No paid fact either (no plan, rental, pool or reservation): a pending reservation in the world would be a real
+    // answer that wins over the failed read (core/setup.ts), so the setup reads that follow the failed one answer empty.
     setupFailed: [
       reply(containersRoute, answers.ok({ data: { computers: [] } }), { when: (r) => !r.query.include_expired }),
       reply(containersRoute, answers.ok({ data: { computers: [] } }), { when: (r) => r.query.include_expired === 'true' }),
       reply(freeTierRoute, answers.refused(500, 'SERVER_ERROR')),
+      ...setupFixtures('empty'),
       keys(0),
     ],
     // A computer whose name is long enough to wrap or cut anywhere it shows.

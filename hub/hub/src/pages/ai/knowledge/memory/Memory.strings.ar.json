@@ -67,6 +67,7 @@
   "col.tool": "الأداة",
   "col.strength": "القوة",
   "col.confidence": "الثقة",
+  "confidence.pct": "{{n}}%",
   "col.updated": "التحديث",
   "col.when": "الوقت",
   "strength": "القوة: {{n}} من 10",

@@ -52,7 +52,7 @@ export function CodeTab({ item, comp, ed }: { item: ScriptItem; comp: CompScript
   const files = hostEnv().browserPage === true;
   const tools = (
     <>
-      <CopyButton text={text} label={t('code.copy')} />
+      <CopyButton text={text} label={t('code.copy')} exact />
       {files ? <IconButton size="sm" icon="download" label={t('code.download')} onPress={download} /> : null}
     </>
   );

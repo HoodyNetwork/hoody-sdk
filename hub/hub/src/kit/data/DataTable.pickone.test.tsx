@@ -95,6 +95,16 @@ describe('DataTable selectable="pickOne"', () => {
     expect(picked()).toBe('b');
   });
 
+  it('Escape keeps the pick and goes on to the panel or page around (a radio group is never cleared)', () => {
+    render(<One />);
+    fireEvent.click(rowOf('bravo'));
+    expect(picked()).toBe('b');
+    const esc = fireEvent.keyDown(rowOf('bravo'), { key: 'Escape' });
+    expect(picked()).toBe('b');
+    // Not taken here: fireEvent returns false only when the event was prevented.
+    expect(esc).toBe(true);
+  });
+
   for (const presentation of ['table', 'list'] as const)
     it(`${presentation}: with onPickConfirm, Enter and a double click pick and confirm; a click and Space only pick`, () => {
       const confirmed: string[] = [];

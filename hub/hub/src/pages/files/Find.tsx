@@ -4,8 +4,7 @@
 // quiet Show in folder action. Reads only. The top folder has no documented search, so there the drawer lists the
 // computer's top folders (the pane's own listing of /, watched in its cache, never read again here) as whole clickable
 // rows inside an ItemList: the pane stays where it is, and Other folders goes back to the list.
-import { Button, Drawer, EmptyState, ErrorState, ItemList, Row, RowNote, SearchField, Skeleton, TextButton, UnreachableState, formatBytes, useStrings, type ItemProps } from '@kit';
-import { reachOf } from '@core';
+import { Button, Drawer, EmptyState, ErrorState, ItemList, Row, RowNote, SearchField, Skeleton, TextButton, ComputerReads, formatBytes, useStrings, type ItemProps } from '@kit';
 import { useMemo, useState } from 'react';
 import { useFolder, type FilesComputer } from './data';
 import { blockedPath, displayName, entryOk, joinPath, parentOf, partsOf } from './logic';
@@ -94,9 +93,7 @@ export function Find({ c, base, onOpen, onPreview, onClose }: {
   if (atTop && !tops && !top.isError && top.isFetching) body = <Skeleton variant="text" rows={5} />;
   // A top read that failed says so: never "Open a folder first" over folders it could not read.
   else if (atTop && top.isError && !tops) {
-    body = reachOf(top.error) === 'unreachable'
-      ? <UnreachableState size="sm" computer={c.name} error={top.error} onRetry={() => void top.refetch()} retrying={top.isFetching} />
-      : <ErrorState size="sm" title={t('find.topFailed')} error={top.error} onRetry={() => void top.refetch()} retrying={top.isFetching} />;
+    body = <ComputerReads failures={[{ id: c.id, name: c.name, context: t('find.topFailed'), error: top.error, at: top.errorUpdatedAt, retry: top.refetch, busy: top.isFetching }]} />;
   } else if (atTop && (!tops || tops.length === 0)) body = <EmptyState size="sm" icon="files" title={t('find.top')} body={t('find.topBody')} />;
   else if (atTop && tops) body = <ItemList label={t('find.tops')} items={topItems} />;
   else if (!asked) body = null;

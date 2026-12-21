@@ -37,4 +37,4 @@ Account                │
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │ No changes yet.                                                               [Cancel]   Save
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

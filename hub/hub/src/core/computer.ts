@@ -45,6 +45,7 @@
 //     distro is named, and its mark shown, only when the whole name is proved. Not a non-empty string = undefined
 //     (not known). `raw` is always the string as given, for a tooltip.
 import { snapshot, subscribe, setTarget, type Target } from './ctx';
+import { serverDisplay, computerPresentation } from './server-display';
 import { routingNode } from './hosts';
 import { noteRoutingRows } from './routing';
 import { localSetting } from './prefs';
@@ -228,7 +229,10 @@ export function containerRowOf(raw: unknown, realms: readonly RealmRow[] | null)
   const id = str(r?.id), name = str(r?.name);
   if (!r || !id || !name) return null;
   const server = rec(r.server);
-  const city = str(server?.city), flag = str(server?.country), host = str(server?.name) ?? str(r.server_name);
+  const facts = computerPresentation(r);
+  const shown = serverDisplay(facts);
+  const flag = str(server?.country), city = shown.includesCity ? undefined : facts.city;
+  const host = server || r.server_id || r.server_name || facts.display ? shown.label : undefined;
   const created = isoTime(r.created_at);
   const out: Record<string, unknown> = {
     id, name, handle: computerHandle({ id, name }),

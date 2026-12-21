@@ -2,8 +2,8 @@
 // An uncertain result stays held. Output is untrusted and renders as text.
 import { ActionMenu, AnatomySection, Button, CodeBlock, ComputerMark, ConfirmDialog, FieldRow, OutcomeBanner, PathField, Row, RowNote, Stack, StatusPill, TextField, Why, useStrings, type OutcomeKind, type SectionState, openOutside } from '@kit';
 import { usePrefUpdate } from '@core';
-import { useEffect, useRef, useState } from 'react';
-import { addHistory, historyDoc, check, checkFolder, destructive, isCwdCode, looksSecret, type CwdCode } from '../cmd-logic';
+import { useEffect, useId, useRef, useState } from 'react';
+import { addHistory, historyDoc, check, checkFolder, destructive, isCwdCode, looksSecret, readHistory, type CwdCode } from '../cmd-logic';
 import { subjectOf, useRunCommand } from '../data';
 import { BoardAddButton } from '../../board/links';
 import { Held } from './Held';
@@ -30,11 +30,8 @@ const TRIES = [
 
 // The last commands per computer: core's account preference (the hub_qcmd_v1 document).
 type Doc = { v: 1; c: string[] };
-const EMPTY: Doc = { v: 1, c: [] };
-const parseHistory = (raw: unknown): Doc => {
-  const o = raw as { v?: unknown; c?: unknown } | null;
-  return o?.v === 1 && Array.isArray(o.c) ? { v: 1, c: o.c.filter((x): x is string => typeof x === 'string') } : EMPTY;
-};
+// Read through cmd-logic's one reading: an entry another writer stored that would not be kept here is dropped too.
+const parseHistory = (raw: unknown): Doc => ({ v: 1, c: readHistory(raw) });
 
 // `sent`: the folder the run asked for, which the result's own folder is compared with.
 type Shown = { kind: 'none' } | { kind: 'running' } | { kind: 'result'; result: CommandResult; sent: string } | { kind: 'outcome'; outcome: OutcomeKind; error?: unknown };
@@ -57,6 +54,8 @@ export function Run({ c, canStart, onStart, onCheck }: { c: Computer; canStart: 
   const heldChange = useHeldChangeOf('computer.run', (i) => i.computer === c.id);
   const held = heldChange ? ((heldChange.identity ?? {}) as Record<string, unknown>) : null;
   const [text, setText] = useState('');
+  // The line under the Command box: the hint, or why the command is not accepted (the box's description).
+  const helpId = useId();
   // The Folder field's text, written from the top folder (PathField shows the "/" before it).
   const [folder, setFolderText] = useState(() => folders.get(c.id) ?? '');
   const [refused, setRefused] = useState<Refused | null>(null);
@@ -182,10 +181,13 @@ export function Run({ c, canStart, onStart, onCheck }: { c: Computer; canStart: 
                   onChange={setText}
                   inputRef={commandBox}
                   isDisabled={!running}
+                  // An Enter that picks an input method's candidate (Chinese, Japanese, Korean) is the IME's: it never
+                  // runs the half-typed command (Safari reports it as keyCode 229 instead of isComposing).
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter') submit();
+                    if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229) submit();
                   }}
                   isInvalid={!checked.ok && text.trim() ? true : undefined}
+                  aria-describedby={helpId}
                   suffix={
                     <ActionMenu
                       size="toolbar"
@@ -209,7 +211,7 @@ export function Run({ c, canStart, onStart, onCheck }: { c: Computer; canStart: 
               </FieldRow>
             </div>
           </div>
-          <p className={s.help}>{!checked.ok && text.trim() ? t(`run.invalid.${checked.why}`) : text && looksSecret(text) ? t('run.secretHint') : t('run.hint')}</p>
+          <p id={helpId} className={s.help}>{!checked.ok && text.trim() ? t(`run.invalid.${checked.why}`) : text && looksSecret(text) ? t('run.secretHint') : t('run.hint')}</p>
           {/* Nothing has run and the box is empty: three harmless commands to start from. A press only fills the box. */}
           {running && !held && shown.kind === 'none' && !text ? (
             <Row gap={2} wrap>

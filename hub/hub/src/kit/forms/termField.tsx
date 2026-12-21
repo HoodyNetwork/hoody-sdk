@@ -291,7 +291,13 @@ export interface ValidationInput<V> {
   isInvalid?: boolean;
   /** The page's error text (also makes the field invalid, shown at once). */
   errorMessage?: ReactNode;
+  /** Given, it decides (the web TextField spreads it over `pageErrorProps`): `'native'` blocks the submit while the field
+   *  is invalid, a page error included (React Aria sets it as the input's custom validity). Left out, a page error
+   *  validates `'aria'` (`pageErrorProps`). A field whose web side spreads `pageErrorProps` last passes `'aria'` itself. */
   validationBehavior?: 'native' | 'aria';
+  /** Disabled (its own prop or the form's lock): out of validation, as a browser bars a disabled input from it. It has
+   *  no error of its own and never blocks the submit; a page's error still shows. */
+  isDisabled?: boolean;
   focus(): void;
 }
 
@@ -301,6 +307,7 @@ export function useValidation<V>(o: ValidationInput<V>): { error: ReactNode; inv
   const form = useTermForm();
   const ownErrors = (): string[] => {
     const out: string[] = [];
+    if (o.isDisabled) return out;
     if (o.isRequired && o.empty) out.push(t('field.required'));
     const v = o.validate?.(o.value);
     if (typeof v === 'string' && v) out.push(v);
@@ -313,13 +320,14 @@ export function useValidation<V>(o: ValidationInput<V>): { error: ReactNode; inv
   const seen = useRef<{ msg: string | undefined; at: V } | null>(null);
   if (seen.current?.msg !== server) seen.current = { msg: server, at: o.value };
   const serverShown = server && Object.is(seen.current!.at, o.value) ? server : undefined;
-  const aria = o.validationBehavior === 'aria' || Boolean(o.errorMessage) || o.isInvalid === true;
+  const pageInvalid = o.isInvalid === true || Boolean(o.errorMessage);
+  const aria = o.validationBehavior ? o.validationBehavior === 'aria' : pageInvalid;
   const [committed, setCommitted] = useState<string[] | null>(null);
   const latest = useRef({ realtime, o });
   latest.current = { realtime, o };
   const check = useRef<FieldCheck>({ invalid: () => false, commit: () => {}, focus: () => {} });
   check.current = {
-    invalid: () => !aria && latest.current.realtime.length > 0,
+    invalid: () => !o.isDisabled && !aria && (pageInvalid || latest.current.realtime.length > 0),
     commit: () => setCommitted(latest.current.realtime),
     focus: () => latest.current.o.focus(),
   };
@@ -329,7 +337,6 @@ export function useValidation<V>(o: ValidationInput<V>): { error: ReactNode; inv
   // Once shown, the error follows each edit (React Aria commits on change after the first display).
   const shownNative = committed === null ? [] : committed.length > 0 ? realtime : [];
   const left = useCallback((changed: boolean) => { if (changed) setCommitted(latest.current.realtime); }, []);
-  const pageInvalid = o.isInvalid === true || Boolean(o.errorMessage);
   const list = serverShown ? [serverShown] : aria ? (pageInvalid ? [] : realtime) : shownNative;
   const invalid = Boolean(serverShown) || pageInvalid || list.length > 0;
   const error: ReactNode = !invalid ? null : (o.errorMessage || (list.length ? list.join(' ') : null));

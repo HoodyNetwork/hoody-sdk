@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                             ◆ Personal ▾  ● design ▾  [A]  ^K · ?
+ Computers                            [Use with your agent]   + Get a computer
+ Your computers: start them, open a terminal, and manage access.
+  Computers   Servers   Projects
+ ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
+ Computers 1 · 1 running · 0 stopped · 0 failed    Servers 1    Slots 2 of 16 █
+ / Search computers     Filters ▾                                             █
+ 1 computer  [ ] Show usage  [Ask the Agent]  [↻ Refresh]  View options ▾     █
+ ▌ █ design · Home base  Current                                   ● Running ⋯█
+    █ Personal  · US مختبر هندسة الحاسوب ومعالجة البيانات في دنفر · Denver · …█
+                                                                              █
+ Questions                                                                    █
+ ▸ What does a new computer come with?                                        █
+ ▸ What are realms and projects?                                              █
+ ▸ What does First project mean?                                              █
+ ▸ How do People and Access rules work together?                              █
+ ▸ What can I do in a project shared with me?                                 █
+ ▸ Why is a project marked “Not in this realm”?                               █
+ ▸ Who can open my computer's programs?                                       █
+ ▸ How does the firewall work, and what does No internet block?               █
+ ▸ How do I use a computer as a proxy, and what is an exit?                   █
+ ▸ How do I use my own domain for a web address?                              █
+ ▸ How do I get a shell on my computer?
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

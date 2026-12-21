@@ -284,7 +284,7 @@
   "np.out.refused": "Il computer non ha aggiunto il programma.",
   "np.out.refusedOnce": "Il computer non ha avviato il programma.",
   "np.out.tooLarge": "La richiesta supera il limite accettato dal computer per un singolo invio.",
-  "np.out.read": "Impossibile leggere i programmi di questo computer, quindi non è stato inviato nulla. Riprova.",
+  "np.out.unchecked": "Non è stato possibile controllare l'elenco dei programmi. Non è stato inviato nulla.",
   "np.out.taken": "Su questo computer c'è già un programma di nome {{name}}. Non è stato inviato nulla.",
   "np.out.takenOnce": "C'è già un programma temporaneo di nome {{name}}. Scegli un altro nome. Non è stato inviato nulla.",
   "np.out.held": "Un invio precedente per {{name}} non ha ancora ricevuto risposta, quindi non è stato inviato altro.",

@@ -12,7 +12,8 @@
 //   - the auth scripts the served Hub loads from /auth/ inline, in their served order: fouc.js, shared.js, then the two
 //     the Hub needs that the served page loads on demand (token-auth.js, hub-boot-token.js). Each goes through Bun's
 //     transpiler first (no comments, no spare white space; `'use strict'` kept by keepStrict), as the API does for the
-//     copies it serves: the source comments name server files and are over half of these scripts;
+//     copies it serves: the source comments name server files and are over half of these scripts. A shared.js that
+//     lists one Hoody goes in without its unread STANDALONE_ALT_ORIGIN declaration (sharedForInline);
 //   - the Hub fonts (hub-fonts.css with each woff2 as a data: URL) and the icons (SVG, and the 96 px PNG the page's
 //     browser alerts carry) as data: URLs;
 //   - the CSS as one <style>, the bundle as one <script type="module">, each voice worklet as a blob: URL made in the page;
@@ -52,8 +53,8 @@ export function singleBuildPlaces(env: Readonly<Record<string, string | undefine
   return { stage, cacheDir, done: () => { fs.rmSync(stage, { recursive: true, force: true }); } };
 }
 /** The file must stay usable as a package asset (the limit and today's size: build-single-assemble.ts). */
-export { SIZE_BUDGET, INLINE_SCRIPTS, rawTextProblem, inlineFonts, buildCsp, listsAlternative, assemble, externalRefs, minifyPlainCss, keepStrict, type Assembled } from './build-single-assemble';
-import { SIZE_BUDGET, INLINE_SCRIPTS, BUNDLE_FONT_LICENSES, FONT_LICENSES, assemble, inlineFonts, keepStrict, languageBlocks, listsAlternative, minifyPlainCss, type LanguageEncoding } from './build-single-assemble';
+export { SIZE_BUDGET, INLINE_SCRIPTS, rawTextProblem, inlineFonts, buildCsp, listsAlternative, sharedForInline, assemble, externalRefs, minifyPlainCss, keepStrict, type Assembled } from './build-single-assemble';
+import { SIZE_BUDGET, INLINE_SCRIPTS, BUNDLE_FONT_LICENSES, FONT_LICENSES, assemble, inlineFonts, keepStrict, languageBlocks, listsAlternative, minifyPlainCss, sharedForInline, type LanguageEncoding } from './build-single-assemble';
 import { languageTables, languageTags } from './lang-tables';
 
 /** The notices the file carries, as [name shown in the file, path]: the package's THIRD-PARTY-NOTICES.md (hub/ sits in
@@ -141,7 +142,11 @@ async function assembleFrom(out: string, stage: string, args: ReturnType<typeof 
   const minifier = new Bun.Transpiler({ loader: 'js', target: 'browser', minifyWhitespace: true });
   const minifyProblems: string[] = [];
   const scripts = INLINE_SCRIPTS.map((n) => {
-    const src = fs.readFileSync(path.join(PUBLIC_AUTH, n), 'utf8');
+    const raw = fs.readFileSync(path.join(PUBLIC_AUTH, n), 'utf8');
+    // A shared.js that lists one Hoody leaves its unread second origin out of the file (sharedForInline).
+    const inline = n === 'shared.js' ? sharedForInline(raw) : { text: raw };
+    if ('problem' in inline) minifyProblems.push(inline.problem);
+    const src = 'text' in inline ? inline.text : raw;
     const kept = keepStrict(n, src, minifier.transformSync(src));
     if ('problem' in kept) minifyProblems.push(kept.problem);
     return [n, 'text' in kept ? kept.text : src] as const;
@@ -163,7 +168,7 @@ async function assembleFrom(out: string, stage: string, args: ReturnType<typeof 
     return 2;
   }
   const src = path.join(HUB, 'src');
-  const tongues = how === 'none' ? [] : languageTags(src).map((tag) => [tag, JSON.stringify(languageTables(src, tag))] as const);
+  const tongues = how === 'none' ? [] : languageTags(src).map((tag) => [tag, JSON.stringify(Object.fromEntries(Object.entries(languageTables(src, tag)).filter(([file]) => !file.startsWith('operator/'))))] as const);
   const blocks = languageBlocks(tongues, 'gzip' satisfies LanguageEncoding, (text) => zlib.gzipSync(text, { level: 9, memLevel: 9 }));
   const { html: unlabelled, problems } = assemble({
     stageHtml: fs.readFileSync(htmlPath, 'utf8'),
@@ -191,7 +196,8 @@ async function assembleFrom(out: string, stage: string, args: ReturnType<typeof 
   const bytes = Buffer.byteLength(html, 'utf8');
   if (bytes > SIZE_BUDGET) problems.push(`${bytes} bytes, over the ${SIZE_BUDGET} budget`);
   if (problems.length > 0) {
-    console.error(`hub:build-single: refused:\n  ${problems.join('\n  ')}`);
+    // A shared.js whose origins cannot be read is named by listsAlternative and by sharedForInline: said once.
+    console.error(`hub:build-single: refused:\n  ${[...new Set(problems)].join('\n  ')}`);
     return 1;
   }
   // The release's own scan, now, on the file as it will ship: a finding shows at build time, not at publish.

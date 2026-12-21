@@ -8,29 +8,29 @@
  Board                 │
  Demo                  │  [Check again]
  Vault                 │
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
-On this computer       │  HOW HOODY FITS TOGETHER
- Programs              │
- Schedules             │  1. Realms
- Scripts               │     Separate spaces for work, a client or a project. The menu at the top picks one.
- Logs                  │
- Tunnels               │  2. Computers
- Notes                 │     Real Linux machines that you own, each with its own address.
- AI                    │
- VMs                   │  3. On each computer
-                       │     Programs at their own link, a terminal, scripts, schedules and an AI agent that works
-                       │     there.
+                       │  Choose a shared plan to get started, or rent a whole server with bare
+On this computer       │  metal.
+ Programs              │  [View shared plans] [Bare metal] [Add funds]
+ Schedules             │  Adding funds tops up your wallet. Choose a server separately.
+ Scripts               │
+ Logs                  │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Tunnels               │  HOW HOODY FITS TOGETHER
+ Notes                 │
+ AI                    │  1. Realms
+ VMs                   │     Separate spaces for work, a client or a project. The menu at the top picks one.
                        │
-                       │  4. Bots
-                       │     Assistants that work on your computers, reached by link, Telegram, Slack, Discord or the
-                       │     API. They can ask you before risky steps.
-Account                │
- Plans & Billing       │  Read the 2-minute Guide
- Referrals             │
- Keys and tokens       │
- API                   │
+                       │  2. Computers
+                       │     Real Linux machines that you own, each with its own address.
+                       │
+                       │  3. On each computer
+                       │     Programs at their own link, a terminal, scripts, schedules and an AI agent that works
+Account                │     there.
+ Plans & Billing       │
+ Referrals             │  4. Bots
+ Keys and tokens       │     Assistants that work on your computers, reached by link, Telegram, Slack, Discord or the
+ API                   │     API. They can ask you before risky steps.
  Notifications      26 │
- Account               │
+ Account               │  Read the 2-minute Guide
                        │
  + Rent servers        │
  Guide                 │

@@ -15,7 +15,7 @@ On atlas ▾             │  ── Default model ─────────�
  Scripts               │                                                                                           █
  Logs                  │  AI helper and tasks             A provider display name that goes on and on to   [Change]█
  Tunnels               │  The model for chat and          prove that the table row truncates it and keeps          █
- Notes                 │  everyday work on this           every action reachable                                   █
+ Notes                 │  everyday work on this           every action reachable                                   ▀
 ▌AI                    │  computer.                        Your key
  VMs                   │
                        │  Bots                            Hoody Free  Included                             [Change]

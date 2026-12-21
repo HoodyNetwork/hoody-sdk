@@ -1,4 +1,8 @@
 {
+  "credit.loading": "Lettura del credito AI…",
+  "credit.separate": "L'AI a pagamento usa il tuo credito AI. Aggiungere fondi ricarica a parte il tuo portafoglio.",
+  "empty.reading": "Ancora nessuna quota del server da mostrare.",
+  "empty.owned": "La quota AI è mostrata per ogni server di tua proprietà.",
   "servers": "I tuoi server",
   "label": "Quote di Hoody AI dei tuoi server",
   "col.server": "Server",
@@ -6,7 +10,6 @@
   "count_many": "{{count}} server",
   "count_other": "{{count}} server",
   "empty.title": "Ancora nessun server",
-  "empty.body": "Non hai ancora un server, quindi non ci sono quote da mostrare. Ogni piano server include la propria quota di AI gratis.",
   "empty.plans": "Vedi i piani server",
   "truncated": "Qui vedi solo alcuni dei tuoi server. In “Portafoglio e utilizzo” li trovi tutti.",
   "wallet": "Utilizzo e piani",

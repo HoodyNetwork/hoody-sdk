@@ -1,4 +1,5 @@
 {
+  "ask.computerNeeded": "Choose a computer to start a chat.",
   "ask.retrySuperseded": "Something already ran after this. Check the latest messages.",
   "ask.retryBusy": "This chat is busy. Check the latest messages.",
   "ask.retryUnavailable": "Couldn’t check whether it’s safe to send this again. Check the latest messages.",
@@ -129,7 +130,6 @@
   "ask.noComputers": "{{realm}} has no computers yet",
   "ask.computersNotLoaded": "Couldn't load the computers in {{realm}}",
   "ask.computersNotLoadedBody": "Try again in a moment.",
-  "ask.noComputersBody": "The first one is free.",
   "ask.getComputer": "Get a computer",
   "ask.thisRealm": "This realm",
   "ask.provisioning": "{{computer}} is being set up · usually 1-2 minutes",
@@ -444,5 +444,11 @@
   "ask.reviewCorrected": "The automatic review sent the agent its findings. The answer below is the agent's answer after them; its first answer is with the steps.",
   "ask.reviewFix": "A review you asked for sent the agent its findings to fix.",
   "ask.reviewChecked": "The agent was asked to check its work here. The answer below is its answer after that; its earlier answer is with the steps.",
-  "ask.reviewRefused": "Automatic review can't run with the settings it would use on this computer. Turn it off in Options to start without it."
+  "ask.reviewRefused": "Automatic review can't run with the settings it would use on this computer. Turn it off in Options to start without it.",
+  "ask.maybeReviewFix": "This may be the findings of the review you asked for, which it sent to the agent to fix, rather than a message of yours.",
+  "ask.reviewSentFindings": "The automatic review sent the agent its findings here. Its answer before them is with the steps.",
+  "ask.reviewNoAnswer": "The automatic review sent the agent its findings, and the turn ended before the agent answered again. Its earlier answer is with the steps.",
+  "ask.reviewAnswerMissing": "The automatic review replaced this answer, and the corrected answer did not reach this page. What the agent wrote is with the steps.",
+  "ask.rejectedWithheld": "The provider refused or filtered a response in this turn, and this page could not tell which text it was. The last response it received is with the steps, not shown as the answer.",
+  "ask.uncheckedWithheld": "This page missed part of this turn, so it could not check its last response. That response is with the steps, not shown as the answer."
 }

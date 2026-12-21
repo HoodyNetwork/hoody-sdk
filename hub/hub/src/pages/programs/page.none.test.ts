@@ -5,7 +5,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { createElement, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { act, renderHook, renderPage, screen, waitFor } from '@app/testing';
-import { chooseNoComputer, queryClient } from '@core';
+import { chooseComputer, chooseNoComputer, fixtureWorld, queryClient } from '@core';
 import { useOverview } from './data';
 import page from './page';
 import strings from './strings.en.json';
@@ -23,6 +23,25 @@ describe('programs with no computer shown', () => {
       .filter((q) => q.state.dataUpdatedAt > 0 || q.state.errorUpdatedAt > 0 || q.state.fetchStatus !== 'idle')
       .map((q) => JSON.stringify(q.queryKey));
     expect(sent).toEqual([]);
+  });
+
+  it('a stopped computer shows the stopped state and its programs are not read (no polling of a stopped daemon)', async () => {
+    const { queryClient: qc } = await renderPage(page);
+    const fjord = fixtureWorld.computers.find((c) => c.name === 'fjord');
+    if (!fjord) throw new Error('no fjord');
+    act(() => {
+      chooseComputer({ id: fjord.id, project_id: fjord.project_id, status: fjord.status });
+    });
+    expect(await screen.findByText(strings['st.title.stopped'])).toBeInTheDocument();
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 300));
+    });
+    const read = qc
+      .getQueryCache()
+      .findAll()
+      .filter((q) => q.queryKey.includes(fjord.id) && (q.state.dataUpdatedAt > 0 || q.state.errorUpdatedAt > 0 || q.state.fetchStatus !== 'idle'))
+      .map((q) => JSON.stringify(q.queryKey));
+    expect(read.filter((k) => k.includes('overview'))).toEqual([]);
   });
 
   it('a refresh asked once the computer is cleared (an action settling meanwhile) reads nothing', async () => {

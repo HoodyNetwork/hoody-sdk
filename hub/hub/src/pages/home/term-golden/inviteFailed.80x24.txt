@@ -8,17 +8,17 @@
  Invite code                                                                  █
  ┃                                                                            █
  ✗ That code didn’t work. Check it and try again.  Redeem code                █
- ─────────────────────────────────────────────────────────────────────────────█
- Your own computers in the cloud, each with an                        [× Hide]█
- AI agent. Reach them from anywhere.                                          █
                                                                               █
+ Choose a shared plan to get started, or rent a whole server with bare        █
+ metal.                                                                       █
+ [View shared plans] [Bare metal] [Add funds]
+ Adding funds tops up your wallet. Choose a server separately.
+ ─────────────────────────────────────────────────────────────────────────────
+ Your own computers in the cloud, each with an                        [× Hide]
+ AI agent. Reach them from anywhere.
+
  ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]
  https://hub.example.test/auth/home?realm=all#/onboarding
 
  Open-source SDK and CLI
-
- [Star on GitHub]
- ─────────────────────────────────────────────────────────────────────────────
- HOW HOODY FITS TOGETHER
-
  Typing · Esc leaves the field · Ctrl+K commands

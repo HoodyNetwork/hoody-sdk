@@ -1,0 +1,55 @@
+.notice,
+.row,
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-3);
+  min-inline-size: 0;
+}
+
+.notice {
+  flex: none;
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--hx-notice-calm);
+  border-inline-start: var(--bw-2) solid var(--hx-notice-calm-bar);
+  font: var(--t-small);
+  color: var(--hx-ink);
+}
+
+.words {
+  min-inline-size: 0;
+  flex: 1 1 16rem;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  align-self: flex-start;
+  max-inline-size: 100%;
+}
+
+.actions:empty {
+  display: none;
+}
+
+.words > strong {
+  margin-inline-end: var(--sp-2);
+  font-weight: var(--fw-medium);
+}
+
+/* The list toolbar stays put. Long lists must leave room for the rows below. */
+.words [data-disclosure-panel] {
+  max-block-size: min(40dvh, 24rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.row + .row {
+  padding-block-start: var(--sp-2);
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+/* The server's wait, after the words: outside the live region. */
+.wait {
+  margin-inline-start: var(--sp-2);
+}

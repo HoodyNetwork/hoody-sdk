@@ -10,7 +10,6 @@
   "token.title": "账号设置留在账号中",
   "token.body": "直接登录账号，即可查看或更改登录与安全设置。",
   "token.section": "共享访问会话",
-  "token.signOut": "退出登录",
   "loadFailed": "加载失败",
   "p.title": "个人资料",
   "p.email": "电子邮件",

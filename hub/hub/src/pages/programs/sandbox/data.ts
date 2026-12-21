@@ -8,7 +8,9 @@
 //     NOT applied", "… persisted but its configuration was NOT applied", "… was updated but its configuration was
 //     NOT removed"): the edit was PERSISTED, then the apply failed. Shown as saved but not applied, never refused.
 //   - a 400 with no readable text (an error body over kit.ts's 64 KiB cap arrives empty): unclear, may have saved.
-//   - any other 400 (an unknown id included) and 413: refused before anything was saved.
+//   - any other 400 (an unknown id included), 413, 401, 403 and 404: refused before anything was saved.
+//   - any other 4xx (409, 422…), and a 401/403/404 whose text is a post-save template: unclear, may have saved
+//     (held, as a 400 with no words).
 //   - 5xx, timeout, network: may have gone through. Core holds the change; only the page's own fresh status read
 //     proves it, and only by the stored block equalling the block this send carried (its fingerprint in the hold's
 //     identity). A read showing the old block proves nothing (another sender may have put it back), so the hold
@@ -152,6 +154,9 @@ export function rawText(e: HubError | undefined): string | null {
   return typeof d?.error === 'string' ? d.error : null;
 }
 
+/** A bare error code (`FORBIDDEN`, `NOT_FOUND`): no words a person can read. */
+const BARE_CODE = /^[A-Z][A-Z0-9_]*$/;
+
 /** A refusal whose text says nothing: none at all, or only blanks. A 400 like that cannot be told from a post-save
  *  failure, so its outcome is unknown, never "refused" (save, edit, removal, add read it the same way). */
 export const noText = (raw: string | null): boolean => raw === null || raw.trim() === '';
@@ -187,7 +192,16 @@ export async function save(v: SaveVars): Promise<SaveOutcome> {
   if (res.outcome === 'not_sent') return { kind: 'notSent', code: res.error?.code ?? null };
   const status = res.error?.status;
   if (status === 413) return { kind: 'refused', text: daemonText(res.error), tooLarge: true };
+  // A refusal before any effect: not signed in, no right to change it (a token without the sandbox permission), or no
+  // such program on this computer. Nothing was saved, nothing is held, and the daemon's own words are shown when the
+  // answer carries them (never a bare error code). Any other 4xx (a 409 conflict, a 422…) does not prove that nothing
+  // was saved, so it stays unclear below, held as before. A 401/403/404 whose text says the edit was persisted
+  // contradicts itself: it is no refusal, so it falls through and stays unclear (held), as every non-400 did before.
+  // A bare error code (`FORBIDDEN`) is no words: the refusal shows the generic copy.
   const raw = rawText(res.error);
+  if ((status === 401 || status === 403 || status === 404) && !(raw !== null && persistedThenFailed(raw, v.id))) {
+    return { kind: 'refused', text: raw !== null && !BARE_CODE.test(raw.trim()) ? daemonText(res.error) : '', tooLarge: false };
+  }
   // A 400 with no readable text (none, or only blanks) cannot be told apart from a post-save failure: its outcome is unknown. Core has
   // already released its lock (a 4xx is 'failed' there), so the page holds it itself (SandboxPanel's tab hold),
   // until a status read proves the sent block or the person dismisses it.

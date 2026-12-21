@@ -1,4 +1,6 @@
 {
+  "tag.hoody": "Hoody AI",
+  "empty.computer": "Komputer menjalankan aplikasi, agen, dan Bot Anda.",
   "tab.text": "Teks dan tombol",
   "tab.feedback": "Status ringkas dan notifikasi singkat",
   "sec.keys": "Petunjuk keyboard",
@@ -80,7 +82,6 @@
   "stats.alertsDetail": "perlu tindakan Anda",
   "sec.tags": "Tag, penanda, dan baris daftar",
   "sec.tagsDesc": "Tag memberi label pada baris dan tidak berubah sendiri. Status terkini tampil dalam lencana oval. Monogram menggantikan logo penyedia. Setiap baris daftar adalah satu tombol: penanda dalam kotak tetap, nama sesuai ejaannya, informasi redup di akhir, dan satu warna latar untuk sorotan serta fokus (seperti pada daftar penyedia di pemilih model).",
-  "tag.provider": "OpenRouter",
   "tag.included": "Termasuk",
   "tag.current": "Saat ini",
   "tag.needsKey": "Perlu kunci",
@@ -130,7 +131,6 @@
   "compact.errorDefault": "Teks bawaan",
   "sec.emptyPage": "Halaman kosong",
   "empty.title": "Komputer Anda ada di sini",
-  "empty.body": "Komputer menjalankan aplikasi, agen, dan Bot Anda. Komputer pertama gratis.",
   "empty.action": "Dapatkan komputer",
   "empty.guide": "Cara kerja komputer",
   "empty.hint": "untuk mendapatkannya",

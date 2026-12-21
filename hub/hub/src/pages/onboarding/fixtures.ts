@@ -54,6 +54,11 @@ export function resetFixtureServer(): void {
 export default defineFixtures({
   default: 'ready',
   states: {
+    buyer: none('unavailable'),
+    eligible: none('invite', { full: true }),
+    availabilityUnread: none('invite', { partial: true }),
+    replacing: none('replacing'),
+    paidReserved: none('paidReserved'),
     // The computer runs: every step done, Open my computer, the answers folded (question 1 answered).
     ready: [list([raw('running')]), ...answeredTwo],
     // The computer runs under a 100-character name with no dash (the longest the name rule allows, no break in it).

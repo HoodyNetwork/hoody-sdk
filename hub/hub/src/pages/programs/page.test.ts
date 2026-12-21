@@ -197,7 +197,8 @@ describe('programs page', () => {
 
   it('shows the error state with a retry', async () => {
     await renderPage(page, { state: 'error' });
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(await screen.findByText(strings['st.failed'].replace('{{name}}', 'atlas'))).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 
   it('explains a computer that does not let the Hub read its programs', async () => {

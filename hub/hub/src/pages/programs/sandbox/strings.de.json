@@ -283,7 +283,7 @@
   "np.out.refused": "Der Computer hat das Programm nicht hinzugefügt.",
   "np.out.refusedOnce": "Der Computer hat das Programm nicht gestartet.",
   "np.out.tooLarge": "Das ist mehr, als der Computer in einer Anfrage annimmt.",
-  "np.out.read": "Die Programme dieses Computers konnten nicht gelesen werden. Es wurde nichts gesendet. Versuche es erneut.",
+  "np.out.unchecked": "Die Programmliste ließ sich nicht prüfen. Es wurde nichts gesendet.",
   "np.out.taken": "Auf diesem Computer gibt es bereits ein Programm namens {{name}}. Es wurde nichts gesendet.",
   "np.out.takenOnce": "Ein temporäres Programm namens {{name}} ist bereits vorhanden. Wähle einen anderen Namen. Es wurde nichts gesendet.",
   "np.out.held": "Für eine frühere Anfrage zu {{name}} steht die Antwort noch aus. Es wurde daher nichts weiter gesendet.",

@@ -9,6 +9,7 @@ import { graphemes, scrollStart } from '../prim/Caret';
 import { FieldSwatch } from '../prim/FieldSwatch';
 import { centerWidth, Layer } from '../prim/Overlay';
 import { hubKey, type HubKey } from './hubKey';
+import { useKeyHint } from '../prim/hintScope';
 import type { ShellKeymap } from './keymap';
 
 /** The shell's keymap, for its status line and overlays. */
@@ -70,13 +71,23 @@ export function Modal({ title, width = 72, onClose, onKey, footer, tone, top = '
       <Text colour="line">{'─'.repeat(inner)}</Text>
       <Box dir="column" shrink={1}>{children}</Box>
       {footer && <Text colour="faint" truncate>{footer}</Text>}
+      <FooterHint footer={footer} />
     </Layer>
   );
+}
+
+/** Inside the layer (its key source): the status line says what the footer says, not the page's keys (hintScope.ts).
+ *  The footer stays in the panel too: in mono the scrim hides the status line. */
+function FooterHint({ footer }: { footer: string | undefined }): null {
+  useKeyHint(footer ? { keys: [footer] } : null);
+  return null;
 }
 
 /** One line of text an overlay edits itself: printable keys, Backspace, Ctrl+U (clear), Ctrl+W (word), paste-free. */
 export interface LineEdit {
   value: string;
+  /** The line as typed so far, keys not drawn yet included (`value` is the last render's). */
+  now(): string;
   set(v: string): void;
   /** True when the key edited the line. */
   onKey(k: HubKey): boolean;
@@ -89,6 +100,7 @@ export function useLineEdit(initial = ''): LineEdit {
   latest.current = value;
   return {
     value,
+    now: () => latest.current,
     set(v) { latest.current = v; set(v); },
     onKey(k) {
       // The latest value is kept here, not only in state: keys typed faster than a render each see the one before.
@@ -115,7 +127,9 @@ export function LineView({ edit, placeholder, mask }: { edit: LineEdit; placehol
   const [w, setW] = useState(0);
   const from = scrollStart(shown, shown.length, Math.max(0, w - 2), 0);
   return (
-    <Box dir="row" height={1} onSize={(width) => setW(width)}>
+    // A search line is a searchbox in the semantics tree, named by its placeholder, its text as the value. A masked line
+    // (a passcode) adds no node: its dots are all that is drawn.
+    <Box dir="row" height={1} onSize={(width) => setW(width)} {...(mask ? {} : { sem: { role: 'searchbox' as const, name: placeholder ?? '', value: edit.value } })}>
       <Text colour="blueText">{'› '}</Text>
       {shown === '' && placeholder ? (
         <Text truncate grow={1}><Text inverse> </Text><Text colour="faint">{placeholder}</Text></Text>
@@ -145,6 +159,10 @@ export interface PickItem {
   /** Checked: the current choice (drawn with ✓, not by colour alone). */
   checked?: boolean;
   disabled?: boolean;
+  /** The name in the semantics tree when the label carries a drawn mark (a computer's "● atlas": "atlas"). */
+  name?: string;
+  /** A state the label draws as a mark, in words, for the semantics tree ("Running"). */
+  state?: string;
 }
 
 /** Arrow keys over a list: returns the new active index for the key, or null when the key is not a list key. */
@@ -204,7 +222,7 @@ export function PickList({ items, active, onPick, onHover, rows }: { items: read
   useEffect(() => { if (!keep) held.current = null; });
   const shown = lines.slice(start, start + Math.max(1, rows));
   return (
-    <Box dir="column">
+    <Box dir="column" sem={{ role: 'listbox' }}>
       {start > 0 && <Text colour="faint">{'  ↑ more'}</Text>}
       {shown.map((l, n) =>
         l.kind === 'head' ? (
@@ -230,8 +248,14 @@ function Row({ item, on, onPress, onOver }: { item: PickItem; on: boolean; onPre
   const mark = <Text colour="focus" shrink={0}>{gutterText(on ? 'cursor' : 'none') + ' '}</Text>;
   // A row that cannot be picked is faint and dim (the kit Button's disabled look): faint alone is no colour in mono.
   return (
-    // A plain box, not a focusable: the overlay owns the keys, and a click must not move the page's focus.
-    <Box dir="row" height={1} onPress={item.disabled ? undefined : onPress} bg={on ? 'selected' : undefined} {...(onOver && !item.disabled ? { raw: { onMouseMove: onOver } } : {})}>
+    // A plain box, not a focusable: the overlay owns the keys, and a click must not move the page's focus. In the
+    // semantics tree an option named by its label alone (the cursor, the swatch and the ✓ are drawn marks), with the
+    // active row as selected, the current choice as checked, and its place or keys as the description.
+    <Box
+      dir="row" height={1} onPress={item.disabled ? undefined : onPress} bg={on ? 'selected' : undefined}
+      sem={{ role: 'option', name: item.name ?? item.label, selected: on, ...(item.checked ? { checked: true } : {}), ...(item.disabled ? { disabled: true } : {}), ...(item.state || item.detail || item.keys?.length ? { description: [item.state, item.detail, item.keys?.join(' ')].filter(Boolean).join(' · ') } : {}) }}
+      {...(onOver && !item.disabled ? { raw: { onMouseMove: onOver } } : {})}
+    >
       {mark}
       {item.swatch ? <Box shrink={0} width={3}><FieldSwatch value={item.swatch} /></Box> : null}
       <Text colour={item.disabled ? 'faint' : 'ink'} bold={on} dim={item.disabled} truncate grow={1} shrink={1}>

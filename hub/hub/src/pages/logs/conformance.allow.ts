@@ -46,7 +46,7 @@ export const allow: PageAllow = {
     'view.tsx': 3,
   },
   'layout.state': {
-    'parts/Bands.tsx': 6,
+    'parts/Bands.tsx': 7, // +1: the failed log read (ComputerReads) replaces the content; no kit holder with state yet
     'parts/Inspector.tsx': 2,
     'parts/LogList.tsx': 1,
     'parts/ProgramOutput.tsx': 4,

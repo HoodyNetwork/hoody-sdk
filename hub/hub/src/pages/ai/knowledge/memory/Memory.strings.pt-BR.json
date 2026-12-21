@@ -64,6 +64,7 @@
   "col.tool": "Ferramenta",
   "col.strength": "Força",
   "col.confidence": "Confiança",
+  "confidence.pct": "{{n}}%",
   "col.updated": "Atualizado",
   "col.when": "Quando",
   "strength": "Força {{n}} de 10",

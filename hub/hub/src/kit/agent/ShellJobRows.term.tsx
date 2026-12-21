@@ -10,7 +10,7 @@ import { Box, Text } from '@term/prim';
 import { Pressable, type Colour } from '@term/kit';
 import { TextButton } from '../controls/Link';
 import { useStrings } from '../strings';
-import { attemptWords, jobName, shownShellJobs, stateWords } from './ShellJobRows.pure';
+import { attemptWords, jobLine, jobName, shownShellJobs, stateWords } from './ShellJobRows.pure';
 import strings from './ShellJobRows.strings.en.json';
 
 export type { ShellJobRowsProps, ShownJob } from './ShellJobRows';
@@ -30,7 +30,8 @@ export const ShellJobRows: typeof Web.ShellJobRows = ({ stops, now }) => {
     <Box dir="column" shrink={0} sem={{ role: 'list', name: t('sj.list') }}>
       {shown.map(({ row: r, listed }) => {
         const name = jobName(r, t);
-        const a = snap.attempts.get(r.jobId);
+        const line = jobLine(r);
+        const a =snap.attempts.get(r.jobId);
         const can = stops.canStop(r.jobId);
         const gated = can.k === 'refused' && can.why === 'capability';
         const kind = !listed ? 'gone' : r.state === 'ended' ? 'ended' : r.state === 'unknown' ? 'unknown' : 'running';
@@ -50,8 +51,8 @@ export const ShellJobRows: typeof Web.ShellJobRows = ({ stops, now }) => {
             </Box>
             <Box dir="column" shrink={0} padX={2}>
               <Text colour="muted">{(listed ? stateWords(r, now, t) : t('sj.notListed')) + (listed && gated && !a ? ` · ${t('sj.stops')}` : '')}</Text>
-              {listed && r.lastLine ? (
-                <Box dir="row" shrink={0} border={['left']} borderColour="line" padX={1}><Box grow={1} shrink={1}><Text colour="muted" truncate>{r.lastLine}</Text></Box></Box>
+              {listed && line ? (
+                <Box dir="row" shrink={0} border={['left']} borderColour="line" padX={1}><Box grow={1} shrink={1}><Text colour="muted" truncate>{line}</Text></Box></Box>
               ) : null}
               {a && (
                 <Box dir="row" gap={2} shrink={0}>

@@ -9,9 +9,9 @@
  Demo                  │  [Up one folder] │ ● SG atlas · █ Personal ▾ /              [Find] [+ New folder] [Upload] [⋯]
  Vault                 │                ┌─ To: computer ───────────────────────────────────────────────────────────────┐
                        │  / Search      │ ┃ /  Find a computer                                                         │
-On atlas ▾             │                │  (•) ● SG atlas                                  Singapore · n12  █ Personal │
- Programs              │    [ ] Name    │  ( ) ○ SG cedar Stopped                          Singapore · n12  █ Personal │
- Schedules             │    [ ] Folder b│  ( ) ○ US fjord Paused                           Ashburn · ash-3  █ Personal │
+On atlas ▾             │                │  (•) ● SG atlas                          Singapore · Swift Otter  █ Personal │
+ Programs              │    [ ] Name    │  ( ) ○ SG cedar Stopped                  Singapore · Swift Otter  █ Personal │
+ Schedules             │    [ ] Folder b│  ( ) ○ US fjord Paused                      Ashburn · Vivid Hawk  █ Personal │
  Scripts               │    [ ] Folder c└──────────────────────────────────────────────────────────────────────────────┘
  Logs                  │    [ ] Folder etc                                     Oct 21, 2025, 6:13 AM    Folder        ⋯
  Tunnels               │    [ ] Folder home                                    Oct 20, 2025, 6:13 AM    Folder        ⋯
@@ -37,4 +37,4 @@ Account                │  ▸ How do I mount the files on Linux without a desk
  Support             2 │
                        │
 hub.example.test       │
- Typing · Esc leaves the field · Ctrl+K commands
+ Typing · page shortcuts paused

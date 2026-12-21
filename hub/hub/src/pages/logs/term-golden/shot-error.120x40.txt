@@ -5,19 +5,19 @@
  Bots                  │  (•) Everything  ( ) Visits  ( ) Bots  ( ) Changes  ( ) Scripts  ( ) Programs [More ▾]
  Email                 │  │ Computer · Not loaded ▾ Result ▾  When: 1 hour │ / Search
  Domains               │                                                                     [□ off] Live [Refresh] [⋯]
- Board                 │  ! Some of these logs could not be read. The rows below are only the changes made  [Try again]
- Demo                  │    to this computer.
- Vault                 │
-                       │    Time     Result   From    What happened                                 Visitor
-On this computer       │    ── Today ──
- Programs              │  ▌ 08:35:00          Changes Computer started
- Schedules             │    06:25:00          Changes Computer renamed
- Scripts               │    04:15:00          Changes Realm assigned
-▌Logs                  │    02:05:00          Changes SSH key replaced
- Tunnels               │    ── Yesterday ──
- Notes                 │    23:55:00          Changes Computer stopped
- AI                    │    21:45:00          Changes Program started
- VMs                   │
+ Board                 │  !  Some of these logs could not be read. The rows below are only the       Try again  Details
+ Demo                  │     changes made to this computer.
+ Vault                 │     The server had a problem. Try again in a moment.
+                       │
+On this computer       │    Time     Result   From    What happened                                 Visitor
+ Programs              │    ── Today ──
+ Schedules             │  ▌ 08:35:00          Changes Computer started
+ Scripts               │    06:25:00          Changes Computer renamed
+▌Logs                  │    04:15:00          Changes Realm assigned
+ Tunnels               │    02:05:00          Changes SSH key replaced
+ Notes                 │    ── Yesterday ──
+ AI                    │    23:55:00          Changes Computer stopped
+ VMs                   │    21:45:00          Changes Program started
                        │
                        │
                        │

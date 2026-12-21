@@ -30,13 +30,22 @@ function clean(p: PageSession): void {
   expect(p.frame).not.toContain('could not be drawn');
 }
 
+test('server choices never expose a slice hostname in the frame or radio names', async () => {
+  s = await renderPage({ page: 'computers', path: '/computers?get=1', cols: 120, rows: 40, fx: 'names' });
+  await s.settle();
+  const names = queryAllByRole(tree(s), 'radio', {}).map((r) => r.name).join(' ');
+  expect(names).toContain('Bright Lynx');
+  expect(names + s.frame).not.toMatch(/paid-[a-f0-9]{24}|free-amber-hawk|node-den-1/i);
+  clean(s);
+}, 240_000);
+
 test('120x40: a live paid plan and no computer: Get a computer opens the drawer on the paid server', async () => {
   s = await renderPage({ page: 'computers', path: '/computers', cols: 120, rows: 40, fx: 'paidOnlyWaiting' });
   await s.settle();
   await press(s, 'button', strings['zero.empty.create']);
   await s.settle();
   expect(queryAllByRole(tree(s), 'dialog', { name: strings['create.title'] }).length).toBeGreaterThan(0);
-  expect(s.frame).toContain('fra-7');
+  expect(s.frame).toContain('Bright Lynx');
   expect(s.frame).not.toContain(strings['create.noServers']);
   clean(s);
 }, 240_000);
@@ -48,7 +57,7 @@ test('120x40: an expired old server and a live paid plan: Get a computer, never 
   await press(s, 'button', strings['zero.empty.create']);
   await s.settle();
   expect(queryAllByRole(tree(s), 'dialog', { name: strings['create.title'] }).length).toBeGreaterThan(0);
-  expect(s.frame).toContain('fra-7');
+  expect(s.frame).toContain('Bright Lynx');
   expect(s.frame).not.toContain(strings['create.noServers']);
   clean(s);
 }, 240_000);
@@ -67,8 +76,8 @@ test('120x40: a paid plan still being set up: Get a computer opens and says why,
   s = await renderPage({ page: 'computers', path: '/computers?get=1', cols: 120, rows: 40, fx: 'paidOnlySettingUp' });
   await s.settle();
   expect(queryAllByRole(tree(s), 'dialog', { name: strings['create.title'] }).length).toBeGreaterThan(0);
-  expect(s.frame).toContain(strings['create.sum.paidSettingUp']);
-  expect(s.frame).not.toContain(strings['create.sum.noneServer']);
+  expect(s.frame).toContain(strings['create.paidSettingUp']);
+  expect(s.frame).not.toContain(strings['create.noServers']);
   clean(s);
 }, 240_000);
 
@@ -76,15 +85,14 @@ test('120x40: a plan just bought that names no server yet: the drawer says it is
   s = await renderPage({ page: 'computers', path: '/computers?get=1', cols: 120, rows: 40, fx: 'paidOnlyUnplaced' });
   await s.settle();
   expect(queryAllByRole(tree(s), 'dialog', { name: strings['create.title'] }).length).toBeGreaterThan(0);
-  expect(s.frame).toContain(strings['create.sum.paidSettingUp']);
-  expect(s.frame).not.toContain(strings['create.sum.noneServer']);
+  expect(s.frame).toContain(strings['create.paidSettingUp']);
   expect(s.frame).not.toContain(strings['create.noServers']);
   clean(s);
 }, 240_000);
 
 // A paid server becomes ready while Get a computer is open (bought in another tab): the default follows it until the
 // person opens the Server list; one they opened and kept is never swapped.
-const plateLine = (p: PageSession): string => p.frame.split('\n').find((l) => l.includes(strings['create.sum.new'].split('{{')[0]!)) ?? '';
+const pickedServer = (p: PageSession) => queryAllByRole(tree(p), 'radio', { name: /Vivid Hawk|free|Bright Lynx/i, checked: true })[0]?.name;
 async function openWithFree(fx: string): Promise<PageSession> {
   planBought.on = false;
   const p = await renderPage({ page: 'computers', path: '/computers', cols: 120, rows: 40, fx });
@@ -92,7 +100,7 @@ async function openWithFree(fx: string): Promise<PageSession> {
   await press(p, 'button', strings['action.get']);
   await p.settle();
   expect(queryAllByRole(tree(p), 'dialog', { name: strings['create.title'] }).length).toBeGreaterThan(0);
-  expect(plateLine(p)).not.toContain('fra-7');
+  expect(pickedServer(p)).toMatch(/Vivid Hawk|free/i);
   return p;
 }
 async function planReady(p: PageSession): Promise<void> {
@@ -105,29 +113,29 @@ async function planReady(p: PageSession): Promise<void> {
 test('120x40: untouched, a paid server becoming ready becomes the server Get a computer sends to', async () => {
   s = await openWithFree('paidLaterOverFree');
   await planReady(s);
-  expect(plateLine(s)).toContain('fra-7');
+  expect(pickedServer(s)).toContain('Bright Lynx');
   clean(s);
 }, 240_000);
 
 test('120x40: the free server pressed in Where it runs: a paid server becoming ready never replaces it', async () => {
   s = await openWithFree('paidLaterOverFree');
-  const before = plateLine(s);
-  const picked = queryAllByRole(tree(s), 'radio', { name: /ash-3|free/i });
+  const before = pickedServer(s);
+  const picked = queryAllByRole(tree(s), 'radio', { name: /Vivid Hawk|free/i });
   expect(picked.length).toBeGreaterThan(0);
   act(picked[0]!, 'press');
   await s.settle();
   await planReady(s);
-  expect(plateLine(s)).toBe(before);
-  expect(plateLine(s)).not.toContain('fra-7');
+  expect(pickedServer(s)).toBe(before);
+  expect(pickedServer(s)).not.toContain('Bright Lynx');
   clean(s);
 }, 240_000);
 
-// A payment due is paid in Billing: the plate says so, and never borrows the hold's "Start it again".
+// A payment due is paid in Billing: the server row says so, and never borrows the hold's "Start it again".
 test('120x40: a paid plan with a payment due: the drawer says to pay it in Billing', async () => {
   s = await renderPage({ page: 'computers', path: '/computers?get=1', cols: 120, rows: 40, fx: 'paidOnlyPastDue' });
   await s.settle();
   expect(queryAllByRole(tree(s), 'dialog', { name: strings['create.title'] }).length).toBeGreaterThan(0);
-  expect(s.frame).toContain(strings['create.sum.paidPastDue']);
+  expect(s.frame).toContain(strings['create.paidPastDue']);
   expect(s.frame).toContain(strings['create.sum.fixPaidPay']);
   expect(s.frame).not.toContain(strings['create.sum.fixPaidBilling']);
   expect(queryAllByRole(tree(s), 'link', { name: strings['create.sum.fixPaidPay'] }).length).toBeGreaterThan(0);
@@ -144,17 +152,15 @@ test('120x40: Copy on a paid server with a payment due says why, never "No room"
   await s.settle();
   expect(queryAllByRole(tree(s), 'dialog', { name: strings['copyd.title'].replace('{{name}}', 'borealis') }).length).toBeGreaterThan(0);
   const flat = s.frame.replace(/\s+/g, ' ');
-  expect(flat).toContain(`${strings['create.sum.notReady']} ${strings['create.sum.paidPastDue']}`);
+  expect(flat).toContain(`${strings['create.paidPastDue']}`);
   expect(flat).not.toContain(strings['copyd.noServer'].replace('{{name}}', 'borealis'));
   clean(s);
 }, 240_000);
 
-// The footer sits right under the plate at every size here: the plate gives the reason, the footer what to do about
-// it, and neither sentence is on screen twice.
-test('120x40: a paid server on hold: the reason is said once (the plate), then where it is fixed, once (the footer)', async () => {
+test('120x40: the Server row gives the hold and its recovery once', async () => {
   s = await renderPage({ page: 'computers', path: '/computers?get=1', cols: 120, rows: 40, fx: 'paidOnlyHeld' });
   await s.settle();
-  const why = `${strings['create.sum.notReady']} ${strings['create.sum.paidHeld']}`;
+  const why = `${strings['create.paidHeld']}`;
   expect(s.frame.split(why).length - 1).toBe(1);
   const fix = strings['create.sum.fixPaidBilling'];
   expect(s.frame.split(fix).length - 1).toBe(1);
@@ -162,25 +168,21 @@ test('120x40: a paid server on hold: the reason is said once (the plate), then w
   clean(s);
 }, 240_000);
 
-// A short screen scrolls the plate out of view: the footer then carries the reason in short and the next step on one
-// line, and the long sentence is nowhere a second time.
-test.each([['paidOnlyHeld', 'create.sum.shortHeld', 'create.sum.fixPaidBilling', 'create.sum.paidHeld'], ['paidOnlyPastDue', 'create.sum.shortPastDue', 'create.sum.fixPaidPay', 'create.sum.paidPastDue']] as const)('80x24: %s: the footer says the reason in short and what to do, on one line, once', async (fx, short, fix, long) => {
+test.each([['paidOnlyHeld', 'create.sum.shortHeld', 'create.sum.fixPaidBilling'], ['paidOnlyPastDue', 'create.sum.shortPastDue', 'create.sum.fixPaidPay']] as const)('80x24: %s keeps a short reason visible and its recovery in the form', async (fx, short, fix) => {
   s = await renderPage({ page: 'computers', path: '/computers?get=1', cols: 80, rows: 24, fx });
   await s.settle();
   const line = s.frame.split('\n').find((l) => l.includes(strings[short]));
   expect(line).toBeDefined();
-  expect(line).toContain(strings[fix]);
-  expect(line!.indexOf(strings[short])).toBeLessThan(line!.indexOf(strings[fix]));
-  expect(s.frame.split(strings[fix]).length - 1).toBe(1);
-  expect(s.frame).not.toContain(strings[long]);
+  expect(s.frame.split(strings[short])).toHaveLength(2);
+  expect(queryAllByRole(tree(s), 'link', { name: strings[fix] })).toHaveLength(1);
   clean(s);
 }, 240_000);
 
-test('120x40: a picked server whose size could not be read says so, never "once a server is picked"', async () => {
+test('120x40: a failed live capacity read keeps the plan limits on the selected server', async () => {
   s = await renderPage({ page: 'computers', path: '/computers?get=1', cols: 120, rows: 40, fx: 'paidOnlyOneDown' });
   await s.settle();
-  expect(s.frame).toContain('fra-7');
-  expect(s.frame).toContain(strings['create.sum.sizeUnread']);
-  expect(s.frame).not.toContain(strings['create.sum.sizeUnknown']);
+  expect(s.frame).toContain('Bright Lynx');
+  expect(s.frame).toContain('4 vCPU · 8 GB RAM');
+  expect(s.frame).not.toContain(strings['create.sizeUnavailable']);
   clean(s);
 }, 240_000);

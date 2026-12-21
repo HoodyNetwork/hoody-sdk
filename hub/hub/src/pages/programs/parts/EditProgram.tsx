@@ -183,10 +183,12 @@ export function useEditProgram({ part, target, rows, refetch, blocked }: EditOpt
   }, [all, changes, part, target, rows, blocked, asked, fits, waiting, touched, check, said, refetch]);
 }
 
-/** The drawer. Mounted only while asked: each opening reads the program afresh. */
-export function EditDrawer({ api }: { api: EditApi }) {
+/** The drawer. Mounted only while asked: each opening reads the program afresh. `rowKey`: the program whose inspector
+ *  draws it. An ask made for another program is never drawn here, not even for the one render before the page cancels
+ *  it (Back to another program). */
+export function EditDrawer({ api, rowKey }: { api: EditApi; rowKey: string }) {
   const a = api.asked;
-  return a ? <EditForm key={`${a.part}|${a.key}`} api={api} ask={a} /> : null;
+  return a && a.key === rowKey ? <EditForm key={`${a.part}|${a.key}`} api={api} ask={a} /> : null;
 }
 
 function EditForm({ api, ask }: { api: EditApi; ask: EditAsk }) {

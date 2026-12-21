@@ -21,4 +21,4 @@
  ││                                                                          ││
  └│                                                       [Cancel]   Attach  │┘
  [└──────────────────────────────────────────────────────────────────────────┘]
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

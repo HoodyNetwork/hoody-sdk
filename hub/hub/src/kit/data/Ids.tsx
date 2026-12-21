@@ -1,10 +1,11 @@
 // References and copyable text: CopyButton, IdChip (a masked id with copy), CopyField (a value in a field with copy),
 // CodeBlock (a command or config to copy) and the inline CodeLine, plus the shell reading that colours a CodeBlock.
 // A full 24-hex id never shows on screen, only its masked form; copying still gives the person the whole value.
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, IconButton, cx } from '../controls/Button';
 import { ExtLink, holdsId, safeShown, secretShape, webAddress } from '../controls/Link';
 import { SR_ONLY } from '../controls/SrOnly';
+import { stripShown } from '../bidiCopy';
 import { useStrings } from '../strings';
 import kitStrings from '../strings.en.json';
 import idStrings from './Ids.strings.en.json';
@@ -14,10 +15,12 @@ export type { CodeLang, CodePart, CodePlaceholder, ShellState, ShellToken } from
 import s from './Ids.module.css';
 import { HL_LANGS, ansiLines, ansiTokens, highlight, highlightLines, stripAnsi, type AnsiToken, type HlLang, type HlToken } from './highlight';
 
-/** Copy text; resolves true when the clipboard took it. */
-export async function copyText(text: string): Promise<boolean> {
+/** Copy text; resolves true when the clipboard took it. The isolates an RTL page drew its Latin runs with are for the eye
+ *  only (kit/bidiCopy.ts): a copied command reaches the clipboard without them. `exact`: a raw value (a secret, anything
+ *  a person stored) goes byte for byte, its own directional marks included. */
+export async function copyText(text: string, exact = false): Promise<boolean> {
   try {
-    await navigator.clipboard.writeText(text);
+    await navigator.clipboard.writeText(exact ? text : stripShown(text));
     return true;
   } catch {
     return false;
@@ -26,15 +29,15 @@ export async function copyText(text: string): Promise<boolean> {
 
 /** A copy action with a short-lived "copied" / "failed" state. `null` (nothing to copy) reads as failed. `onWritten`
  *  (optional, per press) runs once that press's clipboard write succeeded, never on a refusal. */
-export function useCopy(): [state: 'idle' | 'copied' | 'failed', copy: (text: string | null, onWritten?: () => void) => void] {
+export function useCopy(): [state: 'idle' | 'copied' | 'failed', copy: (text: string | null, onWritten?: () => void, exact?: boolean) => void] {
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
   // Only the latest press shows its answer: an earlier, slower clipboard write cannot overwrite it.
   const seq = useRef(0);
-  const copy = useCallback((text: string | null, onWritten?: () => void) => {
+  const copy = useCallback((text: string | null, onWritten?: () => void, exact = false) => {
     const mine = ++seq.current;
-    void (text === null ? Promise.resolve(false) : copyText(text)).then((ok) => {
+    void (text === null ? Promise.resolve(false) : copyText(text, exact)).then((ok) => {
       if (ok) onWritten?.();
       if (mine !== seq.current) return;
       setState(ok ? 'copied' : 'failed');
@@ -53,9 +56,10 @@ export type CopyButtonProps = {
   /**
    * `primary`: the view's one thing to copy (Referrals' main link) as the kit's primary Button. Its visible text is
    * `label`, always (also its name: label-in-name holds); a copy turns its chip glyph into a check for 1.2 s and the status line says
-   * it. No tooltip: the label says it.
+   * it. No tooltip: the label says it. `secondary`: a labelled copy that stands beside other content as the kit's secondary
+   * Button (a banner's address); its visible text and name are `label`.
    */
-  variant?: 'icon' | 'primary';
+  variant?: 'icon' | 'primary' | 'secondary';
   /** `sm` (default: the kit's small size, `--ctl-h-sm`; the touch minimum on a coarse pointer) or `md` (the regular
    *  control height). */
   size?: 'sm' | 'md';
@@ -63,6 +67,9 @@ export type CopyButtonProps = {
   isDisabled?: boolean;
   /** Extra class for the component root. */
   className?: string;
+  /** The value is raw, something a person stored (a script, a note): copied byte for byte, also on an RTL page. Leave
+   *  it off for text the page builds with `t()`, whose isolates the copy takes out (kit/bidiCopy.ts). */
+  exact?: boolean;
 } & (
   | { /** The text to copy. */ text: string; getValue?: never; secret?: never }
   | {
@@ -70,7 +77,7 @@ export type CopyButtonProps = {
        *  (shown as a failed copy, never as copied). */
       getValue: () => string | null;
       text?: never;
-      /** What `getValue` gives is a secret (a held key or token): the web copies it as any text; the terminal asks
+      /** What `getValue` gives is a secret (a held key or token): the web copies it byte for byte; the terminal asks
        *  the screen at the press, as SecretField's own Copy does, and says so when it may not copy. */
       secret?: boolean;
     }
@@ -98,10 +105,12 @@ export function CopyStatus({ state, done, failed }: { state: 'idle' | 'copied' |
   );
 }
 
-/** An icon button that copies; the icon turns into a check for 1.2 s (no toast). `variant="primary"`: a labelled primary Button. */
-export function CopyButton({ text, getValue, label, withLabel, variant = 'icon', size = 'sm', isDisabled, className }: CopyButtonProps) {
+/** An icon button that copies; the icon turns into a check for 1.2 s (no toast). `variant="primary"`: a labelled primary Button;
+ *  `variant="secondary"`: a labelled secondary Button. */
+export function CopyButton({ text, getValue, secret, exact, label, withLabel, variant = 'icon', size = 'sm', isDisabled, className }: CopyButtonProps) {
   const [state, copy] = useCopy();
-  const press = () => copy(getValue ? readValue(getValue) : (text ?? ''));
+  // A secret, or a value the caller marks raw: copied byte for byte.
+  const press = () => copy(getValue ? readValue(getValue) : (text ?? ''), undefined, secret === true || exact === true);
   if (variant === 'primary')
     return (
       <>
@@ -116,9 +125,9 @@ export function CopyButton({ text, getValue, label, withLabel, variant = 'icon',
   const icon = state === 'copied' ? 'check' : 'copy';
   return (
     <>
-      {withLabel ? (
+      {withLabel || variant === 'secondary' ? (
         // aria-label equals the shown label: a caller finds its copy by it (keys MintPanels' `c` key).
-        <Button variant="ghost" size={size} icon={icon} className={className} isDisabled={isDisabled} onPress={press} aria-label={label}>
+        <Button variant={variant === 'secondary' ? 'secondary' : 'ghost'} size={size} icon={icon} className={className} isDisabled={isDisabled} onPress={press} aria-label={label}>
           {label}
         </Button>
       ) : (
@@ -282,6 +291,9 @@ export interface CodeBlockProps {
    * gives the exact stored text and this block's Copy would give the reformatted one.
    */
   noCopy?: boolean;
+  /** The code is raw, something a person stored (a script, a version's diff): Copy writes it byte for byte, also on an
+   *  RTL page. Leave it off for code a page builds with `t()` (CopyButton `exact`). */
+  exact?: boolean;
   /** Extra class for the component root. */
   className?: string;
 }
@@ -394,31 +406,47 @@ function Placeholder({ name }: { name: string }) {
   );
 }
 
+/** One trailing newline ends the last line; it is not an empty line of its own (Copy keeps it). */
+const shownLines = (text: string): string[] => (text.endsWith('\n') ? text.slice(0, -1) : text).split('\n');
+
+/** A block's lines in colour, by its language: shell, terminal output, a highlighted language, or null (plain). `shown`
+ *  is the block's shown lines (escapes stripped for terminal output), `code` the raw code the ANSI colours come from. */
+function colouredLines(code: string, shown: string[], lang: CodeBlockProps['lang']): ReactNode[][] | null {
+  const hl = hlLang(lang);
+  return isShell(lang)
+    ? shellLines(shown)
+    : lang === 'ansi'
+      ? ansiLines(code).map((line) => line.map((t, k) => <AnsiTok key={k} t={t} />))
+      : hl
+      ? highlightLines(shown.join('\n'), hl).map((line) => line.map((t, k) => <HlTok key={k} t={t} />))
+      : null;
+}
+
 /** A command, config or output on its own lines in a box, with Copy; `lines` makes it captioned steps, each with its
  * own Copy and one Copy all for multiple steps. Use CodeLine for one short typed value inside a sentence or StepList row,
  * CopyField for a single labelled value that is not code, IdChip for an id. */
-export function CodeBlock({ code, fullText, lines, label, header, wrap, prompt, lang, placeholderReason, footer, maxHeight, noCopy, className }: CodeBlockProps) {
+export function CodeBlock({ code, fullText, lines, label, header, wrap, prompt, lang, placeholderReason, footer, maxHeight, noCopy, exact, className }: CodeBlockProps) {
   const t = useStrings(kitStrings);
   const ti = useStrings(idStrings);
-  if (!lines) {
-    // Terminal output is copied and shown as a person sees it: no escape or control character.
+  // The colouring is the costly part of a block: worked out again only when its code or language changes (a reply being
+  // written draws its finished blocks again on every token).
+  // Terminal output is copied and shown as a person sees it: no escape or control character. The text and its lines are
+  // prepared once with the colouring.
+  const prepared = useMemo(() => {
+    if (lines) return null;
     const text = lang === 'ansi' ? stripAnsi(code ?? '') : (code ?? '');
-    // One trailing newline ends the last line; it is not an empty line of its own (Copy keeps it).
-    const shown = (text.endsWith('\n') ? text.slice(0, -1) : text).split('\n');
-    const hl = hlLang(lang);
-    const coloured = isShell(lang)
-      ? shellLines(shown)
-      : lang === 'ansi'
-        ? ansiLines(code ?? '').map((line) => line.map((t, k) => <AnsiTok key={k} t={t} />))
-        : hl
-        ? highlightLines(shown.join('\n'), hl).map((line) => line.map((t, k) => <HlTok key={k} t={t} />))
-        : null;
+    const shown = shownLines(text);
+    return { text, shown, coloured: colouredLines(code ?? '', shown, lang) };
+  }, [lines, code, lang]);
+  if (!lines && prepared) {
+    const { text, shown, coloured } = prepared;
     const copyText = fullText === undefined ? text : lang === 'ansi' ? stripAnsi(fullText) : fullText;
     return (
-      <figure className={cx(s.code, header && s.withHeader, !header && !noCopy && s.withCopy, className)} aria-label={label}>
+      // data-raw: a hand copy of raw code is the browser's too, byte for byte (kit/bidiCopy.ts).
+      <figure className={cx(s.code, header && s.withHeader, !header && !noCopy && s.withCopy, className)} aria-label={label} data-raw={exact ? '' : undefined}>
         {header && <div className={s.stepsHead}>
           <span className={s.stepsTitle}>{header}</span>
-          {!noCopy && <CopyButton text={copyText} label={t('code.copy')} className={s.copyAll} />}
+          {!noCopy && <CopyButton text={copyText} label={t('code.copy')} exact={exact} className={s.copyAll} />}
         </div>}
         <pre
           className={cx(s.pre, wrap === undefined ? s.phoneWrap : wrap && s.wrap, maxHeight === 'md' && s.maxMd)}
@@ -433,32 +461,34 @@ export function CodeBlock({ code, fullText, lines, label, header, wrap, prompt, 
             </span>
           ))}
         </pre>
-        {!header && !noCopy && <CopyButton text={copyText} label={t('code.copy')} className={s.codeCopy} />}
+        {!header && !noCopy && <CopyButton text={copyText} label={t('code.copy')} exact={exact} className={s.codeCopy} />}
         {footer && <figcaption className={s.codeFooter}>{footer}</figcaption>}
       </figure>
     );
   }
   const reason = placeholderReason ?? ti('code.placeholderReason');
   const wrapSteps = wrap ?? true;
-  const texts = lines.map((l) => {
+  // Here lines is set (the block above returns whenever it is not); `?? []` only narrows it for the checker.
+  const steps = lines ?? [];
+  const texts = steps.map((l) => {
     const x = codeLineText(l);
     return (l.lang ?? lang) === 'ansi' && x !== undefined ? stripAnsi(x) : x;
   });
   const all = texts.every((x) => x !== undefined) ? texts.join('\n') : undefined;
   return (
-    <figure className={cx(s.code, s.steps, className)} aria-label={label}>
-      {(label || all === undefined || lines.length > 1) && (
+    <figure className={cx(s.code, s.steps, className)} aria-label={label} data-raw={exact ? '' : undefined}>
+      {(label || all === undefined || steps.length > 1) && (
         <div className={s.stepsHead}>
           {label && <span className={s.stepsTitle}>{label}</span>}
           {all === undefined ? (
             <span className={s.copyHint}>{reason}</span>
-          ) : lines.length > 1 && (
-            <CopyButton text={all} label={ti('code.copyAll')} withLabel className={s.copyAll} />
+          ) : steps.length > 1 && (
+            <CopyButton text={all} label={ti('code.copyAll')} withLabel exact={exact} className={s.copyAll} />
           )}
         </div>
       )}
       <ol className={s.stepList}>
-        {lines.map((line, i) => {
+        {steps.map((line, i) => {
           const text = texts[i];
           const own = line.lang ?? lang;
           const hl = hlLang(own);
@@ -475,7 +505,7 @@ export function CodeBlock({ code, fullText, lines, label, header, wrap, prompt, 
                   {isShell(own) ? shellParts(partsOf(line)) : own === 'ansi' ? ansiParts(partsOf(line)) : hl ? hlParts(partsOf(line), hl) : partsOf(line).map((p, j) => (typeof p === 'string' ? p : <Placeholder key={j} name={p.placeholder} />))}
                 </code>
                 {text !== undefined ? (
-                  <CopyButton text={text} label={copyLabel} className={cx(s.copyCell, s.lineCopy)} />
+                  <CopyButton text={text} label={copyLabel} exact={exact} className={cx(s.copyCell, s.lineCopy)} />
                 ) : (
                   <IconButton icon="copy" size="sm" label={copyLabel} isDisabled disabledReason={reason} className={cx(s.copyCell, s.lineCopy)} />
                 )}

@@ -5,7 +5,7 @@ import { fixtureWorld } from '@core';
 import { setTarget } from '@core/ctx';
 import { beforeEach, expect, it } from 'vitest';
 import './fixtures';
-import { changeLog, replacePowerVm, resetPowerFixtures } from './fixtures.power';
+import { changeLog, replacePowerVm, resetPowerFixtures, restartPowerVm } from './fixtures.power';
 import { resetSnapFixtures, snapLog } from './fixtures.snap';
 import page from './page';
 import strings from './strings.en.json';
@@ -95,5 +95,21 @@ it('a setting typed on one computer is not kept when another computer, with a VM
   // The other computer holds a VM under the same name with the same id: its tab starts over, without the draft.
   show('granite');
   await waitFor(async () => expect((await cpus() as HTMLInputElement).value).toBe(was), { timeout: 20000 });
+  expect(changeLog).toEqual([]);
+}, 60000);
+
+it('a VM started elsewhere while a setting was typed shows its own values read-only, not the draft', async () => {
+  const r = await renderPage(page, { state: 'power-ok', path: '/vms/win11?tab=settings' });
+  const cpus = await screen.findByRole('textbox', { name: strings['settings.cpus'] }, WAIT);
+  const was = (cpus as HTMLInputElement).value;
+  await userEvent.clear(cpus);
+  await userEvent.type(cpus, '7');
+  await userEvent.tab();
+  // The same VM (its id) is started from elsewhere before Save is pressed; both reads read it again.
+  restartPowerVm('win11');
+  await act(async () => { await r.queryClient.invalidateQueries(); });
+  await screen.findByText(strings['settings.chg.why.notStopped'], undefined, { timeout: 20000 });
+  const fact = screen.getAllByText(strings['settings.cpus']).find((el) => el.tagName === 'DT');
+  expect(fact?.nextElementSibling?.textContent).toBe(was);
   expect(changeLog).toEqual([]);
 }, 60000);

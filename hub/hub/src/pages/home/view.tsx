@@ -4,6 +4,7 @@
 // (it never imports a page). Home owns the grid, its own cards, the realm/computer-level states (setup, empty, pick
 // one) and the setup changes.
 import {
+  FreePlanAvailability,
   ActionMenu,
   Button,
   ContextLine,
@@ -30,6 +31,7 @@ import {
 } from '@kit';
 import { hostEnv, useClaimCheck, useCore, useRealms } from '@core';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { availabilityLinks } from '../billing/links';
 import { links as computers } from '../computers/links';
 import { links as guide } from '../guide/links';
 import { links as tour } from '../onboarding/links';
@@ -174,7 +176,7 @@ export default function HomePage() {
   const toggleCustomize = () => setCustomize(customizing ? undefined : '1', { replace: true });
   // Setup draws the Welcome only once its body shows (the setup panel): never over the skeleton or the read error.
   const setupBody = mode !== 'setup' || (!overview.error && !overview.isPending && !!ov?.setup);
-  const reopen = account && setupBody && mode !== 'shared-empty' && !welcome;
+  const reopen = ov?.setup !== 'unavailable' && account && setupBody && mode !== 'shared-empty' && !welcome;
   // A session without the Welcome (an access key) still gets a way back to the tour: the header links it.
   const tourEntry = !account && !!tourTarget && !!mode && mode !== 'setup' && mode !== 'shared-empty';
 
@@ -240,7 +242,7 @@ export default function HomePage() {
       notice={ov ? <Bands bands={ov.bands} onRetry={() => void reread()} /> : undefined}
     >
       {overview.isPending ? (
-        <Loading />
+        ov?.accountEmpty && !ov.shared ? <><Loading /><FreePlanAvailability compact mode="checking" destinations={availabilityLinks} /><HeldSetup /></> : <Loading />
       ) : !ov || !mode ? (
         <section className={s.canvas}>
           {/* A setup send that may have gone through is the account's hold, not the list's: its band and warned Stop
@@ -320,11 +322,9 @@ function Needs({ ov, mode }: { ov: Overview; mode: HomeMode }) {
 
 function Body({ ov, mode, welcome, onHideWelcome, customizing, onCustomize, onDoneCustomizing, onReread, setupError, retrying }: BodyProps) {
   const t = useStrings(strings);
-  const acct = useShellData().account;
   // The dashboard's own state (a hidden checklist, latched milestones) is the shown account's: keyed by its id, not by a
   // display name two accounts may share.
   const shownAccount = useCore().account ?? '';
-  const accountKey = `${acct?.name ?? ''}|${acct?.detail ?? ''}`;
   const account = !ov.shared;
   if (mode === 'shared-empty') return <EmptyShared ov={ov} />;
   const needs = account ? <Needs ov={ov} mode={mode} /> : null;
@@ -334,7 +334,7 @@ function Body({ ov, mode, welcome, onHideWelcome, customizing, onCustomize, onDo
   const heldSetup = <HeldSetup />;
   // The state's own control comes first (SetupPanel, the chooser), Needs you right after it.
   if (mode === 'setup')
-    return <Setup key={accountKey} ov={ov} onReread={onReread} needs={needs} welcome={welcome} onHideWelcome={onHideWelcome} error={setupError} retrying={retrying} />;
+    return <Setup key={shownAccount} ov={ov} onReread={onReread} needs={needs} welcome={welcome} onHideWelcome={onHideWelcome} error={setupError} retrying={retrying} />;
   return (
     <>
       {mode === 'pick-one' && <PickOne ov={ov} />}
@@ -347,6 +347,8 @@ function Body({ ov, mode, welcome, onHideWelcome, customizing, onCustomize, onDo
           {t('setupFailed.title')}
         </Band>
       ) : null}
+      {ov.replacement && <FreePlanAvailability compact mode="replacing" onRefresh={onReread} />}
+      {ov.reserved && <FreePlanAvailability compact mode="paidReserved" onRefresh={onReread} />}
       {mode === 'empty-realm' && <EmptyRealm realm={ov.realm} />}
       <Dashboard key={`${shownAccount}|${ov.realm.id}`} ov={ov} mode={mode} welcome={welcome} onHideWelcome={onHideWelcome} customizing={customizing} onCustomize={onCustomize} onDoneCustomizing={onDoneCustomizing} />
     </>
@@ -371,6 +373,8 @@ function Setup({ ov, onReread, needs, welcome, onHideWelcome, error, retrying }:
   // panel then offers Check again, and an answered Check again starts them again).
   const [polls, setPolls] = useState(0);
   const [halted, setHalted] = useState(false);
+  const [redeemed, setRedeemed] = useState(false);
+  const receipt = redeemed && <Band tone="neutral">{t('setup.redeemed')}</Band>;
   // No read setup state is never "being prepared": the page shows the skeleton or the read error before this, and
   // anything else lands on the read error with Try again.
   const kind = ov.setup;
@@ -407,32 +411,47 @@ function Setup({ ov, onReread, needs, welcome, onHideWelcome, error, retrying }:
   // behind Details when it is a rejection), and the rest of the setup page stays: how Hoody fits together reads no
   // setup state, so one failed read does not empty the page.
   const shown = kind ? (coming ? kind : effectiveSetup(kind, polls)) : undefined;
+  const availability = shown === 'unavailable' || shown === 'owned' || shown === 'paidReserved' || shown === 'replacing';
   return (
     <>
-      {shown ? (
-        <SetupPanel kind={shown} room={ov.setupRoom ?? null} releaseAt={ov.setupReleaseAt} deniedReason={ov.setupDeniedReason} refusedMessage={ov.setupRefusedMessage} unknown={ov.setupUnknown === true} unknownError={ov.setupError} ageSec={ov.setupAgeSec ?? 0} polls={polls} since={coming ? since : undefined} stopped={halted || over} onReread={recheck} onRestart={() => { setPolls(0); setHalted(false); }} />
+      {receipt}
+      {availability ? (
+        <>
+          <FreePlanAvailability home={shown === 'unavailable'} destinations={availabilityLinks} onRefresh={recheck}
+            mode={ov.setupPreparing ? 'preparing' : shown === 'owned' && ov.setupRoom === 'none' ? 'full' : shown} />
+          <HeldSetup />
+        </>
+      ) : shown ? (
+        <SetupPanel unknown={ov.setupUnknown} unknownError={ov.setupError} onRedeemed={() => setRedeemed(true)} canStart={ov.setupCanStart} inviteAllowed={ov.setupInviteAllowed} kind={shown} room={ov.setupRoom ?? null} releaseAt={ov.setupReleaseAt} deniedReason={ov.setupDeniedReason} refusedMessage={ov.setupRefusedMessage} ageSec={ov.setupAgeSec ?? 0} polls={polls} since={coming ? since : undefined} stopped={halted || over} onReread={recheck} onRestart={() => { setPolls(0); setHalted(false); }} />
       ) : (
         <section className={s.canvas}>
           <ErrorState title={t('setupFailed.title')} body={t('setupFailed.body')} error={error ?? undefined} onRetry={() => void onReread()} retrying={retrying} />
+          <FreePlanAvailability compact mode="unknown" destinations={availabilityLinks} />
           {/* No panel to hold it: a setup send that may have gone through keeps its band and its Stop tracking. */}
           <HeldSetup />
         </section>
       )}
       {needs}
-      {shown && welcome && <Welcome openAction="none" onHide={onHideWelcome} />}
-      <Widget size="l" fit>
-        <div className={h.fitsBody}>
-          <FitsTogether titleKey={shown ? fitsTitleKey(shown) : 'intro.title'} headingId="home-fits-setup" />
-          {/* Waiting's panel already leads with the Guide: one link to it per screen. */}
-          {guideLink && shown !== 'waiting' && (
-            <div>
-              <Link variant="nav" className={h.touchLink} href={guideLink.href} iconEnd="arrow-right">
-                {t('intro.guide')}
-              </Link>
+      {availability ? (
+        guideLink && <Link variant="nav" href={guideLink.href} iconEnd="arrow-right">{t('intro.guide')}</Link>
+      ) : (
+        <>
+          {shown && welcome && <Welcome openAction="none" onHide={onHideWelcome} />}
+          <Widget size="l" fit>
+            <div className={h.fitsBody}>
+              <FitsTogether titleKey={shown ? fitsTitleKey(shown) : 'intro.title'} headingId="home-fits-setup" />
+              {/* Waiting's panel already leads with the Guide: one link to it per screen. */}
+              {guideLink && shown !== 'waiting' && (
+                <div>
+                  <Link variant="nav" className={h.touchLink} href={guideLink.href} iconEnd="arrow-right">
+                    {t('intro.guide')}
+                  </Link>
+                </div>
+              )}
             </div>
-          )}
-        </div>
-      </Widget>
+          </Widget>
+        </>
+      )}
     </>
   );
 }
@@ -466,7 +485,7 @@ function PickOne({ ov }: { ov: Overview }) {
           <WidgetList label={t('pick.title')}>
             {ov.computers.slice(0, 6).map((c) => {
               const st = contextState(c.displayState);
-              const place = [c.city, c.country].filter(Boolean).join(', ') || c.server || undefined;
+              const place = c.server || [c.city, c.country].filter(Boolean).join(', ') || undefined;
               return (
                 <WidgetRow
                   key={c.id}

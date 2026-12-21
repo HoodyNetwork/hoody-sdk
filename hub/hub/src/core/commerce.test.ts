@@ -133,8 +133,8 @@ describe('Market listing', () => {
     expect(await checkStatus(capture())).toBe('clear');
   });
   it('freeServerName finds the free-tier server', async () => {
-    onFetch(() => env([{ status: 'active', server: { name: 'paid' } }, { is_free_tier: true, server: { name: 'free-1' } }]));
-    expect(await freeServerName(capture())).toBe('free-1');
+    onFetch(() => env([{ status: 'active', server: { name: 'paid' } }, { is_free_tier: true, server: { name: 'free-amber-hawk-abc-fi-001', display_name: 'Vivid Hawk' } }]));
+    expect(await freeServerName(capture())).toBe('Vivid Hawk');
   });
 });
 
@@ -1679,6 +1679,18 @@ describe('paymentsSettled: Remove all local data runs only while no payment is o
     expect(paymentsSettled()).toBe('held');
     localStorage.setItem('hub_money_pending', '{"a":1}');
     expect(paymentsSettled()).toBe('unreadable');
+  });
+  // A Market tombstone (the person's Start a new purchase, kept up to 24 h) is sent by no tab and offered by no view:
+  // it holds nothing. An open entry, or a row this tab cannot read, still holds.
+  it('a Market list of tombstones only is settled; an open or unreadable row beside it holds', () => {
+    const row = { user_id: OTHER, offer_id: 'o1', days: '7', ceiling: 700, key: 'k-0123456789abcdef', at: 1 };
+    const tomb = { ...row, abandoned_at: Date.now() };
+    localStorage.setItem('hub_market_pending', JSON.stringify([tomb]));
+    expect(paymentsSettled()).toBe('settled');
+    localStorage.setItem('hub_market_pending', JSON.stringify([tomb, { ...row, key: 'k-fedcba9876543210' }]));
+    expect(paymentsSettled()).toBe('held');
+    localStorage.setItem('hub_market_pending', JSON.stringify([tomb, { user_id: OTHER }]));
+    expect(paymentsSettled()).toBe('held');
   });
   // Its stored record removed behind this tab's back (a cleared store), the memory entry still counts until a read of the
   // record reconciles it; that read drops it (the record is the truth while storage reads).

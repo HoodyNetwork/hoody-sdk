@@ -62,7 +62,7 @@ function blockMd(b: ConvBlock, w: ExportWords): string {
       const q = quote(hideSecrets(b.text)), out = ['## ' + w.assistant, '', q.md];
       if (q.cut > 0) out.push('', '*' + w.cut(q.cut) + '*');
       if (b.cut) out.push('', '*' + inline(b.cut, 300) + '*');
-      if (b.streaming) out.push('', '*' + w.unfinished + '*');
+      if (b.streaming || b.unfinished) out.push('', '*' + w.unfinished + '*');
       return out.join('\n');
     }
     case 'decided': {

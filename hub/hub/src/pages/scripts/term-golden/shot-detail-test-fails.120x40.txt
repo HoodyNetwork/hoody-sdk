@@ -12,7 +12,7 @@
 On atlas ▾             │  Method  Address
  Programs              │  │ GET ▾ │ /orders/hub-probe
  Schedules             │
-▌Scripts               │   ▷ Send
+▌Scripts               │   ▷ Send  ✗ Failed · 404 120 ms
  Logs                  │
  Tunnels               │  Test name
  Notes                 │  │ ____________________________________________________________________________ [Save as test]
@@ -20,8 +20,8 @@ On atlas ▾             │  Method  Address
  VMs                   │
                        │
                        │  Answer
-                       │  ✗ Failed · 500 120 ms
-                       │  Content type                       text/plain   Size                                     35 B
+                       │  ✗ Failed · 404 120 ms
+                       │  Content type                 application/json   Size                                     27 B
                        │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
                        │  ▸ Headers (1)
 Account                │  [› Show body]

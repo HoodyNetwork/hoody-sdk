@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                               ◆ Lab ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+▌Home                  │  Welcome, Ada
+ Computers             │  ■ Lab
+ Files                 │
+ Bots                  │
+ Email                 │  · Choose a server
+ Domains               │    Your account is ready.
+ Board                 │    The Free plan isn’t available for your account or region right now. Paid
+ Demo                  │    plans are available.
+ Vault                 │    Choose a shared plan to get started, or rent a whole server with bare
+                       │    metal.
+On this computer       │
+ Programs              │     View shared plans  [Bare metal] [Add funds]
+ Schedules             │    Adding funds tops up your wallet. Choose a server separately.
+ Scripts               │  Read the 2-minute Guide
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI                    │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

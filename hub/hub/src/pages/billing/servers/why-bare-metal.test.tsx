@@ -35,7 +35,7 @@ describe('why bare metal', () => {
     expect(plate.querySelectorAll('dl')).toHaveLength(1);
     const benefits = plate.querySelector('dl')!;
     await within(plate).findByText(rentalEmail, {}, WAIT);
-    await within(plate).findByText(strings['show.aiLargest'], {}, WAIT);
+    await within(plate).findByText(strings['show.aiShared'], {}, WAIT);
     const delivery = within(plate).getByText(strings['why.instant']);
     expect(headline.compareDocumentPosition(delivery) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(delivery.compareDocumentPosition(benefits) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -46,7 +46,7 @@ describe('why bare metal', () => {
       [strings['show.power'], strings['show.powerLine']],
       [strings['show.isolation'], strings['show.isolationLine']],
       [strings['why.managed'], strings['show.managedLine']],
-      [strings['show.ai'], 'The largest Free AI allowance'],
+      [strings['show.includedAi'], 'Computers on this server share its allowance.'],
       // The email value, then the plans' own line for email on the account's own domains (the rental includes them).
       [billing['plans.email'], `${rentalEmail}Email on your own domain: you@yourdomain.com`],
       [strings['show.realms'], `${formatNumber(PLAN_REALMS.bareMetal)} per account`],
@@ -63,7 +63,7 @@ describe('why bare metal', () => {
 
   it('links the rental AI tier to the allowance FAQ and gives the same email tip and limits link as Plans', async () => {
     await renderPage(page, { path: '/billing?view=servers' });
-    await userEvent.click(await screen.findByRole('button', { name: strings['show.aiLargest'] }, WAIT));
+    await userEvent.click(await screen.findByRole('button', { name: strings['show.aiShared'] }, WAIT));
     expect(await screen.findByRole('link', { name: billing['aiu.allowanceMore'] })).toHaveAttribute('href', expect.stringContaining('faq-aiAllowance'));
     await userEvent.keyboard('{Escape}');
     await userEvent.click(await screen.findByRole('button', { name: rentalEmail }, WAIT));
@@ -71,10 +71,10 @@ describe('why bare metal', () => {
     expect(screen.getByRole('link', { name: billing['plans.emailUsage'] })).toHaveAttribute('href', expect.stringMatching(/\/mail\/usage$/));
   }, SLOW);
 
-  it('follows changed rental limits and the bare metal multiplier independently of shared plans', async () => {
+  it('follows changed rental limits without advertising a Free AI multiple', async () => {
     const { queryClient } = await renderPage(page, { path: '/billing?view=servers' });
     await screen.findByText(rentalEmail, {}, WAIT);
-    await screen.findByText(strings['show.aiLargest'], {}, WAIT);
+    await screen.findByText(strings['show.aiShared'], {}, WAIT);
     const update = (name: string, data: unknown) => {
       const query = queryClient.getQueryCache().getAll().find((q) => q.queryKey[2] === name);
       expect(query, name).toBeDefined();
@@ -84,7 +84,8 @@ describe('why bare metal', () => {
       update('plans', [{ ai_tier: 'pro', resources: { ai_multiplier: 9 } }, { ai_tier: 'bare_metal', resources: { ai_multiplier: 13 } }]);
       update('mailPlans', { server_rental: { ...limits, max_mailboxes: 28, sends_per_account_per_day: 765, max_custom_domains: 1 } });
     });
-    await within(intro()).findByText('13× the Free AI allowance');
+    expect(within(intro()).getByText(strings['show.aiShared'])).toBeVisible();
+    expect(within(intro()).queryByText(/× the Free AI allowance/)).toBeNull();
     await within(intro()).findByText('28 mailboxes · 765 emails a day · 1 own domain');
   }, SLOW);
 
@@ -93,8 +94,8 @@ describe('why bare metal', () => {
       await renderPage(page, { path: '/billing?view=servers', state });
       await screen.findByRole('table', {}, WAIT);
       const email = state.startsWith('plans-email');
-      await within(intro()).findByText(email ? strings['show.aiLargest'] : rentalEmail, {}, WAIT);
-      expect(fact(intro(), email ? billing['plans.email'] : strings['show.ai'])).toHaveTextContent(/^—$/);
+      await within(intro()).findByText(email ? strings['show.aiShared'] : rentalEmail, {}, WAIT);
+      expect(fact(intro(), email ? billing['plans.email'] : strings['show.includedAi'])).toHaveTextContent(/^—$/);
       expect(within(intro()).queryByRole('alert')).toBeNull();
     }, SLOW);
   }

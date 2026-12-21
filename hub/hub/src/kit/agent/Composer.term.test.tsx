@@ -1,6 +1,6 @@
 // Composer.term: Enter sends, Alt+Enter and Ctrl+J add a line, a paste of text goes in the box whole however long (never
-// handed to the host as a file: a host that refuses files lost it), a pasted path attaches the file, "/"
-// opens the commands and Enter picks, Stop is a button.
+// handed to the host as a file: a host that refuses files lost it), a pasted path stays text and attaches nothing,
+// "/" opens the commands and Enter picks, Stop is a button.
 import { expect, test } from 'bun:test';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
@@ -108,27 +108,59 @@ test('a host that takes no files (New chat): a long paste is kept in the box and
   } finally { t.renderer.destroy(); }
 });
 
-test('a pasted path attaches the file; a missing one says so', async () => {
+// A pasted path is text, as on the web: pasted to ask about a file (a private key), it must never attach that file, where
+// the next Enter would send its contents. A file is attached only through "+ Attach a file".
+test('a pasted path of a real file stays text and attaches nothing; Enter sends the pasted words', async () => {
   // The test home (HOME under the preload: .term-cache/test-homes, swept by test-homes.mjs), never the top of /tmp.
   // os.homedir() through the default export: the preload answers the test home there. A named `homedir` import binds
   // the original (the account's real home, which may be small).
   const dir = mkdtempSync(join(os.homedir(), 'cmp-'));
   expect(dir.startsWith(process.env.HOME + '/')).toBe(true);
   try {
-    const file = join(dir, 'plan.md');
-    writeFileSync(file, '# plan\n');
+    const file = join(dir, 'id_ed25519');
+    writeFileSync(file, '-----BEGIN OPENSSH PRIVATE KEY-----\nnot-a-real-key\n');
     const log = fresh();
     const t = await draw(log);
     await t.settle();
     t.mockInput.pressTab();
     await t.settle();
-    await t.mockInput.pasteBracketedText(`'${file}'`);
+    await t.mockInput.pasteBracketedText(file);
+    await new Promise((r) => setTimeout(r, 30));
+    const f = await t.settle();
+    expect(log.files).toEqual([]);
+    expect(f).toContain('id_ed25519');
+    t.mockInput.pressEnter();
     await new Promise((r) => setTimeout(r, 30));
     await t.settle();
-    expect(log.files.map((x) => x.name)).toEqual(['plan.md']);
-    await t.mockInput.pasteBracketedText(join(dir, 'nope.md'));
+    expect(log.sent).toEqual([file]);
+    expect(log.files).toEqual([]);
+    t.renderer.destroy();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('two pasted paths of real files stay text and attach nothing', async () => {
+  const dir = mkdtempSync(join(os.homedir(), 'cmp-'));
+  expect(dir.startsWith(process.env.HOME + '/')).toBe(true);
+  try {
+    const a = join(dir, 'plan.md'), b = join(dir, 'notes.md');
+    writeFileSync(a, '# plan\n');
+    writeFileSync(b, '# notes\n');
+    const log = fresh();
+    const t = await draw(log);
+    await t.settle();
+    t.mockInput.pressTab();
+    await t.settle();
+    await t.mockInput.pasteBracketedText(`${a}\n${b}`);
     await new Promise((r) => setTimeout(r, 30));
-    expect((await t.settle()).replace(/\s+/g, ' ')).toContain('nope.md: no such file.');
+    await t.settle();
+    expect(log.files).toEqual([]);
+    t.mockInput.pressEnter();
+    await new Promise((r) => setTimeout(r, 30));
+    await t.settle();
+    expect(log.sent).toEqual([`${a}\n${b}`]);
+    expect(log.files).toEqual([]);
     t.renderer.destroy();
   } finally {
     rmSync(dir, { recursive: true, force: true });

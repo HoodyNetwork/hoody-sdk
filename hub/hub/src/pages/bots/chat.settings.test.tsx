@@ -73,6 +73,7 @@ function Section({ ch, change }: { ch: Channel; change: Change<ChannelChange, Ch
       <ChannelSettingsSection channel={ch} change={change} draft={draft} onDraft={foot.onDraft} />
       <footer>
         {foot.reason}
+        {foot.outcome}
         {foot.secondary}
         {foot.primary}
       </footer>
@@ -359,14 +360,22 @@ describe('what Save sends', () => {
     expect(Object.keys(calls[0]?.settings ?? {}).sort()).toEqual(['home_chat', 'push_events']);
   });
 
-  it('after a saved change the draft is empty and the form says Saved', async () => {
+  it('after a saved change the draft is empty and the form says Saved, announced, with the focus kept on Save (off)', async () => {
     const { change } = stub();
     render(<Section ch={channel} change={change} />);
     await openPushEvents();
     await userEvent.click(screen.getByRole('checkbox', { name: strings['set.v.push_events.gate'] }));
     await userEvent.click(save());
-    expect(await screen.findByText(strings['set.saved'])).toBeInTheDocument();
-    expect(querySave()).toBeNull();
+    // "Saved." is a status (read out), not a plain footer line.
+    expect(await screen.findByRole('status')).toHaveTextContent(strings['set.saved']);
+    // Save is still there, holding the focus the press gave it, and off with the reason.
+    expect(save()).toHaveFocus();
+    expect(save()).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.queryByRole('button', { name: strings['set.discard'] })).toBeNull();
+    // A new edit turns it back on, and "Saved." goes.
+    await userEvent.click(screen.getByRole('checkbox', { name: strings['set.v.push_events.gate'] }));
+    expect(save()).toBeEnabled();
+    expect(screen.queryByText(strings['set.saved'])).toBeNull();
   });
 });
 

@@ -16,7 +16,7 @@
   "handoff.title": "终端中不可用",
   "handoff.open": "要执行此操作，在网页版 Hub 中打开 {{where}}。",
   "handoff.where": "此页面",
-  "color.custom": "自定义颜色 (#RRGGBB)",
+  "color.custom": "自定义颜色（#RRGGBB）",
   "otp.slot": "_",
   "path.browseWhat": "浏览文件夹",
   "path.browseReason": "在网页版 Hub 中可以浏览文件夹树。在此处输入路径，再从给出的条目中选择。",

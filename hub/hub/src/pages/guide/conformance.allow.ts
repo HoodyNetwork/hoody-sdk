@@ -27,8 +27,7 @@ export const allow: PageAllow = {
     'parts/DoorPanel.tsx': 1,
   },
   'layout.state': {
-    'parts/FactsRail.tsx': 1,
-    'parts/Sections.tsx': 2,
+    'parts/Sections.tsx': 1,
   },
   'layout.text': {
     'parts/BuildSections.tsx': 8,

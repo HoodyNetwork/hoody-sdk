@@ -5,7 +5,7 @@ import { ReceiptHead } from '../concept/ReceiptHead';
 // answer is unknown "may have gone through": the dialog holds it, with Check again (a read only) and Stop tracking.
 import { Dialog, EmptyState, ErrorState, Ledger, Notice, Skeleton, Stack, useGo, useSearch, useStrings } from '@kit';
 import type { OutcomeLike } from '@kit';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useBillingTerm, useSubs, useSwitchQuote } from '../data';
 import { day, hostLabel, subByWholeId, switchableTerms } from '../logic';
 import { links, returnPath } from '../links';
@@ -67,14 +67,38 @@ function TermSwitch({ t, id, banned, onClose }: { t: T; id: string; banned: bool
     }));
   }, [terms, switchable.join(','), t]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // One press at a time, from the press itself (a ref) through the read before the send to its answer: a second press
+  // while the first is out does nothing, never a "not sent" of its own over the first, and the dialog stays open.
+  const sending = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const working = busy || change.running;
   const send = async () => {
-    if (!sub || !terms || picked === null || unchanged || banned) return;
+    if (sending.current || !sub || !terms || picked === null || unchanged || banned) return;
+    sending.current = true;
+    setBusy(true);
+    try {
+      await sendOnce(picked);
+    } finally {
+      sending.current = false;
+      setBusy(false);
+    }
+  };
+  // The read before a send, while it is out: a read that waits for the connection (paused offline) ends it at once as a
+  // failed read, so nothing is sent when the connection comes back and the dialog is never left on "Saving".
+  const readWaiting = useRef<(() => void) | null>(null);
+  const paused = subs.fetchStatus === 'paused';
+  useEffect(() => {
+    if (paused) readWaiting.current?.();
+  }, [paused]);
+  const sendOnce = async (picked: number) => {
     // Bound to the schedule shown: a row gone or no longer active closes the dialog and sends nothing; a schedule that
     // moved while it was open is shown again, and only a second press sends.
-    const read = await subs.refetch().then(
-      (r) => r,
-      () => null,
-    );
+    const read = await new Promise<Awaited<ReturnType<typeof subs.refetch>> | null>((done) => {
+      readWaiting.current = () => done(null);
+      if (paused) return done(null);
+      subs.refetch().then(done, () => done(null));
+    });
+    readWaiting.current = null;
     // A read that failed proves nothing about the schedule (refetch keeps the older data): nothing is sent. It says the
     // read failed (the kit titles the outcome "Nothing was sent"), never that the subscription changed.
     if (!read || read.isError) {
@@ -157,7 +181,7 @@ function TermSwitch({ t, id, banned, onClose }: { t: T; id: string; banned: bool
           setPick(m);
           if (outcome?.kind !== 'pending') setOutcome(null);
         }}
-        disabled={banned || change.running || isPending}
+        disabled={banned || working || isPending}
       />
       {isCurrent ? null : quote.isError ? (
         <ErrorState size="sm" title={t('switch.quoteErr')} error={quote.error} onRetry={() => void quote.refetch()} />
@@ -187,11 +211,11 @@ function TermSwitch({ t, id, banned, onClose }: { t: T; id: string; banned: bool
       isOpen
       centered
       size="lg"
-      onOpenChange={(open) => !open && !change.running && onClose()}
+      onOpenChange={(open) => !open && !working && onClose()}
       title={t('switch.title')}
       {...(ready
         ? {
-            primaryLabel: change.running ? t('switch.working') : keep ? t('switch.keepCurrent') : t('switch.confirm'),
+            primaryLabel: working ? t('switch.working') : keep ? t('switch.keepCurrent') : t('switch.confirm'),
             onPrimary: () => void send(),
             primaryDisabled: banned || unchanged || !quote.data || isPending,
           }
@@ -200,7 +224,7 @@ function TermSwitch({ t, id, banned, onClose }: { t: T; id: string; banned: bool
         ? { primaryDisabledReason: banned ? t('mkt.suspended') : isPending ? t('switch.unknownBody') : unchanged ? t('switch.pick') : t('switch.quoteErr') }
         : {})}
       cancelLabel={t('action.close')}
-      busy={change.running}
+      busy={working}
       outcome={shown ?? undefined}
       onCheck={isPending ? checkAgain : undefined}
       // Stop tracking is offered whenever the outcome is unread, with or without the subscription row (a failed read,

@@ -53,6 +53,7 @@ export type Block = 'invite' | 'waiting' | 'capacity' | 'mailbox' | 'review' | '
   | 'checkWaiting' | 'checkRequired' | 'checkAhead' | 'checkPhone' | 'checkPassed' | 'checkReview' | 'checkRefused';
 
 export type Stage =
+  | { kind: 'choose'; mode: 'unavailable' | 'unknown' | 'replacing' | 'paidReserved' | 'owned' }
   /** The first list read is out. */
   | { kind: 'loading' }
   /** The first list read failed: nothing is known. */
@@ -136,6 +137,7 @@ export function stageOf(r: Reads): Stage {
   // Rows beyond the first page may exist, or the setup state is not read yet: no claim either way.
   if (!r.whole || !r.setup) return { kind: 'looking' };
   // A paid plan being set up: its own wait, never a free-server block.
+  if (r.setup.kind === 'unavailable' || r.setup.kind === 'paidReserved' || r.setup.kind === 'replacing' || r.setup.kind === 'owned') return { kind: 'choose', mode: r.setup.kind };
   if (r.setup.kind === 'paidSetup') return { kind: 'planSetup' };
   const why = blockOf(r.setup);
   if (why) return { kind: 'blocked', why };
@@ -164,6 +166,7 @@ const line = (...states: StepState[]): Step[] => STEPS.map((id, i) => ({ id, sta
 export function stepsOf(stage: Stage): Step[] {
   switch (stage.kind) {
     // Nothing past the account is read yet: no step is claimed as under way.
+    case 'choose': return [];
     case 'loading':
     case 'shared':
       return line('done', 'next', 'next', 'next');

@@ -19,7 +19,7 @@ describe('computers: the detail head', () => {
   it('one meta row: the server links to its panel, the project and the realm by name, Current as a label', async () => {
     await renderPage(page, { path: '/computers?sel=atlas.00a1' });
     const hd = await head();
-    expect(within(hd).getByRole('link', { name: /n12/ }).getAttribute('href') ?? '').toContain(links.server(computers.find((c) => c.name === 'atlas')!.server_id!));
+    expect(within(hd).getByRole('link', { name: /Swift Otter/ }).getAttribute('href') ?? '').toContain(links.server(computers.find((c) => c.name === 'atlas')!.server_id!));
     expect(within(hd).getByText('Home base')).toBeInTheDocument();
     expect(within(hd).getByText('Personal')).toBeInTheDocument();
     expect(within(hd).getByText(strings['current.label'])).toBeInTheDocument();

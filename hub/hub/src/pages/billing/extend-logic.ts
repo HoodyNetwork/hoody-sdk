@@ -11,7 +11,8 @@
 //   - The send carries the end it was shown (expected_rental_end) and the price it was shown (max_charge_cents). The API
 //     applies it only while the rental still ends there, so a repeated or late request never extends twice, and it never
 //     charges more than that price.
-import { commerceRules, stringOrEmpty as str } from '@core';
+import { serverDisplay, rentalPresentation, commerceRules, stringOrEmpty as str } from '@core';
+import { type MetalRenew, renewOf } from './renew-logic';
 
 const HEX24 = /^[0-9a-f]{24}$/i;
 const DAY_MS = 86_400_000;
@@ -48,6 +49,8 @@ export interface ExtendRental {
   /** The extension prices fixed for this rental, shortest first; null when the row gives none (not readable, or none
    *  fixed). An empty list is a price list with no usable entry. */
   tiers: readonly ExtendTier[] | null;
+  /** Its automatic renewal (renew-logic.ts renewOf); null or absent: the API sends none, so it renews only by hand. */
+  renew?: MetalRenew | null;
 }
 
 /** The fixed price list of a rental: whole-day keys within the API's bound, whole non-negative cents. Anything else is
@@ -65,6 +68,12 @@ export function tiersOf(v: unknown): ExtendTier[] | null {
   return out.sort((a, b) => a.days - b.days);
 }
 
+/** Display text shared by the rental, usage and wallet reads. The nested
+ * server name is never a routing host, a join key or a change target. */
+export function serverDisplayName(row: unknown): string {
+  return serverDisplay(rentalPresentation(row)).label;
+}
+
 /** One row of GET /rentals, or null when it is not a rental the dialog can name (no 24-hex id, no readable end). */
 export function rentalOf(row: unknown): ExtendRental | null {
   const x = obj(row);
@@ -74,11 +83,13 @@ export function rentalOf(row: unknown): ExtendRental | null {
   const endMs = end ? Date.parse(end) : NaN;
   if (!HEX24.test(id) || Number.isNaN(endMs)) return null;
   const v = obj(x.server);
+  const facts = rentalPresentation(row);
+  const shown = serverDisplay(facts);
   return {
     id,
     serverId: str(v?.id) || str(x.server_id),
-    name: str(v?.name).slice(0, 200),
-    city: str(v?.city).slice(0, 200),
+    name: shown.label,
+    city: shown.includesCity ? '' : facts.city?.slice(0, 200) ?? '',
     cc: str(v?.country).slice(0, 2),
     status: str(x.status),
     rentalEnd: end,
@@ -86,6 +97,7 @@ export function rentalOf(row: unknown): ExtendRental | null {
     free: x.is_free_tier === true,
     metal: typeof v?.is_vm === 'boolean' ? !v.is_vm : null,
     tiers: Object.hasOwn(x, 'renewal_pricing_frozen') ? tiersOf(x.renewal_pricing_frozen) : null,
+    renew: renewOf(row),
   };
 }
 

@@ -553,8 +553,8 @@ function refreshKeys(a: Account, kg: number, attempt: number, verified: number |
     // Found by a vault check that answered (recheckVault): the fence raised before that check lifts now that the
     // keys are known. A rotation another tab announced proves nothing about a missed Forget: it lifts nothing.
     if (verified !== null && a.cleared < verified) { const was = unverified(a); a.cleared = verified; if (was && !unverified(a)) notifyAll(); }
-    // An announcement may have superseded the refresh a check started (its verification went with it): the fence
-    // still up, the vault is checked again now, instead of at the next show.
+    // An announcement may have superseded the refresh a check started (its verification went with it): with the fence
+    // still up, the vault is checked again at once, not left for the next show.
     else if (verified === null && unverified(a)) void recheckVault();
     lockRevoked(a);
     for (const [id, e] of cache) {

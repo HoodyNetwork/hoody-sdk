@@ -2,14 +2,17 @@
  Plans & Billing           ! Wallet $42.50  Low · 8 unpaid servers  [Add funds]
  Your computers run on a server. A larger plan lets you run more of them
  or give each one more power.
-  Plans   Bare metal   Wallet & usage
+  Plans   Bare metal   Wallet & usage   Documents
  ━━━━━━━───────────────────────────────────────────────────────────────────────
  │ ✗ 8 servers on hold · first deleted in 6 days              [Review servers]
- │   node-2: On hold — deleted in 6 days (Nov 17, 2026 UTC)
- │   node-5: On hold — deleted in 6 days (Nov 17, 2026 UTC)
- │   node-8: On hold — deleted in 6 days (Nov 17, 2026 UTC)
+ │   Staging 2: On hold — deleted in 6 days (Nov 17, 2026
+ │   UTC)
+ │   Staging 5: On hold — deleted in 6 days (Nov 17, 2026
+ │   UTC)
+ │   Staging 8: On hold — deleted in 6 days (Nov 17, 2026
+ │   UTC)
  │   5 more servers are held
- (•) Buy a new server  ( ) Upgrade a server 16                                ▀
+ (•) Buy a new server  ( ) Upgrade a server 16  Manage servers and renewals   ▀
 
  ┌───────────────────────────────────────────────────────────────────────────┐
  │ ✦ Recommended · 8 on this plan                                            │
@@ -17,8 +20,5 @@
  │ $10 / month                                                               │
  │ Paid monthly from your wallet                                             │
  │                                                                           │
- │                  │                  │                  │                  │
- │ 3                │ 6 GB             │ 75 GB            │ up to 50 Mbps    │
- │ vCPU             │ Memory           │ Disk             │ Network          │
  │                  │                  │                  │                  │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

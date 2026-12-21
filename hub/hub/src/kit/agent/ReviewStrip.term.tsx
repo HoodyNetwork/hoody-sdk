@@ -31,11 +31,15 @@ function Running({ b, r, source }: { b: ReviewBlock; r: agent.ReviewProgress; so
   const t = useStrings(strings);
   const time = useElapsedWords();
   const now = useNow(b.since !== undefined && !b.lost);
-  if (b.lost) return (
-    <Box dir="column" shrink={0} border={['left']} borderColour="faint" pad={{ left: 1 }}>
-      <Text colour="muted">{t('review.lost')}</Text>
-    </Box>
-  );
+  if (b.lost) {
+    const check = r.requested && source && isActive(source) ? source.checkReview : undefined;
+    return (
+      <Box dir="column" shrink={0} border={['left']} borderColour="faint" pad={{ left: 1 }}>
+        <Text colour="muted">{t(r.requested ? 'review.lostRequested' : 'review.lost')}</Text>
+        {check ? <Box dir="row" shrink={0}><Button variant="secondary" size="sm" onPress={() => check()}>{t('sv.checkAgain')}</Button></Box> : null}
+      </Box>
+    );
+  }
   const round = roundLine(r);
   const ms = elapsedMs(b.since, now);
   const meta = [

@@ -5,6 +5,7 @@ export type OpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 export type OperationId =
   | 'acceptPoolInvitation'
+  | 'activateBotPeer'
   | 'activateMailAccount'
   | 'addComputerProxyHook'
   | 'addEgressRule'
@@ -17,17 +18,18 @@ export type OperationId =
   | 'addProjectPermission'
   | 'addRealmToAuthToken'
   | 'addSupportMessage'
-  | 'api_issueIdentityClaim'
   | 'authorizeComputer'
   | 'batchUpdateMailMessages'
   | 'browsePublicServerListings'
   | 'browseRentalMarketplace'
   | 'bulkDeleteEvents'
+  | 'bulkSetComputerEnvVars'
   | 'bulkSetComputerEnvVarsPatch'
-  | 'bulkSetComputerEnvVarsPatch_patch'
+  | 'cancelDomainTransferCodeRequest'
   | 'cancelEmailChange'
   | 'cancelMailSend'
   | 'cancelSubserverSubscription'
+  | 'checkDomainAvailability'
   | 'checkMailAddress'
   | 'checkMailDomain'
   | 'checkMailOptout'
@@ -44,11 +46,14 @@ export type OperationId =
   | 'copyAuthToken'
   | 'copyComputer'
   | 'createAuthToken'
+  | 'createBotPeer'
   | 'createBotUrl'
   | 'createBotUrlKey'
   | 'createCardCheckout'
   | 'createComputerSnapshot'
   | 'createCryptoInvoice'
+  | 'createDomainContact'
+  | 'createDomainDnsRecord'
   | 'createMailAddress'
   | 'createMailExport'
   | 'createMailForwardRule'
@@ -63,11 +68,14 @@ export type OperationId =
   | 'createSupportTicket'
   | 'createUserPool'
   | 'deleteAuthToken'
+  | 'deleteBotPeer'
   | 'deleteBotUrl'
   | 'deleteComputer'
   | 'deleteComputerEnvVar'
   | 'deleteComputerProxyPermissions'
   | 'deleteComputerSnapshot'
+  | 'deleteDomainContact'
+  | 'deleteDomainDnsRecord'
   | 'deleteEvent'
   | 'deleteMailAddress'
   | 'deleteMailAttachmentUpload'
@@ -85,8 +93,8 @@ export type OperationId =
   | 'deleteUserPool'
   | 'deleteVaultKey'
   | 'disable2fa'
+  | 'dismissNotificationBar'
   | 'dismissNotificationBarPatch'
-  | 'dismissNotificationBarPatch_patch'
   | 'disownEmailVerification'
   | 'downloadMailAttachment'
   | 'downloadMailExport'
@@ -94,6 +102,7 @@ export type OperationId =
   | 'downloadUserInvoicePdf'
   | 'emptyMailTrash'
   | 'executeServerCommand'
+  | 'exportDomainDnsZone'
   | 'extendUserRental'
   | 'findMailSendByKey'
   | 'forgotPassword'
@@ -107,6 +116,7 @@ export type OperationId =
   | 'getAuthTokenById'
   | 'getAuthTokenPublicProfileByPublicKey'
   | 'getAvailableRegions'
+  | 'getBotPeer'
   | 'getBotUrl'
   | 'getCardPaymentIntent'
   | 'getComputerById'
@@ -122,6 +132,17 @@ export type OperationId =
   | 'getCurrentAuthToken'
   | 'getCurrentUser'
   | 'getCurrentUserAlias'
+  | 'getDomain'
+  | 'getDomainAuthCode'
+  | 'getDomainContact'
+  | 'getDomainDnsRecord'
+  | 'getDomainDnsStatus'
+  | 'getDomainLimits'
+  | 'getDomainNameservers'
+  | 'getDomainOrder'
+  | 'getDomainRegistrant'
+  | 'getDomainTld'
+  | 'getDomainVerification'
   | 'getEventById'
   | 'getEventStatistics'
   | 'getFreeTierStatus'
@@ -156,6 +177,7 @@ export type OperationId =
   | 'getProjectProxyUsage'
   | 'getProjectStats'
   | 'getProxyAliasById'
+  | 'getPublicDomainTlds'
   | 'getPublicImageDetails'
   | 'getPublicKey'
   | 'getPublicSubserverPlans'
@@ -189,6 +211,7 @@ export type OperationId =
   | 'googleOAuthRedirect'
   | 'importFreeImage'
   | 'invitePoolMember'
+  | 'issueIdentityClaim'
   | 'joinReferralProgram'
   | 'listAbuseNotices'
   | 'listActivityLogs'
@@ -196,6 +219,7 @@ export type OperationId =
   | 'listAllStorageShares'
   | 'listAuthTokenPermissionTemplates'
   | 'listAuthTokens'
+  | 'listBotPeers'
   | 'listBotUrls'
   | 'listCardPaymentIntents'
   | 'listComputerEnvVars'
@@ -207,10 +231,16 @@ export type OperationId =
   | 'listComputers'
   | 'listCryptoPaymentIntents'
   | 'listDefaultComputerCandidates'
+  | 'listDomainContacts'
+  | 'listDomainDnsRecords'
+  | 'listDomainOrders'
+  | 'listDomainTlds'
+  | 'listDomains'
   | 'listEvents'
   | 'listFirewallRules'
   | 'listLoginSessions'
   | 'listMailAddresses'
+  | 'listMailAttachmentUploads'
   | 'listMailDomains'
   | 'listMailExports'
   | 'listMailForwardDestinations'
@@ -220,6 +250,7 @@ export type OperationId =
   | 'listMailMessages'
   | 'listMailOptouts'
   | 'listMailPgpKeys'
+  | 'listMailPlans'
   | 'listMailPlatformDomains'
   | 'listMailSenderRules'
   | 'listMailSends'
@@ -258,12 +289,12 @@ export type OperationId =
   | 'logout'
   | 'lookupIpInfo'
   | 'manageComputer'
+  | 'markAllUserNotificationsAsRead'
   | 'markAllUserNotificationsAsReadPatch'
-  | 'markAllUserNotificationsAsReadPatch_patch'
   | 'markNotificationBarSeen'
   | 'markOnboardingMilestone'
+  | 'markUserNotificationAsRead'
   | 'markUserNotificationAsReadPatch'
-  | 'markUserNotificationAsReadPatch_patch'
   | 'moveComputerProxyHook'
   | 'oauthAuthorize'
   | 'oauthCancelIntent'
@@ -277,9 +308,12 @@ export type OperationId =
   | 'oauthLaunchInitiate'
   | 'oauthLaunchStart'
   | 'panicBotUrl'
+  | 'pauseBotPeer'
   | 'paySubserverSubscription'
+  | 'pointDomain'
   | 'purchaseImage'
   | 'purchaseSubserverSubscription'
+  | 'quoteDomain'
   | 'quoteSubserverPurchase'
   | 'quoteSubserverSubscriptionChange'
   | 'rateImage'
@@ -288,6 +322,8 @@ export type OperationId =
   | 'redeemInviteCode'
   | 'refreshToken'
   | 'regenerateBackupCodes'
+  | 'registerDomain'
+  | 'reissueBotPeerKey'
   | 'rejectPoolInvitation'
   | 'releaseMyReferralCode'
   | 'removeComputerAuthGroup'
@@ -308,15 +344,19 @@ export type OperationId =
   | 'removeProjectPermission'
   | 'removeProjectProgramPermission'
   | 'removeRealmFromAuthToken'
+  | 'renewDomain'
   | 'rentServer'
+  | 'replaceComputerProxyPermissions'
   | 'replaceComputerProxyPermissionsPatch'
-  | 'replaceComputerProxyPermissionsPatch_patch'
+  | 'replaceDomainDnsRecords'
+  | 'replaceDomainDnsRecordsPatch'
+  | 'replaceProjectProxyPermissions'
   | 'replaceProjectProxyPermissionsPatch'
-  | 'replaceProjectProxyPermissionsPatch_patch'
   | 'replyToAbuseNotice'
   | 'replyToMailMessage'
   | 'repointBotUrl'
   | 'reportMailMessage'
+  | 'requestDomainTransferCode'
   | 'requestEmailChange'
   | 'resendMailForwardConfirmation'
   | 'resendVerification'
@@ -324,60 +364,72 @@ export type OperationId =
   | 'resetFirewall'
   | 'resetPassword'
   | 'resolveMarketplaceListing'
+  | 'restoreComputerSnapshot'
   | 'restoreComputerSnapshotPatch'
-  | 'restoreComputerSnapshotPatch_patch'
   | 'restoreMailMessage'
   | 'restoreMailbox'
+  | 'resumeBotPeer'
   | 'resumeMailForwardDestination'
   | 'retrySetup'
   | 'revertEmailChange'
   | 'revokeAllBotUrlKeys'
   | 'revokeBotUrlKey'
+  | 'revokeCurrentAuthToken'
   | 'revokeLoginSession'
   | 'revokeOtherLoginSessions'
   | 'rotateBotUrlKey'
   | 'rotateMailHookSecret'
+  | 'sendDomainVerification'
   | 'sendMail'
+  | 'setComputerEnvVar'
   | 'setComputerEnvVarPatch'
-  | 'setComputerEnvVarPatch_patch'
+  | 'setComputerGroupPermission'
   | 'setComputerGroupPermissionPatch'
-  | 'setComputerGroupPermissionPatch_patch'
+  | 'setComputerIpGroup'
   | 'setComputerIpGroupPatch'
-  | 'setComputerIpGroupPatch_patch'
+  | 'setComputerJwtGroup'
   | 'setComputerJwtGroupPatch'
-  | 'setComputerJwtGroupPatch_patch'
+  | 'setComputerKvm'
   | 'setComputerKvmPatch'
-  | 'setComputerKvmPatch_patch'
+  | 'setComputerPasswordGroup'
   | 'setComputerPasswordGroupPatch'
-  | 'setComputerPasswordGroupPatch_patch'
+  | 'setComputerTokenGroup'
   | 'setComputerTokenGroupPatch'
-  | 'setComputerTokenGroupPatch_patch'
   | 'setDefaultComputer'
+  | 'setDefaultDomainContact'
+  | 'setDomainAutoRenew'
+  | 'setDomainAutoRenewPatch'
+  | 'setDomainNameservers'
+  | 'setDomainNameserversPatch'
+  | 'setDomainTransferLock'
+  | 'setDomainTransferLockPatch'
+  | 'setDomainWhoisPrivacy'
+  | 'setDomainWhoisPrivacyPatch'
+  | 'setMailAiFilter'
   | 'setMailAiFilterPatch'
-  | 'setMailAiFilterPatch_patch'
+  | 'setMailAutoReply'
   | 'setMailAutoReplyPatch'
-  | 'setMailAutoReplyPatch_patch'
+  | 'setMailSubdomain'
   | 'setMailSubdomainPatch'
-  | 'setMailSubdomainPatch_patch'
+  | 'setProjectGroupPermission'
   | 'setProjectGroupPermissionPatch'
-  | 'setProjectGroupPermissionPatch_patch'
+  | 'setProjectIpGroup'
   | 'setProjectIpGroupPatch'
-  | 'setProjectIpGroupPatch_patch'
+  | 'setProjectJwtGroup'
   | 'setProjectJwtGroupPatch'
-  | 'setProjectJwtGroupPatch_patch'
+  | 'setProjectPasswordGroup'
   | 'setProjectPasswordGroupPatch'
-  | 'setProjectPasswordGroupPatch_patch'
+  | 'setProjectTokenGroup'
   | 'setProjectTokenGroupPatch'
-  | 'setProjectTokenGroupPatch_patch'
   | 'setProxyAliasState'
+  | 'setSubserverSubscriptionAutoRenew'
   | 'setSubserverSubscriptionAutoRenewPatch'
-  | 'setSubserverSubscriptionAutoRenewPatch_patch'
+  | 'setSubserverSubscriptionBillingTerm'
   | 'setSubserverSubscriptionBillingTermPatch'
-  | 'setSubserverSubscriptionBillingTermPatch_patch'
+  | 'setTokenGate'
   | 'setTokenGatePatch'
-  | 'setTokenGatePatch_patch'
+  | 'setVaultKey'
   | 'setVaultKeyPatch'
-  | 'setVaultKeyPatch_patch'
   | 'setup2fa'
   | 'signup'
   | 'stageMailAttachment'
@@ -392,22 +444,26 @@ export type OperationId =
   | 'toggleIngressRule'
   | 'transferUserBalanceToAi'
   | 'undoTwoFactorEnrollment'
+  | 'unpointDomain'
+  | 'updateAuthToken'
   | 'updateAuthTokenPatch'
-  | 'updateAuthTokenPatch_patch'
   | 'updateBotUrl'
   | 'updateBotUrlKey'
+  | 'updateComputer'
+  | 'updateComputerNetworkConfig'
   | 'updateComputerNetworkConfigPatch'
-  | 'updateComputerNetworkConfigPatch_patch'
   | 'updateComputerPatch'
-  | 'updateComputerPatch_patch'
   | 'updateComputerProxyDefault'
+  | 'updateComputerProxyHook'
   | 'updateComputerProxyHookPatch'
-  | 'updateComputerProxyHookPatch_patch'
+  | 'updateComputerProxySettings'
   | 'updateComputerProxySettingsPatch'
-  | 'updateComputerProxySettingsPatch_patch'
   | 'updateComputerProxyState'
+  | 'updateCurrentAuthTokenPublicProfile'
   | 'updateCurrentAuthTokenPublicProfilePatch'
-  | 'updateCurrentAuthTokenPublicProfilePatch_patch'
+  | 'updateDomainContact'
+  | 'updateDomainDnsRecord'
+  | 'updateDomainRegistrant'
   | 'updateMailAccount'
   | 'updateMailAddress'
   | 'updateMailDomain'
@@ -416,22 +472,22 @@ export type OperationId =
   | 'updateMailMessage'
   | 'updateMailPgpKey'
   | 'updateMailbox'
+  | 'updatePoolMemberRole'
   | 'updatePoolMemberRolePatch'
-  | 'updatePoolMemberRolePatch_patch'
+  | 'updateProject'
   | 'updateProjectPatch'
-  | 'updateProjectPatch_patch'
+  | 'updateProjectPermission'
   | 'updateProjectPermissionPatch'
-  | 'updateProjectPermissionPatch_patch'
   | 'updateProjectProxyDefault'
   | 'updateProjectProxyState'
   | 'updateProxyAlias'
+  | 'updateSnapshotAlias'
   | 'updateSnapshotAliasPatch'
-  | 'updateSnapshotAliasPatch_patch'
   | 'updateStorageShare'
+  | 'updateUser'
   | 'updateUserPatch'
-  | 'updateUserPatch_patch'
+  | 'updateUserPool'
   | 'updateUserPoolPatch'
-  | 'updateUserPoolPatch_patch'
   | 'upgradeSubserverSubscription'
   | 'verify2fa'
   | 'verifyEmail'
@@ -441,12 +497,13 @@ export type OperationId =
   | 'waitlistJoin';
 
 /** sha256 of the sorted [operationId, METHOD, path] triples this file was generated from. */
-export const OPS_INPUT_SHA = '292d682cb6c9d2704a65692c377fecfffc1f4ba8397ddc9efae8f880775b08ec';
+export const OPS_INPUT_SHA = '1a5060809290c1713fb1d89e6c08ef03e62b033c0a071bf926c8ef509fecbe9c';
 
 type OpsTable = Readonly<Record<OperationId, readonly (readonly [OpMethod, string])[]>>;
 
 const TABLE: OpsTable = {
   acceptPoolInvitation: [['POST', '/api/v1/pools/{id}/accept']],
+  activateBotPeer: [['POST', '/api/v1/bot-peers/{id}/activate']],
   activateMailAccount: [['POST', '/api/v1/mail/account/activate']],
   addComputerProxyHook: [['POST', '/api/v1/computers/{id}/proxy/hooks/{service}']],
   addEgressRule: [['POST', '/api/v1/computers/{id}/firewall/egress']],
@@ -459,17 +516,18 @@ const TABLE: OpsTable = {
   addProjectPermission: [['POST', '/api/v1/projects/{id}/permissions']],
   addRealmToAuthToken: [['POST', '/api/v1/auth/tokens/{id}/add-realm']],
   addSupportMessage: [['POST', '/api/v1/support/tickets/{id}/messages']],
-  api_issueIdentityClaim: [['POST', '/api/v1/users/auth/identity-claim']],
   authorizeComputer: [['POST', '/api/v1/computers/{id}/authorize']],
   batchUpdateMailMessages: [['POST', '/api/v1/mail/messages/batch']],
   browsePublicServerListings: [['GET', '/api/v1/public/servers/available']],
   browseRentalMarketplace: [['GET', '/api/v1/servers/available']],
   bulkDeleteEvents: [['DELETE', '/api/v1/events']],
-  bulkSetComputerEnvVarsPatch: [['PUT', '/api/v1/computers/{id}/env']],
-  bulkSetComputerEnvVarsPatch_patch: [['PATCH', '/api/v1/computers/{id}/env']],
+  bulkSetComputerEnvVars: [['PUT', '/api/v1/computers/{id}/env']],
+  bulkSetComputerEnvVarsPatch: [['PATCH', '/api/v1/computers/{id}/env']],
+  cancelDomainTransferCodeRequest: [['DELETE', '/api/v1/domains/{domain}/transfer-code-request']],
   cancelEmailChange: [['DELETE', '/api/v1/users/me/email-change']],
   cancelMailSend: [['POST', '/api/v1/mail/sends/{id}/cancel']],
   cancelSubserverSubscription: [['POST', '/api/v1/subserver-subscriptions/{id}/cancel']],
+  checkDomainAvailability: [['GET', '/api/v1/domains/check']],
   checkMailAddress: [['GET', '/api/v1/mail/addresses/check']],
   checkMailDomain: [['POST', '/api/v1/mail/domains/{id}/check']],
   checkMailOptout: [['POST', '/api/v1/mail/mailboxes/{id}/optouts/check']],
@@ -486,11 +544,14 @@ const TABLE: OpsTable = {
   copyAuthToken: [['POST', '/api/v1/auth/tokens/{id}/copy']],
   copyComputer: [['POST', '/api/v1/computers/{id}/copy']],
   createAuthToken: [['POST', '/api/v1/auth/tokens']],
+  createBotPeer: [['POST', '/api/v1/bot-peers']],
   createBotUrl: [['POST', '/api/v1/bot-urls']],
   createBotUrlKey: [['POST', '/api/v1/bot-urls/{id}/keys']],
   createCardCheckout: [['POST', '/api/v1/wallet/payments/card/checkout']],
   createComputerSnapshot: [['POST', '/api/v1/computers/{id}/snapshots']],
   createCryptoInvoice: [['POST', '/api/v1/wallet/payments/crypto/invoice']],
+  createDomainContact: [['POST', '/api/v1/domains/contacts']],
+  createDomainDnsRecord: [['POST', '/api/v1/domains/{domain}/dns/records']],
   createMailAddress: [['POST', '/api/v1/mail/addresses']],
   createMailExport: [['POST', '/api/v1/mail/mailboxes/{id}/exports']],
   createMailForwardRule: [['POST', '/api/v1/mail/forwarding/rules']],
@@ -505,11 +566,14 @@ const TABLE: OpsTable = {
   createSupportTicket: [['POST', '/api/v1/support/tickets']],
   createUserPool: [['POST', '/api/v1/pools']],
   deleteAuthToken: [['DELETE', '/api/v1/auth/tokens/{id}']],
+  deleteBotPeer: [['DELETE', '/api/v1/bot-peers/{id}']],
   deleteBotUrl: [['DELETE', '/api/v1/bot-urls/{id}']],
   deleteComputer: [['DELETE', '/api/v1/computers/{id}']],
   deleteComputerEnvVar: [['DELETE', '/api/v1/computers/{id}/env/{key}']],
   deleteComputerProxyPermissions: [['DELETE', '/api/v1/computers/{id}/proxy/permissions']],
   deleteComputerSnapshot: [['DELETE', '/api/v1/computers/{id}/snapshots/{name}']],
+  deleteDomainContact: [['DELETE', '/api/v1/domains/contacts/{id}']],
+  deleteDomainDnsRecord: [['DELETE', '/api/v1/domains/{domain}/dns/records/{recordId}']],
   deleteEvent: [['DELETE', '/api/v1/events/{id}']],
   deleteMailAddress: [['DELETE', '/api/v1/mail/addresses/{id}']],
   deleteMailAttachmentUpload: [['DELETE', '/api/v1/mail/mailboxes/{id}/attachments/{upload_id}']],
@@ -527,8 +591,8 @@ const TABLE: OpsTable = {
   deleteUserPool: [['DELETE', '/api/v1/pools/{id}']],
   deleteVaultKey: [['DELETE', '/api/v1/vault/keys/{key}']],
   disable2fa: [['DELETE', '/api/v1/users/auth/2fa']],
-  dismissNotificationBarPatch: [['PUT', '/api/v1/notifications/{id}/bar/dismiss']],
-  dismissNotificationBarPatch_patch: [['PATCH', '/api/v1/notifications/{id}/bar/dismiss']],
+  dismissNotificationBar: [['PUT', '/api/v1/notifications/{id}/bar/dismiss']],
+  dismissNotificationBarPatch: [['PATCH', '/api/v1/notifications/{id}/bar/dismiss']],
   disownEmailVerification: [['POST', '/api/v1/auth/verify-email/disown']],
   downloadMailAttachment: [['GET', '/api/v1/mail/mailboxes/{id}/messages/{mid}/attachments/{aid}']],
   downloadMailExport: [['GET', '/api/v1/mail/exports/{id}/download']],
@@ -536,6 +600,7 @@ const TABLE: OpsTable = {
   downloadUserInvoicePdf: [['GET', '/api/v1/wallet/invoices/{id}/pdf']],
   emptyMailTrash: [['POST', '/api/v1/mail/mailboxes/{id}/trash/empty']],
   executeServerCommand: [['POST', '/api/v1/servers/{serverId}/execute-command']],
+  exportDomainDnsZone: [['GET', '/api/v1/domains/{domain}/dns/export']],
   extendUserRental: [['POST', '/api/v1/rentals/{id}/extend']],
   findMailSendByKey: [['GET', '/api/v1/mail/mailboxes/{id}/sends/by-key']],
   forgotPassword: [['POST', '/api/v1/auth/forgot-password']],
@@ -549,6 +614,7 @@ const TABLE: OpsTable = {
   getAuthTokenById: [['GET', '/api/v1/auth/tokens/{id}']],
   getAuthTokenPublicProfileByPublicKey: [['GET', '/api/v1/auth/tokens/public-profiles/{public_key}']],
   getAvailableRegions: [['GET', '/api/v1/auth/available-regions']],
+  getBotPeer: [['GET', '/api/v1/bot-peers/{id}']],
   getBotUrl: [['GET', '/api/v1/bot-urls/{id}']],
   getCardPaymentIntent: [['GET', '/api/v1/wallet/payments/card/intents/{id}']],
   getComputerById: [['GET', '/api/v1/computers/{id}']],
@@ -564,6 +630,17 @@ const TABLE: OpsTable = {
   getCurrentAuthToken: [['GET', '/api/v1/auth/tokens/me']],
   getCurrentUser: [['GET', '/api/v1/users/auth/me']],
   getCurrentUserAlias: [['GET', '/api/v1/users/me']],
+  getDomain: [['GET', '/api/v1/domains/{domain}']],
+  getDomainAuthCode: [['POST', '/api/v1/domains/{domain}/auth-code']],
+  getDomainContact: [['GET', '/api/v1/domains/contacts/{id}']],
+  getDomainDnsRecord: [['GET', '/api/v1/domains/{domain}/dns/records/{recordId}']],
+  getDomainDnsStatus: [['GET', '/api/v1/domains/{domain}/dns']],
+  getDomainLimits: [['GET', '/api/v1/domains/limits']],
+  getDomainNameservers: [['GET', '/api/v1/domains/{domain}/nameservers']],
+  getDomainOrder: [['GET', '/api/v1/domains/orders/{id}']],
+  getDomainRegistrant: [['GET', '/api/v1/domains/{domain}/registrant']],
+  getDomainTld: [['GET', '/api/v1/domains/tlds/{tld}']],
+  getDomainVerification: [['GET', '/api/v1/domains/{domain}/verification']],
   getEventById: [['GET', '/api/v1/events/{id}']],
   getEventStatistics: [['GET', '/api/v1/events/stats']],
   getFreeTierStatus: [['GET', '/api/v1/users/me/free-tier-status']],
@@ -598,6 +675,7 @@ const TABLE: OpsTable = {
   getProjectProxyUsage: [['GET', '/api/v1/projects/{id}/proxy-usage']],
   getProjectStats: [['GET', '/api/v1/projects/{id}/stats']],
   getProxyAliasById: [['GET', '/api/v1/proxy/aliases/{id}']],
+  getPublicDomainTlds: [['GET', '/api/v1/meta/domain-tlds']],
   getPublicImageDetails: [['GET', '/api/v1/images/public/{id}']],
   getPublicKey: [['GET', '/api/v1/meta/public-key']],
   getPublicSubserverPlans: [['GET', '/api/v1/meta/subserver-plans']],
@@ -631,6 +709,7 @@ const TABLE: OpsTable = {
   googleOAuthRedirect: [['GET', '/api/v1/auth/google']],
   importFreeImage: [['POST', '/api/v1/images/import/{id}']],
   invitePoolMember: [['POST', '/api/v1/pools/{id}/members']],
+  issueIdentityClaim: [['POST', '/api/v1/users/auth/identity-claim']],
   joinReferralProgram: [['POST', '/api/v1/referrals/me']],
   listAbuseNotices: [['GET', '/api/v1/abuse-notices']],
   listActivityLogs: [['GET', '/api/v1/users/auth/activity']],
@@ -638,6 +717,7 @@ const TABLE: OpsTable = {
   listAllStorageShares: [['GET', '/api/v1/storage/shares']],
   listAuthTokenPermissionTemplates: [['GET', '/api/v1/auth/tokens/templates']],
   listAuthTokens: [['GET', '/api/v1/auth/tokens']],
+  listBotPeers: [['GET', '/api/v1/bot-peers']],
   listBotUrls: [['GET', '/api/v1/bot-urls']],
   listCardPaymentIntents: [['GET', '/api/v1/wallet/payments/card/intents']],
   listComputerEnvVars: [['GET', '/api/v1/computers/{id}/env']],
@@ -649,10 +729,16 @@ const TABLE: OpsTable = {
   listComputers: [['GET', '/api/v1/computers/']],
   listCryptoPaymentIntents: [['GET', '/api/v1/wallet/payments/crypto/intents']],
   listDefaultComputerCandidates: [['GET', '/api/v1/computers/default-candidates']],
+  listDomainContacts: [['GET', '/api/v1/domains/contacts']],
+  listDomainDnsRecords: [['GET', '/api/v1/domains/{domain}/dns/records']],
+  listDomainOrders: [['GET', '/api/v1/domains/orders']],
+  listDomainTlds: [['GET', '/api/v1/domains/tlds']],
+  listDomains: [['GET', '/api/v1/domains']],
   listEvents: [['GET', '/api/v1/events']],
   listFirewallRules: [['GET', '/api/v1/computers/{id}/firewall/rules']],
   listLoginSessions: [['GET', '/api/v1/users/auth/sessions']],
   listMailAddresses: [['GET', '/api/v1/mail/addresses']],
+  listMailAttachmentUploads: [['GET', '/api/v1/mail/mailboxes/{id}/attachments']],
   listMailDomains: [['GET', '/api/v1/mail/domains']],
   listMailExports: [['GET', '/api/v1/mail/mailboxes/{id}/exports']],
   listMailForwardDestinations: [['GET', '/api/v1/mail/forwarding/destinations']],
@@ -662,6 +748,7 @@ const TABLE: OpsTable = {
   listMailMessages: [['GET', '/api/v1/mail/messages']],
   listMailOptouts: [['GET', '/api/v1/mail/mailboxes/{id}/optouts']],
   listMailPgpKeys: [['GET', '/api/v1/mail/pgp-keys']],
+  listMailPlans: [['GET', '/api/v1/mail/plans']],
   listMailPlatformDomains: [['GET', '/api/v1/mail/platform-domains']],
   listMailSenderRules: [['GET', '/api/v1/mail/sender-rules']],
   listMailSends: [['GET', '/api/v1/mail/sends']],
@@ -700,12 +787,12 @@ const TABLE: OpsTable = {
   logout: [['POST', '/api/v1/users/auth/logout']],
   lookupIpInfo: [['GET', '/api/v1/ip/lookup']],
   manageComputer: [['POST', '/api/v1/computers/{id}/{operation}']],
-  markAllUserNotificationsAsReadPatch: [['PUT', '/api/v1/notifications/read-all']],
-  markAllUserNotificationsAsReadPatch_patch: [['PATCH', '/api/v1/notifications/read-all']],
+  markAllUserNotificationsAsRead: [['PUT', '/api/v1/notifications/read-all']],
+  markAllUserNotificationsAsReadPatch: [['PATCH', '/api/v1/notifications/read-all']],
   markNotificationBarSeen: [['POST', '/api/v1/notifications/{id}/bar/seen']],
   markOnboardingMilestone: [['POST', '/api/v1/users/me/onboarding']],
-  markUserNotificationAsReadPatch: [['PUT', '/api/v1/notifications/{id}/read']],
-  markUserNotificationAsReadPatch_patch: [['PATCH', '/api/v1/notifications/{id}/read']],
+  markUserNotificationAsRead: [['PUT', '/api/v1/notifications/{id}/read']],
+  markUserNotificationAsReadPatch: [['PATCH', '/api/v1/notifications/{id}/read']],
   moveComputerProxyHook: [['PATCH', '/api/v1/computers/{id}/proxy/hooks/{service}/{hookId}/position']],
   oauthAuthorize: [['POST', '/api/v1/auth/authorize']],
   oauthCancelIntent: [['POST', '/api/v1/auth/intent/cancel']],
@@ -719,9 +806,12 @@ const TABLE: OpsTable = {
   oauthLaunchInitiate: [['POST', '/api/v1/auth/launch/initiate']],
   oauthLaunchStart: [['GET', '/api/v1/auth/launch/start']],
   panicBotUrl: [['POST', '/api/v1/bot-urls/{id}/panic']],
+  pauseBotPeer: [['POST', '/api/v1/bot-peers/{id}/pause']],
   paySubserverSubscription: [['POST', '/api/v1/subserver-subscriptions/{id}/pay']],
+  pointDomain: [['POST', '/api/v1/domains/{domain}/point']],
   purchaseImage: [['POST', '/api/v1/images/purchase/{id}']],
   purchaseSubserverSubscription: [['POST', '/api/v1/subserver-subscriptions']],
+  quoteDomain: [['GET', '/api/v1/domains/quote']],
   quoteSubserverPurchase: [['GET', '/api/v1/subserver-subscriptions/quote']],
   quoteSubserverSubscriptionChange: [['GET', '/api/v1/subserver-subscriptions/{id}/quote']],
   rateImage: [['POST', '/api/v1/images/rate/{id}']],
@@ -730,6 +820,8 @@ const TABLE: OpsTable = {
   redeemInviteCode: [['POST', '/api/v1/users/me/redeem-invite']],
   refreshToken: [['POST', '/api/v1/users/auth/refresh']],
   regenerateBackupCodes: [['POST', '/api/v1/users/auth/2fa/backup-codes/regenerate']],
+  registerDomain: [['POST', '/api/v1/domains']],
+  reissueBotPeerKey: [['POST', '/api/v1/bot-peers/{id}/key']],
   rejectPoolInvitation: [['POST', '/api/v1/pools/{id}/reject']],
   releaseMyReferralCode: [['DELETE', '/api/v1/referrals/me/codes/{code}']],
   removeComputerAuthGroup: [['DELETE', '/api/v1/computers/{id}/proxy/permissions/groups/{groupName}']],
@@ -750,15 +842,19 @@ const TABLE: OpsTable = {
   removeProjectPermission: [['DELETE', '/api/v1/projects/{id}/permissions/{permissionId}']],
   removeProjectProgramPermission: [['DELETE', '/api/v1/projects/{id}/proxy/permissions/permissions/{groupName}/{program}']],
   removeRealmFromAuthToken: [['POST', '/api/v1/auth/tokens/{id}/remove-realm']],
+  renewDomain: [['POST', '/api/v1/domains/{domain}/renew']],
   rentServer: [['POST', '/api/v1/servers/{id}/rent']],
-  replaceComputerProxyPermissionsPatch: [['PUT', '/api/v1/computers/{id}/proxy/permissions']],
-  replaceComputerProxyPermissionsPatch_patch: [['PATCH', '/api/v1/computers/{id}/proxy/permissions']],
-  replaceProjectProxyPermissionsPatch: [['PUT', '/api/v1/projects/{id}/proxy/permissions']],
-  replaceProjectProxyPermissionsPatch_patch: [['PATCH', '/api/v1/projects/{id}/proxy/permissions']],
+  replaceComputerProxyPermissions: [['PUT', '/api/v1/computers/{id}/proxy/permissions']],
+  replaceComputerProxyPermissionsPatch: [['PATCH', '/api/v1/computers/{id}/proxy/permissions']],
+  replaceDomainDnsRecords: [['PUT', '/api/v1/domains/{domain}/dns/records']],
+  replaceDomainDnsRecordsPatch: [['PATCH', '/api/v1/domains/{domain}/dns/records']],
+  replaceProjectProxyPermissions: [['PUT', '/api/v1/projects/{id}/proxy/permissions']],
+  replaceProjectProxyPermissionsPatch: [['PATCH', '/api/v1/projects/{id}/proxy/permissions']],
   replyToAbuseNotice: [['POST', '/api/v1/abuse-notices/{id}/messages']],
   replyToMailMessage: [['POST', '/api/v1/mail/mailboxes/{id}/messages/{mid}/reply']],
   repointBotUrl: [['POST', '/api/v1/bot-urls/{id}/repoint']],
   reportMailMessage: [['POST', '/api/v1/mail/mailboxes/{id}/messages/{mid}/report']],
+  requestDomainTransferCode: [['POST', '/api/v1/domains/{domain}/transfer-code-request']],
   requestEmailChange: [['POST', '/api/v1/users/me/email-change']],
   resendMailForwardConfirmation: [['POST', '/api/v1/mail/forwarding/destinations/{id}/resend-confirmation']],
   resendVerification: [['POST', '/api/v1/auth/resend-verification']],
@@ -766,60 +862,72 @@ const TABLE: OpsTable = {
   resetFirewall: [['POST', '/api/v1/computers/{id}/firewall/reset']],
   resetPassword: [['POST', '/api/v1/auth/reset-password']],
   resolveMarketplaceListing: [['GET', '/api/v1/marketplace/listings/{listing_id}']],
-  restoreComputerSnapshotPatch: [['PUT', '/api/v1/computers/{id}/snapshots/{name}']],
-  restoreComputerSnapshotPatch_patch: [['PATCH', '/api/v1/computers/{id}/snapshots/{name}']],
+  restoreComputerSnapshot: [['PUT', '/api/v1/computers/{id}/snapshots/{name}']],
+  restoreComputerSnapshotPatch: [['PATCH', '/api/v1/computers/{id}/snapshots/{name}']],
   restoreMailMessage: [['POST', '/api/v1/mail/mailboxes/{id}/messages/{mid}/restore']],
   restoreMailbox: [['POST', '/api/v1/mail/mailboxes/{id}/restore']],
+  resumeBotPeer: [['POST', '/api/v1/bot-peers/{id}/resume']],
   resumeMailForwardDestination: [['POST', '/api/v1/mail/forwarding/destinations/{id}/resume']],
   retrySetup: [['POST', '/api/v1/users/me/retry-setup']],
   revertEmailChange: [['POST', '/api/v1/auth/email-change/revert']],
   revokeAllBotUrlKeys: [['POST', '/api/v1/bot-urls/{id}/keys/revoke-all']],
   revokeBotUrlKey: [['DELETE', '/api/v1/bot-urls/{id}/keys/{keyId}']],
+  revokeCurrentAuthToken: [['DELETE', '/api/v1/auth/tokens/me']],
   revokeLoginSession: [['DELETE', '/api/v1/users/auth/sessions/{id}']],
   revokeOtherLoginSessions: [['POST', '/api/v1/users/auth/sessions/revoke-others']],
   rotateBotUrlKey: [['POST', '/api/v1/bot-urls/{id}/keys/{keyId}/rotate']],
   rotateMailHookSecret: [['POST', '/api/v1/mail/hooks/{id}/rotate-secret']],
+  sendDomainVerification: [['POST', '/api/v1/domains/{domain}/verification/send']],
   sendMail: [['POST', '/api/v1/mail/mailboxes/{id}/send']],
-  setComputerEnvVarPatch: [['PUT', '/api/v1/computers/{id}/env/{key}']],
-  setComputerEnvVarPatch_patch: [['PATCH', '/api/v1/computers/{id}/env/{key}']],
-  setComputerGroupPermissionPatch: [['PUT', '/api/v1/computers/{id}/proxy/permissions/permissions/{groupName}']],
-  setComputerGroupPermissionPatch_patch: [['PATCH', '/api/v1/computers/{id}/proxy/permissions/permissions/{groupName}']],
-  setComputerIpGroupPatch: [['PUT', '/api/v1/computers/{id}/proxy/permissions/groups/{groupName}/ip']],
-  setComputerIpGroupPatch_patch: [['PATCH', '/api/v1/computers/{id}/proxy/permissions/groups/{groupName}/ip']],
-  setComputerJwtGroupPatch: [['PUT', '/api/v1/computers/{id}/proxy/permissions/groups/{groupName}/jwt']],
-  setComputerJwtGroupPatch_patch: [['PATCH', '/api/v1/computers/{id}/proxy/permissions/groups/{groupName}/jwt']],
-  setComputerKvmPatch: [['PUT', '/api/v1/computers/{id}/kvm']],
-  setComputerKvmPatch_patch: [['PATCH', '/api/v1/computers/{id}/kvm']],
-  setComputerPasswordGroupPatch: [['PUT', '/api/v1/computers/{id}/proxy/permissions/groups/{groupName}/password']],
-  setComputerPasswordGroupPatch_patch: [['PATCH', '/api/v1/computers/{id}/proxy/permissions/groups/{groupName}/password']],
-  setComputerTokenGroupPatch: [['PUT', '/api/v1/computers/{id}/proxy/permissions/groups/{groupName}/token']],
-  setComputerTokenGroupPatch_patch: [['PATCH', '/api/v1/computers/{id}/proxy/permissions/groups/{groupName}/token']],
+  setComputerEnvVar: [['PUT', '/api/v1/computers/{id}/env/{key}']],
+  setComputerEnvVarPatch: [['PATCH', '/api/v1/computers/{id}/env/{key}']],
+  setComputerGroupPermission: [['PUT', '/api/v1/computers/{id}/proxy/permissions/permissions/{groupName}']],
+  setComputerGroupPermissionPatch: [['PATCH', '/api/v1/computers/{id}/proxy/permissions/permissions/{groupName}']],
+  setComputerIpGroup: [['PUT', '/api/v1/computers/{id}/proxy/permissions/groups/{groupName}/ip']],
+  setComputerIpGroupPatch: [['PATCH', '/api/v1/computers/{id}/proxy/permissions/groups/{groupName}/ip']],
+  setComputerJwtGroup: [['PUT', '/api/v1/computers/{id}/proxy/permissions/groups/{groupName}/jwt']],
+  setComputerJwtGroupPatch: [['PATCH', '/api/v1/computers/{id}/proxy/permissions/groups/{groupName}/jwt']],
+  setComputerKvm: [['PUT', '/api/v1/computers/{id}/kvm']],
+  setComputerKvmPatch: [['PATCH', '/api/v1/computers/{id}/kvm']],
+  setComputerPasswordGroup: [['PUT', '/api/v1/computers/{id}/proxy/permissions/groups/{groupName}/password']],
+  setComputerPasswordGroupPatch: [['PATCH', '/api/v1/computers/{id}/proxy/permissions/groups/{groupName}/password']],
+  setComputerTokenGroup: [['PUT', '/api/v1/computers/{id}/proxy/permissions/groups/{groupName}/token']],
+  setComputerTokenGroupPatch: [['PATCH', '/api/v1/computers/{id}/proxy/permissions/groups/{groupName}/token']],
   setDefaultComputer: [['POST', '/api/v1/computers/{id}/make-default']],
-  setMailAiFilterPatch: [['PUT', '/api/v1/mail/mailboxes/{id}/ai-filter']],
-  setMailAiFilterPatch_patch: [['PATCH', '/api/v1/mail/mailboxes/{id}/ai-filter']],
-  setMailAutoReplyPatch: [['PUT', '/api/v1/mail/mailboxes/{id}/auto-reply']],
-  setMailAutoReplyPatch_patch: [['PATCH', '/api/v1/mail/mailboxes/{id}/auto-reply']],
-  setMailSubdomainPatch: [['PUT', '/api/v1/mail/account/subdomain']],
-  setMailSubdomainPatch_patch: [['PATCH', '/api/v1/mail/account/subdomain']],
-  setProjectGroupPermissionPatch: [['PUT', '/api/v1/projects/{id}/proxy/permissions/permissions/{groupName}']],
-  setProjectGroupPermissionPatch_patch: [['PATCH', '/api/v1/projects/{id}/proxy/permissions/permissions/{groupName}']],
-  setProjectIpGroupPatch: [['PUT', '/api/v1/projects/{id}/proxy/permissions/groups/{groupName}/ip']],
-  setProjectIpGroupPatch_patch: [['PATCH', '/api/v1/projects/{id}/proxy/permissions/groups/{groupName}/ip']],
-  setProjectJwtGroupPatch: [['PUT', '/api/v1/projects/{id}/proxy/permissions/groups/{groupName}/jwt']],
-  setProjectJwtGroupPatch_patch: [['PATCH', '/api/v1/projects/{id}/proxy/permissions/groups/{groupName}/jwt']],
-  setProjectPasswordGroupPatch: [['PUT', '/api/v1/projects/{id}/proxy/permissions/groups/{groupName}/password']],
-  setProjectPasswordGroupPatch_patch: [['PATCH', '/api/v1/projects/{id}/proxy/permissions/groups/{groupName}/password']],
-  setProjectTokenGroupPatch: [['PUT', '/api/v1/projects/{id}/proxy/permissions/groups/{groupName}/token']],
-  setProjectTokenGroupPatch_patch: [['PATCH', '/api/v1/projects/{id}/proxy/permissions/groups/{groupName}/token']],
+  setDefaultDomainContact: [['POST', '/api/v1/domains/contacts/{id}/make-default']],
+  setDomainAutoRenew: [['PUT', '/api/v1/domains/{domain}/auto-renew']],
+  setDomainAutoRenewPatch: [['PATCH', '/api/v1/domains/{domain}/auto-renew']],
+  setDomainNameservers: [['PUT', '/api/v1/domains/{domain}/nameservers']],
+  setDomainNameserversPatch: [['PATCH', '/api/v1/domains/{domain}/nameservers']],
+  setDomainTransferLock: [['PUT', '/api/v1/domains/{domain}/transfer-lock']],
+  setDomainTransferLockPatch: [['PATCH', '/api/v1/domains/{domain}/transfer-lock']],
+  setDomainWhoisPrivacy: [['PUT', '/api/v1/domains/{domain}/whois-privacy']],
+  setDomainWhoisPrivacyPatch: [['PATCH', '/api/v1/domains/{domain}/whois-privacy']],
+  setMailAiFilter: [['PUT', '/api/v1/mail/mailboxes/{id}/ai-filter']],
+  setMailAiFilterPatch: [['PATCH', '/api/v1/mail/mailboxes/{id}/ai-filter']],
+  setMailAutoReply: [['PUT', '/api/v1/mail/mailboxes/{id}/auto-reply']],
+  setMailAutoReplyPatch: [['PATCH', '/api/v1/mail/mailboxes/{id}/auto-reply']],
+  setMailSubdomain: [['PUT', '/api/v1/mail/account/subdomain']],
+  setMailSubdomainPatch: [['PATCH', '/api/v1/mail/account/subdomain']],
+  setProjectGroupPermission: [['PUT', '/api/v1/projects/{id}/proxy/permissions/permissions/{groupName}']],
+  setProjectGroupPermissionPatch: [['PATCH', '/api/v1/projects/{id}/proxy/permissions/permissions/{groupName}']],
+  setProjectIpGroup: [['PUT', '/api/v1/projects/{id}/proxy/permissions/groups/{groupName}/ip']],
+  setProjectIpGroupPatch: [['PATCH', '/api/v1/projects/{id}/proxy/permissions/groups/{groupName}/ip']],
+  setProjectJwtGroup: [['PUT', '/api/v1/projects/{id}/proxy/permissions/groups/{groupName}/jwt']],
+  setProjectJwtGroupPatch: [['PATCH', '/api/v1/projects/{id}/proxy/permissions/groups/{groupName}/jwt']],
+  setProjectPasswordGroup: [['PUT', '/api/v1/projects/{id}/proxy/permissions/groups/{groupName}/password']],
+  setProjectPasswordGroupPatch: [['PATCH', '/api/v1/projects/{id}/proxy/permissions/groups/{groupName}/password']],
+  setProjectTokenGroup: [['PUT', '/api/v1/projects/{id}/proxy/permissions/groups/{groupName}/token']],
+  setProjectTokenGroupPatch: [['PATCH', '/api/v1/projects/{id}/proxy/permissions/groups/{groupName}/token']],
   setProxyAliasState: [['PATCH', '/api/v1/proxy/aliases/{id}/state']],
-  setSubserverSubscriptionAutoRenewPatch: [['PUT', '/api/v1/subserver-subscriptions/{id}/auto-renew']],
-  setSubserverSubscriptionAutoRenewPatch_patch: [['PATCH', '/api/v1/subserver-subscriptions/{id}/auto-renew']],
-  setSubserverSubscriptionBillingTermPatch: [['PUT', '/api/v1/subserver-subscriptions/{id}/billing-term']],
-  setSubserverSubscriptionBillingTermPatch_patch: [['PATCH', '/api/v1/subserver-subscriptions/{id}/billing-term']],
-  setTokenGatePatch: [['PUT', '/api/v1/users/auth/2fa/token-gate']],
-  setTokenGatePatch_patch: [['PATCH', '/api/v1/users/auth/2fa/token-gate']],
-  setVaultKeyPatch: [['PUT', '/api/v1/vault/keys/{key}']],
-  setVaultKeyPatch_patch: [['PATCH', '/api/v1/vault/keys/{key}']],
+  setSubserverSubscriptionAutoRenew: [['PUT', '/api/v1/subserver-subscriptions/{id}/auto-renew']],
+  setSubserverSubscriptionAutoRenewPatch: [['PATCH', '/api/v1/subserver-subscriptions/{id}/auto-renew']],
+  setSubserverSubscriptionBillingTerm: [['PUT', '/api/v1/subserver-subscriptions/{id}/billing-term']],
+  setSubserverSubscriptionBillingTermPatch: [['PATCH', '/api/v1/subserver-subscriptions/{id}/billing-term']],
+  setTokenGate: [['PUT', '/api/v1/users/auth/2fa/token-gate']],
+  setTokenGatePatch: [['PATCH', '/api/v1/users/auth/2fa/token-gate']],
+  setVaultKey: [['PUT', '/api/v1/vault/keys/{key}']],
+  setVaultKeyPatch: [['PATCH', '/api/v1/vault/keys/{key}']],
   setup2fa: [['POST', '/api/v1/users/auth/2fa/setup']],
   signup: [['POST', '/api/v1/auth/signup']],
   stageMailAttachment: [['POST', '/api/v1/mail/mailboxes/{id}/attachments']],
@@ -834,22 +942,26 @@ const TABLE: OpsTable = {
   toggleIngressRule: [['PATCH', '/api/v1/computers/{id}/firewall/ingress']],
   transferUserBalanceToAi: [['POST', '/api/v1/wallet/transfers']],
   undoTwoFactorEnrollment: [['POST', '/api/v1/auth/two-factor/undo']],
-  updateAuthTokenPatch: [['PUT', '/api/v1/auth/tokens/{id}']],
-  updateAuthTokenPatch_patch: [['PATCH', '/api/v1/auth/tokens/{id}']],
+  unpointDomain: [['POST', '/api/v1/domains/{domain}/unpoint']],
+  updateAuthToken: [['PUT', '/api/v1/auth/tokens/{id}']],
+  updateAuthTokenPatch: [['PATCH', '/api/v1/auth/tokens/{id}']],
   updateBotUrl: [['PATCH', '/api/v1/bot-urls/{id}']],
   updateBotUrlKey: [['PATCH', '/api/v1/bot-urls/{id}/keys/{keyId}']],
-  updateComputerNetworkConfigPatch: [['PUT', '/api/v1/computers/{id}/network']],
-  updateComputerNetworkConfigPatch_patch: [['PATCH', '/api/v1/computers/{id}/network']],
-  updateComputerPatch: [['PUT', '/api/v1/computers/{id}']],
-  updateComputerPatch_patch: [['PATCH', '/api/v1/computers/{id}']],
+  updateComputer: [['PUT', '/api/v1/computers/{id}']],
+  updateComputerNetworkConfig: [['PUT', '/api/v1/computers/{id}/network']],
+  updateComputerNetworkConfigPatch: [['PATCH', '/api/v1/computers/{id}/network']],
+  updateComputerPatch: [['PATCH', '/api/v1/computers/{id}']],
   updateComputerProxyDefault: [['PATCH', '/api/v1/computers/{id}/proxy/permissions/default']],
-  updateComputerProxyHookPatch: [['PUT', '/api/v1/computers/{id}/proxy/hooks/{service}/{hookId}']],
-  updateComputerProxyHookPatch_patch: [['PATCH', '/api/v1/computers/{id}/proxy/hooks/{service}/{hookId}']],
-  updateComputerProxySettingsPatch: [['PUT', '/api/v1/computers/{id}/proxy/settings']],
-  updateComputerProxySettingsPatch_patch: [['PATCH', '/api/v1/computers/{id}/proxy/settings']],
+  updateComputerProxyHook: [['PUT', '/api/v1/computers/{id}/proxy/hooks/{service}/{hookId}']],
+  updateComputerProxyHookPatch: [['PATCH', '/api/v1/computers/{id}/proxy/hooks/{service}/{hookId}']],
+  updateComputerProxySettings: [['PUT', '/api/v1/computers/{id}/proxy/settings']],
+  updateComputerProxySettingsPatch: [['PATCH', '/api/v1/computers/{id}/proxy/settings']],
   updateComputerProxyState: [['PATCH', '/api/v1/computers/{id}/proxy/permissions/state']],
-  updateCurrentAuthTokenPublicProfilePatch: [['PUT', '/api/v1/auth/tokens/me/public-profile']],
-  updateCurrentAuthTokenPublicProfilePatch_patch: [['PATCH', '/api/v1/auth/tokens/me/public-profile']],
+  updateCurrentAuthTokenPublicProfile: [['PUT', '/api/v1/auth/tokens/me/public-profile']],
+  updateCurrentAuthTokenPublicProfilePatch: [['PATCH', '/api/v1/auth/tokens/me/public-profile']],
+  updateDomainContact: [['PATCH', '/api/v1/domains/contacts/{id}']],
+  updateDomainDnsRecord: [['PATCH', '/api/v1/domains/{domain}/dns/records/{recordId}']],
+  updateDomainRegistrant: [['PATCH', '/api/v1/domains/{domain}/registrant']],
   updateMailAccount: [['PATCH', '/api/v1/mail/account']],
   updateMailAddress: [['PATCH', '/api/v1/mail/addresses/{id}']],
   updateMailDomain: [['PATCH', '/api/v1/mail/domains/{id}']],
@@ -858,22 +970,22 @@ const TABLE: OpsTable = {
   updateMailMessage: [['PATCH', '/api/v1/mail/mailboxes/{id}/messages/{mid}']],
   updateMailPgpKey: [['PATCH', '/api/v1/mail/pgp-keys/{id}']],
   updateMailbox: [['PATCH', '/api/v1/mail/mailboxes/{id}']],
-  updatePoolMemberRolePatch: [['PUT', '/api/v1/pools/{id}/members/{userId}']],
-  updatePoolMemberRolePatch_patch: [['PATCH', '/api/v1/pools/{id}/members/{userId}']],
-  updateProjectPatch: [['PUT', '/api/v1/projects/{id}']],
-  updateProjectPatch_patch: [['PATCH', '/api/v1/projects/{id}']],
-  updateProjectPermissionPatch: [['PUT', '/api/v1/projects/{id}/permissions/{permissionId}']],
-  updateProjectPermissionPatch_patch: [['PATCH', '/api/v1/projects/{id}/permissions/{permissionId}']],
+  updatePoolMemberRole: [['PUT', '/api/v1/pools/{id}/members/{userId}']],
+  updatePoolMemberRolePatch: [['PATCH', '/api/v1/pools/{id}/members/{userId}']],
+  updateProject: [['PUT', '/api/v1/projects/{id}']],
+  updateProjectPatch: [['PATCH', '/api/v1/projects/{id}']],
+  updateProjectPermission: [['PUT', '/api/v1/projects/{id}/permissions/{permissionId}']],
+  updateProjectPermissionPatch: [['PATCH', '/api/v1/projects/{id}/permissions/{permissionId}']],
   updateProjectProxyDefault: [['PATCH', '/api/v1/projects/{id}/proxy/permissions/default']],
   updateProjectProxyState: [['PATCH', '/api/v1/projects/{id}/proxy/permissions/state']],
   updateProxyAlias: [['PATCH', '/api/v1/proxy/aliases/{id}']],
-  updateSnapshotAliasPatch: [['PUT', '/api/v1/computers/{id}/snapshots/{name}/alias']],
-  updateSnapshotAliasPatch_patch: [['PATCH', '/api/v1/computers/{id}/snapshots/{name}/alias']],
+  updateSnapshotAlias: [['PUT', '/api/v1/computers/{id}/snapshots/{name}/alias']],
+  updateSnapshotAliasPatch: [['PATCH', '/api/v1/computers/{id}/snapshots/{name}/alias']],
   updateStorageShare: [['PATCH', '/api/v1/computers/{id}/storage/shares/{shareId}']],
-  updateUserPatch: [['PUT', '/api/v1/users/{id}']],
-  updateUserPatch_patch: [['PATCH', '/api/v1/users/{id}']],
-  updateUserPoolPatch: [['PUT', '/api/v1/pools/{id}']],
-  updateUserPoolPatch_patch: [['PATCH', '/api/v1/pools/{id}']],
+  updateUser: [['PUT', '/api/v1/users/{id}']],
+  updateUserPatch: [['PATCH', '/api/v1/users/{id}']],
+  updateUserPool: [['PUT', '/api/v1/pools/{id}']],
+  updateUserPoolPatch: [['PATCH', '/api/v1/pools/{id}']],
   upgradeSubserverSubscription: [['POST', '/api/v1/subserver-subscriptions/{id}/upgrade']],
   verify2fa: [['POST', '/api/v1/users/auth/2fa/verify']],
   verifyEmail: [['POST', '/api/v1/auth/verify-email']],

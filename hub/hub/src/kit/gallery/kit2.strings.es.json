@@ -1,4 +1,6 @@
 {
+  "tag.hoody": "Hoody AI",
+  "empty.computer": "Una computadora ejecuta tus apps, agentes y Bots.",
   "tab.text": "Texto y teclas",
   "tab.feedback": "Estados compactos y avisos",
   "sec.keys": "Indicaciones de teclado",
@@ -80,7 +82,6 @@
   "stats.alertsDetail": "requieren tu atención",
   "sec.tags": "Etiquetas, símbolos y filas de lista",
   "sec.tagsDesc": "Una etiqueta identifica una fila y nunca cambia sola. Un estado en tiempo real se muestra en una etiqueta redondeada. Un monograma sustituye al logotipo del proveedor. Cada fila es un botón con un símbolo en un recuadro fijo, el nombre tal como se escribe, datos atenuados al final y un fondo común al pasar el cursor o darle el foco, como en las listas de proveedores del selector de modelos.",
-  "tag.provider": "OpenRouter",
   "tag.included": "Incluido",
   "tag.current": "Actual",
   "tag.needsKey": "Requiere una clave",
@@ -130,7 +131,6 @@
   "compact.errorDefault": "Texto predeterminado",
   "sec.emptyPage": "Página sin contenido",
   "empty.title": "Aquí están tus computadoras",
-  "empty.body": "Una computadora ejecuta tus aplicaciones, agentes y Bots. La primera es gratis.",
   "empty.action": "Obtener una computadora",
   "empty.guide": "Cómo funcionan las computadoras",
   "empty.hint": "para obtener una",

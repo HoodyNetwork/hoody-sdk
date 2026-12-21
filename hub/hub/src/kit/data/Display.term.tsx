@@ -7,7 +7,7 @@ import { Box, OneLine, Pressable, Text, TONE_MARK, colourTier, useBoxSize, useIn
 import type { BoxRenderable } from '../../term/prim/otui';
 import { useSem, StatusCell } from '@term/kit';
 import { cellWidth, cleanText, padCells } from '../../term/prim/TableCells';
-import { Link } from '../controls/Link';
+import { ExtLink, Link } from '../controls/Link';
 import { Meter } from '../widgets/Widgets';
 import { pieces } from '../layouts/termParts';
 import { useStrings } from '../strings';
@@ -256,11 +256,10 @@ function FactValue({ f, room = 0 }: { f: Fact; room?: number }): ReactElement {
   let shown: ReactNode;
   if (f.id !== undefined) return <IdChip id={f.id} />;
   if (f.href) shown = <Link href={f.href} variant="nav">{f.value}{' ›'}</Link>;
-  else if (f.url !== undefined) {
-    // An address is never cut: it wraps whole. A secret one shows only its scheme (as the web's masked button).
-    const secret = f.secretUrl === true || /[0-9a-f]{24}/i.test(f.url);
-    shown = <Text colour="blueText" underline>{secret ? `${/^https/i.test(f.url) ? 'https' : 'http'}://••••••••` : cleanText(f.url)}</Text>;
-  } else if (f.meter) {
+  // The kit's address link, as the web's: it opens outside, and the kit's one rule (secretShape, holdsId) masks a
+  // secret address whatever its encoding.
+  else if (f.url !== undefined) shown = <ExtLink url={f.url} look="nav" {...(f.secretUrl !== undefined ? { secret: f.secretUrl } : {})} />;
+  else if (f.meter) {
     const words = plain(f.value);
     shown = words !== null
       ? <FactMeter meter={f.meter} words={words} room={room} />
@@ -292,7 +291,8 @@ function FactRow({ f, labelW, spec, colW }: { f: Fact; labelW: number; spec: boo
       <Box dir="row" shrink={0} gap={2} justify="between" border={['bottom']} borderColour="line">
         {/* The label keeps its words up to half the row (the web's fit-content(50%) column); the value wraps in the rest. */}
         <Box shrink={0} maxWidth="50%"><Text colour="muted">{label}</Text></Box>
-        <Box dir="row" shrink={1}><FactValue f={f} /></Box>
+        {/* The value's room (its meter is drawn only with room for it): the row less the label (up to half) and the gap. */}
+        <Box dir="row" shrink={1}><FactValue f={f} room={colW > 0 ? Math.max(0, colW - Math.min(cellWidth(label), Math.floor(colW / 2)) - 2) : 0} /></Box>
       </Box>
     );
   }
@@ -476,7 +476,7 @@ export const ContextLine: typeof Web.ContextLine = ({ realm, computer, server })
   }
   if (server) {
     const flag = flagLetters(plain(server.flag ?? '') ?? '');
-    parts.push({ key: 'server', href: server.href, shrink: 2, text: <Text>{flag ? `${flag} ` : ''}{cleanText(server.name)}</Text> });
+    parts.push({ key: 'server', href: server.href, shrink: 2, text: <Text truncate>{flag ? `${flag} ` : ''}{cleanText(server.name)}</Text> });
   }
   // Inside running text (a Button's label, a sentence): inline spans only, links drawn as their words (a link cannot
   // sit inside another control's text; the control around it is what is pressed).

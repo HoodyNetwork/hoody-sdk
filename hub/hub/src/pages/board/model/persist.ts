@@ -38,7 +38,9 @@
 import { botIdOk, botRealmOk } from '@core';
 import { CATALOG as CAT, isTileProgram } from '../embed/catalog';
 import { storableParams } from '../embed/options';
-import { routeOk } from '../links';
+// From links.pure, not the links barrel: the sidebar's Board count (navCount, on every Hub page) reads Boards through this
+// file, and the barrel brings the Board's Frame and Add button with it.
+import { routeOk } from '../links.pure';
 import { parseMode } from '../scroll/mode';
 import { GONE_MAX, MAX_BOARDS, MAX_SLOTS, RECENTS_MAX, TID, cleanName, forKeyOk, freshRealm, isProgramTile, isRetiredTile, tileWithTid, webUrl, type Board, type BoardFor, type BotTile, type PortTile, type Rand, type RealmBoards, type RetiredTile, type Tile, type TileRef } from './boards';
 import { RATIO_MAX, RATIO_MIN, slots, type Node } from './tree';

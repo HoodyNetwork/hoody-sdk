@@ -1,6 +1,6 @@
 {
   "title": "Istruzioni",
-  "subtitle": "Il testo aggiunto alle istruzioni degli agenti di quest'area su questo computer, con il comando per attivarlo o disattivarlo.",
+  "subtitle": "Imposta le indicazioni che gli agenti di quest'area ricevono su questo computer.",
   "allRealms.title": "Scegli un'area",
   "allRealms.body": "Ogni area ha le proprie istruzioni. Scegli un'area dal menu in alto per vederle e modificarle. Sul telefono tocca il riquadro dell'area.",
   "loading": "Lettura delle istruzioni",
@@ -14,7 +14,7 @@
   "effect.off": "Disattivato. Le istruzioni preparate d'ora in poi escludono questo testo. Il testo viene conservato.",
   "effect.blank": "Nessun testo inserito. Da ora in poi le nuove istruzioni non includeranno testo di questa sezione.",
   "text.label": "Testo delle istruzioni",
-  "effect.running": "La modifica entra in vigore al prossimo turno della chat. Un assistente o un passaggio del workflow già in esecuzione mantiene la versione con cui è partito.",
+  "effect.running": "Le chat usano le tue modifiche al turno successivo. Gli assistenti e i passaggi del workflow già in esecuzione mantengono le istruzioni originali.",
   "refresh": "Rileggi",
   "refreshFailed": "Non siamo riusciti a rileggere le istruzioni ({{code}}). Vedi la versione letta l'ultima volta e il tuo testo è invariato.",
   "refreshFailed.retry": "Riprova",

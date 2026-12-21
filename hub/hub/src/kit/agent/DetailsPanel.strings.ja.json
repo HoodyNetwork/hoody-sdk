@@ -44,5 +44,13 @@
   "det.helper": "補助エージェント「{{name}}」から",
   "det.helperAnon": "補助エージェントから",
   "det.show": "表示",
-  "det.files": "ファイルの変更"
+  "det.files": "ファイルの変更",
+  "det.tab.reviews": "レビュー",
+  "det.reviews.reading": "このチャットのレビューを読み込んでいます…",
+  "det.reviews.failed": "このチャットのレビューを読み込めませんでした",
+  "det.reviews.none": "レビューはまだありません",
+  "det.reviews.kept": "コンピューターには、このチャットの直近16件のレビューのレポートが保存されます。",
+  "det.reviews.asked": "あなたが依頼したレビュー · {{when}}に終了",
+  "det.reviews.auto": "自動レビュー · {{when}}に終了",
+  "det.reviews.again": "再読み込み"
 }

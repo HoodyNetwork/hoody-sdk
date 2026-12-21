@@ -2,7 +2,9 @@
 // core fixture states, the run-open kit fake). It imports no fixture module. The web barrel (./index.ts) re-exports it
 // with the fixture names; the terminal ship build resolves '@core' here (scripts/term/resolve.ts FIXTURE_BARRELS), so a
 // live terminal module that imports a fixture name from '@core' fails that build.
-export { defineRoute, type Route, type RouteSpec, type CallInput } from './routes';
+export * from './server-display';
+export { serverNameChanged, watchServerNames, refreshServerNames, observeServerUpdates, useAllowanceNamesStale } from './server-refresh';
+export { defineRoute, routeScopeOf, type Route, type RouteSpec, type CallInput } from './routes';
 export { FILES_ALIASES, MAX_PATH_BYTES, PROTECTED_ROOTS, encodePathParts, filesUrl, lossyName, normalizeDirPath, partsOfPath, pathPartsProblem, protectedPath, type PathPartsProblem } from './files-path';
 export { api, outcomeOf, notifyPending, onPending, type HubError, type Outcome, type PendingNotice } from './api';
 // Error details: the facts a surface may show and copy for support about one failed call.
@@ -39,7 +41,7 @@ export { REALM_LIMIT_CODE, PLAN_REALMS, isRealmLimit, realmCapMore, realmLimitNu
 export { agentScopeFacts, filterComputer, useAgentScopeFacts } from './agentScope';
 // The one realm id check (24 lowercase hex) and realm scope check ('global' or one id): realm-id.ts.
 export { isRealmId, isRealmOrGlobal } from './realm-id';
-export { readSetupState, reinstalledOffers, paidPlaceable, paidSettingUp, liveRental, useSetupState, paidSetupPoll, retrySetupWait, claimRetryMinute, resetSetup, setupFixtures, accountContainersRoute, type SetupState, type SetupKind, type CheckKind, type SetupRoom } from './setup';
+export { redeemedWithoutServer, parseFreePlan, policyChanged, readFreePlanStatus, useSharedPlacement, useFreePlanStatus, type FreePlanStatus, readSetupState, reinstalledOffers, paidPlaceable, paidSettingUp, liveRental, useSetupState, paidSetupPoll, retrySetupWait, claimRetryMinute, resetSetup, setupFixtures, accountContainersRoute, type SetupState, type SetupKind, type CheckKind, type SetupRoom } from './setup';
 // The one field core checks before a guarded agent call leaves: core-minted tickets (journal and approver lease), ticket.ts.
 export { claimTickets, resetTickets, type Need, type Ticket, type TicketBind, type TicketCall, type TicketIssuer, type TicketKind, type TicketSettled } from './ticket';
 export { run, download, downloadApi, uploadApi, postBytes, speechRoute, save, stream, upload, version, store, partitioned, stage, type ApiFile, type DownloadApiInput, type UploadApiInput, type RunAnswer, type PostBytesInput, type UploadAnswer, type UploadInput, type StreamState, type AgentVersion, type Partitioned, type StoreReset, type StorePut, type Tri, type StoreUpdate, type StoreUpdateFn, type Stage, type StageClose } from './kit-io';
@@ -72,8 +74,6 @@ import { commerceRoutes } from './commerce';
 export * as commerceRules from './commerce-pure';
 // What a bare-metal listing says, worded once for the Market and Billing's checkout: `listingRules.listingFacts(row)`.
 export * as listingRules from './listing-facts';
-// Fixture data only: the facts input of every Market fixture listing, shared by the Market and Billing fixtures.
-export { SAMPLE_FACTS } from './listing-facts.samples';
 export * as providers from './providers';
 // The model chooser's trip to the AI page and back: `handoff.*`.
 export * as handoff from './handoff';

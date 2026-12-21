@@ -1,4 +1,4 @@
-// The Files page's change rules, pure: no React, no core.
+// The Files page's change rules, pure: no React; from core only its path rule (protectedPath).
 //
 // Contract, in plain words:
 //   - nameProblem(name, parent, taken?): why a new name (New folder, Rename) cannot be sent, or null. It refuses
@@ -6,9 +6,9 @@
 //     trims: Rust's trim also takes U+0085, a C1 control, refused anywhere), what core cannot address yet (a control
 //     character or `%` in a part, a name over 256 characters, an
 //     alias as the first part, past MAX_DEPTH: logic.ts blockedPath), and a name already in the folder.
-//   - protectedPath(real): a resolved path inside /bin /boot /dev /etc /lib* /proc /run /sbin /sys /usr /var /hoody
-//     (/lib* = /lib, /lib32, /lib64, /libx32),
-//     except mount contents (/run/hoody-files/vfs/…, /hoody/mounts/permanent/…). renameTyped asks a typed name to
+//   - protectedPath(real): core's rule: a resolved path inside /bin /boot /dev /etc /lib* /proc /run /sbin /sys /usr /var
+//     /hoody (/lib* = any top-level name starting /lib: /lib, /lib64, /libexec, ...), `/` itself, or any path that is not
+//     clean ('//', '.', '..'), except mount contents (/run/hoody-files/vfs/…, /hoody/mounts/permanent/…). renameTyped asks a typed name to
 //     rename one. foreignDisk(real, mounts): inside a storage or a PC share, not this computer's own disk.
 //   - planDelete(items, realOf, mounts): the ONE delete planner: every entry point that deletes (button, key,
 //     row menu, a selection) asks it. It refuses `/`, a mount point and any folder holding one (judged on the resolved
@@ -37,6 +37,7 @@
 //     the other kind (a folder where a file was, or the reverse). That does not prove THIS delete removed the item
 //     (another program may have), but the folder is then in the state the person asked for, and holding the change
 //     would only block every Files change on the computer while proving nothing more.
+import { protectedPath as coreProtectedPath } from '@core';
 import { blockedPath, joinPath, nameIn, parentOf, partsOf, type Entry } from './logic';
 import { compareTrees, walkTree, type Manifest } from './tree';
 
@@ -55,13 +56,13 @@ export function nameProblem(name: string, parent: string, taken: readonly string
   return taken.includes(name) ? 'taken' : null;
 }
 
-const PROTECTED = ['/bin', '/boot', '/dev', '/etc', '/proc', '/run', '/sbin', '/sys', '/usr', '/var', '/hoody'];
 const MOUNT_ROOTS = ['/run/hoody-files/vfs', '/hoody/mounts/permanent'];
 const inside = (path: string, root: string) => path === root || path.startsWith(root + '/');
 
+/** Core's one rule (core/files-path.ts protectedPath: its roots, `/lib*` included, and an unclean path is protected), with
+ *  everything under the two mount roots exempt as mount contents (another disk: foreignDisk). */
 export function protectedPath(real: string): boolean {
-  if (MOUNT_ROOTS.some((r) => inside(real, r) && real !== r)) return false;
-  return PROTECTED.some((r) => inside(real, r)) || /^\/lib(32|64|x32)?(\/|$)/.test(real);
+  return coreProtectedPath(real, MOUNT_ROOTS);
 }
 
 export interface MountRef { readonly path: string; readonly label: string }

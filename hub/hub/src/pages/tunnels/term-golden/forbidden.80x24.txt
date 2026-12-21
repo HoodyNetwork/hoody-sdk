@@ -2,9 +2,9 @@
  Tunnels                            [+ Connect a device]  [Use with your agent]
  Publish an app from your device through atlas, or give atlas access to a
  service on your device.
- · Not allowed
-   This computer's access settings keep the Hub from reading its tunnels.
-   [Open access settings]
+ !  Not allowed                                   Open access settings  Details
+    This computer's access settings keep the Hub
+    from reading its tunnels.
 
  Questions
  ▸ What is a tunnel for?

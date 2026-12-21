@@ -21,4 +21,4 @@
      /weather · 412 calls today · 3 failed · Open
  ▾ borealis · 3 Runs an older Scripts program. You can read and test its scri…
      Daily digest  Read-only …                                             — ⋯
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

@@ -29,6 +29,7 @@
   "st.deferred": "Eine offene Freigabe hat den Wechsel verhindert. Ändere die Einstellung, sobald die Antwort abgeschlossen ist.",
   "st.agent": "Agent",
   "st.agentUnknown": "Nicht gemeldet",
+  "st.newAgent": "Neuer Agent",
   "st.agentsFailed": "Die Liste der Agenten auf diesem Computer konnte nicht abgerufen werden. Der Agent lässt sich hier gerade nicht wechseln.",
   "st.thatAgent": "der Agent dieses Chats",
   "st.effort": "Reasoning-Aufwand",

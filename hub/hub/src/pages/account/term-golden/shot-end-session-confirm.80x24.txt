@@ -21,4 +21,4 @@
 
  Account ID                      64f0…0001 ⧉
 
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

@@ -17,8 +17,8 @@ On this computer       │  │ Bots                    [Which folders take up t
  Tunnels               │  │ Keyboard                terminals, displays, browsers and files.
  Notes                 │  │ Look                     AI chats
  AI                    │                             Coding agents   CLI                       Pick a computer first
- VMs                   │                            ▌CLI             1. Install
-                       │                             SDK              curl -fsSL https://install.hoody.com   ⧉ copy
+ VMs                   │   [j] [k] move between     ▌CLI             1. Install
+                       │   sections                  SDK              curl -fsSL https://install.hoody.com   ⧉ copy
                        │                             HTTP API         | sh
                        │                             SSH             2. Or install with npm
                        │                             Browser          npm install -g hoody-sdk               ⧉ copy

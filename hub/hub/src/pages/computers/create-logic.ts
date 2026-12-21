@@ -5,7 +5,7 @@
 // is the API's default (Debian 13) and is never sent. The rules mirror the API's and refuse nothing it accepts.
 import { utf8Bytes as utf8 } from '@core/pure';
 import { flagged, formatMemory, normalizeHexColor } from '@kit';
-import { coresText, serverCpuKind, serverFull, specsText } from './logic';
+import { coresText, serverCpuKind, serverFull, serverWords, specsText } from './logic';
 import { checkSshKey, isBlankSshKeyText } from './ssh-logic';
 import type { Computer, Server } from './types';
 
@@ -234,11 +234,12 @@ export function serverOptions(
     const full = serverFull(x);
     const n = !x.cap && !x.free && !o.inRealm && o.computers ? o.computers.filter((c) => c.server_id === x.id).length : null;
     const room = o.inRealm ? null : x.cap ? o.t('server.cap', { used: x.cap.used, max: x.cap.max }) : n !== null ? o.t('create.serverCount', { count: n }) : null;
-    const label = [flagged(x.cc, x.name), x.place ? x.place.split(',')[0] : null, room].filter(Boolean).join(' · ');
+    const shown = serverWords(x);
+    const label = [flagged(x.cc, shown.label), !shown.includesCity && x.place ? x.place.split(',')[0] : null, room].filter(Boolean).join(' · ');
     // A size the server does not say is left out, never shown as 0; memory by the kit's formatMemory.
     // Shared hardware counts vCPUs, a whole machine its own cores.
     const kind = serverCpuKind(x);
-    const specs = x.cpu === null ? undefined : x.ram === null ? coresText(x.cpu, kind, o.t) : specsText(x.cpu, formatMemory(x.ram), kind, o.t);
+    const specs = shown.includesSize || x.cpu === null ? undefined : x.ram === null ? coresText(x.cpu, kind, o.t) : specsText(x.cpu, formatMemory(x.ram), kind, o.t);
     return full ? { value: x.id, label, description: o.t('create.serverFull'), isDisabled: true } : { value: x.id, label, description: specs };
   };
   const out = [...active.filter((x) => !serverFull(x)).map(row), ...active.filter(serverFull).map(row)];

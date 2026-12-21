@@ -4,12 +4,12 @@
  Files                 │   Running programs   Apps   Ports & aliases
  Bots                  │  ━━━━━━━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────────
  Email               3 │
- Domains               │
- Board                 │  ✗ The Hub can't read this computer's programs
- Demo                  │    Ask the owner of atlas for access, or open it from the account that owns
- Vault                 │    it.
+ Domains               │  !  The Hub can't read this computer's programs                             Try again  Details
+ Board                 │     This computer’s access settings keep the Hub out.
+ Demo                  │
+ Vault                 │
                        │
-On atlas ▾             │    [Try again]
+On atlas ▾             │
 ▌Programs              │
  Schedules             │
  Scripts               │

@@ -77,6 +77,7 @@ function PickerBody(p: AgentPickerProps & { close: () => void }) {
       </PopoverBody>
       <PopoverFooter>
         <FormFooter
+          /* noDetails: choosing an agent here sends nothing; the caller's own send shows any rejection */
           dirty={!same}
           explain
           reason={same ? t('pick.already') : t('pick.picked', { name: shown })}

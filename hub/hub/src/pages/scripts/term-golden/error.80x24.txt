@@ -3,9 +3,9 @@
  Small programs on your computers that answer an address or run on a
  schedule.
  ✗ This didn't load
-   The Hub couldn't reach the server. Your data is safe; try again in a
-   moment.
+   No answer from the server. Check your connection, then try again.
    [Try again]
+   ▸ Details
 
  Questions
  ▸ What is a script?

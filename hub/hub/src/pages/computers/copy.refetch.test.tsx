@@ -12,12 +12,12 @@ import strings from './strings.en.json';
 import type { Server } from './types';
 
 const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const sv = (id: string, name: string): Server => ({ id, name, place: 'Paris, France', cc: 'FR', cpu: 4, ram: 8, disk: 80, free: false, days: null, status: 'active', cap: null });
+const sv = (id: string, name: string, displayName: string): Server => ({ id, name, displayName, place: 'Paris, France', cc: 'FR', cpu: 4, ram: 8, disk: 80, free: false, days: null, status: 'active', cap: null });
 const src = computers[0]!;
-const A = sv(src.server_id ?? 's-a', 'paris-1');
-const B = sv('s-b', 'paris-2');
-const C = sv('s-c', 'paris-3');
-const serverButton = (d: HTMLElement) => within(d).getByRole('button', { name: new RegExp(`${esc(strings['field.server'])}$`) });
+const A = sv(src.server_id ?? 's-a', 'paris-1', 'Swift Otter');
+const B = sv('s-b', 'paris-2', 'Bright Lynx');
+const C = sv('s-c', 'paris-3', 'Vivid Hawk');
+const servers = (d: HTMLElement) => within(within(d).getByRole('radiogroup', { name: strings['field.server'] }));
 const nameField = (d: HTMLElement) => within(d).getByLabelText(strings['field.name']) as HTMLInputElement;
 
 async function mount() {
@@ -53,17 +53,15 @@ beforeEach(() => {
 describe('Copy form: the server list read again behind it', () => {
   it('only the source computer\'s own server is offered, and a longer list keeps it and the typed name', async () => {
     const d = await mount();
-    await waitFor(() => expect(serverButton(d)).toHaveTextContent('paris-1'));
+    await waitFor(() => expect(servers(d).getByRole('radio', { checked: true })).toHaveTextContent('Swift Otter'));
     await userEvent.clear(nameField(d));
     await userEvent.type(nameField(d), 'my-own-name');
-    await userEvent.click(serverButton(d));
-    const opts = await screen.findAllByRole('option');
-    expect(opts.map((o) => o.textContent ?? '').filter((x) => /paris-/.test(x))).toEqual([expect.stringMatching(/paris-1/)]);
-    await userEvent.keyboard('{Escape}');
+    const opts = servers(d).getAllByRole('radio');
+    expect(opts.map((o) => o.textContent)).toEqual([expect.stringContaining('Swift Otter')]);
     await press('more-servers', 3);
     expect(nameField(d).value).toBe('my-own-name');
-    expect(serverButton(d)).toHaveTextContent('paris-1');
-    expect(within(d).getByText(strings['copyd.sameServer'].replace('{{name}}', src.name))).toBeTruthy();
+    expect(servers(d).getByRole('radio', { checked: true })).toHaveTextContent('Swift Otter');
+    expect(servers(d).getAllByRole('radio')).toHaveLength(1);
     await userEvent.click(within(d).getByRole('button', { name: strings['copyd.go'] }));
     await waitFor(() => expect(copySends.length).toBe(1));
     expect((copySends[0] as { target_server_id?: string }).target_server_id).toBe(A.id);
@@ -74,11 +72,9 @@ describe('Copy form: the server list read again behind it', () => {
     await userEvent.clear(nameField(d));
     await userEvent.type(nameField(d), 'my-own-name');
     await press('others-only', 2);
-    await userEvent.click(serverButton(d));
-    const opts = await screen.findAllByRole('option');
-    expect(opts.some((o) => /paris-2|paris-3/.test(o.textContent ?? ''))).toBe(false);
+    const opts = servers(d).getAllByRole('radio');
+    expect(opts.some((o) => /Bright Lynx|Vivid Hawk/.test(o.textContent ?? ''))).toBe(false);
     expect(opts).toHaveLength(1);
-    await userEvent.keyboard('{Escape}');
     expect(nameField(d).value).toBe('my-own-name');
     await userEvent.click(within(d).getByRole('button', { name: strings['copyd.go'] }));
     await waitFor(() => expect(copySends.length).toBe(1));
@@ -88,7 +84,7 @@ describe('Copy form: the server list read again behind it', () => {
   it('the source\'s server listed without room: no other server is offered and nothing is sent', async () => {
     const d = await mount();
     await press('own-full', 3);
-    await waitFor(() => expect(within(d).getByText(strings['copyd.noServer'].replace('{{name}}', src.name))).toBeTruthy());
+    await waitFor(() => expect(within(d).getByText(strings['create.copyFull'].replace('{{name}}', src.name))).toBeTruthy());
     await userEvent.click(within(d).getByRole('button', { name: strings['copyd.go'] }));
     await new Promise((r) => setTimeout(r, 300));
     expect(copySends.length).toBe(0);

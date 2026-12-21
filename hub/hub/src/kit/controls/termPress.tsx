@@ -12,7 +12,8 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Box, Pressable, Text, useFocusControl, type FocusId, type Focusable, type KeyHandler, type Sem } from '../../term/prim';
 import { cellWidth } from '../../term/prim/Caret';
-import { Layer, useAnchor } from '../../term/prim/Overlay';
+import { Layer, useAnchor, useLayer } from '../../term/prim/Overlay';
+import { useOncePerRead } from '@term/kit';
 
 /** A keyboard press as React Aria's PressEvent: the fields web handlers read. */
 export const PRESS = { type: 'press', pointerType: 'keyboard', shiftKey: false, ctrlKey: false, metaKey: false, altKey: false, x: 0, y: 0, target: null, continuePropagation() {} } as never;
@@ -26,6 +27,19 @@ export const useButtonWrap = (): boolean => useContext(ButtonWrap);
 /** Who hears a press on a soft-disabled control below (ReasonButton `onPress`: a page scrolls the failing fact into
  *  view). Never the action itself, which a soft-disabled control never runs; hard-off and busy controls hear nothing. */
 export const SoftPressNotice = createContext<(() => void) | undefined>(undefined);
+
+/** Set by a drawer around its primary slot: the layer it belongs to (the layer's own resting-control ref, one per
+ *  layer). A kit button drawn in that same layer takes one press per read (prim/paint.ts useOncePerRead), each button
+ *  its own latch; a button in another layer (a dialog or menu opened from inside the slot) is not in the slot. */
+export const PressOnce = createContext<unknown>(null);
+/** The layer token PressOnce holds: the layer's own resting-control ref, null outside every layer. */
+export const surfaceOf = (layer: ReturnType<typeof useLayer>): unknown => layer?.rest ?? null;
+/** True when the caller is drawn in a drawer's primary slot, in the drawer's own layer. */
+function useInPrimarySlot(): boolean {
+  const slot = useContext(PressOnce);
+  const layer = useLayer();
+  return slot !== null && slot === surfaceOf(layer);
+}
 
 /** The widest a reason tip is drawn; longer reasons wrap. */
 const TIP_MAX = 48;
@@ -67,6 +81,8 @@ export interface SoftPressProps {
 export function SoftPress({ off, busy = false, soft, reason, onPress, autoFocus, domId, onKey, grow, shrink, sem, children, tabStop, handle, onFocus }: SoftPressProps) {
   const anchor = useAnchor();
   const notice = useContext(SoftPressNotice);
+  const once = useOncePerRead();
+  const press = useInPrimarySlot() && onPress ? () => { once(onPress); } : onPress;
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(false);
   // Asked: the person arrived on it or pressed it while it was off. Reset when it is on again.
@@ -108,7 +124,7 @@ export function SoftPress({ off, busy = false, soft, reason, onPress, autoFocus,
               mine.current = fc.current();
             } else kept.current = mine.current !== null && fc.current() === mine.current;
           }}
-          onPress={busy ? undefined : soft ? () => { setAsked(true); setHidden(false); notice?.(); } : off ? undefined : onPress}
+          onPress={busy ? undefined : soft ? () => { setAsked(true); setHidden(false); notice?.(); } : off ? undefined : press}
           sem={{ ...sem, disabled: off || soft || busy || undefined, disabledReason: soft ? reason : undefined }}
         >
           {/* Hard off alone is a disabled Pressable, which is never hovered. */}

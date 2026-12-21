@@ -616,7 +616,7 @@ describe('reserve completed on its first send: the page follows it', () => {
     await waitFor(() => expect(screen.getByTestId('mkt-balance').textContent).toBe('10000'), WAIT);
     await open(`/billing?${AT.reserve}`);
     const d = await dialog();
-    const tick = await within(d).findAllByRole('checkbox', {}, WAIT).catch(() => [] as HTMLElement[]);
+    const tick = await within(d).findAllByRole('checkbox', { name: /^I understand/ }, WAIT).catch(() => [] as HTMLElement[]);
     for (const c of tick) await userEvent.click(c);
     const confirm = await waitFor(() => {
       const b = within(d).getByRole('button', { name: strings['mkt.confirmCta'] });
@@ -643,7 +643,7 @@ describe('upgrade refused in the live checkout', () => {
   async function refuseWith(code: string): Promise<{ d: HTMLElement; router: Awaited<ReturnType<typeof open>> }> {
     const router = await open(UP);
     const d = await dialog();
-    await userEvent.click(await within(d).findByRole('checkbox', {}, WAIT));
+    await userEvent.click(await within(d).findByRole('checkbox', { name: /^I understand/ }, WAIT));
     const confirm = await waitFor(() => {
       const b = within(d).getByRole('button', { name: strings['up.confirm'] });
       expect(isOff(b)).toBe(false);
@@ -916,7 +916,7 @@ describe.each(['reserve', 'rent'] as const)('%s answered 500 PRICING_INVALID', (
   it('failed, not pending: the banner says failed, Try again is offered, nothing more is sent', async () => {
     await open(`/billing?${AT[kind]}`);
     const d = await dialog();
-    await userEvent.click(await within(d).findByRole('checkbox', {}, WAIT));
+    await userEvent.click(await within(d).findByRole('checkbox', { name: /^I understand/ }, WAIT));
     answerOneWrite = () => ({ status: 500, body: { error: 'PRICING_INVALID' } });
     await userEvent.click(await within(d).findByRole('button', { name: strings['mkt.confirmCta'] }, WAIT));
     await waitFor(() => expect(phase()).toBe('failed'), WAIT);
@@ -963,7 +963,7 @@ describe('a kept reserve: Start a new purchase', () => {
     expect(writesIn(calls)).toEqual([]);
     // The person's fresh Confirm: one POST of the offer, under a key that is not the dropped one.
     const d2 = await dialog();
-    await userEvent.click(within(d2).getByRole('checkbox'));
+    await userEvent.click(within(d2).getByRole('checkbox', { name: /^I understand/ }));
     answerOneWrite = () => ({ status: 201, body: reserve201(false) });
     await userEvent.click(await within(d2).findByRole('button', { name: strings['mkt.confirmCta'] }));
     await waitFor(() => expect(writesIn(calls)).toHaveLength(1), WAIT);

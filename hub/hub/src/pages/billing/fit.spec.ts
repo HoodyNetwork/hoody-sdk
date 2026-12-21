@@ -9,15 +9,15 @@ import strings from './strings.en.json';
 
 const LANES = ['chat', 'decisions', 'search', 'speech', 'transcription'] as const;
 const laneName = (l: (typeof LANES)[number]) => strings[`aiu.lane.${l}`];
-/** The fixture's Plus server (n12) and its tier multiplier, which must not be cut ("4× the free allowa…" is the cut form). */
+/** The fixture's Plus server (n12) and its included AI, which must not be cut. */
 /** Each fixture server's AI usage action: an upgrade where a bigger plan exists, else Get more AI; none for the server
  * whose usage could not be read. */
 const ACTIONS: Record<string, string | null> = {
-  n12: strings['up.button'], // the chip button reads Upgrade; its name carries the server
-  'Singapore M': strings['up.button'],
-  'fra-7': strings['aiu.more'],
-  'ash-3': strings['aiu.more'],
-  'Tokyo M': null,
+  'Swift Otter': strings['up.button'], // the chip button reads Upgrade; its name carries the server
+  'Calm Falcon': strings['up.button'],
+  'Bright Lynx': strings['aiu.more'],
+  'Vivid Hawk': strings['aiu.more'],
+  'Tokyo Workshop': null,
 };
 
 /** Every fixture server's row (a table row or a card) carries its own action, whole and visible. */
@@ -46,7 +46,7 @@ async function ready(page: Page) {
 async function readyPlans(page: Page) {
   await expect(page.locator('[data-section="plans"] [data-plan-id]').first()).toBeVisible(); // reason: any plan column drawn proves the plans rendered
 }
-const MULT = strings['aiu.mult'].replace('{{n}}', '4');
+const MULT = strings['ai.included'];
 
 /** Every element in the page region whose own text overflows a box that clips it (overflow hidden or clip, or an
  * ellipsis), and every clipping table cell whose content is wider than it: its text, so a failure names what was cut.
@@ -166,7 +166,7 @@ for (const z of SIZES) {
     const usage = page.locator('[data-section="usage"] [data-usage]');
     await expect(usage).toHaveAttribute('data-usage', z.usage);
     const rows = usage.locator(z.usage === 'table' ? 'tbody tr' : 'tbody [role="row"]');
-    const row = rows.filter({ has: page.getByText('osa-9', { exact: true }) });
+    const row = rows.filter({ has: page.getByText('Winter Fox', { exact: true }) });
     await expect(row).toHaveCount(1);
     const action = row.getByRole('button', { name: strings['aiu.bare'], exact: true });
     await expect(action).toBeVisible();
@@ -277,14 +277,14 @@ for (const [w, h] of [
       if (w < 700) {
         // Phone rows carry no action column: the retry is the row menu's Start it again.
         const menu = page.getByRole('button', { name: kit['table.rowActions'] });
-        const item = page.locator('#hub-main *').filter({ hasText: 'fra-7' }).filter({ has: menu }).last();
+        const item = page.locator('#hub-main *').filter({ hasText: 'Bright Lynx' }).filter({ has: menu }).last();
         await item.getByRole('button', { name: kit['table.rowActions'] }).click();
         await expect(page.getByRole('menuitem', { name: strings['subs.resumeRetry'] })).toBeVisible();
         await page.keyboard.press('Escape');
         expect(await clipped(page)).toEqual([]);
         return;
       }
-      const retry = page.getByRole('button', { name: new RegExp(`^${strings['subs.retry']}: .*fra-7`) });
+      const retry = page.getByRole('button', { name: new RegExp(`^${strings['subs.retry']}: .*Bright Lynx`) });
       await expect(retry).toBeVisible();
       await expect(retry.locator('[data-btn-label]')).toHaveText(strings['subs.retry']);
       const label = retry.locator('[data-btn-label]');

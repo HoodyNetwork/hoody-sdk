@@ -37,4 +37,4 @@ Account                │     rules of their own inherit these groups.
  Support             2 │
                        │
 hub.example.test       │
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

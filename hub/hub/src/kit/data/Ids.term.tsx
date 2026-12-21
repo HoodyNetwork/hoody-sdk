@@ -68,6 +68,7 @@ function readValue(getValue: () => string | null): string | null {
 export const CopyButton: typeof Web.CopyButton = ({ text, getValue, label, withLabel, variant, isDisabled, secret }) => {
   const [state, copy] = useCopy();
   const t = useStrings(kitStrings);
+  const ti = useStrings(idStrings);
   const tt = useStrings(secretWords);
   const ask = useSecretScreen();
   const [refusal, setRefusal] = useState<'copyRefused' | 'copyValueRefused' | null>(null);
@@ -87,7 +88,7 @@ export const CopyButton: typeof Web.CopyButton = ({ text, getValue, label, withL
       <Pressable dir="row" shrink={0} disabled={isDisabled === true} onPress={press} sem={{ name: label }}>
         {({ focused }) => (
           <Text colour={isDisabled ? 'faint' : state === 'failed' ? 'danger' : state === 'copied' ? 'ok' : 'blueText'} {...focusInk(focused)}>
-            {state === 'copied' ? '✓ copied' : state === 'failed' ? '✗ copy failed' : `⧉ ${word}`}
+            {state === 'copied' ? `✓ ${t('action.copied').toLowerCase()}` : state === 'failed' ? `✗ ${ti('copy.failedShort').toLowerCase()}` : `⧉ ${word}`}
           </Text>
         )}
       </Pressable>
@@ -101,11 +102,12 @@ export const CopyButton: typeof Web.CopyButton = ({ text, getValue, label, withL
 export const IdChip: typeof Web.IdChip = ({ id, label, noCopy }) => {
   const [state, copy] = useCopy();
   const kt = useStrings(kitStrings);
+  const ti = useStrings(idStrings);
   const body = (focused: boolean) => (
     <Text>
       {label ? <Text colour="muted">{cleanText(label)} </Text> : null}
       <Text colour="ink" {...focusInk(focused)}>{maskId(cleanText(id))}</Text>
-      {noCopy ? null : <Text colour={state === 'failed' ? 'danger' : state === 'copied' ? 'ok' : 'faint'}>{state === 'copied' ? ' ✓ copied' : state === 'failed' ? ' ✗ copy failed' : ' ⧉'}</Text>}
+      {noCopy ? null : <Text colour={state === 'failed' ? 'danger' : state === 'copied' ? 'ok' : 'faint'}>{state === 'copied' ? ` ✓ ${kt('action.copied').toLowerCase()}` : state === 'failed' ? ` ✗ ${ti('copy.failedShort').toLowerCase()}` : ' ⧉'}</Text>}
     </Text>
   );
   if (noCopy) return <Box dir="row" shrink={0}>{body(false)}</Box>;
@@ -205,7 +207,8 @@ export const CodeBlock: typeof Web.CodeBlock = ({ code, fullText, lines, label, 
         return shellRuns(r.tokens);
       })
       : lang === 'ansi'
-        ? ansiLines(code ?? '').map(ansiRuns)
+        // The closing newline ends the last line, as for every other language (`shown`): it draws no empty line.
+        ? (text.endsWith('\n') ? ansiLines(code ?? '').slice(0, -1) : ansiLines(code ?? '')).map(ansiRuns)
         : hl
           ? highlightLines(shown.join('\n'), hl).map((line) => line.map((tk) => ({ text: tk.text, colour: HL_COLOUR[tk.kind] })))
           : shown.map((line) => [{ text: line }]);
@@ -245,7 +248,7 @@ export const CodeBlock: typeof Web.CodeBlock = ({ code, fullText, lines, label, 
                 under a command that needs the whole row, and stay beside one that fits. */}
             <Box dir="row" gap={2} bg="card" padX={1} wrap={text === undefined}>
               <Box grow={1} shrink={1}><CodeText runs={partRuns(typeof line.code === 'string' ? [line.code] : line.code, line.lang ?? lang)} prompt={prompt} /></Box>
-              {text !== undefined ? <CopyButton text={text} label={copyLabel} /> : <CopyRefused label="copy" reason={reason} />}
+              {text !== undefined ? <CopyButton text={text} label={copyLabel} /> : <CopyRefused label={t('action.copy').toLowerCase()} reason={reason} />}
             </Box>
           </Box>
         );

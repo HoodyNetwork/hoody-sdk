@@ -3,10 +3,10 @@
  Computers             │  Your computers run on a server. A larger plan lets you run more of them
  Files                 │  or give each one more power.
  Bots                  │
- Email                 │   Plans   Bare metal   Wallet & usage
+ Email                 │   Plans   Bare metal   Wallet & usage   Documents
  Domains               │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
  Board                 │
- Demo                  │  (•) Buy a new server  ( ) Upgrade a server                                                  █
+ Demo                  │  (•) Buy a new server  ( ) Upgrade a server  Manage servers and renewals                     █
  Vault                 │                                                                                              █
                        │                                                                                              █
 On this computer       │  ✗ Couldn't load the offer.                                                                  █
@@ -17,7 +17,7 @@ On this computer       │  ✗ Couldn't load the offer.                        
  Tunnels               │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
  Notes                 │  │               Bare metal                                                                 │█
  AI                    │  │               Your own physical server                                                   │█
- VMs                   │  │               A whole machine for you alone, fully run by Hoody. Nothing on              │▀
+ VMs                   │  │               A whole machine for you alone, fully run by Hoody. Nothing on              │█
                        │  │               it is shared with another customer.                                        │
                        │  │               ◷ Instant delivery                                                         │
                        │  │               @ 100 mailboxes · 2,000 emails a day                                       │

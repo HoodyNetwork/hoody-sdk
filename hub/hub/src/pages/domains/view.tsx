@@ -5,7 +5,7 @@
 // Buying and renewing: a name's checkout (Find), Renew now and the renewal settings (a domain's Overview), its orders (a
 // domain's Orders tab) and one order's own screen (orders/<id>). While the API says they are switched off, prices and
 // facts show and the controls stay off and say so.
-import { Button, NoAccessState, TablePage, matchScreen, useShellData, useSubPath, useStrings } from '@kit';
+import { NoAccessState, TablePage, matchScreen, useSubPath, useStrings } from '@kit';
 import { Contacts } from './parts/Contacts';
 import { DomainScreen } from './parts/Domain';
 import { Find } from './parts/Find';
@@ -25,7 +25,7 @@ export default function DomainsPage() {
   if (!isAccount) {
     return (
       <TablePage header={{ title: t('title'), subtitle: t('subtitle') }}>
-        <NoAccessState title={t('token.title')} body={t('token.body')} action={<SignOutAction />} />
+        <NoAccessState title={t('token.title')} body={t('token.body')} signOut />
       </TablePage>
     );
   }
@@ -43,16 +43,4 @@ export default function DomainsPage() {
     default:
       return <List />;
   }
-}
-
-/** The way out of an access-key session: the shell's own Sign out, or nothing when the shell has none. */
-function SignOutAction() {
-  const t = useStrings(strings);
-  const { signOut } = useShellData();
-  if (!signOut) return null;
-  return (
-    <Button icon="logout" onPress={signOut}>
-      {t('token.signOut')}
-    </Button>
-  );
 }

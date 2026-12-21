@@ -37,4 +37,4 @@ Account                │      Hub only                                │  ■
  Support             2 │
                        │  1–20 of 23 ‹ ›
 hub.example.test       │
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

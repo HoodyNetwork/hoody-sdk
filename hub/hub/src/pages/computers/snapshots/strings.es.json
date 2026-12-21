@@ -125,7 +125,7 @@
   "row.busy": "Espera a que se resuelva el cambio que se muestra arriba.",
   "take.heldReason": "Primero revisa la instantánea que puede que ya se haya creado.",
   "take.fullReason": "Esta computadora alcanzó el máximo de instantáneas. Elimina una primero.",
-  "glance.title": "De un vistazo",
+  "glance.title": "Copias de seguridad de un vistazo",
   "glance.kept": "Instantáneas guardadas",
   "glance.kept.max": "{{count}} de {{max}}",
   "glance.kept.noMax": "{{count}}",

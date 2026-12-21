@@ -60,7 +60,7 @@ describe('computers: a computer that does not answer', () => {
 
   it('widget: programs answered with an error: "Couldn\'t read its programs" with Try again, never the not-reachable words', async () => {
     await renderPage(host, { state: 'programsDown' });
-    const line = await screen.findByText((_, el) => el?.getAttribute('role') === 'alert' && !!el.textContent?.includes(strings['widget.programsUnread']), undefined, { timeout: 8000 });
+    const line = await screen.findByText((_, el) => el?.hasAttribute('data-computer-reads') === true && !!el.textContent?.includes(strings['widget.programsUnread']), undefined, { timeout: 8000 });
     // The mapped reason and next step stay (what ErrorState said): a 500 reads as the server's problem.
     expect(line.textContent).toContain(stateStrings['err.server']);
     expect(within(line).getByRole('button', { name: 'Details' })).toBeInTheDocument();
@@ -70,10 +70,12 @@ describe('computers: a computer that does not answer', () => {
     await waitFor(() => expect(lostReads.programsDown).toBeGreaterThan(before));
   }, 30000);
 
-  it('widget: programs refused with a 403: the permission words stay with the title (the mapped sentence, never lost)', async () => {
+  it('widget: programs refused with a 403: the reason stays with the title (the computer\'s access settings)', async () => {
     await renderPage(host, { state: 'programsDenied' });
-    const line = await screen.findByText((_, el) => el?.getAttribute('role') === 'alert' && !!el.textContent?.includes(strings['widget.programsUnread']), undefined, { timeout: 8000 });
-    expect(line.textContent).toContain(stateStrings['err.forbidden']);
+    const line = await screen.findByText((_, el) => el?.hasAttribute('data-computer-reads') === true && !!el.textContent?.includes(strings['widget.programsUnread']), undefined, { timeout: 8000 });
+    // The program on the computer refused: its access settings, never "sign in again" or a guessed owner.
+    expect(line.textContent).toContain('This computer’s access settings keep the Hub out.');
+    expect(line.textContent).not.toContain('Sign in again');
     expect(within(line).getByRole('button', { name: 'Details' })).toBeInTheDocument();
     expect(screen.queryByText(REACH)).toBeNull();
   }, 30000);

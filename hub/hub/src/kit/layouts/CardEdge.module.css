@@ -2,10 +2,15 @@
    outline and its CSS border turns transparent (it keeps the layout); the edge below draws the line in --card-edge,
    the colour the card class gives its border. A card that holds a table keeps its plain square border ("any box
    that contains a table" is not a card). Never a border plus a gradient diagonal. The attribute is named twice so the
-   rule outranks a card's own state colours (.cards .selected, .panelDanger) whatever order the modules load in. */
+   rule outranks a card's own state colours (.cards .selected, .panelDanger) whatever order the modules load in. Both
+   rules round the border box by --r-card (a look's panel corner; square in the default look), and CardEdge reads that
+   radius and the cut back from the computed style, so its line follows the corner the look draws. A cut card's round
+   corners clip with its overflow (below); a table frame, which keeps its overflow, clips to the look's shape instead
+   (--table-cut-shape in tokens.css: the slanted outline, or a rounded look's own), a clip-path, so its round corners clip
+   in every browser and the line on its border is never cut. */
 :global([data-card-cut][data-card-cut]:not(:has(table, [data-table-frame]))) {
   border-color: transparent;
-  border-radius: var(--r-0);
+  border-radius: var(--r-card);
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--card-cut)), calc(100% - var(--card-cut)) 100%, 0 100%);
 }
 
@@ -13,25 +18,27 @@
    a box around it still is not (the rule above). Its CardEdge (mark 'table') draws its line in the frame's own border colour. */
 :global([data-table-cut][data-table-cut]) {
   border-color: transparent;
-  border-radius: var(--r-0);
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--table-cut)), calc(100% - var(--table-cut)) 100%, 0 100%);
+  border-radius: var(--r-card);
+  clip-path: var(--table-cut-shape);
 }
 
 /* Right to left, a table frame's cut sits at its inline end, the bottom left, where its rows keep --table-cut-clear
    (DataTable.module.css); the edge's line is mirrored with it. :where keeps the base rule's weight, so the forced-colors
    rule below still wins. */
 :global([data-table-cut][data-table-cut]:where(:dir(rtl))) {
-  clip-path: polygon(0 0, 100% 0, 100% 100%, var(--table-cut) 100%, 0 calc(100% - var(--table-cut)));
+  clip-path: var(--table-cut-shape-rtl);
 }
 
 :global([data-table-cut]:where(:dir(rtl))) > .edge {
   transform: scaleX(-1);
 }
 
-/* Forced colors: a table frame keeps its square system border, with no clip and no diagonal. */
+/* Forced colors: a table frame keeps a plain system border, with no clip and no diagonal, rounded by the look's own
+   corner (--r-0) and never by a card radius set apart from it (Fresh's). */
 @media (forced-colors: active) {
   :global([data-table-cut][data-table-cut]) {
     border-color: canvastext;
+    border-radius: var(--r-0);
     clip-path: none;
   }
 

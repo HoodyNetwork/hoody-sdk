@@ -360,20 +360,7 @@ window.HubBootToken = (function () {
   // the Console → Wallet panel fails with "hoody.wallet_balances: This token does
   // not have permission to view wallet balances". The rule, stated once: the boot token
   // carries EVERY READ-ONLY financial leaf the agent's Console reads, and NO
-  // leaf that moves money or provisions. Derived from the agent's own Console
-  // dispatch table, where its read handlers and its mutating handlers draw
-  // exactly that line:
-  //
-  //   consoleRead  wallet_balances      -> financial.wallet.read        GRANTED
-  //   consoleRead  wallet_transactions  -> financial.billing.read       GRANTED
-  //   consoleRead  servers_browse       -> ...server_rental.view_marketplace GRANTED
-  //   consoleRead  rentals_list/get     -> (ungated; amounts redacted unless
-  //                                        financial.billing.read — the API's
-  //                                        rental-amounts rule)         GRANTED via billing.read
-  //   consoleMutate wallet_transfer_to_ai -> financial.wallet.transfer   DENIED
-  //   consoleMutate wallet_create_checkout                               DENIED
-  //   consoleMutate server_rent          -> ...server_rental.rent_servers DENIED
-  //   consoleMutate rental_extend        -> ...server_rental.extend_rentals DENIED
+  // leaf that moves money or provisions.
   //
   // Scope: financial.billing.read is a SHARED leaf — besides wallet
   // transactions and rental amounts it also covers GET invoices (list + detail,

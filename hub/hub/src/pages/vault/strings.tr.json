@@ -18,7 +18,6 @@
   "token.body": "Hesabınızla oturum açtığınızda kasa açılır. Erişim anahtarıyla açılamaz.",
   "forbidden.title": "Bu oturumda kasa açılamaz",
   "forbidden.body": "Bu oturumun {{name}} kasasına erişimi yok. Hesap sahibine danışın veya oturumu kapatıp erişimi olan bir hesapla oturum açın.",
-  "access.signOut": "Oturumu kapat",
   "stats.label": "Kasa kullanımı",
   "stats.entries": "Kayıt sayısı",
   "stats.size": "Buradaki boyut",

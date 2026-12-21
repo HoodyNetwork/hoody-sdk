@@ -18,7 +18,7 @@ export default definePage({
   screens: SCREENS,
   subLayouts: { addresses: 'table', mailbox: 'settings', domains: 'table', domain: 'detail', forwarding: 'table', hooks: 'table', hook: 'detail', senders: 'table', usage: 'dashboard' },
   load: () => import('./view'),
-  status: 'preview',
+  status: 'ready',
   sensitive: true,
   strings,
   widgets: [{ id: 'mail', title: 'widget.title', size: 's', order: 45, load: () => import('./widget') }],

@@ -1,0 +1,328 @@
+/* Studio · load after kit/tokens.css. Shared roles resolve against the active palette. */
+:root[data-hx-look="studio"] {
+  /* Paper, copy, working surfaces */
+  --hx-bg: #f8f8f6;
+  --hx-card: #fff;
+  --hx-raised: #fff;
+  --hx-fill: #efefeb;
+  --hx-sec-bg: var(--hx-fill);
+  --hx-input-bg: var(--hx-card);
+  --hx-table-head-bg: var(--hx-bg);
+  --hx-ledger-head-bg: var(--hx-table-head-bg);
+  --hx-grey: var(--hx-fill);
+  --hx-tour-plate: var(--hx-fill);
+  --hx-ink: #191a1a;
+  --hx-on-ink: var(--hx-bg);
+  --hx-heading: var(--hx-ink);
+  --hx-dim: #565754;
+  --hx-muted-text: #696b68;
+  --hx-faint: var(--hx-muted-text);
+  --hx-muted-fill: #82847f;
+  --hx-do-text: var(--hx-ink);
+  --hx-do-line: var(--hx-line-strong);
+
+  /* A paper wash keeps muted type readable even on the soft fill. */
+  --hx-hover: rgb(232 232 228 / 28%);
+  --hx-selected: rgb(232 232 228 / 48%);
+  --hx-press: rgb(25 26 26 / 9%);
+  --hx-scrim: rgb(25 26 26 / 36%);
+  --hx-line: #deded9;
+  --hx-line-2: #eaeae6;
+  --hx-line-strong: #888883;
+  --hx-panel-line: var(--hx-line);
+  --hx-rule: var(--hx-line);
+  --hx-card-rail: var(--hx-fill);
+  --hx-frame: var(--hx-ink);
+  --hx-field-line: #797b76;
+  --hx-switch-line: var(--hx-field-line);
+  --hx-switch-off: var(--hx-line);
+  --hx-meter-track: var(--hx-line);
+  --hx-scroll-thumb: rgb(25 26 26 / 33%);
+  --hx-scroll-thumb-hover: rgb(25 26 26 / 66%);
+
+  /* Quiet navigation. Use the site's inverse pill for the shell action. */
+  --hx-sidebar: var(--hx-bg);
+  --bottom-nav-bg: var(--hx-bg);
+  --nav-ink: var(--hx-ink);
+  --nav-text: var(--hx-dim);
+  --nav-muted: var(--hx-muted);
+  --nav-rule: var(--hx-line);
+  --nav-hover: var(--hx-hover);
+  --nav-pick: var(--hx-fill);
+  --nav-pick-ink: var(--hx-ink);
+  --nav-pick-line: transparent;
+  --nav-pick-bar: var(--hx-selected-bar);
+  --nav-count-bg: var(--hx-fill);
+  --nav-pick-count-bg: var(--hx-card);
+  --nav-rent-bg: var(--hx-ink);
+  --nav-rent-bg-hover: #373836;
+  --nav-rent-line: var(--nav-rent-bg);
+  --nav-rent-line-hover: var(--nav-rent-bg-hover);
+  --nav-rent-ink: var(--hx-on-ink);
+  --hx-nav-line: var(--hx-line);
+  --hx-nav-line-item: var(--hx-line-2);
+  --hx-section-bar: var(--hx-selected-bar);
+  --dt-mark-bar-acc: var(--hx-selected-bar);
+  --dt-mark-wash-acc: var(--hx-selected);
+  --dt-mark-wash-ink: var(--hx-hover);
+  --hx-topbar-search-bg: var(--hx-fill);
+  --hx-topbar-pick-bg: var(--hx-bg);
+  --hx-plate-pick-text: var(--hx-ink);
+  --hx-tog-track: var(--hx-fill);
+  --hx-tog-thumb: var(--hx-card);
+  --hx-tog-on-line: var(--hx-line-strong);
+  --hx-bubble-plate: var(--hx-fill);
+  --hx-tile-fill: var(--hx-card);
+  --hx-rail-tile-text: var(--hx-dim);
+  --hx-rail-tile-now-bg: var(--hx-fill);
+  --hx-rail-tile-now-line: var(--hx-line);
+  --hx-start-cell-line: var(--hx-line);
+  --hx-faq-well: var(--hx-card);
+  --hx-faq-border: var(--hx-line);
+  --hx-faq-bar-bg: var(--hx-table-head-bg);
+  --hx-faq-answer: var(--hx-dim);
+  --hx-cc-head-bad: var(--hx-danger-t);
+
+  /* Fixed Hoody lime. Override persisted highlights, including chalk's counter. */
+  --hx-acc: #eeff22;
+  --hx-brand-yellow: var(--hx-acc);
+  --hx-acc-ink: #000;
+  --hx-acc-text-on: var(--hx-acc-ink);
+  --hx-acc-hover: #e4f51b;
+  --hx-acc-press: #d3e40e;
+  --hx-acc-edge: #9da817;
+  --hx-acc-soft-lt: #ecece5;
+  --hx-acc-soft: var(--hx-acc-soft-lt);
+  --hx-count-line: var(--hx-acc-edge);
+  --hx-tour-run-alt: var(--hx-acc-press);
+  --hx-mark-lit: var(--hx-ink);
+  --hx-tag-mark-edge: var(--hx-acc-ink);
+
+  /* Lime on white is 1.1:1: the AI list's Needs you square takes an ink edge to read at 3:1. */
+  --hx-mark-needs-edge: var(--hx-acc-ink);
+  --hx-plan-frame: var(--hx-field-line);
+  --hx-plan-edge: var(--hx-line);
+
+  /* Blue is reserved for links, selection bars and focus. */
+  --hx-blue: #204dbe;
+  --hx-blue-hover: #123887;
+
+  /* Blue written out, not read from --hx-blue (lint: only tokens.css may pass blue between tokens). */
+  --hx-blue-text: #204dbe;
+  --hx-focus: #204dbe;
+  --hx-selected-bar: #204dbe;
+  --hx-blue-auth-meter: var(--hx-ok);
+  --auth-meter-track: var(--hx-line);
+  --hx-code-blue: #275d54;
+  --hx-code-purple: #704189;
+  --hx-code-pink: #943458;
+  --hx-app: #1c1d1f;
+  --hx-app-ink: #f6f6f2;
+  --hx-app-muted: #babbb9;
+
+  /* Buttons. The field and button outlines have a stronger edge than a card. */
+  --hx-btn-plate: var(--hx-card);
+  --hx-btn-plate-hover: var(--hx-fill);
+  --hx-btn-plate-press: #e3e4df;
+  --hx-btn-text: var(--hx-ink);
+  --hx-btn-icon: var(--hx-ink);
+  --hx-btn-line: #878883;
+  --hx-btn-line-hover: var(--hx-ink);
+  --hx-btn-primary-line: #7c860f;
+  --hx-btn-pager-hover: var(--hx-fill);
+  --hx-btn-danger-hover: var(--hx-danger-t);
+
+  /* Keep the Hub's ember pair and tint. Give warnings a distinctly orange hue. */
+  --hx-ok: #146041;
+  --hx-ok-t: #e4f6ec;
+  --hx-warn-fill: #e98530;
+  --hx-warn-text: #894006;
+  --hx-warn-t: #fff1e2;
+  --hx-notice-line: var(--hx-line);
+  --hx-notice-calm-bar: var(--hx-muted-fill);
+  --hx-notice-warn: var(--hx-warn-t);
+  --hx-notice-warn-line: #ebccaa;
+  --hx-notice-ok: var(--hx-ok-t);
+  --hx-notice-ok-line: #afdac1;
+  --hx-notice-ok-bar: var(--hx-ok);
+  --hx-stripe-gap: #412108;
+  --hx-tag-ok-bg: var(--hx-ok-t);
+  --hx-tag-ok-edge: var(--hx-notice-ok-line);
+  --hx-tag-ok-ink: var(--hx-ok);
+  --hx-tag-ok-dot: #12975c;
+  --hx-tag-warn-bg: var(--hx-warn-t);
+  --hx-tag-warn-edge: var(--hx-notice-warn-line);
+  --hx-tag-warn-ink: var(--hx-warn);
+  --hx-tag-bad-bg: var(--hx-danger-t);
+  --hx-tag-bad-ink: var(--hx-danger);
+  --hx-tag-neutral-bg: var(--hx-fill);
+  --hx-tag-neutral-ink: var(--hx-dim);
+  --hx-tag-neutral-edge: var(--hx-line);
+  --hx-tag-neutral-dot: #81837f;
+  --hx-tag-edge-soft: var(--hx-line);
+  --hx-verdict-bg: #191a1a;
+  --hx-verdict-warn: #ffb46e;
+  --hx-verdict-good: #82dfab;
+  --hx-feature-good: var(--hx-ok);
+  --hx-feature-accent: var(--hx-ink);
+  --hx-feature-edge: var(--hx-field-line);
+  --hx-feature-frame: var(--hx-field-line);
+  --hx-feature-tile-edge: var(--hx-field-line);
+
+  /* Geist tightens as it grows. Preserve the kit's text and mono font stacks. */
+  --font-head: var(--font-text);
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 14px; /* every control's text (buttons, the top bar's pickers and search); reading text stays 15 px below.
+                    At 15 px the Arabic top bar at 1440 cut the computer picker's state word. */
+  --fs-bubble: 15px;
+  --fs-lg: 16px;
+  --fs-xl: 20px;
+  --fs-2xl: 24px;
+  --fw-medium: 510;
+  --fw-semibold: 555;
+  --fw-head: 620;
+  --fw-bold: 620;
+  --lh-box-body: 22px;
+  --lh-box-small: 18px;
+  --lh-box-heading: 28px;
+  --tracking-head: -0.055em;
+  --tracking-title: -0.035em;
+  --t-display: 620 clamp(28px, 3.6vw, 52px)/1.06 var(--font-head); /* Home's greeting: the name always shows ("Good evening, Alexandria" whole from 768 px up, with room at 1280) */
+  --t-title: 620 clamp(26px, 3vw, 40px)/1.1 var(--font-head);
+  --t-heading: 600 22px/var(--lh-box-heading) var(--font-head);
+  --t-section: 580 18px/24px var(--font-head);
+  --t-group: 555 14px/22px var(--font-text);
+  --t-body: 400 15px/var(--lh-box-body) var(--font-text);
+  --t-body-strong: 555 15px/var(--lh-box-body) var(--font-text);
+  --t-small: 400 var(--fs-sm)/var(--lh-box-small) var(--font-text);
+  --t-label: 510 13px/18px var(--font-text);
+  --t-mono: 450 13px/var(--lh-box-small) var(--font-mono);
+  --t-stat: 550 22px/28px var(--font-mono);
+  --t-readout: 550 28px/34px var(--font-mono);
+
+  /* A 24px radius rounds large frames while fully rounding a 44px plate. Buttons keep the kit's cut corner, sizes and
+     spacing: only kit/tokens.css sets a --btn-* token (kit/controls/Button.glyph.css.test.ts); table rows keep the
+     kit's height. */
+  --r-0: 24px;
+  --card-clip: clip; /* rounded cards and table frames clip inside their border (tokens.css) */
+  --table-cut-shape: inset(0 round var(--r-card)); /* a table frame clips to its round corners, no cut (tokens.css) */
+  --table-cut-shape-rtl: inset(0 round var(--r-card));
+  --r-1: 22px;
+  --r-2: 24px;
+  --r-swatch: 4px;
+
+  /* The top bar's account button has round ends: its letter tile is a round mark inside them, and the caret keeps
+     more room from the round end. */
+  --topbar-avatar-r: var(--r-round);
+  --topbar-account-pad-end: calc(var(--sp-2) + var(--sp-half));
+  --hx-bubble-cut: 0px;
+  --card-cut: 0px;
+  --table-cut: 0px;
+  --table-cut-clear: var(--sp-5);
+  --ctl-h: 44px;
+  --gap-actions: var(--sp-3);
+  --gap-section: var(--sp-5);
+  --gap-between-sections: var(--sp-7);
+  --gap-block: var(--sp-4);
+  --pad-card: var(--sp-6);
+  --pad-card-y: var(--sp-5);
+  --pad-row-x: var(--sp-4);
+  --pad-row-y: var(--sp-3);
+  --topbar-h: 76px;
+  --brand-h: 32px;
+  --head-row-h: 48px;
+  --th-h: 44px;
+  --section-row-h: 44px;
+  --kbd-h: 22px;
+
+  /* Flat controls and cards. The website's diffuse light is for floating panels. */
+  --sh-control: 0 0 #0000;
+  --sh-surface: 0 0 #0000;
+  --sh-feature-top: 0 0 #0000;
+  --sh-feature-plate: 0 0 #0000;
+  --sh-tog: 0 0 #0000;
+  --sh-2: 0 14px 30px -18px #1718192b, 0 3px 6px -4px #1b1c1c14;
+  --sh-pop: 0 18px 94px #0003;
+  --ease-out: cubic-bezier(.22,.7,.18,1);
+  --ease-in-out: var(--ease-out);
+}
+
+:root[data-hx-look="studio"][data-hx-theme="dark"] {
+  --hx-bg: #18191a;
+  --hx-card: #252628;
+  --hx-raised: #2b2c2e;
+  --hx-fill: #202122;
+  --hx-input-bg: var(--hx-fill);
+  --hx-table-head-bg: var(--hx-fill);
+  --hx-ink: #f6f6f2;
+  --hx-dim: #babbb9;
+  --hx-muted-text: #a7a8a6;
+  --hx-muted-fill: #90928f;
+  --hx-hover: rgb(246 246 242 / 5%);
+  --hx-selected: rgb(246 246 242 / 7%);
+  --hx-press: rgb(246 246 242 / 10%);
+  --hx-scrim: rgb(0 0 0 / 58%);
+  --hx-line: #333536;
+  --hx-line-2: #303133;
+  --hx-line-strong: #6a6c6d;
+  --hx-frame: #919391;
+  --hx-field-line: #858785;
+  --hx-scroll-thumb: rgb(246 246 242 / 32%);
+  --hx-scroll-thumb-hover: rgb(246 246 242 / 64%);
+  --nav-pick: var(--hx-card);
+  --nav-pick-count-bg: var(--hx-bg);
+  --nav-rent-bg-hover: #d9dad6;
+  --hx-tog-thumb: var(--hx-raised);
+  --hx-tog-on-line: var(--hx-muted-fill); /* the hairline is under 3:1 on this thumb */
+  --hx-rail-tile-now-bg: var(--hx-raised);
+  --hx-faq-well: var(--hx-fill);
+  --hx-acc-soft: #353735;
+  --hx-count-line: var(--hx-acc-edge);
+  --hx-mark-lit: var(--hx-brand-yellow);
+  --hx-blue: #98bdff;
+  --hx-blue-hover: #bfd5ff;
+  --hx-blue-text: #98bdff;
+  --hx-focus: #98bdff;
+  --hx-selected-bar: #98bdff;
+  --hx-code-blue: #8ed7c2;
+  --hx-code-purple: #c7a7ee;
+  --hx-code-pink: #f3a2bf;
+  --hx-app: #121315;
+  --hx-btn-plate-hover: #303133;
+  --hx-btn-plate-press: #3b3c3e;
+  --hx-btn-line: #808280;
+  --hx-btn-primary-line: var(--hx-acc);
+  --hx-ok: #82dfab;
+  --hx-ok-t: #193428;
+  --hx-warn-fill: #ff9d49;
+  --hx-warn-text: #ffb772;
+  --hx-warn-t: #392919;
+  --hx-tag-warn-dot: var(--hx-warn-fill);
+  --hx-notice-warn-line: #604326;
+  --hx-notice-ok-line: #2b5940;
+  --hx-stripe-gap: #19140e;
+  --hx-tag-neutral-bg: #37393b;
+  --hx-tag-neutral-edge: var(--hx-line-strong);
+  --hx-verdict-bg: #111213;
+  --hx-verdict-edge: #999b99;
+  --hx-verdict-ink: var(--hx-ink);
+  --hx-verdict-muted: var(--hx-muted);
+  --hx-verdict-next: var(--hx-dim);
+  --hx-verdict-warn: var(--hx-warn);
+  --hx-verdict-danger: var(--hx-danger);
+  --hx-feature-good: var(--hx-verdict-good);
+  --hx-feature-edge: var(--hx-verdict-edge);
+  --hx-feature-frame: var(--hx-verdict-bg);
+  --hx-feature-tile-edge: var(--hx-panel-line);
+  --sh-2: 0 14px 30px -18px #0008, 0 3px 6px -4px #0004;
+  --sh-pop: 0 18px 94px #0008;
+
+  /* Flat at night too (a light-only value would win over tokens.css's dark ones); the lime square reads on its own. */
+  --hx-mark-needs-edge: transparent;
+  --sh-control: 0 0 #0000;
+  --sh-surface: 0 0 #0000;
+  --sh-feature-top: 0 0 #0000;
+  --sh-feature-plate: 0 0 #0000;
+  --sh-tog: 0 0 #0000;
+}

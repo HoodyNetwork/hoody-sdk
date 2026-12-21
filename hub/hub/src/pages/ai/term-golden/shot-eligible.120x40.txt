@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Models & keys
+ Computers             │
+ Files                 │   Default model   Hoody AI allowance
+ Bots                  │  ━━━━━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────
+ Email                 │  ── Default model ─────────────────────────────────────────────────────────────────────────
+ Domains               │
+ Board                 │  · No computers yet
+ Demo                  │    Everything on this page runs on one of your computers, and this account
+ Vault                 │    has none yet.
+                       │
+On this computer       │     Get a computer
+ Programs              │
+ Schedules             │
+ Scripts               │  ── Hoody AI allowance ────────────────────────────────────────────────────────────────────
+ Logs                  │
+ Tunnels               │  Your servers
+ Notes                 │  · No server allowance to show yet.
+▌AI                    │    AI allowance is shown for each server you own.
+ VMs                   │
+                       │  AI credit
+                       │  $0.00 credit left
+                       │  Paid AI uses your AI credit. Adding funds tops up your wallet separately.
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

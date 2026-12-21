@@ -13,7 +13,7 @@ import {
 import { links } from '../links';
 import strings from '../strings.en.json';
 import { manageOff } from './access.pure';
-import { DomainsFailed, HeldWrites, LimitBand, NotYetState, ShowAllRealms, StoppedBand, Upgrade, boxesElsewhere, domainsDown, limitReason, mailNotYet, mailboxesOn, sameSet, tell, useMailCtx, when } from './common';
+import { DomainsFailed, FreeServerButton, HeldWrites, LimitBand, NotYetState, ShowAllRealms, StoppedBand, Upgrade, boxesElsewhere, domainsDown, freeMailboxesRefusal, limitReason, mailNotYet, mailboxCapRefused, mailboxesOn, noServerRefusal, sameSet, tell, useFreeServerWay, useMailCtx, when } from './common';
 import { SubdomainFold } from './SubdomainFold';
 import { useUpgrade } from './upgrade';
 
@@ -144,7 +144,12 @@ export function Addresses() {
       };
       if (m.state === 'deleting') {
         const restoreOff = offOwn ?? (m.restorable === false ? t('addr.restoreGone') : !manage ? mOff : undefined);
-        out.push({ id: 'restore', label: t('addr.restore'), icon: 'reload', isDisabled: restoreOff !== undefined, disabledReason: restoreOff, onAction: async () => void tell(t, t('addr.restoreFailed'), await restoreW.run({ id: m.id }), () => restoreW.check()) });
+        out.push({ id: 'restore', label: t('addr.restore'), icon: 'reload', isDisabled: restoreOff !== undefined, disabledReason: restoreOff, onAction: async () => {
+          const result = await restoreW.run({ id: m.id });
+          const missing = noServerRefusal(t, result);
+          if (missing) ctx.refetch();
+          tell(t, t('addr.restoreFailed'), result, () => restoreW.check(), () => missing);
+        } });
         out.push(exportIt);
       } else {
         // Export comes first: a deleted mailbox's email is erased once the restore window ends.
@@ -318,6 +323,11 @@ function SubdomainBand({ onClaim }: { onClaim: () => void }) {
   const acc = ctx.account;
   // A subdomain already chosen has its own card below (kept after a plan change): no band about choosing one.
   if (!acc || acc.subdomain) return null;
+  // The no-server plan, whose subdomain comes with a free server's plan: the way to the free server (never Get more,
+  // which leads to paid plans; nothing to press where this load serves no Home).
+  const sub = ctx.usage?.items.get('subdomain_granted');
+  if (!granted && ctx.usage?.tier === 'no_server' && sub?.unlockedBy === 'free')
+    return <Band tone="neutral" icon="info" actions={<FreeServerButton />}>{t('ent.subdomain_granted.off')}</Band>;
   if (!granted)
     return (
       <Band tone="neutral" icon="info" actions={upgrade ? <Button size="sm" variant="secondary" onPress={upgrade}>{t('usage.upgrade')}</Button> : undefined}>
@@ -605,6 +615,7 @@ function NewMailbox({ onClose }: { onClose: () => void }) {
   const vt = verdictText(t, local, verdict);
   const activate = useWrite<{ label?: string; pd?: string }>('activate');
   const add = useWrite<{ local: string; domain: 'base' | 'subdomain' | 'custom'; pd?: string; did?: string; name?: string }>('mailboxAdd');
+  const freeGo = useFreeServerWay();
   const limitOff = limitReason(t, ctx.usage, 'max_mailboxes') ?? baseOff(t, ctx.usage, w);
   const off = limitOff ?? manageOff(t, ctx) ?? whereOff(t, w, domainsDown(ctx));
   // Why Create is off, said where touch reads it (no hover): the limit in its band, anything else about the account,
@@ -621,7 +632,13 @@ function NewMailbox({ onClose }: { onClose: () => void }) {
     setFirstBox(first);
     setAsked(`${local}@${w.name}`);
     const r = await add.run({ local, domain: w.kind, pd: w.pd, did: w.did, name: name || undefined });
-    if (!tell(t, t('addr.createFailed'), r, () => add.check(), nameRule(t, r))) return;
+    // A mailbox count refusal (the plan read before the press said there was room): the plan is read again whatever
+    // the ceiling, so the drawer's band shows the count and Create stays off. Its words: a no-server plan set to no
+    // mailbox says a server is needed; the no-server plan at its ceiling with a free server's plan above it says to get
+    // the free server for more; any other keeps the plan's general words.
+    if (mailboxCapRefused(r)) ctx.refetch();
+    const capWords = noServerRefusal(t, r) ?? freeMailboxesRefusal(t, r, freeGo);
+    if (!tell(t, t('addr.createFailed'), r, () => add.check(), (code) => nameRule(t, r)(code) ?? capWords)) return;
     const a = (r.data as { address?: unknown } | undefined)?.address;
     if (first) setMade(typeof a === 'string' && a !== '' ? a : `${local}@${w.name}`);
     else onClose();

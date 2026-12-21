@@ -8,9 +8,9 @@
  [Up one folder] │ ● SG atl… · █ Personal ▾ / [Find] [New folder] [Upload] [⋯]█
 ┌─ To: computer ───────────────────────────────────────────────────────────────┐
 │ ┃ /  Find a computer                                                         │
-│  (•) ● SG atlas                                  Singapore · n12  █ Personal │
-│  ( ) ○ SG cedar Stopped                          Singapore · n12  █ Personal │
-│  ( ) ○ US fjord Paused                           Ashburn · ash-3  █ Personal │
+│  (•) ● SG atlas                          Singapore · Swift Otter  █ Personal │
+│  ( ) ○ SG cedar Stopped                  Singapore · Swift Otter  █ Personal │
+│  ( ) ○ US fjord Paused                      Ashburn · Vivid Hawk  █ Personal │
 └──────────────────────────────────────────────────────────────────────────────┘
    [ ] Folder home                                 Oct 20, 2025, 6:13 AM     ⋯█
    [ ] Folder root                                 Oct 19, 2025, 6:13 AM     ⋯█
@@ -21,4 +21,4 @@
 
  Questions
  ▸ How do I open a computer's files on my own device?
- Typing · Esc leaves the field · Ctrl+K commands
+ Typing · page shortcuts paused

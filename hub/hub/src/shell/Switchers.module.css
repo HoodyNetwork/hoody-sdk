@@ -30,6 +30,18 @@
   max-width: 260px;
 }
 
+/* The computer picker short of room: the state word gives way first (to an ellipsis, then nothing; its dot stays as
+   the state) and the name truncates last. The state pill (the kit StatusPill holding .stateText) starts from no width
+   and grows into the room the name leaves, so a shortfall reaches the name only once the word is gone; with room it
+   grows to its whole word. Its floor is the kit pill's 6 px dot and the gap after it. Only where the word is drawn
+   (below, the pill is the dot alone, sized as before). */
+@container topbar (width >= 960px) {
+  .computerPart > :has(> .stateText) {
+    flex: 1 1 0;
+    min-inline-size: calc(6px + var(--gap-dot));
+  }
+}
+
 /* The sidebar and top bar both reveal unbroken names in a tooltip. */
 [data-hub-computer-tip] {
   max-inline-size: min(100ch, 90vi);
@@ -295,6 +307,20 @@
 
 .check {
   color: var(--hx-ink);
+}
+
+/* The account menu's rows: no box of their own, so the popover lays out its head and menu as before. */
+.pane {
+  display: contents;
+}
+
+/* The account menu's Style row: the current look's name at the end (muted by .itemSub), on one line. */
+.itemValue {
+  flex: none;
+  max-inline-size: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .separator {

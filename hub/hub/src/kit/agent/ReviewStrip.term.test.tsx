@@ -116,7 +116,7 @@ test('Details > Reviews: each report under when it ended and who asked; a failed
     { turn_id: 'turn_1', task_id: 'task_A', state: 'done', round: 1, answer: 'final', status: 'clean', counts: zero, spent: { usd: 0, tokens: 1, wall_ms: 1 }, ended_at: '2026-12-16T12:00:00Z' },
   ] }, 's');
   if (!reports) throw new Error('fixture refused by the parser');
-  const reads: ReviewReportsRead[] = [{ ok: true, reports }, { ok: false, error: { status: 503, code: 'SERVICE_UNAVAILABLE' } }];
+  const reads: ReviewReportsRead[] = [{ ok: true, reports }, { ok: false, error: { status: 503, code: 'SERVICE_UNAVAILABLE' } }, { ok: true, reports }];
   const s: ConvSnapshot = { facts, title: 'T', gates: [], blocks: [] };
   const reviewReports = mock(async () => reads.shift() ?? { ok: true as const, reports: [] });
   const src = { kind: 'session', ref: { computer: 'atlas.1234', realm: 'global', sid: 's' }, snapshot: () => s, subscribe: () => () => {}, watch: () => {},
@@ -133,6 +133,12 @@ test('Details > Reviews: each report under when it ended and who asked; a failed
   f = await term!.settle();
   expect(reviewReports).toHaveBeenCalledTimes(2);
   expect(f).toContain("Couldn't read this chat's reviews");
+  // Try again reads once more, and the list is back.
+  term!.mockInput.pressTab();
+  term!.mockInput.pressEnter();
+  f = await term!.settle();
+  expect(reviewReports).toHaveBeenCalledTimes(3);
+  expect(f).toContain('You asked for this review');
 }, 60_000);
 
 test("report: a key in a finding's words or the summary is hidden, and a line with no file names no place", async () => {

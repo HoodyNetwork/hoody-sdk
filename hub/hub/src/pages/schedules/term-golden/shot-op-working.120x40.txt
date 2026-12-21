@@ -3,7 +3,7 @@
  Computers             │  sync-photos  ✗ Failed · exit 1                                                           [⋯]█
  Files                 │  Command ·  ◷  Starting the run…                                                             █
  Bots                  │                                                                                              █
- Email               3 │  ✗ Failed · exit 1 19 days ago See output                                                    █
+ Email               3 │  ✗ Failed · exit 1 Today 16:53 See output                                                    █
  Domains               │  rclone: Failed to sync: couldn't connect to remote:photos (dial tcp: i/o timeout)           █
  Board                 │                                                                                              █
  Demo                  │  Schedule                                                                    Every 15 minutes█

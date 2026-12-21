@@ -2,6 +2,9 @@
 import type { Shots } from '@app/shots.types';
 
 export default [
+  { name: 'buyer', state: 'buyer', realm: 'all', computer: false, path: '?door=cli#connect', scrolled: true },
+  { name: 'eligible', state: 'eligible', realm: 'all', computer: false, path: '?door=cli#connect', scrolled: true },
+  { name: 'availability-unread', state: 'availabilityUnread', realm: 'all', computer: false, path: '?door=cli#connect', scrolled: true },
   // A #section path opens scrolled to that section on purpose (`scrolled: true`).
   { name: 'top', extra: ['768-dark', '390-dark'] },
   { name: 'connect-cli', path: '?door=cli#connect', scrolled: true },

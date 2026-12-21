@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Scripts                                ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Scripts  Esc
+ Computers             │  Order status  ✗ Failing                                                                   [⋯]
+ Files                 │  /orders/:id  ·  atlas
+ Bots                  │
+ Email               3 │   Overview   Code   Test   Settings
+ Domains               │  ──────────────────━━━━━━─────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │  Request
+ Vault                 │  Send one request to the script as it is saved, and see what it answers.
+                       │
+On atlas ▾             │  Method  Address
+ Programs              │  │ GET ▾ │ /orders/hub-probe
+ Schedules             │
+▌Scripts               │   ▷ Send
+ Logs                  │
+ Tunnels               │  Test name
+ Notes                 │  │ ____________________________________________________________________________ [Save as test]
+ AI                    │  Enter a test name to save this request.
+ VMs                   │
+                       │
+                       │  Answer
+                       │  · No answer yet
+                       │    Send a request to see what the script answers.
+                       │
+                       │
+Account                │  Saved tests
+ Plans & Billing       │  finds an order                                                               [▷ Run test] [⋯]
+ Referrals             │    GET /orders/42
+ Keys and tokens       │  unknown order is 404                                                         [▷ Run test] [⋯]
+ API                   │    GET /orders/0
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │                                                         [▷ Try it]  [✦ Fix with the assistant]
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  [✎ Compose]            │ Addresses
+ Computers             │     Mail                │
+ Files                 │  ▌@ Addresses           │ │ i A subdomain isn't part of your plan.     [Get your free server]
+ Bots                  │     Domains             │ Mailboxes    Aliases    Throwaways    Storage limit
+▌Email                 │     Forwarding          │ 0 of 1       4          61 of 300     10 GB
+ Domains               │     Webhooks            │              of 100                   account limit
+ Board                 │     Senders             │
+ Demo                  │     Usage               │ ── Mailboxes, aliases and throwaways ───────────────────────────────
+ Vault                 │                         │ · No addresses yet
+                       │                         │   Create a mailbox to get your first address.
+On this computer       │                         │    + Create mailbox
+ Programs              │                         │
+ Schedules             │                         │
+ Scripts               │                         │
+ Logs                  │                         │
+ Tunnels               │                         │
+ Notes                 │                         │
+ AI                    │                         │
+ VMs                   │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+                       │                         │
+Account                │                         │
+ Plans & Billing       │                         │
+ Referrals             │                         │
+ Keys and tokens       │                         │
+ API                   │                         │
+ Notifications      26 │                         │
+ Account               │                         │
+                       │                         │
+ + Rent servers        │                         │
+ Guide                 │                         │
+ Support             2 │                         │
+                       │                         │
+hub.example.test       │                         │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

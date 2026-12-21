@@ -25,7 +25,7 @@ import detail from './parts/ServerDetail.strings.en.json';
 
 const T = { timeout: 20000 };
 const FRA7 = fixtureWorld.server('fra-7');
-const panel = () => screen.findByRole('dialog', { name: 'fra-7' }, T);
+const panel = () => screen.findByRole('dialog', { name: 'Bright Lynx' }, T);
 const subsTable = () => screen.findByRole('table', { name: strings['srv.subs'] }, T);
 const serversTable = () => screen.findByRole('table', { name: strings['srv.title'] }, T);
 
@@ -51,8 +51,8 @@ describe('a paid subserver opens its server panel', { timeout: 90_000 }, () => {
   it('shows in the unified servers list and opens its panel with Pay now', async () => {
     await renderPage(page, { state: 'paidSlice', path: '/computers/servers' });
     const list = await serversTable();
-    await within(list).findByText('n12', { selector: 'strong' }, T);
-    const row = (await within(list).findByText('fra-7', { selector: 'strong' }, T)).closest('[data-row-id]') as HTMLElement;
+    await within(list).findByText('Swift Otter', { selector: 'strong' }, T);
+    const row = (await within(list).findByText('Bright Lynx', { selector: 'strong' }, T)).closest('[data-row-id]') as HTMLElement;
     expect(within(row).getByText(strings['sub.stPastDue'])).toBeInTheDocument();
     await userEvent.click(row);
     await paidPanel(await panel(), strings['sub.stPastDue']);
@@ -140,13 +140,13 @@ async function mountServers(servers: Server[], subs: Subscription[], path = '/co
 
 describe('the panel finds its subscription by the server id', () => {
   it('a subscription of another server with the same name is not this server\'s', async () => {
-    const rented: Server = { id: 'bbbbbbbbbbbbbbbbbbbbbbbb', name: 'node-8', place: 'Frankfurt', cc: 'DE', cpu: 8, ram: 32, disk: 500, free: false, days: 12, status: 'active', cap: null, kind: 'metal', rentalId: 'aaaaaaaaaaaaaaaaaaaaaaaa' };
+    const rented: Server = { id: 'bbbbbbbbbbbbbbbbbbbbbbbb', name: 'node-8', displayName: 'Frankfurt Lab', place: 'Frankfurt', cc: 'DE', cpu: 8, ram: 32, disk: 500, free: false, days: 12, status: 'active', cap: null, kind: 'metal', rentalId: 'aaaaaaaaaaaaaaaaaaaaaaaa' };
     const other: Subscription = { id: 's9', state: 'past_due', server_id: 'cccccccccccccccccccccccc', server_name: 'node-8', paid_through: '2026-10-20T00:00:00.000Z', auto_renew: true };
     await mountServers([rented], [other]);
     const list = await serversTable();
-    const rentedRow = within(list).getAllByText('node-8', { selector: 'strong' }).map((e) => e.closest('[data-row-id]') as HTMLElement).find((r) => !r.textContent?.includes(strings['sub.stPastDue']))!;
+    const rentedRow = within(list).getAllByText('Frankfurt Lab', { selector: 'strong' }).map((e) => e.closest('[data-row-id]') as HTMLElement).find((r) => !r.textContent?.includes(strings['sub.stPastDue']))!;
     await userEvent.click(rentedRow);
-    const d = await screen.findByRole('dialog', { name: 'node-8' }, T);
+    const d = await screen.findByRole('dialog', { name: 'Frankfurt Lab' }, T);
     await within(d).findByText(detail['sd.billing'], undefined, T);
     expect(within(d).queryByText(strings['sub.stPastDue'])).toBeNull();
     expect(within(d).queryByRole('button', { name: strings['sub.payNow'] })).toBeNull();
@@ -156,16 +156,16 @@ describe('the panel finds its subscription by the server id', () => {
 describe('Subscriptions rows: only a row that names its server opens', () => {
   it('one being set up (no server yet) opens nothing; one with a server opens that server\'s panel', async () => {
     const setting: Subscription = { id: 's1', state: 'provisioning', server_id: null, server_name: null, plan: { title: 'Small' }, auto_renew: true };
-    const placed: Subscription = { id: 's2', state: 'active', server_id: 'bbbbbbbbbbbbbbbbbbbbbbbb', server_name: 'node-8', region: { region: 'de', country: 'DE', city: 'Frankfurt' }, paid_through: '2026-12-20T00:00:00.000Z', auto_renew: true };
+    const placed: Subscription = { id: 's2', state: 'active', server_id: 'bbbbbbbbbbbbbbbbbbbbbbbb', server_name: 'node-8', server_display_name: 'Project Eight', region: { region: 'de', country: 'DE', city: 'Frankfurt' }, paid_through: '2026-12-20T00:00:00.000Z', auto_renew: true };
     await mountServers([], [setting, placed]);
     const table = await subsTable();
     const rowOf = (text: string) => within(table).getByText(text).closest('tr') as HTMLElement;
     expect(rowOf('Small')).not.toHaveAttribute('data-row-opens');
-    expect(rowOf('node-8')).toHaveAttribute('data-row-opens');
+    expect(rowOf('Project Eight')).toHaveAttribute('data-row-opens');
     await userEvent.click(rowOf('Small'));
     expect(screen.queryByRole('dialog')).toBeNull();
-    await userEvent.click(rowOf('node-8'));
-    const d = await screen.findByRole('dialog', { name: 'node-8' }, T);
+    await userEvent.click(rowOf('Project Eight'));
+    const d = await screen.findByRole('dialog', { name: 'Project Eight' }, T);
     expect(within(d).getAllByText('Frankfurt', { exact: false }).length).toBeGreaterThan(0);
   });
 });
@@ -174,16 +174,16 @@ describe('Subscriptions rows: only a row that names its server opens', () => {
 
 const ID_A = 'aaaaaaaaaaaaaaaaaaaaaa01';
 const ID_B = 'bbbbbbbbbbbbbbbbbbbbbb02';
-const node8 = (id: string, o: Partial<Server> = {}): Server => ({ id, name: 'node-8', place: 'Frankfurt', cc: 'DE', cpu: 8, ram: 32, disk: 500, free: false, days: 12, status: 'active', cap: null, kind: 'metal', ...o });
+const node8 = (id: string, o: Partial<Server> = {}): Server => ({ id, name: 'node-8', displayName: 'Frankfurt Lab', place: 'Frankfurt', cc: 'DE', cpu: 8, ram: 32, disk: 500, free: false, days: 12, status: 'active', cap: null, kind: 'metal', ...o });
 
 describe('a closed subscription has no server to open', () => {
   it.each(['host_wiped', 'terminated', 'delivery_failed'])('%s: no row of its own and no open, though it keeps its server id and name', async (state) => {
-    const closed: Subscription = { id: 's1', state, server_id: ID_A, server_name: 'node-8', region: { region: 'de', country: 'DE', city: 'Frankfurt' }, auto_renew: false };
+    const closed: Subscription = { id: 's1', state, server_id: ID_A, server_name: 'node-8', server_display_name: 'Project Eight', region: { region: 'de', country: 'DE', city: 'Frankfurt' }, auto_renew: false };
     expect(subServerId(closed)).toBeNull();
     expect(subServer(closed)).toBeNull();
     await mountServers([], [closed]);
     const t = await subsTable();
-    expect(within(t).getByText('node-8').closest('tr')).not.toHaveAttribute('data-row-opens');
+    expect(within(t).getByText('Project Eight').closest('tr')).not.toHaveAttribute('data-row-opens');
   });
 
   it('host_wiped, through ?server=fra-7: nothing opens (its server is gone)', async () => {
@@ -204,7 +204,7 @@ describe('a closed subscription has no server to open', () => {
 
 describe('?server= picks by id first, and a name two servers share opens nothing', () => {
   const rented = node8(ID_A, { rentalId: 'cccccccccccccccccccccc03' });
-  const paid: Subscription = { id: 's2', state: 'active', server_id: ID_B, server_name: 'node-8', region: { region: 'de', country: 'DE', city: 'Berlin' }, paid_through: '2026-12-20T00:00:00.000Z', auto_renew: true };
+  const paid: Subscription = { id: 's2', state: 'active', server_id: ID_B, server_name: 'node-8', server_display_name: 'Project Eight', region: { region: 'de', country: 'DE', city: 'Berlin' }, paid_through: '2026-12-20T00:00:00.000Z', auto_renew: true };
   it('a shared name opens nothing (never a guess)', async () => {
     await mountServers([rented], [paid], '/computers/servers?server=node-8');
     await serversTable();
@@ -213,7 +213,7 @@ describe('?server= picks by id first, and a name two servers share opens nothing
   });
   it('an id opens that server, the paid one here', async () => {
     await mountServers([rented], [paid], `/computers/servers?server=${ID_B}`);
-    const d = await screen.findByRole('dialog', { name: 'node-8' }, T);
+    const d = await screen.findByRole('dialog', { name: 'Project Eight' }, T);
     // The city is in the header line and in About.
     expect(within(d).getAllByText('Berlin', { exact: false }).length).toBeGreaterThan(0);
   });
@@ -230,7 +230,7 @@ describe('?server= picks by id first, and a name two servers share opens nothing
       render(<QueryClientProvider client={new QueryClient()}><RouterProvider router={router} /></QueryClientProvider>);
       await router.load();
     });
-    expect(await screen.findByRole('dialog', { name: 'node-8' }, T)).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'Frankfurt Lab' }, T)).toBeInTheDocument();
   });
 });
 
@@ -291,17 +291,18 @@ describe('subscription pages: failures, size, totals, and a page still out', { t
     const m = txt.match(/\d+[–-]\d+\s+of\s+(\d+)/) ?? txt.match(/(\d+)\s+(?:entr(?:y|ies)|servers?)/);
     return m ? Number(m[1]) : 0;
   };
-  it('a page that fails leaves the list cut and the link waiting; Refresh reads it and the panel opens', async () => {
+  it('a failed further page drops the legacy link with a note and Refresh does not open it later', async () => {
     subsReads.fail = 99;
     const r = await renderPage(page, { state: 'subsPagedFail', path: '/computers/servers?server=fra-7' });
     expect(await screen.findByText(serversLocal['partial'], undefined, T)).toBeInTheDocument();
     await act(async () => { await new Promise((res) => setTimeout(res, 300)); });
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect((r.router.state.location.search as Record<string, unknown>).server).toBe('fra-7');
+    expect(screen.getByText(serversLocal.unresolvedLink)).toBeInTheDocument();
+    expect((r.router.state.location.search as Record<string, unknown>).server).toBeUndefined();
     subsReads.fail = 0;
     await userEvent.click(screen.getAllByRole('button', { name: 'Refresh' })[0]!);
-    await paidPanel(await panel(), strings['sub.stPastDue']);
     await waitFor(() => expect(screen.queryByText(serversLocal['partial'])).toBeNull(), T);
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('a page that fails: the panel of a server on it says its subscription is not known, never that it has none', async () => {
@@ -349,19 +350,19 @@ describe('subscription pages: failures, size, totals, and a page still out', { t
     await act(async () => { void r.queryClient.refetchQueries(); });
     // The third page answers 2.5 s late; within that time the panel is still there.
     await act(async () => { await new Promise((res) => setTimeout(res, 800)); });
-    expect(screen.getByRole('dialog', { name: 'fra-7' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Bright Lynx' })).toBeInTheDocument();
     await waitFor(() => expect(entryCount()).toBeGreaterThan(113), T);
-    expect(screen.getByRole('dialog', { name: 'fra-7' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Bright Lynx' })).toBeInTheDocument();
     subsReads.grown = false;
   });
 });
 
 describe('the empty servers list, with a paid server in Subscriptions', () => {
   it('draws no empty "no servers" list under it: the paid server is its Subscriptions row, with its place', async () => {
-    const placed: Subscription = { id: 's2', state: 'active', server_id: ID_B, server_name: 'node-8', region: { region: 'de', country: 'DE', city: 'Berlin' }, paid_through: '2026-12-20T00:00:00.000Z', auto_renew: true };
+    const placed: Subscription = { id: 's2', state: 'active', server_id: ID_B, server_name: 'node-8', server_display_name: 'Project Eight', region: { region: 'de', country: 'DE', city: 'Berlin' }, paid_through: '2026-12-20T00:00:00.000Z', auto_renew: true };
     await mountServers([], [placed]);
     expect(await within(await subsTable()).findByText('Berlin', undefined, T)).toBeInTheDocument();
-    expect(screen.queryByText(strings['srv.emptyPaid'])).toBeNull();
+    expect(screen.queryByText(strings['srv.noOwnedRentals'])).toBeNull();
     expect(screen.queryByText(strings['srv.empty'])).toBeNull();
     expect(screen.queryByRole('table', { name: strings['srv.title'] })).toBeNull();
   });

@@ -195,6 +195,10 @@ function openDock(draft?: AskDraft | string): boolean {
   return false;
 }
 
+/** Open the dock, as `useAskDock().open`, without subscribing to it: a caller that only opens the dock is not drawn again
+ *  on every dock change (dragging its edge commits a width per frame). */
+export const openAskDock: (draft?: AskDraft | string) => boolean = openDock;
+
 /** Read the current Ask panel controls. */
 export function useAskDock(): AskDock {
   const s = useSyncExternalStore(subscribe, cur, cur);

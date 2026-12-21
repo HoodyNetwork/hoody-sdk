@@ -1,13 +1,13 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Plans & Billing            ! Wallet $42.50  Low · 1 unpaid server   Add funds
- See what’s due, pay for your servers and track Free AI.
-  Plans   Bare metal   Wallet & usage
+ Manage your servers, check your balance and track AI usage.
+  Plans   Bare metal   Wallet & usage   Documents
  ────┌────────────────────────────────────────────────────────────────────┐────
  │ ✗ │ Change billing term                                          Esc × │ow]
  ┌───│ ────────────────────────────────────────────────────────────────── │──┐█
  │   │                                                                    │  │█
- │   │   Server                                                    Plan   │  │█
- │   │   n12                                                       Plus   │  │
+ │   │   Server                                                    Plan   │  │▀
+ │   │   Swift Otter                                               Plus   │  │
  │   │   Nothing is charged today. Your choice applies at renewal.        │  │
  │   │   Paid until: Nov 22, 2026                                         │  │
  │   │                                                                    │  │
@@ -15,10 +15,10 @@
  │   │ Billing term                                                       │  │
  │   │ │ Yearly ▾                                                         │  │
  │   │                                                                    │  │
- └───│                                         [Close]   Schedule switch  │  │
-     └────────────────────────────────────────────────────────────────────┘  │
-                                         │ Paid servers 4 · Auto-renew on 3  │
-                                         │                                   │
-                                         │ Manage subscriptions              │
-                                         └───────────────────────────────────┘
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ └───│                                         [Close]   Schedule switch  │──┘
+     └────────────────────────────────────────────────────────────────────┘
+ ┌───────────────────────────────────────────────────────────────────────────┐
+ │  GitHub bonus                                                             │
+ │ Claim $10.00 in wallet credit.                                            │
+ │ [Claim bonus] GitHub account: @octocat                                    │
+ Page shortcuts paused

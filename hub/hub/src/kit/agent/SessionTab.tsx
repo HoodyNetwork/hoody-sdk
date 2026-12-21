@@ -14,13 +14,15 @@
 // write, Check again or catalogue Retry starts, so two started in one batch never both go.
 // Approvals are ApprovalSection's, on a third hook under the same lock: while it
 // sends, reads or holds an unsettled change the others wait, and it waits for them.
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { agent, type Target } from '@core';
 import { Button } from '../controls/Button';
+import { TextButton } from '../controls/Link';
 import { Facts } from '../data/Display';
 import { Outcome } from '../forms/Outcome';
 import { Select, type Option } from '../forms/more';
 import { SubSection } from '../layouts/anatomy/Section';
+import { Row } from '../layouts/Stack';
 import { Disclosure } from '../controls/Disclosure';
 import { PanelSummary } from '../states/PanelSummary';
 import type { FaqItem } from '../layouts/Faq';
@@ -66,6 +68,9 @@ export interface SessionTabProps {
    * agentNamesOf). null: that read failed; absent: not offered, so the agent shows but cannot be changed here.
    */
   agents?: readonly string[] | null;
+  /** Opens the place where an agent is made (the New agent action under the agent picker). Absent: not offered (no place
+   *  can make one in this chat's realm). */
+  onNewAgent?: () => void;
   /** The page FAQ's question about Strict approvals: the approvals' Strict Why ends with its link. Absent: no Why. */
   strictFaq?: FaqItem;
   /** The open chat's capability table (its conversation source), when the page has one. Only its `asleep` answer is used: the agent
@@ -78,6 +83,9 @@ export interface SessionTabProps {
   /** The host's switch of Auto-approve (the active source's setAutoApprove): a host that guards its sends puts back an On it did
    *  not make itself, so the switch goes through it when there is one. False: it sent nothing. */
   setYolo?: (want: boolean) => boolean;
+  /** The host's own sections of this chat's settings, drawn last in the tab, also when the conversation read fails (a `pane` slot:
+   *  sections, bands, outcomes, facts). */
+  extra?: ReactNode;
 }
 
 type T = (k: string, v?: Record<string, string>) => string;
@@ -349,7 +357,9 @@ export function SessionTab(p: SessionTabProps) {
 
   // The conversation could not be read. A change of it still unproven (sent from an earlier visit) keeps its line beside the
   // error, under the field it changes: its Check again reads it once (and fills the tab when it answers), Try again reads the
-  // conversation; neither sends anything.
+  // conversation; neither sends anything. The host's own sections (`extra`) read their settings on their own, so they stay too,
+  // with any unsettled change of theirs, under the same key in both branches, so moving between them never remounts them (their
+  // reads and drafts are kept).
   if (!live && lv.phase === 'failed') {
     const changed = lv.change && lv.change.kind !== 'running' ? lv.change.change.field : null;
     return (
@@ -360,6 +370,7 @@ export function SessionTab(p: SessionTabProps) {
         ) : null}
         {heldFieldLines('effort')}
         {heldFieldLines('verbosity')}
+        <Fragment key="extra">{p.extra}</Fragment>
         {stopQuestions}
       </div>
     );
@@ -487,6 +498,12 @@ export function SessionTab(p: SessionTabProps) {
               onChange={(v) => v !== live?.agent && take('live') && lv.save({ field: 'agent', value: v })}
               isDisabled={locked || !p.agents}
             />}
+            {/* Making an agent changes nothing in this chat, so it is offered whatever locks the picker (it leaves the chat). */}
+            {!busyNow && p.onNewAgent ? (
+              <Row gap={2} wrap>
+                <TextButton icon="plus" onPress={p.onNewAgent}>{t('st.newAgent')}</TextButton>
+              </Row>
+            ) : null}
             {p.agents === null ? <p className={s.help}>{t('st.agentsFailed')}</p> : null}
             {liveLines('agent')}
           </div>
@@ -544,6 +561,7 @@ export function SessionTab(p: SessionTabProps) {
           ]}
         />
       </SubSection>
+      <Fragment key="extra">{p.extra}</Fragment>
       {stopQuestions}
     </div>
   );

@@ -2,7 +2,7 @@
 // minted, stored and read back before a send and kept until a definitive answer; an unknown outcome is never resent
 // under a new key, only replayed with the same one (buy / pay / upgrade) or read back (rent / reserve). This file only
 // turns a machine's answers into the drawer's quote and events.
-import { type commerce, commerceRules, type ErrorInfo } from '@core';
+import { serverFragment, serverDisplay, type commerce, commerceRules, type ErrorInfo } from '@core';
 import type { CheckoutKind, CheckoutQuote, QuoteLine } from './checkout-logic';
 import { cents, day, quoteBlock, termOffer, termSentence, type NamedTermKeys, type QuoteCap } from './logic';
 import { placeName } from './plans-regions';
@@ -92,8 +92,8 @@ export function attemptQuote(kind: CheckoutKind, q: commerce.AttemptQuote, env: 
     kind === 'upgrade'
       ? [
           ...(fallback ? [fallback] : []),
-          { k: 'up.downtime', v: { server: env.server } },
-          { k: 'up.oneWay', v: { server: env.server } },
+          { k: 'up.downtime', v: { server: serverFragment(env.server) || serverDisplay({ kind: 'paid' }).label } },
+          { k: 'up.oneWay', v: { server: serverFragment(env.server) || serverDisplay({ kind: 'paid' }).label } },
         ]
       : [];
   // A price that came back for another place than the one asked for is not this purchase's price: Confirm stays shut

@@ -20,5 +20,5 @@
  Disk operations per second      │ [−] No limit             [+]               █
  Empty: no limit.                                                             █
                                                                               █
- ✓ Saved                                             [Discard] [Save settings]█
+ ✓ Saved                                                       [Save settings]█
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

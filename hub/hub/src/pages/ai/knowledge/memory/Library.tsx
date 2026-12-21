@@ -136,7 +136,7 @@ function Records({ at, project, row, status, header, band, realm, projectsError,
       if (kind === 'lesson') {
         return [
           col.accessor('text', { enableSorting: false, id: 'text', header: t('col.lesson'), meta: { pinned: true } }),
-          col.accessor('confidence', { enableSorting: false, header: t('col.confidence'), meta: { width: '120px', align: 'end', priority: 2 }, cell: (c) => (c.getValue() === null ? t('unknown') : formatPercent(c.getValue() as number)) }),
+          col.accessor('confidence', { enableSorting: false, header: t('col.confidence'), meta: { width: '120px', align: 'end', priority: 2 }, cell: (c) => (c.getValue() === null ? t('unknown') : t('confidence.pct', { n: formatPercent((c.getValue() as number) * 100) })) }),
           updated,
         ];
       }

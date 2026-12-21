@@ -3,7 +3,7 @@
  ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
  ‹ Computers  Esc
  atlas  ● Running  Current computer                       [Open terminal ⇗] [⋯]
- SG n12 · Singapore · Home base · █  Personal
+ SG Swift Otter · Singapore · Home base · █  Personal
 
  ‹ 4   Desktop   Network   Run   Programs   Backups   Storage
  ───────────────━━━━━━━━━──────────────────────────────────────────────────────
@@ -21,4 +21,4 @@
  Exit addresses in the docs  VPN in│  Reset to no rules…                   │
                                    └───────────────────────────────────────┘
  ── Firewall ⓘ ────────────────────────── [✦ Ask the Agent]  Add a rule  [⋯] ─
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

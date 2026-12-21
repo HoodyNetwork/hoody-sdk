@@ -101,6 +101,11 @@ function world(over: Partial<TalkOptions> = {}, envOver: Partial<TalkEnv> = {}) 
     frame(f: Record<string, unknown>, i = socks.length - 1) { socks[i]!.handlers.onText!(JSON.stringify(f)); },
     outcome(o: Parameters<TalkLive['socket']>[1]['onOutcome'] extends (x: infer X) => void ? X : never, i = socks.length - 1) { socks[i]!.handlers.onOutcome(o); },
     last: () => socks[socks.length - 1]!,
+    /** Live on a first connection, lost, then live again on a second one (a takeover's new connection). */
+    async lostAndBackHere(vad = false) {
+      await this.goLive(vad);
+      await lostAndBack(this as unknown as W, vad);
+    },
     async goLive(vad = false) {
       session.press();
       await settle();
@@ -496,6 +501,21 @@ describe('reading', () => {
   it('captions come from the frames', () => {
     w.frame({ type: 'transcript.partial', utt: 1, text: 'hi' });
     expect(w.session.snapshot().view.you).toEqual({ text: 'hi', final: false });
+  });
+  it('after a takeover, an earlier connection\'s final under the same utterance number leaves the current caption and activity alone', async () => {
+    const x = world();
+    await x.lostAndBackHere();
+    x.frame({ type: 'vad.start', utt: 1 });
+    x.frame({ type: 'transcript.partial', utt: 1, text: 'now speaking' });
+    const before = x.session.snapshot().view;
+    // The agent forwards the final of utterance 1 spoken on the first connection: not this one's utterance 1.
+    x.frame({ type: 'transcript.final', utt: 1, text: 'old words', conn: 'K', rejected: 'too_long' });
+    expect(x.session.snapshot().view).toEqual(before);
+    expect(x.session.snapshot().view.you).toEqual({ text: 'now speaking', final: false });
+    expect(x.session.snapshot().view.activity).toBe('hearing');
+    // This connection's own final still shows.
+    x.frame({ type: 'transcript.final', utt: 1, text: 'now speaking', conn: 'K2', message_id: 'm1' });
+    expect(x.session.snapshot().view.you).toEqual({ text: 'now speaking', final: true });
   });
   it('a gap in the audio shows as damaged until the next reply', () => {
     w.eng.audio.mockReturnValueOnce('damaged');

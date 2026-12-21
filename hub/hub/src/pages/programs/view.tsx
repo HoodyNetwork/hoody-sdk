@@ -5,7 +5,7 @@
 // demand, and Launch an app; the apps page's AppsSection, loaded on demand, with its own app-prefixed URL keys) and
 // Ports & aliases (?tab=ports: every open port of the computer and its aliases, parts/PortsTab).
 import {
-  AgentHint, Button, ComputerLink, ComputerRequired, DataTable, EmptyState, Link, ErrorState, ListDetailPage, StatusPill, Tag, When, createColumnHelper,
+  AgentHint, Button, ComputerLink, ComputerRequired, DataTable, EmptyState, Link, ListDetailPage, StatusPill, Tag, When, createColumnHelper,
   followPageLink, useDataView, useGo, usePageLink, useSearchParam, useStringParts, useStrings, UnreachableState, type PageViews, type RowAction,
 } from '@kit';
 import { reachOf, portAddress, programModel as model, programProof as proves, temporaryStopProves, useAgentScopeFacts, useCan, useChangesVersion, type Target } from '@core';
@@ -63,7 +63,8 @@ export default function ProgramsPage() {
   const [tab, setTab] = useSearchParam('tab');
   // The open program's sandbox-wait line (in its Detail body), which its footer actions point at.
   const waitId = useId();
-  const overview = useOverview();
+  // A stopped computer shows the stopped state below and no list: its daemon is not polled meanwhile.
+  const overview = useOverview(computer.data?.running !== false);
   const press = usePress();
   const readReceipt = useReceipt();
   const allOps = useOps();
@@ -568,6 +569,23 @@ export default function ProgramsPage() {
   selectRef.current = (key) => view.open(key);
   const selected = view.activeId;
   const current = m?.rows.find((r) => r.key === selected);
+  // The Edit drawer and the Remove confirm belong to the program whose inspector asked them: once another program is
+  // shown, or none (Back, Close), they close, so opening another program never brings back an earlier one's ask. An
+  // ask is made with its program selected in the same press, so a selection that follows it keeps it. Asks are made on
+  // the Running tab only: a move to another tab (Back to Ports with the same program selected included), or the computer
+  // stopping, closes them too, so coming back never reopens an ask left behind.
+  // The tab as drawn (below: 'ports' and 'apps' are their own screens, any other value is Running), so a move
+  // between two URLs that both draw Running (no tab, an unknown one) is no tab change.
+  const shownTab = tab === 'ports' || tab === 'apps' ? tab : 'running';
+  const stopped = computer.data?.running === false;
+  const shownAt = useRef({ tab: shownTab, stopped });
+  useEffect(() => {
+    const moved = shownAt.current.tab !== shownTab || shownAt.current.stopped !== stopped;
+    shownAt.current = { tab: shownTab, stopped };
+    if (edit.asked && (moved || edit.asked.key !== selected)) edit.cancel();
+    if (remove.asked && (moved || remove.asked.key !== selected)) remove.cancel();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on a selection, tab or stopped change only; the asks are read as they are then
+  }, [selected, shownTab, stopped]);
   // The open program's aliases by port (a small spinner at each port while the first read is out); a failed read shows its
   // own line with Try again. A token without the alias permission reads none (as the Ports & aliases tab): api() would
   // refuse the read unsent (TOKEN_LACKS), and the refusal would show as a failed read whose Try again can never work.
@@ -680,10 +698,7 @@ export default function ProgramsPage() {
 
   if (overview.error && !m) {
     const kind = errorKind(overview.error);
-    const [title, body] =
-      kind === 'private' ? [t('st.title.private'), t('st.private', { name })]
-      : kind === 'old' ? [t('st.title.old'), t('st.old', { name })]
-      : [undefined, t('st.failed', { name })];
+    const unreachable = reachOf(overview.error) === 'unreachable';
     // The list's frame (the header, the tab bar) with the state where the list goes. The list could not
     // be read: no Launch an app here (the state's own action is the one to press), and the computer's name stays the
     // link it is above the list.
@@ -694,10 +709,23 @@ export default function ProgramsPage() {
         views={tabViews('running')}
         viewsBelongToList
         detail={null}
+        // Any other failed read: the list pane's read-failure state. Old version: retrying cannot help, so the Guide's update
+        // steps are the notice's one action. A refusal by the computer's own access rule keeps the kit's words (its access
+        // settings); one the account gets (no right to this computer) says whom to ask.
+        state={unreachable ? undefined : {
+          kind: 'readFailed',
+          failures: [kind === 'old' ? {
+            id: handle, context: t('st.title.old'), error: overview.error, reason: 'update' as const,
+            action: guideLink ? { label: t('st.oldGuide'), onPress: openGuide, autoFocus: STATE_FIRST_FOCUS } : undefined,
+          } : {
+            id: handle, context: kind === 'private' ? t('st.title.private') : t('st.failed', { name }),
+            error: overview.error, at: overview.errorUpdatedAt, busy: overview.isFetching, retry: overview.refetch,
+          }],
+          words: kind === 'old' ? { update: t('st.old', { name }) } : { access: t('st.private', { name }) },
+        }}
         list={
           // The computer did not answer at all (core reachOf): the shared not-reachable state, never "couldn't read".
-          // Old version: retrying cannot help, so the Guide's update steps lead.
-          reachOf(overview.error) === 'unreachable' ? (
+          unreachable ? (
             <UnreachableState
               computer={name || undefined}
               lastSeen={overview.dataUpdatedAt || undefined}
@@ -706,14 +734,7 @@ export default function ProgramsPage() {
               error={overview.error}
               {...(computersLink ? { secondary: <Button onPress={() => followPageLink(computersLink, go)}>{t('st.openComputers')}</Button> } : {})}
             />
-          ) : (
-            <ErrorState
-              {...(title ? { title } : {})}
-              body={body}
-              {...(kind === 'old' ? {} : { onRetry: () => void overview.refetch() })}
-              {...(kind === 'old' && guideLink ? { secondary: <Button variant="primary" onPress={openGuide} {...firstFocus}>{t('st.oldGuide')}</Button> } : {})}
-            />
-          )
+          ) : null
         }
       />
     );

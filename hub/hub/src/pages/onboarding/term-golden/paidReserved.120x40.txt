@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Welcome to Hoody            ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Welcome to Hoody
+ Computers             │
+ Files                 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
+ Bots                  │  │ ⇗ Open the web Hub to take the tour.                                                      │
+ Email               3 │  │ Open the tour on the web:                                                                 │
+ Domains               │  │ https://hub.example.test/auth/home?realm=all#/onboarding                                  │
+ Board                 │  │ [c Copy link] [r QR code]                                                                 │
+ Demo                  │  └───────────────────────────────────────────────────────────────────────────────────────────┘
+ Vault                 │
+                       │
+On this computer       │
+ Programs              │
+ Schedules             │
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+ Notes                 │
+ AI                    │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

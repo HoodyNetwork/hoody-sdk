@@ -6,7 +6,7 @@
 import { Button, ReasonButton, CutFrame, formatDateTime, formatMemory, hubLocale, Row, Meter, SrOnly, StatusPill, Tag, UpgradeLink, useStrings, type Tone } from '@kit';
 import type { ReactNode } from 'react';
 import { links as billingLinks } from '../../billing/links';
-import { allowedOps, allows, bucket, projectName, secondsSince, serverLabel, sizeParts, upText, usageReadings, type Caps } from '../logic';
+import { allowedOps, allows, bucket, projectName, secondsSince, serverLabel, upText, usageReadings, type Caps } from '../logic';
 import strings from '../strings.en.json';
 import type { Computer, Program, Project, Realm, Server, Usage } from '../types';
 import { AccessLock, Flag, MoreRealms, RealmDot } from './Bits';
@@ -17,7 +17,7 @@ import { DefaultBadge } from './DefaultSwitch';
 import s from './ComputerCard.module.css';
 import { MachineMark } from './MachineMark';
 import { programUrl } from '../urls';
-import { serverNameOf } from './serverShown';
+import { serverNameOf, sizeBeyondLabel } from './serverShown';
 
 const TAG: Record<string, 'run' | 'fail' | 'info' | 'warn' | 'plain'> = { running: 'run', failed: 'fail', starting: 'info', attention: 'warn' };
 
@@ -89,7 +89,9 @@ export function ComputerCard(p: ComputerCardProps) {
   const first = ids[0] === undefined ? undefined : realmOf(ids[0]);
   // The server's own name (the card's server, by id), never the name of the machine a paid plan's server runs on.
   const where = { ...serverLabel(c), name: serverNameOf(c, p.server) };
-  const sz = sizeParts(c);
+  // As the list: the spec tiles add only what the server label has not said (an old API's fallback label can carry
+  // the size), so a card never repeats it.
+  const sz = sizeBeyondLabel(c, p.server).size;
   const ram = storageParts(sz.ramGb);
   // Only near or full, from the card's own CPU and memory bars, on a server that can grow.
   const meters = p.showUsage && p.usage ? usageReadings(p.usage).flatMap((r) => (r.id === 'cpu' || r.id === 'mem' ? [r.v] : [])) : [];
@@ -140,7 +142,7 @@ export function ComputerCard(p: ComputerCardProps) {
               <div className={s.where} title={where.name ? t('card.server', { name: where.name }) : undefined}>
                 {where.place ? <SrOnly>{t('card.location')}</SrOnly> : null}
                 <Flag cc={where.cc}>
-                  <span>{where.place || where.name}</span>
+                  <bdi>{where.name || where.place}</bdi>
                 </Flag>
               </div>
             ) : null}

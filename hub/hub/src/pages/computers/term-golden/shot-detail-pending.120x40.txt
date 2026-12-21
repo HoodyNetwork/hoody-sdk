@@ -4,7 +4,7 @@
  Files                 │
  Bots                  │  ‹ Computers  Esc
  Email               3 │  cedar  ● Stopped                                                 [▷ Start] [Make current] [⋯]
- Domains               │  SG n12 · Singapore · Home base · █  Personal
+ Domains               │  SG Swift Otter · Singapore · Home base · █  Personal
  Board                 │
  Demo                  │  ! A start, stop or restart of cedar may already have gone      [Check again]  [Stop tracking]
  Vault                 │    through. Check the state before trying again.
@@ -20,21 +20,21 @@ On atlas ▾             │   Overview   Connect   Permissions   Ports & addres
  VMs                   │  │ Disk 200 GB                                                                              │█
                        │  │ Turn on Show usage to read CPU, memory and disk.                                         │█
                        │  │ SSH address  cedar.ssh.cloud.example  ⧉ copy                                             │
-                       │  │ CPU and memory are shared with the other computers on n12; none is reserved for this     │
-                       │  │ one. Disk space comes from the same server, and a computer can have its own disk limit.  │
+                       │  │ CPU and memory are shared with the other computers on Swift Otter; none is reserved for  │
+                       │  │ this one. Disk space comes from the same server, and a computer can have its own disk    │
+                       │  │ limit.                                                                                   │
                        │  └──────────────────────────────────────────────────────────────────────────────────────────┘
-                       │
-Account                │  ── Open on cedar ───────────────────────────────────────────────────────────────────────────
- Plans & Billing       │          Terminal                                       Desktop
- Referrals             │          Start                                          Start
- Keys and tokens       │          Files                                          Browser
- API                   │          Start                                          Start
- Notifications      26 │          Agent                                          Website
- Account               │          Start                                          Start
-                       │          SSH
- + Rent servers        │          Connect ›
- Guide                 │
+Account                │
+ Plans & Billing       │  ── Open on cedar ───────────────────────────────────────────────────────────────────────────
+ Referrals             │          Terminal                                       Desktop
+ Keys and tokens       │          Start                                          Start
+ API                   │          Files                                          Browser
+ Notifications      26 │          Start                                          Start
+ Account               │          Agent                                          Website
+                       │          Start                                          Start
+ + Rent servers        │          SSH
+ Guide                 │          Connect ›
  Support             2 │
-                       │  ── On cedar ─────────────────────────────────  ── Access ───────────────────────────────────
-hub.example.test       │  Opening Schedules, Board, and SSH keys makes   [Access of cedar: No access rules]
+                       │
+hub.example.test       │  ── On cedar ─────────────────────────────────  ── Access ───────────────────────────────────
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -35,7 +35,7 @@ import {
 } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import { links as supportLinks } from '../../support/links';
-import { useBalance, walletChanged } from '../data';
+import { useBalance, useKindsRead, walletChanged } from '../data';
 import { type ExtendBlock, type ExtendChoice, type ExtendRefusal, type ExtendRental, type ExtendSent, blockOf, choicesOf, endMoved, refusalOf, rereadsAfter, saidHolds, sentChoice, sentOf, shortBy } from '../extend-logic';
 import { extendHolds, serverRowsChanged, useExtendRental, useExtendRentals } from '../extend.data';
 import { links, returnPath } from '../links';
@@ -107,6 +107,7 @@ function Extend({ t, id, banned, onClose, onReceipt }: { onReceipt?: ShowReceipt
   const mayExtend = useCan('financial.server_rental.extend_rentals') && !isFramed();
   const rentals = useExtendRentals();
   const balance = useBalance();
+  const servers = useKindsRead();
   const change = useExtendRental();
   // The rental by its whole id only, in the account's own list: a later read never retargets the dialog.
   const rental = rentals.data?.find((r) => r.id === id) ?? null;
@@ -255,6 +256,9 @@ function Extend({ t, id, banned, onClose, onReceipt }: { onReceipt?: ShowReceipt
     say(server, endMs, charged, hold);
     walletChanged(balance);
     serverRowsChanged();
+    // Join an ongoing refresh from core. The wallet also has to follow a
+    // change proved here by a later read, including on fixture accounts.
+    void servers.refetch({ cancelRefetch: false });
     void rentals.refetch();
     // The unknown outcome is cleared first, so closing leaves no "may have gone through" behind.
     setOutcome(null);
@@ -357,6 +361,7 @@ function Extend({ t, id, banned, onClose, onReceipt }: { onReceipt?: ShowReceipt
       if (why === 'serverGone') setGone(true);
       if (why === 'lengthGone') setRefusedDays((x) => [...x, vars.days]);
       if (rereadsAfter(why)) {
+        void servers.refetch();
         // The rental moved (another end, another price list): what it shows now is what a next press is bound to. The pick
         // stays: still offered, it stays checked; gone, nothing is.
         void rentals.refetch().then((x) => setSeen(shownOf(x.data?.find((y) => y.id === id) ?? null)));

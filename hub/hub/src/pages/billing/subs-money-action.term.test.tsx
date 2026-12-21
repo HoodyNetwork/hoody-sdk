@@ -67,7 +67,7 @@ test('80x24: pressing Pay now opens the pay checkout of that server', async () =
   await s.click(x + 2, y);
   const after = await s.settle();
   expect(after).toContain('Pay for a server');
-  expect(after).toContain('fra-7');
+  expect(after).toContain('Bright Lynx');
   expect(after).toContain('Pro');
 }, 180_000);
 

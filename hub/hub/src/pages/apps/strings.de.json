@@ -331,7 +331,7 @@
   "launch.title": "App starten",
   "launch.close": "Schließen",
   "launch.also": "Auch verfügbar über",
-  "launch.subtitle": "Starte ein Programm auf {{computer}}. Es öffnet sich in einem Fenster, einem Terminal oder einem Browser-Tab.",
+  "launch.subtitle": "Starte ein Programm auf {{computer}}.",
   "launch.subtitleHere": "Es läuft in {{folder}}.",
   "launch.thisComputer": "dieser Computer",
   "launch.mode": "Was möchtest du tun?",

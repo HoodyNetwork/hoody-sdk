@@ -15,6 +15,7 @@ import { queryClient } from '@core';
 import { boot, calls, onFetch, settle, type Call, type Reply } from '@core/test/env';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { resetKeptForTests } from '../kept';
+import { resetChatListsForTests } from '@core/chat-lists';
 import { LoopsList } from './List';
 import { everyText, wallText } from './Edit';
 import { installLanguage } from '@kit/lang';
@@ -30,6 +31,8 @@ let loops: Array<Record<string, unknown>> = [];
 /** The chat's own listing (GET /sessions/sess-1/loops); default: the same rows. */
 let chatLoops: (() => Reply) | null = null;
 let writes: Record<string, (c: Call) => Reply> = {};
+/** The agent is pinned to one realm: GET /loops?realm=all answers 400 realm_scope_unsupported. */
+let pinned = false;
 /** GET /agent/sessions rows when set (default: sess-1 open, sess-9 closed). */
 let chatRowsNow: Array<Record<string, unknown>> | null = null;
 
@@ -90,13 +93,19 @@ beforeEach(() => {
   boot({ realm: R1 });
   resetKeptForTests();
   queryClient.clear();
+  // Core's pinned places (an agent that refused `all`) last the session: each test starts with none.
+  resetChatListsForTests();
+  pinned = false;
   loops = [loop()];
   chatLoops = null;
   chatRowsNow = null;
   writes = {};
   onFetch((c) => {
     const p = path(c.url);
-    if (c.method === 'GET' && p.endsWith('/agent/loops')) return { status: 200, body: { items: loops, meta: { total: loops.length } } };
+    if (c.method === 'GET' && p.endsWith('/agent/loops')) {
+      if (pinned && new URL(c.url).searchParams.get('realm') === 'all') return { status: 400, body: { error: 'pinned', code: 'realm_scope_unsupported' } };
+      return { status: 200, body: { items: loops, meta: { total: loops.length } } };
+    }
     if (c.method === 'GET' && p.endsWith('/sessions/sess-1/loops')) return chatLoops ? chatLoops() : { status: 200, body: { items: loops, meta: { total: loops.length } } };
     if (c.method === 'GET' && /\/sessions\/[^/]+$/.test(p)) return { status: 200, body: { session: { id: 'sess-1', name: 'Fix the tests' } } };
     if (c.method === 'GET' && p.endsWith('/agent/sessions')) {
@@ -150,6 +159,19 @@ describe('one intent per updateLoop', () => {
     await openLoop();
     await press('Resume');
     expect(writeCalls().map((c) => c.body)).toEqual([{ paused: false }]);
+  });
+
+  it('a realm-pinned agent: a done change reads its plain listing (no realm on the wire) again at once', async () => {
+    pinned = true;
+    loops = [loop({ paused: true, state: 'paused' })];
+    writes['PATCH /sessions/sess-1/loops/loop_a'] = () => { loops = [loop()]; return { status: 200, body: { status: 'ok' } }; };
+    await openLoop();
+    const plain = () => calls.filter((c) => c.method === 'GET' && path(c.url).endsWith('/agent/loops') && new URL(c.url).searchParams.get('realm') === null).length;
+    const before = plain();
+    expect(before).toBeGreaterThan(0);
+    await press('Resume');
+    expect(writeCalls().map((c) => c.body)).toEqual([{ paused: false }]);
+    expect(plain()).toBeGreaterThan(before);
   });
 
   it('a new end time sends only expires_in', async () => {

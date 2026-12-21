@@ -539,12 +539,12 @@ export function ContextLine({ realm, computer, server, className }: ContextLineP
               element a caller passes sits --gap-dot from the name through the link's own gap. */}
           {server.flag === undefined || typeof server.flag === 'string' ? (
             <CountryFlag code={server.flag}>
-              <span className={s.ctxText}>{server.name}</span>
+              <bdi className={s.ctxText}>{server.name}</bdi>
             </CountryFlag>
           ) : (
             <>
               {server.flag}
-              <span className={s.ctxText}>{server.name}</span>
+              <bdi className={s.ctxText}>{server.name}</bdi>
             </>
           )}
         </>

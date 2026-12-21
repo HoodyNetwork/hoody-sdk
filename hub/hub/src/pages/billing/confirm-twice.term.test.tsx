@@ -41,8 +41,8 @@ for (const [fx, kind, path] of [
     s = await renderPage({ page: 'billing', path, fx, cols: 120, rows: 40 });
     const p = s;
     await p.settle();
-    // Consent first (Space on the box), then the focus on Confirm.
-    await tabTo(p, 'checkbox');
+    // Consent first (Space on the box; a reservation's auto-renew box comes before it), then the focus on Confirm.
+    await tabTo(p, 'checkbox', /^I understand/);
     await p.keys.press('space');
     expect(focused(p)?.states.checked).toBe(true);
     await tabTo(p, 'button', /^Confirm/);

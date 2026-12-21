@@ -13,12 +13,14 @@
 //     ties no task to a request (an earlier review, another client's, a task that failed before it ran all look alike), and a
 //     resend under the same key is no safe way out either (the agent remembers only its newest keys, and a request that never
 //     arrived would review whatever turn is last by then). So a lost press offers only the warned Stop tracking.
-//   - The chat's settings are read with `read` (getSession, status read): only a 200 whose chat is this chat, in this realm, is
-//     a read (autoReviewReadOf), for opening, for Save's fresh read and for Check again alike.
+//   - The chat's settings are read with `read` (getSession, core's one route for it): only an answer whose chat is this chat, in
+//     this realm, is a read (autoReviewReadOf), for opening, for Save's fresh read and for Check again alike. The route resolves
+//     the body alone (it is shared with every other reader of the chat), so the answer's status is the transport's: a 2xx.
 import { defineRoute } from '../routes';
 import type { Target } from '../ctx';
 import type { CallInput, Route } from '../routes';
 import { call } from '../providers/call';
+import { agentRoutes } from './routes';
 import type { Settled } from '../providers/types';
 
 export type ReviewSeverity = 'low' | 'medium' | 'high' | 'critical';
@@ -53,6 +55,14 @@ export interface AutoReviewSettings {
   /** The models as the chat names them ('' = chosen automatically). Model specs, never shown as a name. */
   reviewerModel: string;
   verifierModel: string;
+  /** The lowest severity a finding counts at, whether a second model checks findings, and the caps per review (0 USD: none). */
+  minSeverity: ReviewSeverity;
+  verify: boolean;
+  maxCostUsd: number;
+  maxWallMs: number;
+  /** The revision of the chat's own layer as read (session_revision), sent as If-Match by the next change; null from an agent that
+   *  reports none (its change is then sent without one, and the agent stays the authority). */
+  revision: string | null;
   /** The chat's own layer, exactly as the agent holds it; null when the chat sets none. */
   session: AutoReviewLayer | null;
   /** With `enabled`: the code of the refusal this chat's review meets (it will not run); null when none. */
@@ -60,9 +70,10 @@ export interface AutoReviewSettings {
 }
 
 export const autoReviewRoutes = {
-  // readsStatus: only a 200 says the layer was saved.
+  // readsStatus: only a 200 says the layer was saved. cas, optional: the read's revision goes as If-Match when the agent reported
+  // one (a stale one is 412 precondition_failed, nothing changed); an agent that reports none gets the change unconditionally.
   set: defineRoute<unknown, AutoReviewLayer>({
-    method: 'PUT', path: '/sessions/:id/auto-review', scope: 'agent', body: LAYER_KEYS, readsStatus: true, refuses: ['session_terminating', 'admission_write_failed'],
+    method: 'PUT', path: '/sessions/:id/auto-review', scope: 'agent', body: LAYER_KEYS, readsStatus: true, cas: { via: 'etag', optional: true }, refuses: ['session_terminating', 'admission_write_failed'],
   }),
   // readsStatus: only a 202 says the daemon started it. idem: every press mints its own key, never reused.
   review: defineRoute<unknown, { report_only: boolean }>({
@@ -73,13 +84,11 @@ export const autoReviewRoutes = {
   // (\u003c): 16 x (25 x (3715 x 6 + 256) + 1003 x 6 + 8192 for the rest) = 9,245,760 bytes, so 12 MiB, not the 1 MiB default.
   reports: defineRoute({ method: 'GET', path: '/sessions/:id/auto-review/reports', scope: 'agent', query: ['limit', 'turn_id'], timeoutMs: 20000, maxBytes: 12 * 1024 * 1024 }),
   tasks: defineRoute({ method: 'GET', path: '/sessions/:id/tasks', scope: 'agent', timeoutMs: 20000 }),
-  // The chat itself (getSession), status read: only a 200 is a read of it.
-  read: defineRoute({ method: 'GET', path: '/sessions/:id', scope: 'agent', readsStatus: true, timeoutMs: 20000 }),
 } as const;
 
 export interface AutoReviewApi {
-  /** Replaces the chat's own layer (a change, sent once). `realm`: the chat's own. */
-  set(id: string, layer: AutoReviewLayer, realm?: string): Promise<Settled<unknown>>;
+  /** Replaces the chat's own layer (a change, sent once). `realm`: the chat's own. `revision`: the read's, sent as If-Match. */
+  set(id: string, layer: AutoReviewLayer, realm?: string, revision?: string | null): Promise<Settled<unknown>>;
   /** Reviews the chat's last turn now under `key` (a change, sent once). `reportOnly`: send the agent nothing. */
   review(id: string, reportOnly: boolean, key: string, realm?: string): Promise<Settled<unknown>>;
   /** The chat's finished review reports, newest first (a read). */
@@ -95,11 +104,11 @@ export function autoReviewApi(target?: Target): AutoReviewApi {
   const input = (id: string, realm: string | undefined, extra: Partial<CallInput> = {}): CallInput =>
     ({ params: { id }, ...(realm ? { realm } : {}), ...(target ? { target } : {}), ...extra }) as CallInput;
   return {
-    set: (id, layer, realm) => call(autoReviewRoutes.set as Route, input(id, realm, { body: layer }), true),
+    set: (id, layer, realm, revision) => call(autoReviewRoutes.set as Route, input(id, realm, { body: layer, ...(revision ? { ifMatch: `"${revision}"` } : {}) }), true),
     review: (id, reportOnly, key, realm) => call(autoReviewRoutes.review as Route, input(id, realm, { body: { report_only: reportOnly }, idem: key, recovers: true }), true),
     reports: (id, realm, limit) => call(autoReviewRoutes.reports as Route, input(id, realm, limit ? { query: { limit } } : {}), false),
     tasks: (id, realm) => call(autoReviewRoutes.tasks as Route, input(id, realm), false),
-    read: (id, realm) => call(autoReviewRoutes.read as Route, input(id, realm), false),
+    read: (id, realm) => call(agentRoutes.session as Route, input(id, realm), false),
   };
 }
 
@@ -110,6 +119,8 @@ const MAX_WALL = 3_600_000;
 /** A model as the agent names it: '' (automatic) or a spec of printable characters with no space or backslash. */
 const MODEL = /^[^\s\\]{1,200}$/;
 const model = (v: unknown): v is string => typeof v === 'string' && (v === '' || MODEL.test(v));
+/** A settings revision as the agent reports one (session_revision). */
+export const REVISION = /^[0-9a-f]{16}$/;
 /** A refusal code as the agent's error codes are written. */
 const CODE = /^[a-z][a-z0-9_]{0,63}$/;
 
@@ -150,6 +161,8 @@ export function autoReviewOf(row: unknown): AutoReviewSettings | null {
     session = layerOf(a.session);
     if (!session) return null;
   }
+  const rev = a.session_revision;
+  if (rev !== undefined && !(typeof rev === 'string' && REVISION.test(rev))) return null;
   const refusal = a.refusal;
   if (refusal !== undefined && !(typeof refusal === 'string' && CODE.test(refusal))) return null;
   if (a.refusal_reason !== undefined && (typeof a.refusal_reason !== 'string' || refusal === undefined)) return null;
@@ -167,6 +180,8 @@ export function autoReviewOf(row: unknown): AutoReviewSettings | null {
   }
   return {
     enabled, source: source as AutoReviewSource, allowed, maxRounds: rounds, reviewerModel: reviewer, verifierModel: verifier, session,
+    minSeverity: a.min_severity as ReviewSeverity, verify: a.verify as boolean, maxCostUsd: a.max_cost_usd as number, maxWallMs: a.max_wall_ms as number,
+    revision: rev ?? null,
     refusal: refusal ?? null,
   };
 }
@@ -189,11 +204,12 @@ export type AutoReviewSetResult =
   | { k: 'refused'; status: number; code: string }
   | { k: 'unknown' };
 
-/** The 503 codes each change documents as "nothing changed / nothing started"; any other 5xx is unknown. */
-const SET_NOTHING_503 = new Set(['session_terminating', 'admission_write_failed']);
+/** The 503 codes each change documents as "nothing changed / nothing started"; any other 5xx is unknown. The chat's settings PUTs
+ *  (this one and the parallel-helpers one) document the same two. */
+export const SET_NOTHING_503: ReadonlySet<string> = new Set(['session_terminating', 'admission_write_failed']);
 const REVIEW_NOTHING_503 = new Set(['auto_review_failed']);
 /** A failed change's class: a request never sent, or a 4xx, is definite; a 5xx only with a code its route documents at 503. */
-function failedOf(e: Extract<Settled<unknown>, { ok: false }>['err'], nothing503: ReadonlySet<string>): { k: 'gone' } | { k: 'refused'; status: number; code: string } | { k: 'unknown' } {
+export function failedOf(e: Extract<Settled<unknown>, { ok: false }>['err'], nothing503: ReadonlySet<string>): { k: 'gone' } | { k: 'refused'; status: number; code: string } | { k: 'unknown' } {
   if (e.kind === 'pending' || e.kind === 'stale') return { k: 'unknown' };
   if (e.kind === 'not_sent') return { k: 'refused', status: e.status, code: e.code };
   if (e.status === 404) return { k: 'gone' };
@@ -225,15 +241,13 @@ export function autoReviewShows(r: Settled<unknown>, sid: string, layer: AutoRev
   return sameLayer(s.session, layer) ? 'shows' : 'other';
 }
 
-/** Chat `sid`'s settings from a read of it (the `read` route: {status, body}), or null: a failed read, another status than 200,
- *  another chat or another realm than `realm` (when both are known), no settings, any member that is not what the contract says. */
+/** Chat `sid`'s settings from a read of it (the `read` route, core's one route for the chat), or null: a failed read, another
+ *  chat or another realm than `realm` (when both are known), no settings, any member that is not what the contract says. */
 export function autoReviewReadOf(r: Settled<unknown>, sid: string, realm?: string): AutoReviewSettings | null {
-  if (!r.ok || !obj(r.body) || r.body.status !== 200) return null;
-  const b = r.body.body;
-  if (!obj(b) || !obj(b.session) || b.session.id !== sid) return null;
-  const at = b.session.realm;
+  if (!r.ok || !obj(r.body) || !obj(r.body.session) || r.body.session.id !== sid) return null;
+  const at = r.body.session.realm;
   if (at !== undefined && (typeof at !== 'string' || (realm && at !== realm))) return null;
-  return autoReviewOf(b.session);
+  return autoReviewOf(r.body.session);
 }
 
 export type ReviewNowResult =

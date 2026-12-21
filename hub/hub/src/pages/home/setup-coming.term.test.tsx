@@ -52,7 +52,7 @@ const allRealms = async (): Promise<void> => {
   expect(await switchTo('all')).toBe(true);
 };
 
-interface World { reason: string | null; made: boolean; failStatus: boolean; list: number; status: number; acct: number; hold?: Promise<void> }
+interface World { full?: boolean; reason: string | null; made: boolean; failStatus: boolean; list: number; status: number; acct: number; hold?: Promise<void> }
 const world = (): World => ({ reason: null, made: false, failStatus: false, list: 0, status: 0, acct: 0 });
 function wrap(w: World) {
   return (inner: (...a: never[]) => Promise<unknown>) => async (method: string, url: string, body: unknown, opts: unknown, meta: unknown): Promise<unknown> => {
@@ -62,7 +62,16 @@ function wrap(w: World) {
       w.status += 1;
       if (w.hold) await w.hold;
       if (w.failStatus) throw { kind: 'unavailable', status: 503, code: 'UNAVAILABLE' };
+      if (w.full) return { statusCode: 200, message: 'OK', data: {
+        free_eligible: true, free_ineligibility_reason: null, gate_enabled: true, unlocked: false, has_free_server: !!w.reason,
+        can_claim: false, signup_code_failed: false, claim_blocked_reason: w.reason ?? 'check_required', free_server_waiting: false, hold: null,
+        claim_check: w.reason ? null : { state: 'invited', invited_at: '2026-11-20T09:00:00.000Z', ahead: false,
+          passed_at: null, review_reason: null, refused_reason: null, can_start: true },
+      } };
       if (w.reason) return { data: { claim_blocked_reason: w.reason, free_server_waiting: false } };
+    }
+    if (get && w.full && /\/servers(\?|$)/.test(url)) {
+      return { data: w.reason ? [{ status: 'active', is_free_tier: true, server: { id: 'a'.repeat(24), is_ready: w.made } }] : [] };
     }
     if (get && /\/computers(\?|$)/.test(url) && !url.includes('include_expired')) {
       if (/limit=1(&|$)/.test(url)) w.acct += 1; else w.list += 1;
@@ -89,6 +98,22 @@ async function claimed(w: World, afterBoot: () => Promise<void>, page = 'home'):
   await s.settle();
   await until(() => s!.frame.includes(page === 'home' ? CHECK : computers['zero.checkRequired.title']));
 }
+
+test('a full status and an unready free slice keep preparation visible until the computer arrives', async () => {
+  fast();
+  const w = world();
+  w.full = true;
+  await claimed(w, allRealms);
+  expect(s!.frame).toContain(CHECK);
+  w.reason = 'already_claimed';
+  await until(() => s!.frame.includes(PREP));
+  expect(s!.frame).toContain(PREP);
+  w.made = true;
+  await until(() => s!.frame.includes('atlas'), 80);
+  expect(s!.frame).toContain('atlas');
+  expect(s!.frame).not.toContain(PREP);
+  expect(s!.failures).toEqual([]);
+}, 240_000);
 
 test('Personal: the computer arrives in no realm: preparation ends, the realm shows as empty, and the checks stop', async () => {
   fast();

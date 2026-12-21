@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+▌Home                  │  Good morning, Ada                                                          [i What is Hoody?]
+ Computers             │  ■ All realms
+ Files                 │
+ Bots                  │
+ Email               3 │  · You have no computers yet
+ Domains               │    A computer runs your programs, files and Bots.
+ Board                 │    Get one to start.
+ Demo                  │     Get a computer
+ Vault                 │
+                       │  ── Bots ───────────────────────── View all › ─ ── Billing ────────────────────── View all › ─
+On this computer       │    Chief · atlas     ◆ Waiting for you [Review] $42.50
+ Programs              │    Support · atlas                    ✓ Working Wallet balance
+ Schedules             │    Digest · atlas          i 2 messages waiting
+ Scripts               │    Ledger · cinder                     ! Paused Plan subscriptions
+ Logs                  │    Scout · cinder                        · Idle   Bright Lynx                        ✗ On hold
+ Tunnels               │                                                 ✓ Swift Otter                Renews in 11 days
+ Notes                 │                                                 ✓ Calm Falcon                  Ends in 24 days
+ AI                    │
+ VMs                   │  ── Notifications ──────────────── View all › ─ ── Email ──────────────────────── View all › ─
+                       │  ✗ Computer atlas stopped           19 days ago 3
+                       │  ✓ Payment received for borealis    19 days ago unread
+                       │  ! Server cedar rental ends in 3 days           12 of 100
+                       │    19 days ago                                  sent today
+                       │  ✓ Computer dune is running         19 days ago ! 1 email held for you to look at
+                       │  Mark all read                                  [Write an email]  [New throwaway address]
+Account                │
+ Plans & Billing       │  ── Your realms ─────────────────────────────── ── Shortcuts ───────────────── All shortcuts ─
+ Referrals             │  Each realm is a separate space. Pick one to    Ctrl+K  Search or jump to anything
+ Keys and tokens       │  see only its computers.                        ?       Show this list
+ API                   │   □ All realms                         Showing  [       Expand or collapse the sidebar
+ Notifications      26 │   ■ Personal                       3 computers  g c     Computers
+ Account               │   ■ Acme client                    3 computers  c       Customize this page
+                       │   ■ Lab                            2 computers
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,4 +1,5 @@
 {
+  "up.inviteOptional": "Einladungscodes gelten für den Tarif Free, sofern du berechtigt bist. Kostenpflichtige Tarife brauchen keinen.",
   "doc.title": "{{title}} | Hoody",
   "choice.other": "Diese Seite verwendet nicht den integrierten Hoody-Server. Sie meldet dich bei {{host}} an.",
   "choice.useDefault": "Integrierten Server verwenden",
@@ -167,7 +168,6 @@
   "up.title": "Erstelle dein Konto",
   "up.lead": "Wir senden dir per E-Mail einen Link zur Bestätigung deiner Adresse. Danach meldest du dich hier an.",
   "up.invite": "Einladungscode",
-  "up.inviteLead": "Für einen kostenlosen Server fragt Hoody nach einem Einladungscode. Den Code kannst du auch später hinzufügen.",
   "up.create": "Konto erstellen",
   "up.sending": "Dein Konto wird erstellt …",
   "up.passwordPlaceholder": "Mindestens 12 Zeichen",

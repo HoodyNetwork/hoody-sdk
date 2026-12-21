@@ -147,3 +147,11 @@ export const coreFixtures = defineFixtures({
     slowSwitch: [me(false), realms, reply(probeRoute, answers.slow({ data: [] })), ...vault, ...notices],
   },
 });
+
+/** The same empty account at each entry point. Only the availability read changes. */
+export function buyerFixtures(state: 'buyer' | 'eligible' | 'availabilityUnread'): FixtureRule[] {
+  return [
+    ...setupFixtures(state === 'buyer' ? 'unavailable' : 'invite', { full: true, partial: state === 'availabilityUnread' }),
+    reply(containersRoute, answers.ok({ data: { computers: [] } })),
+  ];
+}

@@ -5,7 +5,8 @@
 // says so, and still (Performance mode) nothing plays while the tabs work. Every card's text fits the explain budget.
 import { act, fireEvent, renderPage, screen, waitFor, within } from '@app/testing';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { SetupState } from '@core';
+import { answers, containersRoute, fixtureWorld, reply, type SetupState } from '@core';
+import { countryFlag } from '@kit';
 import { inRealm, rereadAll, rowOf, staleRead } from './data';
 import { CARDS, CARD_BUDGET, FIRST_GOAL_NEXT, FIRST_GOAL_TOPICS, NEXT, NEXT_PAGE, hazardOf, nextActions, FAST_MS, FAST_POLLS, SLOW_MS, SLOW_POLLS, firstName, phaseOf, pickRow, playOf, pollDelay, programsExampleHost, promoted, shownSteps, stageOf, standingOf, headlineOf, stepsOf, waitNote, waits, workOf, type Block, type Reads, type Row, type Stage } from './logic';
 import { resetFixtureServer } from './fixtures';
@@ -176,8 +177,8 @@ describe('logic: what a read proves', () => {
   });
 
   it('rowOf: where the computer runs, only as the row says it; a bad country code or a whole id never shows', () => {
-    expect(rowOf({ id: 'c1', name: 'atlas', status: 'running', server: { city: 'Singapore', country: 'sg', name: 'n12' } })?.place).toEqual({ city: 'Singapore', flag: 'SG', server: 'n12' });
-    expect(rowOf({ id: 'c1', name: 'atlas', status: 'running', server_name: 'n12' })?.place).toEqual({ server: 'n12' });
+    expect(rowOf({ id: 'c1', name: 'atlas', status: 'running', server: { city: 'Singapore', country: 'sg', name: 'n12' } })?.place).toEqual({ flag: 'SG', server: 'Server · Singapore' });
+    expect(rowOf({ id: 'c1', name: 'atlas', status: 'running', server_name: 'n12' })?.place).toEqual({ server: 'Server' });
     expect(rowOf({ id: 'c1', name: 'atlas', status: 'running', server: { country: 'Singapore' } })?.place).toBeUndefined();
     expect(rowOf({ id: 'c1', name: 'atlas', status: 'running', server: [] })?.place).toBeUndefined();
     const masked = rowOf({ id: 'c1', name: 'atlas', status: 'running', server_name: '5e0000000000000000000012' })?.place?.server ?? '';
@@ -353,6 +354,19 @@ describe('rendered', () => {
     within(screen.getByRole('list', { name: strings['steps.label'] }))
       .getAllByRole('listitem')
       .map((li) => li.getAttribute('data-state'));
+
+  it.each([
+    [{ city: 'Denver' }, 'Paid · Denver · 6 vCPU · 16 GB'],
+    [{ city: 'Denver', display_name: 'Bright Lynx' }, 'Denver · Bright Lynx'],
+    [{ display_name: 'Bright Lynx' }, 'Bright Lynx'],
+  ])('shows the flagged placement once for %j', async (fields, expected) => {
+    const { id, name, realm_ids, project_id } = fixtureWorld.computers[0]!;
+    const server = { country: 'US', paid_subserver: true, specs: { cpu_cores: 6, ram_gb: 16 }, ...fields };
+    const computers = [{ id, name, realm_ids, project_id, status: 'running', server }];
+    await renderPage(page, { rules: [reply(containersRoute, answers.ok({ data: { computers } }))] });
+    await find(strings['now.ready']);
+    expect(screen.getByText(expected).parentElement?.textContent).toBe(countryFlag('US') + expected);
+  });
 
   it('the Bots topic card names Telegram through ChatNames with its platform mark', async () => {
     await renderPage(page);
@@ -560,7 +574,7 @@ describe('rendered', () => {
 
   it('needs an invite: Reserve server waits on the person, and Home is the primary action', async () => {
     await renderPage(page, { state: 'invite' });
-    await find(strings['now.blocked.invite']);
+    await find(strings['now.inviteOptional']);
     expect(stepStates()).toEqual(['done', 'stuck', 'next', 'next']);
     const goCode = inPlate(strings['go.code']);
     expect(goCode?.getAttribute('href')).toContain('/home?setup=1');

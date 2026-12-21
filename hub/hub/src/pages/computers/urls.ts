@@ -6,8 +6,11 @@ import { DESKTOP_ENV_ID, desktopDisplay, isDesktopNumber } from './desktop';
 import { SLUG, type ProgramLink } from './logic';
 import type { Computer } from './types';
 
-/** The address of a program on a computer, or '' when the server or proxy domain is unknown (fixture builds: a stand-in). */
+/** The address of a program on a computer, or '' when the server or proxy domain is unknown (fixture builds: a stand-in).
+ *  The Desktop is the desktop address (`desktop-1`, which starts the desktop and opens its display), never a bare display
+ *  viewer; SLUG keeps `display` because access rules name the program by it. */
 export function programUrl(c: Computer, program: ProgramLink): string {
+  if (program === 'screen') return desktopUrl(c, 1);
   return portAddress({ id: c.project_id }, { id: c.id, server_name: routingNode(c) }, 1, SLUG[program]);
 }
 

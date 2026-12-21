@@ -1,6 +1,6 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ○ atlas ▾  [A]  Ctrl+K commands · ? keys
 ▌Home                  │  Good morning, Ada                                             [i What is Hoody?]  [Customize]
- Computers             │  ■ Personal · i atlas (Starting) · SG n12
+ Computers             │  ■ Personal · i atlas (Starting) · SG Swift Otter
  Files                 │
  Bots                  │  ────────────────────────────────────────────────────────────────────────────────────────────█
  Email               3 │  │ Ask atlas to…                                                                        [Ask]█
@@ -9,7 +9,7 @@
  Demo                  │  [◷ Back up my files daily] [Create a bot that…]                                             █
  Vault                 │                                                                                              █
                        │  ── Your computer ────────────────────────────────────────────────────────────── View all › ─█
-On atlas ▾             │  atlas ● Starting · SG Singapore                                                             █
+On atlas ▾             │  atlas ● Starting · SG Swift Otter                                                           █
  Programs              │                                                                                              █
  Schedules             │  Terminal ⇗                                                                                  █
  Scripts               │  Desktop ⇗                                                                                   █

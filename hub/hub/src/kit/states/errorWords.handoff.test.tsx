@@ -96,3 +96,37 @@ describe('STANDALONE_SETTINGS_HANDOFF', () => {
     }
   });
 });
+
+// A billing-identity read the 'sensitive' standalone build hands off (billing details, a document's detail or PDF:
+// shared.js `read: true`) changes nothing, so its words say where to open it, never "change this" or payments.
+describe('STANDALONE_READ_HANDOFF', () => {
+  const READ = 'Open this in your Hoody Hub online. Nothing was sent.';
+  const read = () => errorInfo({ status: 403, code: 'STANDALONE_READ_HANDOFF', handoff: true, notSent: true }, { page: 'billing' });
+
+  it('keeps its code (a core code, not dropped as unknown) and reads as a refusal before sending', () => {
+    expect(read().code).toBe('STANDALONE_READ_HANDOFF');
+    expect(read().outcome).toBe('not_sent');
+  });
+
+  it('says to open it in the Hoody Hub online, with the same one link', () => {
+    const w = errorWords(read());
+    expect(w.key).toBe('err.standaloneRead');
+    expect((strings as Record<string, string>)['err.standaloneRead']).toBe(READ);
+    expect(w.link).toEqual({ href: servedHubUrl('/billing'), label: 'handoff.open' });
+    expect(ERROR_WORD_KEYS).toContain('err.standaloneRead');
+  });
+
+  it('a pending outcome keeps the unknown-outcome words', () => {
+    expect(errorWords(errorInfo({ status: 403, code: 'STANDALONE_READ_HANDOFF', pending: true }, { page: 'billing' })).key).toBe('err.pending');
+  });
+
+  it('every error surface shows the read words and the link, never the change or payment words', () => {
+    for (const el of [<ErrorState key="s" error={read()} />, <Band key="b" tone="danger" error={read()} />]) {
+      const { unmount } = render(el);
+      expect(screen.getByText(/Open this in your Hoody Hub online\./)).toBeInTheDocument();
+      expect(screen.queryByText(/Change this|Payments are made/)).toBeNull();
+      expect(screen.getByRole('link', { name: strings['handoff.open'] })).toHaveAttribute('href', servedHubUrl('/billing'));
+      unmount();
+    }
+  });
+});

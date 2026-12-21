@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Reserve a server                                                                     [× Close]
+ Computers             │ 1 Review │ 2 Confirm
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Email               3 │ │ i Renewals cost a different amount than this first payment. Check the renewal price below
+ Domains               │ │   and confirm again. Nothing was charged.
+ Board                 │
+ Demo                  │
+ Vault                 │   Your purchase                                                                First payment
+                       │   Singapore M for 30 days                                                      $39.00
+On atlas ▾             │   Singapore, SG
+ Programs              │   This adds a new server. Your free server Vivid Hawk stays as it is.
+ Schedules             │
+ Scripts               │
+ Logs                  │ Rental                                                                                  $35.00
+ Tunnels               │ One-time setup fee                                                                       $4.00
+ Notes                 │ Total first payment                                                                     $39.00
+ AI                    │ Wallet balance                                                                          $42.50
+ VMs                   │
+                       │ This charges at most $39.00. If the price goes up, you are asked again.
+                       │ If a pre-order cannot be delivered, Hoody may return the payment as Hoody wallet credit while
+                       │ the reservation is still pending.
+                       │
+                       │ [x] Renew automatically from my wallet
+                       │     Renews at $42.00 every 30 days after the first term, from your wallet. We never charge
+Account                │     your card, so add funds before each renewal.
+▌Plans & Billing       │
+ Referrals             │ [ ] I understand this purchase is not eligible for a customer-requested refund, and I agree to
+ Keys and tokens       │     the Terms of Service and Privacy Policy.
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │ Tick the box to agree to the terms first.                          [Cancel]  [Confirm and pay]
+ Page shortcuts paused

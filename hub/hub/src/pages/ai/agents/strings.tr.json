@@ -124,7 +124,7 @@
   "create.description": "Açıklama",
   "create.instructions": "Talimatlar",
   "create.model": "Model",
-  "create.modelInheritsHelp": "Her sohbet için seçilen modeli kullan.",
+  "create.modelInheritsHelp": "Her sohbet için seçilen model kullanılır.",
   "create.tools": "Araçlar",
   "create.toolsHelp": "Tüm araçlara izin vermek için listeyi boş bırakın. Yerleşik araçlardan seçim yapsanız da beceriler, iş akışı araçları ve MCP araçları kullanılabilir.",
   "create.checkHelp": "Tekrar denemeden önce listede {{name}} adını arayın.",

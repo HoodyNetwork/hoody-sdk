@@ -172,7 +172,19 @@ export function allowedFile(kind: FileKind, policy: FilePolicy): boolean {
 }
 
 export function messageFits(text: string, attachments: readonly InlineFile[]): boolean {
-  return new TextEncoder().encode(JSON.stringify({ text, attachments })).length <= attach.BODY_BYTES;
+  return messageFitsBytes(text, attachmentBytes(attachments));
+}
+
+/** The UTF-8 bytes the attachments take in a message body (`JSON.stringify(attachments)`): megabytes of base64, so a
+ *  composer works it out once per set of files, not on every keystroke (messageFitsBytes). */
+export function attachmentBytes(attachments: readonly InlineFile[]): number {
+  return new TextEncoder().encode(JSON.stringify(attachments)).length;
+}
+
+/** messageFits with the attachments' bytes known (attachmentBytes): the body `{"text":…,"attachments":…}` is its parts
+ *  joined, and JSON.stringify never leaves a lone surrogate, so its bytes are the sum of the parts' bytes. */
+export function messageFitsBytes(text: string, attachmentsBytes: number): boolean {
+  return new TextEncoder().encode(`{"text":${JSON.stringify(text)},"attachments":`).length + attachmentsBytes + 1 <= attach.BODY_BYTES;
 }
 
 /** Whether the Bot's current conversation can take files: 'off' when it started before its lead had file tools (a restart

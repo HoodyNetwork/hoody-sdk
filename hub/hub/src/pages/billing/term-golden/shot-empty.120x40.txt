@@ -1,8 +1,8 @@
  ▐━┓ HOODY HUB                                          ◆ Personal ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Plans & Billing                                                    Wallet $42.50   Add funds
- Computers             │  See what’s due, pay for your servers and track Free AI.
+ Computers             │  Manage your servers, check your balance and track AI usage.
  Files                 │
- Bots                  │   Plans   Bare metal   Wallet & usage
+ Bots                  │   Plans   Bare metal   Wallet & usage   Documents
  Email                 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
  Domains               │
  Board                 │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
@@ -16,25 +16,25 @@ On this computer       │  │                                                 
  Logs                  │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
  Tunnels               │                                                                                              █
  Notes                 │                                                                                              █
- AI                    │  Server subscriptions                                                                        █
- VMs                   │  Pay, upgrade or change when a server renews. What happens when auto-renew is off            █
+ AI                    │  Your servers                                                                                █
+ VMs                   │                                                                                              █
                        │                                                                                              █
-                       │  · No servers yet                                                                            █
-                       │    A paid server comes with its own computers and                                            █
-                       │    free AI. See the plans to get one.                                                        █
-                       │    [See plans]                                                                               █
+                       │  · No servers to manage                                                                      █
+                       │    Compare the plans to get a server. A bare-metal order waiting for                         █
+                       │    delivery is listed on the Bare metal tab.                                                 █
                        │                                                                                              █
+                       │     See plans                                                                                █
 Account                │                                                                                              █
-▌Plans & Billing       │  AI usage & limits                                                                           █
- Referrals             │  Each server has its own free AI allowance, shared by all its computers.                     █
- Keys and tokens       │  Where the allowance comes from                                                              ▀
- API                   │
- Notifications         │  · No server yet
- Account               │    You don't own a server yet, so there is no
-                       │    allowance to show. A server plan comes with its
- + Rent servers        │    own free AI.
- Guide                 │    [Get more AI]
- Support               │
-                       │
-hub.example.test       │  Questions
+▌Plans & Billing       │                                                                                              █
+ Referrals             │  AI usage & limits                                                                           █
+ Keys and tokens       │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from   █
+ API                   │                                                                                              ▀
+ Notifications         │  · No server allowance to show yet.
+ Account               │    AI allowance is shown for each server you own.
+                       │    [↻ Refresh usage]
+ + Rent servers        │
+ Guide                 │
+ Support               │  Questions
+                       │  ▸ How does adding funds work?
+hub.example.test       │  ▸ What does "Stop tracking" do?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

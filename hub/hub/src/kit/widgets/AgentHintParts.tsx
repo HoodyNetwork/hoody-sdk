@@ -1,7 +1,7 @@
 // Task prompts and controls shared by the web drawer and the terminal drawer.
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { capture, isFramed, maskAddress } from '@core';
-import { askOn, useAskDock } from '../ask';
+import { askOn, openAskDock } from '../ask';
 import { Button, type ButtonLook } from '../controls/Button';
 import { Disclosure } from '../controls/Disclosure';
 import type { Fact } from '../data/Display';
@@ -67,7 +67,6 @@ export interface PromptProps {
 /** Build the chosen wording only when a task is opened, copied or handed to the composer. */
 export function useTasks({ page, facts, close }: PromptProps, onTaken?: () => void) {
   const t = useStrings(strings);
-  const dock = useAskDock();
   const [expanded, setExpanded] = useState<string | null>(null);
   const scope = agentHintScope(page, facts);
   const target = agentHintTarget(t, scope);
@@ -84,7 +83,7 @@ export function useTasks({ page, facts, close }: PromptProps, onTaken?: () => vo
     const named = scope.kind === 'computer' ? scope.computer.id : null;
     close();
     // The composer takes an unsent draft. Bind it only if the shell shows the named computer.
-    const took = dock.open({ text, source: t(key(`hint.${page}.source`)), ...(named && named === shown ? { computer: named } : {}) });
+    const took = openAskDock({ text, source: t(key(`hint.${page}.source`)), ...(named && named === shown ? { computer: named } : {}) });
     if (took) onTaken?.();
   };
   return { scope, target, tasks, hand };

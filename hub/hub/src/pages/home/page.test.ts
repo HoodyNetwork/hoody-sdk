@@ -174,7 +174,8 @@ describe('home page', () => {
     expect(screen.queryByRole('link', { name: strings['action.getComputer'] })).toBeNull();
     expect(screen.queryByRole('button', { name: strings['setup.rent'] })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: strings['setup.rentFirst'] }));
-    await waitFor(() => expect(r.router.state.location.pathname).toBe('/market'));
+    await waitFor(() => expect(r.router.state.location.pathname).toBe('/billing'));
+    expect(r.router.state.location.search).toMatchObject({ view: 'servers' });
   });
   it('a reinstalled server with a server that has room offers Projects and Get a computer, not Rent', async () => {
     await renderPage(page, { state: 'reinstalledServer', realm: 'all' });

@@ -10,6 +10,7 @@ import { cx } from '../controls/Button';
 import { useStrings } from '../strings';
 import { type FieldChrome, TextField } from './fields';
 import f from './fields.module.css';
+import { isOwnEnter } from './ime';
 import { useFieldLock } from './lock';
 import { PRESET_COLORS } from './ColorPicker.pure';
 import { normalizeHexColor } from './hexColor';
@@ -48,6 +49,8 @@ export function ColorPicker({ label, labelHidden, value, onChange, description, 
   const [text, setText] = useState(value);
   // While the hex field is being typed in it says nothing is wrong, and nothing from outside overwrites it.
   const [editing, setEditing] = useState(false);
+  // An Enter on a colour that does not read showed the error while the field is typed in (onKeyDown below).
+  const [held, setHeld] = useState(false);
   const [seen, setSeen] = useState(value);
   if (value !== seen) {
     setSeen(value);
@@ -60,12 +63,14 @@ export function ColorPicker({ label, labelHidden, value, onChange, description, 
   };
   const typed = (raw: string) => {
     const next = normalizeHexColor(raw) ?? raw;
+    // Typing again after an Enter that showed the error quiets it.
+    setHeld(false);
     setText(raw);
     setSeen(next);
     onChange(next);
   };
   const selected = norm && presets.some((p) => normalizeHexColor(p) === norm) ? norm : null;
-  const hexBad = !editing && text.trim() !== '' && !normalizeHexColor(text) && !accepts?.(text.trim());
+  const hexBad = (!editing || held) && text.trim() !== '' && !normalizeHexColor(text) && !accepts?.(text.trim());
   return (
     <div className={cx(f.field, className)}>
       {/* The label names the swatches (the radio group); the hex control has its own name. */}
@@ -96,14 +101,24 @@ export function ColorPicker({ label, labelHidden, value, onChange, description, 
           value={text}
           onChange={typed}
           onFocus={() => setEditing(true)}
+          onKeyDown={(e) => {
+            // Enter on a colour that does not read yet (`gg`) shows the field's error and submits nothing: the field's
+            // native refusal holds only once its error is drawn, which is on leaving it. The terminal does the same. An
+            // Enter that picks an input method's candidate is the composition's (ime.ts isOwnEnter).
+            if (isOwnEnter(e) && !errorMessage && text.trim() !== '' && !normalizeHexColor(text) && !accepts?.(text.trim())) {
+              e.preventDefault();
+              setHeld(true);
+            } else e.continuePropagation();
+          }}
           onBlur={() => {
             setEditing(false);
+            setHeld(false);
             // The value now in force: ours normalised, or one set from outside while this field was typed in.
             setText(value);
           }}
           placeholder={t('cp.hexPlaceholder')}
           mono
-          errorMessage={errorMessage ?? (hexBad ? t('cp.hexInvalid') : undefined)}
+          errorMessage={errorMessage || (hexBad ? t('cp.hexInvalid') : undefined)}
           // Only the page's error stops blocking the submit; the hex field's own hint keeps the native refusal.
           validationBehavior={errorMessage ? 'aria' : 'native'}
           isDisabled={isDisabled}

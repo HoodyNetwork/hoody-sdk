@@ -41,3 +41,24 @@ test('arrow keys move between cards', async ({ page }) => {
   await page.keyboard.press('ArrowRight');
   await expect(links.nth(1)).toBeFocused();
 });
+
+for (const path of ['/home', '/home?setup=1', '/home?intro=1']) {
+  test('a new buyer can start with a server or the wallet at ' + path, async ({ page }) => {
+    const url = hubUrl(path, { state: 'buyer' }).replace('/?', '/?fxrealm=all&fxcomputer=none&');
+    await page.goto(url);
+    const main = page.locator('#hub-main');
+    await expect(main.getByText(/Your account is ready\./)).toBeVisible();
+    await expect(main.getByText(/The Free plan isn’t available for your account or region/)).toBeVisible();
+    await expect(main).not.toContainText(/Get your free server|Claim your free server|OpenRouter|country_listed/i);
+    await expect(main.getByRole('textbox', { name: /invite/i })).toHaveCount(0);
+    if (HOME_ONLY) return;
+    for (const [name, tail] of [['View shared plans', '?view=plans#plans'], ['Bare metal', '?view=servers'], ['Add funds', '?sheet=funds']] as const) {
+      const link = main.getByRole('link', { name, exact: true });
+      await expect(link).toBeVisible();
+      await expect(link).toHaveAttribute('href', '#/billing' + tail);
+    }
+    await main.getByRole('link', { name: 'View shared plans' }).click();
+    await expect(page).toHaveURL(/#\/billing\?view=plans#plans$/);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+}

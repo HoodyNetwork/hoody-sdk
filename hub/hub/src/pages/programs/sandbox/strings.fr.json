@@ -284,7 +284,7 @@
   "np.out.refused": "L’ordinateur n’a pas ajouté le programme.",
   "np.out.refusedOnce": "L’ordinateur n’a pas démarré le programme.",
   "np.out.tooLarge": "La requête dépasse la taille acceptée par l’ordinateur.",
-  "np.out.read": "Impossible de lire les programmes de cet ordinateur. Rien n’a été envoyé. Réessayez.",
+  "np.out.unchecked": "Impossible de vérifier la liste des programmes. Rien n’a été envoyé.",
   "np.out.taken": "Un programme nommé {{name}} existe déjà sur cet ordinateur. Rien n’a été envoyé.",
   "np.out.takenOnce": "Un programme temporaire nommé {{name}} existe déjà. Choisissez un autre nom. Rien n’a été envoyé.",
   "np.out.held": "Une demande précédente pour {{name}} reste sans réponse. Rien d’autre n’a été envoyé.",
@@ -350,7 +350,7 @@
   "np.err.envNameEmpty": "Ligne {{n}} : donnez un nom à la variable.",
   "np.err.envDup": "{{name}} est défini deux fois. Gardez une seule définition.",
   "np.err.envLine": "Pour {{name}}, saisissez la valeur sur une seule ligne.",
-  "np.err.envComment": "Pour {{name}}, un espace dans la valeur avant ; ou # entraînerait sa troncature.",
+  "np.err.envComment": "Pour {{name}}, un espace dans la valeur avant ; ou # entraînerait sa troncature.",
   "np.err.envQuotes": "Pour {{name}}, la valeur contient à la fois \" et '. L’ordinateur ne peut pas l’enregistrer telle quelle.",
   "np.err.envQuoteEnd": "Pour {{name}}, la valeur commence ou se termine par un guillemet qui serait supprimé.",
   "np.err.envExpansion": "Pour {{name}}, la valeur contient un motif %(…) que l’ordinateur ne peut pas remplacer par la valeur correspondante. Saisissez %% pour insérer le caractère %.",
@@ -366,5 +366,5 @@
   "np.mode.more": "En savoir plus sur Conserver et Exécuter une fois",
   "sb.effective.revLabel": "Politique",
   "sb.editOff": "L’environnement isolé ne peut être modifié qu’après lecture de son état et confirmation de toute modification précédente.",
-  "np.ports.help": "Un port est le numéro sur lequel une application reçoit des connexions. Ajoutez le port utilisé par votre application, par exemple 8080. Gardez « {{none}} » pour les programmes qui n’acceptent pas de connexions."
+  "np.ports.help": "Un port est le numéro sur lequel une application reçoit des connexions. Ajoutez le port utilisé par votre application, par exemple 8080. Gardez « {{none}} » pour les programmes qui n’acceptent pas de connexions."
 }

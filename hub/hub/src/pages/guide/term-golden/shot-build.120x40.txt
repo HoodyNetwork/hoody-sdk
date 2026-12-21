@@ -17,8 +17,8 @@ On atlas ▾             │  │ Bots                    See the Hub's own call
  Tunnels               │  │ Keyboard
  Notes                 │  │ Look                      1. Open your browser's developer tools: F12, or Ctrl+Shift+I on
  AI                    │                                 Windows and Linux, or Cmd+Option+I on macOS. Chrome and
- VMs                   │                                 Firefox both have them.
-                       │                              2. Open the Network tab and pick the Fetch/XHR filter (XHR in
+ VMs                   │   [j] [k] move between          Firefox both have them.
+                       │   sections                   2. Open the Network tab and pick the Fetch/XHR filter (XHR in
                        │                                 Firefox).
                        │                              3. Use the Hub as usual. Each new row is one call. Click it to
                        │                                 see its method, address and headers, and the JSON it answered

@@ -12,8 +12,9 @@ import { useStripServers } from './useStripServers';
 /** `servers`: the servers list; each live paid plan's server is added here (useStripServers). */
 export function StatStrip({ computers, servers }: { computers: Computer[]; servers: Server[] | undefined }) {
   const t = useStrings(strings);
-  // Servers counted by id: a row's server name is the machine's, which every paid plan's server on it shares.
-  const names = new Set(computers.map(serverKey));
+  // Servers counted by id: a row's server name is the machine's, which every paid plan's server on it shares. A row
+  // that names no server of its own (serverKey '') is not a server.
+  const names = new Set(computers.map(serverKey).filter((k) => k !== ''));
   const problems = computers.filter((c) => stateGroup(c.status) === 'problems');
   const single = problems.length === 1 ? problems[0] : undefined;
   // The rows given plus each live paid plan's server (the servers list never holds one), so its slots count too.

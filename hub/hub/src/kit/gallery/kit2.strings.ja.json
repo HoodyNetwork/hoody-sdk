@@ -1,4 +1,6 @@
 {
+  "tag.hoody": "Hoody AI",
+  "empty.computer": "コンピューターでは、アプリ、エージェント、Botが動作します。",
   "tab.text": "テキストとキー",
   "tab.feedback": "コンパクトな状態表示とトースト",
   "sec.keys": "キーボード操作のヒント",
@@ -80,7 +82,6 @@
   "stats.alertsDetail": "対応待ち",
   "sec.tags": "タグ、マーク、一覧の行",
   "sec.tagsDesc": "タグは行を分類し、自動では変わりません。変動する状態は丸みのあるラベルで表示します。プロバイダーのロゴの代わりに文字のマークを使います。一覧の各行は1つのボタンです。マークを固定枠に入れ、名前を原表記で示し、末尾に淡色で情報を添えます。カーソルを重ねたりフォーカスしたりすると行全体に背景色が付きます。モデル選択のプロバイダー一覧で使います。",
-  "tag.provider": "OpenRouter",
   "tag.included": "込み",
   "tag.current": "現在",
   "tag.needsKey": "キーが必要",
@@ -130,7 +131,6 @@
   "compact.errorDefault": "既定の文言",
   "sec.emptyPage": "ページの空表示",
   "empty.title": "コンピューターはここに表示されます",
-  "empty.body": "コンピューターでアプリ、エージェント、Botを実行できます。最初の1台は無料です。",
   "empty.action": "コンピューターを作成",
   "empty.guide": "コンピューターの仕組み",
   "empty.hint": "で作成",

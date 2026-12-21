@@ -1,6 +1,6 @@
 // Playwright: every section of the Bot settings drawer (a kit Section: title and one description) draws whole at
 // phone and desktop widths: its title and description are visible, nothing runs past the drawer's edge or is cut by a clipping box,
-// Helpers shows Who does the work and then Routing, and Advanced shows its four values as Facts.
+// Helpers shows who does the work and then the Hoody model settings holding model routing, and Advanced shows its four values as Facts.
 import { expect, type Locator } from '@playwright/test';
 import { gotoHub, noSideScroll, test } from '@app/e2e';
 import strings from './strings.en.json';
@@ -40,7 +40,7 @@ async function cutIn(box: Locator): Promise<string[]> {
 }
 
 const SECTIONS: Array<[string, string, string, string]> = [
-  ['model', 'bot-set-model', 'model.title', 'model.desc'],
+  ['model', 'bot-set-model', 'model.title', 'model.explainer'],
   ['behaviour', 'bot-set-behaviour', 'behaviour.title', 'behaviour.desc'],
   ['workers', 'bot-set-workers', 'workers.who.title', 'workers.desc'],
   ['guardrails', 'bot-set-guard', 'guard.title', 'guard.desc'],
@@ -66,27 +66,26 @@ for (const width of [320, 390, 768, 1350]) {
       });
     }
 
-    test('Helpers: Who does the work, then Routing, each its own section', async ({ hubPage: page }) => {
+    test('Helpers: who does the work first, then the Hoody model settings that hold model routing', async ({ hubPage: page }) => {
       await gotoHub(page, `${BASE}&settings=workers`, { state: 'workersRouting' });
       const dlg = page.getByRole('dialog');
       const who = dlg.getByRole('heading', { name: strings['workers.who.title'], exact: true });
-      const routing = dlg.getByRole('heading', { name: strings['workers.routing.title'], exact: true });
+      const hoody = dlg.getByRole('group', { name: strings['workers.llm.title'] });
+      const routing = hoody.getByRole('radiogroup', { name: strings['routing.mode'], exact: true });
       await expect(who).toBeVisible();
       await expect(routing).toBeVisible();
       const [a, b] = [await who.boundingBox(), await routing.boundingBox()];
       expect((a?.y ?? 0) < (b?.y ?? 0)).toBe(true);
-      await expect(dlg.getByRole('radiogroup', { name: strings['routing.mode'] })).toBeVisible();
     });
 
     test('Advanced: four facts, the routing one with its way to Helpers', async ({ hubPage: page }) => {
       await gotoHub(page, `${BASE}&settings=advanced`);
       const dlg = page.getByRole('dialog');
       for (const k of ['advanced.routing', 'advanced.async', 'advanced.wait', 'advanced.items'] as const) await expect(dlg.getByText(strings[k], { exact: true })).toBeVisible();
-      // The section's action sits in its bar, or under "More" where the bar is narrow.
-      if (width < 600) {
-        await dlg.getByRole('button', { name: 'More actions', exact: true }).click();
-        await expect(page.getByRole('menuitem', { name: strings['advanced.routing.seeHelpers'] })).toBeVisible();
-      } else await expect(dlg.getByRole('button', { name: strings['advanced.routing.seeHelpers'] })).toBeVisible();
+      // The section's one action stays drawn in its bar at every width: a bar with no primary keeps its first action out
+      // of "More" when narrow (the kit's actionSplit), so it is never a lone ⋯.
+      await expect(dlg.getByRole('button', { name: strings['advanced.routing.seeHelpers'] })).toBeVisible();
+      await expect(dlg.getByRole('button', { name: 'More actions', exact: true })).toHaveCount(0);
     });
   });
 }

@@ -16,9 +16,9 @@
 // A refusal before anything was sent (the check no longer holds, another computer, no clock) says what fixes it and leaves
 // Make it live pressable. The script, its public link and an idea's key are three separate outcomes.
 import { AnatomySection, Band, ComputerLink, ConfirmDialog, CopyField, Facts, InlineActions, OutcomeBanner, PropagatingNote, SecretField, Stack, SubSection, Verdict, VerdictMark, Why, useStrings, webAddress, type AnyAction, type FaqItem } from '@kit';
-import { buildPortUrl } from '@core';
-import { useEffect, useRef, useState } from 'react';
-import { compIdOf, useAliasCreate, useBoundSends, type Binding, type NoAnswer } from '../data';
+import { alive, buildPortUrl, capture, keepsChanges, onBump, type Ctx } from '@core';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { compIdOf, HELD_CODES, useAliasCreate, useBoundSends, type Binding, type NoAnswer } from '../data';
 import { addressOk, execOf, expectRoute, instantiateBody, newKey, pathFor, routeOf, template } from '../logic';
 import strings from '../strings.en.json';
 import { LOGIN_REFUSALS, confirmDeployed, deployInstantiate, deployWrite, type DeployAnswer } from './deploy';
@@ -41,6 +41,15 @@ const NOT_CHECKED: LiveError = { tone: 'not_sent', title: { key: 'live.notMade' 
 /** `url` of a made link: the link's own web address as the create answer gave it (madeLinkUrl), or null when it gave none. */
 export type Link = { k: 'none' } | { k: 'sending' } | { k: 'made'; url: string | null } | { k: 'refused'; code: string } | { k: 'unknown' };
 
+/** What a create answer says of the link. Core's refusal of a change whose lock an earlier send holds or is sending
+ *  (HELD_CODES): that send, this tab's or another's, may have made the link, so the answer is not known; never "wasn't made". */
+export function linkOf(r: { outcome?: string; code?: string; data?: unknown } | null | undefined): Link {
+  if (r?.outcome === 'done') return { k: 'made', url: madeLinkUrl(r.data) };
+  if (r?.outcome === 'failed') return { k: 'refused', code: r.code ?? '' };
+  if (r?.outcome === 'not_sent') return HELD_CODES.includes(r.code ?? '') ? { k: 'unknown' } : { k: 'refused', code: '' };
+  return { k: 'unknown' };
+}
+
 /**
  * The made link's own web address, from the create answer: the link's record ({url}), bare or under `data`. Shown and
  * opened as given, never built from the link's name; an answer without an absolute http(s) address gives null.
@@ -51,15 +60,43 @@ export function madeLinkUrl(raw: unknown): string | null {
   const url = d && typeof d.url === 'string' ? d.url : '';
   return webAddress(url) ? url : null;
 }
+
+/** What this tab's own Make it live press sends to, captured at the press: the link name, the computer and file, and the
+ *  context (account and realm) shown then. */
+interface Share { alias: string; compId: string; path: string; ctx: Ctx; realm: string; attempt: number }
+/** The public link this tab asked for, per deploy (the draft and the op made live), in tab memory only, never stored: one ask
+ *  per deploy whatever mounts the step again (Done, then Back), and every mount shows that ask's answer as it comes. `route`
+ *  and `exec`: where it points (a made link with no address is looked up by all of them, never by its name alone). */
+type Ask = { alias: string; compId: string; route: string; exec: number; link: Link };
+/** A realm id, or null for none of its own: `global` (the agent's fallback) and All realms. */
+const realmId = (r: string | null | undefined): string | null => (r && r !== 'global' && r !== 'all' ? r : null);
+/** The file an instantiate answer says it made (`script_path`, bare or under `data`), or null when it names none. */
+function madePath(r: unknown): string | null {
+  const o = r && typeof r === 'object' ? (r as { data?: unknown }).data : null;
+  const env = o && typeof o === 'object' ? (o as Record<string, unknown>) : null;
+  const d = env && env.data && typeof env.data === 'object' ? (env.data as Record<string, unknown>) : env;
+  return d && typeof d.script_path === 'string' ? d.script_path : null;
+}
+const asks = new Map<string, Ask>();
+const askSubs = new Set<() => void>();
+const askKey = (draftId: string, opId: string): string => `${draftId}\u0000${opId}`;
+const putAsk = (key: string, a: Ask) => { asks.set(key, a); for (const f of [...askSubs]) f(); };
+const subscribeAsks = (f: () => void) => { askSubs.add(f); return () => { askSubs.delete(f); }; };
+// The asks follow the account, as the drafts do (Flow): an account change or sign-out drops them.
+onBump((reason) => { if (!keepsChanges(reason)) { asks.clear(); for (const f of [...askSubs]) f(); } });
+
 export type Live =
   | { k: 'confirm' }
-  | { k: 'sending' }
+  /** This tab's send is under way; `again`: a Try again of the reservation. */
+  | { k: 'sending'; again?: boolean }
   /** Another tab is sending this draft now (its heartbeat is fresh). */
   | { k: 'elsewhere' }
   /** `origin`: the Exec origin of the computer and folder the stored record names ('' when this tab has no binding of it). */
   /** `own`: this tab's own send answered done, so the snapshot it shows is the deployed bytes. A record made live elsewhere
    *  (another tab, before a reload) is not: nothing here says what those bytes turn on or off. */
-  | { k: 'done'; path: string; keys: Record<string, string> | null; origin: string; own: boolean }
+  /** `compId`: the computer the record went live on (the receipt names it, never the editable draft's). `idea`: it was made
+   *  from an idea (its Overview makes no link). */
+  | { k: 'done'; path: string; keys: Record<string, string> | null; origin: string; own: boolean; compId: string; idea: boolean }
   /** Nothing was sent: what fixes it. Make it live stays pressable. */
   | { k: 'refused'; e: LiveError }
   /** Nothing went through on the reservation; `e`: why this tab's last Try again was not sent, with what fixes it. `absent`:
@@ -97,6 +134,8 @@ export interface LiveIn {
   recordBinding: Binding | null | 'unknown';
   /** The agent refused an idea's send for its own sign-in state: the page reads the agent's status again. */
   onLoginRefused?: () => void;
+  /** True once the person confirmed leaving the flow (the page may stay drawn while the next one loads): no link after. */
+  left?: () => boolean;
 }
 
 /** The send of a draft and its outcome, as the stored record and this tab's own last answer say. */
@@ -119,7 +158,8 @@ export function useLive(o: LiveIn) {
     const id = setTimeout(() => setTick((x) => x + 1), Math.max(0, beatAt + DEPLOY_BEAT_STALE_MS - Date.now()) + 50);
     return () => clearTimeout(id);
   }, [beatAt]);
-  const [sending, setSending] = useState(false);
+  // This tab's send under way: a first send, or a Try again of the reservation (which asks for no link).
+  const [sending, setSending] = useState<false | 'first' | 'again'>(false);
   // This tab's last answer that the record does not hold: a refusal before anything was sent, or the agent's refusal.
   const [refusal, setRefusal] = useState<LiveError | null>(null);
   // Why this tab's last Try again on the reservation was not sent (nothing went out): shown on the reservation's own band.
@@ -135,53 +175,69 @@ export function useLive(o: LiveIn) {
   // memory only, never stored (a reload makes a new request under the key).
   const ideaSent = useRef<{ idem: string; callerKey: string; vars: Record<string, string>; keys: Record<string, string> } | null>(null);
   const [discardNote, setDiscardNote] = useState(false);
-  const [link, setLink] = useState<Link>({ k: 'none' });
   // An idea's key is shown only to the tab that made it, and only once the script is made.
   const keys = useRef<Record<string, string> | null>(null);
-  // The keys of the request this tab is sending: they become the shown keys only when this tab's own send answers done.
-  const candidate = useRef<Record<string, string> | null>(null);
   // This tab's own send answered done (the same evidence rule as the keys).
   const own = useRef(false);
-  const linked = useRef<string | null>(null);
+  // The flow is still open: a send that answers after the person left or cancelled asks for no link.
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  // The sharing choice as the page holds it now (the person may go back to Where while the send is out and turn it off).
+  const linkNow = useRef(o.link);
+  linkNow.current = o.link;
   const exec = o.b?.exec ?? o.snap?.exec ?? 1;
   const path = pathFor(o.route, 'ts', exec);
   const via = o.way === 'idea' ? 'idea' : 'write';
   const words = (kind: 'failed' | 'not_sent', code: string | null) => liveError({ via, kind, code, computer: o.computer, route: o.route });
 
-  // `p` is the deployed file (`default/<n>/notes.ts`); a link lands on the address that file answers (`/notes`) in its own folder,
-  // never on the file path. A path that names no address of a folder sends nothing.
-  const sendLink = (p: string) => {
-    if (!o.link || linked.current === p) return;
-    linked.current = p;
-    const route = routeOf(p);
-    const at = execOf(p);
-    if (route === null || at === null || !addressOk(route)) { setLink({ k: 'refused', code: '' }); return; }
-    setLink({ k: 'sending' });
-    void alias.mutateAsync({ compId: o.compId, target: route, alias: o.link, exec: at }).then(
-      (r) => setLink(r?.outcome === 'done' ? { k: 'made', url: madeLinkUrl(r.data) } : r?.outcome === 'failed' ? { k: 'refused', code: r.code ?? '' } : r?.outcome === 'not_sent' ? { k: 'refused', code: '' } : { k: 'unknown' }),
-      () => setLink({ k: 'unknown' }),
-    );
+  // The public link is asked for only by this tab's own first send (the reservation it made itself, `fresh`), once that send
+  // answered done (the op `opId` made live): for the name, computer and file its press captured (`s`), and only when
+  // - the flow is still open (not unmounted, and no Leave confirmed while the next page loads);
+  // - sharing is still on, under the same name (the person may have gone back to Where meanwhile);
+  // - the account and realm shown are still the press's, and the deploy's own realm (`s.realm`, the binding's) is the realm
+  //   shown, or one side has no realm of its own (`global`, All realms): the link route acts in the realm shown;
+  // - the record made live by that op is this press's attempt (another tab may have moved the draft on);
+  // - an idea's answer names the very file asked for (`made`).
+  // A record another tab, a Try again, a Check, a recovery or an earlier mount made live asks nothing. A link lands on the
+  // address the file answers (`/notes` for `default/<n>/notes.ts`) in its own folder; a path that names no address sends nothing.
+  const shareOwn = (s: Share | null, opId: string | null, fresh: boolean, made = true) => {
+    if (!s || !opId || !fresh || !made || !mounted.current || o.left?.() || linkNow.current !== s.alias) return;
+    if (!alive(s.ctx) || capture().realm !== s.ctx.realm) return;
+    const deployRealm = realmId(s.realm), shownRealm = realmId(s.ctx.realm);
+    if (deployRealm && shownRealm && deployRealm !== shownRealm) return;
+    const now = readDraftRecord(o.draftId);
+    if (now === 'unreadable' || !now || now.deploy?.opId !== opId || now.deploy.attempt !== s.attempt) return;
+    const key = askKey(o.draftId, opId);
+    if (asks.has(key)) return;
+    const route = routeOf(s.path);
+    const at = execOf(s.path);
+    const where = { alias: s.alias, compId: s.compId, route: route ?? '', exec: at ?? 0 };
+    if (route === null || at === null || !addressOk(route)) { putAsk(key, { ...where, link: { k: 'refused', code: '' } }); return; }
+    const ask: Ask = { ...where, link: { k: 'sending' } };
+    putAsk(key, ask);
+    // An answer after the asks were dropped (an account change) is not kept.
+    const settle = (l: Link) => { if (asks.get(key) === ask) putAsk(key, { ...where, link: l }); };
+    void alias.mutateAsync({ compId: s.compId, target: route, alias: s.alias, exec: at }).then((r) => settle(linkOf(r)), () => settle({ k: 'unknown' }));
   };
 
   // What the record says now; this tab's own send in flight comes first.
   const r = rec === 'unreadable' ? null : rec;
   let live: Live;
-  if (sending) live = { k: 'sending' };
+  if (sending) live = { k: 'sending', again: sending === 'again' };
   else if (r && (r.state === 'consumed' || r.state === 'live_cleanup')) {
     // The address is the deployed record's own: its project, computer and folder with its path, never the editable draft's
     // binding (another tab may have deployed it elsewhere). A binding of another computer gives no origin (the path alone).
     const onRecord = (b: Binding | null | 'unknown'): Binding | null => (b && b !== 'unknown' && b.target.project.id === r.project && compIdOf(b) === r.compId ? b : null);
-    live = { k: 'done', path: r.deploy?.path ?? path ?? '', keys: keys.current, origin: liveOrigin(onRecord(o.recordBinding) ?? onRecord(o.b), r.exec), own: own.current };
+    live = { k: 'done', path: r.deploy?.path ?? path ?? '', keys: keys.current, origin: liveOrigin(onRecord(o.recordBinding) ?? onRecord(o.b), r.exec), own: own.current, compId: r.compId, idea: r.deploy?.kind === 'instantiate' };
   }
   else if (r?.state === 'discarded') live = { k: 'discarded' };
   else if (r?.state === 'deploying' && r.deploy?.phase === 'didnt') live = { k: 'didnt', e: unsent, absent: absentOp !== null && r.deploy.opId === absentOp ? { route: routeOf(r.deploy.path) ?? r.deploy.path, removed: absentRemoved } : null };
   else if (r?.state === 'deploying' && (r.deploy?.phase === 'held' || deployStale(r))) live = { k: 'held', refusal, check, why, keyMaybe: o.way === 'idea' };
   else if (r?.state === 'deploying') live = { k: 'elsewhere' };
   else live = refusal ? { k: 'refused', e: refusal } : { k: 'confirm' };
-  // The public link is asked for once the script is live (here or in another tab), after the render that shows it.
-  const donePath = live.k === 'done' ? live.path : null;
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- the live path is the trigger; sendLink sends once per path
-  useEffect(() => { if (donePath) sendLink(donePath); }, [donePath]);
+  // The ask of the deploy shown live, this mount's or an earlier one's in this tab; none when this tab asked for no link.
+  const doneOp = live.k === 'done' ? (r?.deploy?.opId ?? null) : null;
+  const ask = useSyncExternalStore(subscribeAsks, () => (doneOp ? asks.get(askKey(o.draftId, doneOp)) : undefined));
 
   /** One answer of deploy.ts: done shows "It's live" (from the record); the rest leave the record to say what it holds. */
   const answered = (a: DeployAnswer) => {
@@ -201,6 +257,8 @@ export function useLive(o: LiveIn) {
   const send = async () => {
     if (sending) return;
     if (live.k !== 'confirm' && live.k !== 'refused' && live.k !== 'didnt') return;
+    // The account and realm shown at the press: a link is asked only while they still are.
+    const ctx = capture();
     // Try again resends the reservation on its own computer, gated on the reservation alone (a reload restores no address or
     // binding into the draft, and the person may have changed both since); a first send goes to the draft's binding, opened
     // (or rebound while open) there first.
@@ -208,10 +266,9 @@ export function useLive(o: LiveIn) {
     const refuse = (e: LiveError) => (again ? setUnsent : setRefusal)(e);
     if (!again && (!o.b || !path)) return;
     const viaSends = again ? recSends : sends;
-    setSending(true);
+    setSending(again ? 'again' : 'first');
     setRefusal(null);
     setUnsent(null);
-    candidate.current = null;
     try {
       if (!again) {
         if (!o.b) return;
@@ -235,6 +292,11 @@ export function useLive(o: LiveIn) {
       const sendPath = resv ? resv.path : path;
       const at = again ? heldB : o.b;
       if (!sendPath || !at) { refuse(words('not_sent', 'NO_RECORD')); return; }
+      // Sharing as this press confirmed it, on a first send only (a Try again recovers a reservation: its link is the
+      // Overview's), and the reservation deploy.ts took for this very send (`took`: fresh only when this send made it).
+      const share: Share | null = !again && o.link ? { alias: o.link, compId: compIdOf(at), path: sendPath, ctx, realm: at.realm, attempt: o.attempt } : null;
+      const took = { opId: null as string | null, fresh: false, made: null as string | null };
+      const taken = (opId: string, fresh: boolean) => { took.opId = opId; took.fresh = fresh; };
       if (o.way === 'idea') {
         const tpl = template(o.idea);
         if (!tpl) { refuse(words('not_sent', null)); return; }
@@ -250,11 +312,13 @@ export function useLive(o: LiveIn) {
           if ('error' in body) { refuse(words('not_sent', null)); return; }
           req = { callerKey, vars: body.body.vars, keys: { [t('key.label')]: callerKey, ...body.secrets } };
         }
-        candidate.current = req.keys;
-        const a = await deployInstantiate({ sends: viaSends }, { draftId: o.draftId, project: at.target.project.id, compId: compIdOf(at), exec: at.exec, name: tpl.name, path: sendPath, vars: req.vars, callerKey: req.callerKey, sent: (idem) => { ideaSent.current = { idem, ...req }; } });
-        // Only this tab's own send, answered done, made these keys: any other end (another tab's send, an unknown) shows none.
-        if (a.outcome === 'done') { keys.current = candidate.current; ideaSent.current = null; own.current = true; }
-        candidate.current = null;
+        // The file the agent's answer says it made (its script_path): a link is asked only when that is the file asked for.
+        const instantiate = viaSends.instantiate;
+        const told: typeof viaSends = { ...viaSends, instantiate: async (v) => { const res = await instantiate(v); took.made = madePath(res); return res; } };
+        const a = await deployInstantiate({ sends: told }, { draftId: o.draftId, project: at.target.project.id, compId: compIdOf(at), exec: at.exec, name: tpl.name, path: sendPath, vars: req.vars, callerKey: req.callerKey, sent: (idem) => { ideaSent.current = { idem, ...req }; }, taken });
+        // Only this tab's own send, answered done, made these keys (this send's own request, never a ref another send may have
+        // reset meanwhile): any other end (another tab's send, an unknown) shows none.
+        if (a.outcome === 'done') { keys.current = req.keys; ideaSent.current = null; own.current = true; shareOwn(share, took.opId, took.fresh, took.made === sendPath); }
         answered(a);
         return;
       }
@@ -264,14 +328,13 @@ export function useLive(o: LiveIn) {
       // own address: answeredBy is the written path. Null ("nothing answers it") is refused 409 ROUTE_EFFECT_CHANGED, nothing
       // written, on every send.
       const route = resv ? routeOf(resv.path) : o.route;
-      const wrote = await deployWrite({ sends: viaSends }, { draftId: o.draftId, snapshot: o.snap, verdict: o.verdict, path: sendPath, expectRoute: expectRoute(route, sendPath), ...(o.way === 'ai' ? { attempt: o.attempt } : {}) });
-      if (wrote.outcome === 'done') own.current = true;
+      const wrote = await deployWrite({ sends: viaSends }, { draftId: o.draftId, snapshot: o.snap, verdict: o.verdict, path: sendPath, expectRoute: expectRoute(route, sendPath), ...(o.way === 'ai' ? { attempt: o.attempt } : {}), taken });
+      if (wrote.outcome === 'done') { own.current = true; shareOwn(share, took.opId, took.fresh); }
       answered(wrote);
     } catch {
       // A throw after the reservation leaves the record as it is (it says what may have happened); before it, nothing was sent.
       setRefusal(null);
     } finally {
-      candidate.current = null;
       setSending(false);
     }
   };
@@ -317,9 +380,13 @@ export function useLive(o: LiveIn) {
   };
 
   const canSend = live.k === 'confirm' || live.k === 'refused';
-  // The made link's address: the create answer's, else the row of that name in the computer's list of links (read again
-  // after the create). Never built here.
-  const listed = link.k === 'made' && !link.url && o.link ? o.linkRows?.find((a) => a.alias === o.link)?.url : undefined;
+  // `none`: this tab asked for no link for the deploy shown live.
+  const link: Link = ask?.link ?? { k: 'none' };
+  // The made link's address: the create answer's, else the row of the name that was sent in the computer's list of links
+  // (read again after the create). Never built here.
+  const listed = link.k === 'made' && !link.url && ask
+    ? o.linkRows?.find((a) => a.alias === ask.alias && a.target_path === ask.route && (a.index ?? 1) === ask.exec && (a.computer_id === undefined || a.computer_id === ask.compId))?.url
+    : undefined;
   const linkShown: Link = link.k === 'made' && !link.url && listed && webAddress(listed) ? { k: 'made', url: listed } : link;
   const op = r?.state === 'deploying' ? (r.deploy?.opId ?? null) : null;
   return { live, link: linkShown, send, checkAgain, discard, discardNote, canSend, op, again: () => { setRefusal(null); setUnsent(null); } };
@@ -341,6 +408,9 @@ export interface StepLiveProps {
   /** The bytes that go live turn the script off (`// @enabled false`, the Check's "turned off"): it will not answer. */
   off?: boolean;
   link: boolean;
+  /** The link choice is not known here (a restored draft: the choice is never stored): "It's live" still says whether this
+   *  tab made a link. */
+  linkUnsure?: boolean;
   /** The page's answer about public links: the made link's "who can open it" ends with its link (as the Overview's does). */
   linkFaq?: FaqItem;
   onAction: (a: LiveAction) => void;
@@ -388,10 +458,12 @@ export function StepLive({ linkFaq, ...p }: StepLiveProps) {
         </Verdict>
         {/* Open is offered here only: the script was made a moment ago, and opening its address runs it (Try it does the same). */}
         <ScriptAddress origin={live.origin} path={(live.path ? routeOf(live.path) : null) ?? p.route} label={t('flow.live.url')} open />
-        {p.link ? (
+        {p.link || p.linkUnsure || link.k !== 'none' ? (
           <SubSection title={t('flow.live.linkTitle')}>
             <p className={f.fact} role="status" /* reason: the link's one-line state, announced in place (inline first) */>
-              {link.k === 'made' ? t(link.url ? 'flow.live.linkMade' : 'flow.live.linkMadeNoUrl') : link.k === 'refused' ? t('flow.live.linkRefused') : link.k === 'unknown' ? t('flow.live.linkUnknown') : t('flow.live.linkSending')}
+              {/* none: this tab asked for no link (not its own first send, or it left, or the realm changed meanwhile). A
+                  restored draft (`linkUnsure`, a reload) cannot know: the ask lived in the page it replaced, so it never says no. */}
+              {link.k === 'made' ? t(link.url ? 'flow.live.linkMade' : 'flow.live.linkMadeNoUrl') : link.k === 'refused' ? t(live.idea ? 'flow.live.linkRefusedIdea' : 'flow.live.linkRefused') : link.k === 'sending' ? t('flow.live.linkSending') : link.k === 'unknown' || p.linkUnsure ? t('flow.live.linkUnknown') : t(live.idea ? 'flow.live.linkNotHereIdea' : 'flow.live.linkNotHere')}
             </p>
             {/* The link's own address, whole, as the answer gave it: the kit's field of a value to copy, which draws a web
                 address as a new-tab link beside its Copy. */}
@@ -523,7 +595,9 @@ export function StepLive({ linkFaq, ...p }: StepLiveProps) {
               { label: t('flow.rail.at'), value: <>{p.route}</>, mono: true },
               { label: t('flow.rail.on'), value: <ComputerLink name={p.computer} {...(p.compId ? { id: p.compId } : {})} variant="nav" /> },
               { label: t('flow.rail.runs'), value: p.ownSchedule ? t('flow.rail.ideaOwn') : p.schedule === null ? t('flow.where.onlyCalled') : `${p.schedule} UTC` },
-              { label: t('flow.rail.link'), value: <>{p.link ? (p.linkName ? t('flow.check.linkWill', { name: p.linkName }) : t('flow.rail.linkOn')) : t('flow.rail.linkOff')}</> },
+              // Only a first send asks for the link: a reservation this tab may resend or check (didnt, held, another tab's)
+              // makes none from here.
+              { label: t('flow.rail.link'), value: <>{!p.link ? t('flow.rail.linkOff') : live.k === 'didnt' || live.k === 'held' || live.k === 'elsewhere' || (live.k === 'sending' && live.again) ? t('flow.live.linkNoneHere') : p.linkName ? t('flow.check.linkWill', { name: p.linkName }) : t('flow.rail.linkOn')}</> },
             ]}
           />
         )}

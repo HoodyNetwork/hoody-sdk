@@ -1,5 +1,5 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │ fra-7                                                                                [× Close]
+ Home                  │ Bright Lynx                                                                          [× Close]
 ▌Computers             │ Frankfurt · Shared hardware
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │                                                                                              █
@@ -9,32 +9,32 @@
  Demo                  │ └───────────────────────────────────────────────────────────────────────────────────────────┘█
  Vault                 │                                                                                              █
                        │ ── About this server ────────────────────────────────────────────────────────────────────────█
-On atlas ▾             │ Plan                                                                                     Paid█
+On atlas ▾             │ Technical name                                                                   fra-7 ⧉ copy█
  Programs              │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- Schedules             │ Place                                                                            DE Frankfurt█
+ Schedules             │ Server ID                                                                         5e00…0007 ⧉█
  Scripts               │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- Logs                  │ Kind                                                                          Shared hardware█
+ Logs                  │ Plan                                                                                     Paid█
  Tunnels               │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- Notes                 │ Allowed to run VMs                                                                         No█
+ Notes                 │ Place                                                                            DE Frankfurt█
  AI                    │ ─────────────────────────────────────────────────────────────────────────────────────────────█
- VMs                   │                                                                                              █
+ VMs                   │ Kind                                                                          Shared hardware█
+                       │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+                       │ Allowed to run VMs                                                                         No█
+                       │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+                       │                                                                                              █
                        │                                                                                              █
                        │ ── Plan limits ──────────────────────────────────────────────────────────────────────────────█
-                       │ The plan's limits can't be shown right now.                                                  █
-                       │                                                                                              █
-                       │                                                                                              █
-                       │ ── Usage ────────────────────────────────────────────────────────────────────────────────────█
-Account                │ This server's CPU, memory and disk space are shared by all the computers                     █
- Plans & Billing       │ on it.                                                                                       █
- Referrals             │ CPU 37%                                                                                      █
- Keys and tokens       │ ███████████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░█
- API                   │                                                                                              ▀
- Notifications      26 │ Memory 61%
- Account               │ █████████████████████████████████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+Account                │ The plan's limits can't be shown right now.                                                  █
+ Plans & Billing       │                                                                                              █
+ Referrals             │                                                                                              ▀
+ Keys and tokens       │ ── Usage ────────────────────────────────────────────────────────────────────────────────────
+ API                   │ This server's CPU, memory and disk space are shared by all the computers
+ Notifications      26 │ on it.
+ Account               │ CPU 37%
+                       │ ███████████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+ + Rent servers        │
+ Guide                 │ Memory 61%
+ Support             2 │ █████████████████████████████████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
                        │
- + Rent servers        │ Disk 48%
- Guide                 │ █████████████████████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
- Support             2 │
-                       │
-hub.example.test       │ ── Computers on this server ─────────────────────────────────────────────────────────────────
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+hub.example.test       │ Disk 48%
+ Page shortcuts paused

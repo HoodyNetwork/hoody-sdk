@@ -17,8 +17,8 @@ On atlas ▾             │  │ Bots                    Run one of these in th
  Tunnels               │  │ Keyboard                npx                                                     ⧉ Copy all
  Notes                 │  │ Look                    1. The Hoody skill
  AI                    │                             $ npx skills add https://hoody.com/SKILLS/SKILL.md        ⧉ copy
- VMs                   │                            2. The same skill with every docs page on disk
-                       │                             $ npx skills add HoodyNetwork/hoody-sdk                   ⧉ copy
+ VMs                   │   [j] [k] move between     2. The same skill with every docs page on disk
+                       │   sections                  $ npx skills add HoodyNetwork/hoody-sdk                   ⧉ copy
                        │                            3. For one agent, without questions
                        │                             $ npx skills add HoodyNetwork/hoody-sdk -a claude-code    ⧉ copy
                        │                             -y

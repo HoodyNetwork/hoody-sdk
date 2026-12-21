@@ -12,6 +12,14 @@
 // place instead, since a reload would drop the sign-in it just made.
 import '@kit/tokens.css';
 import '@kit/base.css';
+// The looks (shell/looks.ts), as app/main.tsx loads them: the sign-in card paints in the stored look too.
+import '@kit/themes/console.css';
+import '@kit/themes/paper.css';
+import '@kit/themes/aurora.css';
+import '@kit/themes/swiss.css';
+import '@kit/themes/studio.css';
+import '@kit/themes/fresh.css';
+import '@kit/looks.after.css';
 import { offerHubFile, readHubConfig } from '@core/origin';
 import { startApp } from './appStart';
 import { decideStart, type Start } from './boot';

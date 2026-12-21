@@ -644,7 +644,6 @@
   "list.search": "ドメインを検索",
   "empty.currentTitle": "現在のドメインはありません",
   "empty.currentBody": "終了したドメインは「すべて」に表示されます。",
-  "token.signOut": "ログアウト",
   "close": "閉じる",
   "price.lateTip": "期限切れ直後のまだ更新できる期間にドメインを更新する料金です。",
   "price.restoreTip": "更新期間が終了した後、解放される前にドメインを取り戻すための1回限りの手数料です。",

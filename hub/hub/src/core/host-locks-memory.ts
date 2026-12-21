@@ -8,7 +8,8 @@ import type { HostLocks } from './host-env';
 
 type Mode = 'shared' | 'exclusive';
 export type MemoryHeld = { name: string; mode: Mode; clientId: string };
-type Waiting = MemoryHeld & { cb: (lock: unknown) => unknown; done: (v: unknown) => void; fail: (e: unknown) => void };
+/** `off`: removes the request's abort listener (once granted or dropped, an abort means nothing to it). */
+type Waiting = MemoryHeld & { cb: (lock: unknown) => unknown; done: (v: unknown) => void; fail: (e: unknown) => void; off?: () => void };
 
 export interface MemoryLocks {
   /** The manager itself: what navigator.locks is on the web. */
@@ -28,6 +29,8 @@ export function createMemoryLocks(o: { noQuery?: boolean } = {}): MemoryLocks {
   const free = (r: { name: string; mode: Mode }): boolean =>
     !held.some((h) => h.name === r.name && (h.mode === 'exclusive' || r.mode === 'exclusive'));
   const grant = (w: Waiting) => {
+    w.off?.();
+    w.off = undefined;
     const h: MemoryHeld = { name: w.name, mode: w.mode, clientId: w.clientId };
     held.push(h);
     let out: unknown;
@@ -67,13 +70,20 @@ export function createMemoryLocks(o: { noQuery?: boolean } = {}): MemoryLocks {
         return;
       }
       // An abort while the request still waits drops it (and lets the waiters behind it go); once granted it is the callback's to end.
-      signal?.addEventListener('abort', () => {
-        const i = queue.indexOf(w);
-        if (i === -1) return;
-        queue.splice(i, 1);
-        fail(abortError());
-        pump();
-      }, { once: true });
+      // The listener goes once the request is granted or dropped (grant, closeClient): a long-lived signal (a session's)
+      // must not keep one per request.
+      if (signal) {
+        const onAbort = (): void => {
+          w.off = undefined;
+          const i = queue.indexOf(w);
+          if (i === -1) return;
+          queue.splice(i, 1);
+          fail(abortError());
+          pump();
+        };
+        signal.addEventListener('abort', onAbort, { once: true });
+        w.off = () => signal.removeEventListener('abort', onAbort);
+      }
       queue.push(w);
       pump();
     });
@@ -94,7 +104,7 @@ export function createMemoryLocks(o: { noQuery?: boolean } = {}): MemoryLocks {
     },
     closeClient(id) {
       for (let i = held.length - 1; i >= 0; i--) if (held[i]!.clientId === id) held.splice(i, 1);
-      for (let i = queue.length - 1; i >= 0; i--) if (queue[i]!.clientId === id) queue.splice(i, 1);
+      for (let i = queue.length - 1; i >= 0; i--) if (queue[i]!.clientId === id) { queue[i]!.off?.(); queue.splice(i, 1); }
       pump();
     },
     held: () => held.map((h) => ({ ...h })),

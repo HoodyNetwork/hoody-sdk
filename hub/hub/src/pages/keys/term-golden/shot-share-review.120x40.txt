@@ -37,4 +37,4 @@ Account                │
  Support             2 │ They can't manage billing, read your vault, email or history, or create keys.
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │ 3 computers · See only · ends Nov 18                                    [Back]   Create share
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

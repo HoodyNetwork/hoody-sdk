@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Plans & Billing                                      Wallet $0.00  [Add funds]
+ Your computers run on a server. A larger plan lets you run more of them
+ or give each one more power.
+  Plans   Bare metal   Wallet & usage   Documents
+ ━━━━━━━───────────────────────────────────────────────────────────────────────
+ We couldn’t check Free plan availability.                                    █
+ [Bare metal] [Add funds]                                                     ▀
+ Adding funds tops up your wallet. Choose a server separately.
+ Try again
+
+ (•) Buy a new server  ( ) Upgrade a server  Manage servers and renewals
+
+ ┌───────────────────────────────────────────────────────────────────────────┐
+ │ ✦ Recommended                                                             │
+ │ Plus                                                                      │
+ │ $10 / month                                                               │
+ │ Paid monthly from your wallet                                             │
+ │                                                                           │
+ │                  │                  │                  │                  │
+ │ 3                │ 6 GB             │ 75 GB            │ up to 50 Mbps    │
+ │ vCPU             │ Memory           │ Disk             │ Network          │
+ │                  │                  │                  │                  │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

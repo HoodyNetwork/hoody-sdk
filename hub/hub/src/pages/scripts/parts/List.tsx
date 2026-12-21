@@ -1,7 +1,7 @@
 // The scripts table: one row per script across every ready computer. Search, filters, grouping by computer
 // (only when more than one computer shows), a frameless ⋯ menu per row, and each unreadable computer's note
 // folded into its own group header.
-import { Button, ComputerMark, DataTable, EmptyState, GroupNotes, Icon, InfoTip, InlineActions, RowNote, StatusPill, Tag, createColumnHelper, useDataView, useStrings, type DataView, type GroupNote, type RowActionEntry, type TableGroup, type Tone } from '@kit';
+import { Button, ComputerMark, ComputerReads, DataTable, EmptyState, GroupNotes, Icon, InfoTip, InlineActions, RowNote, StatusPill, Tag, createColumnHelper, useDataView, useStrings, type DataView, type ComputerReadFailure, type GroupNote, type RowActionEntry, type TableGroup, type Tone } from '@kit';
 import { useMemo, type ReactNode } from 'react';
 import { TEMPLATES, writable } from '../logic';
 import { cronOf, schedText } from './schedWords';
@@ -181,8 +181,11 @@ export function ScriptsList(p: ListProps) {
 
   const anyReady = p.computers.some((c) => c.state === 'on' && !c.err);
   const problemOf = (c: CompScripts): string | null => (c.state !== 'on' ? c.state : c.err ? c.err : !c.caps?.revisions ? 'old' : null);
+  const failures: ComputerReadFailure[] = p.computers.filter((c) => c.readError).map((c) => ({
+    id: c.id, name: c.name, error: c.readError, retry: p.onRetry,
+  }));
   const groups: TableGroup[] | undefined = multi
-    ? p.computers.map((c) => {
+    ? p.computers.filter((c) => !c.readError).map((c) => {
         const why = p.items ? problemOf(c) : null;
         return {
           id: c.handle,
@@ -195,7 +198,7 @@ export function ScriptsList(p: ListProps) {
   // (the kit's GroupNotes). One computer with scripts and a note (e.g. old kit): no group header exists, so the note
   // names the computer in toolbarNote.
   const none = p.items !== undefined && p.items.length === 0;
-  const above: GroupNote[] = none && !p.view.activeId ? p.computers.flatMap((c) => { const why = problemOf(c); return why ? [{ id: c.id, of: c.name, text: t(`group.problem.${why}` as never) }] : []; }) : [];
+  const above: GroupNote[] = none && !p.view.activeId ? p.computers.flatMap((c) => { const why = c.readError ? null : problemOf(c); return why ? [{ id: c.id, of: c.name, text: t(`group.problem.${why}` as never) }] : []; }) : [];
   const loneComp = !none && !multi && p.computers[0] && p.items && !p.view.activeId ? p.computers[0] : null;
   const loneWhy = loneComp ? problemOf(loneComp) : null;
   const lone = loneComp && loneWhy ? <GroupNotes name={loneComp.name} named notes={[{ id: loneWhy, text: t(`group.problem.${loneWhy}` as never) }]} /> : null;
@@ -203,8 +206,9 @@ export function ScriptsList(p: ListProps) {
   return (
     <div className={s.listWrap}>
       {p.view.activeId ? null : p.building}
-      {above.length > 0 ? (
+      {above.length > 0 || failures.length > 0 ? (
         <div data-group-notes-empty="">
+          <ComputerReads failures={failures} />
           <GroupNotes notes={above} />
         </div>
       ) : null}

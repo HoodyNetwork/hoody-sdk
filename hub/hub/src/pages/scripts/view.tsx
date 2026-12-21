@@ -1,12 +1,12 @@
 // The scripts page: a list/detail layout. The list is a DataTable of every script on every ready computer; the
 // selection (computer handle ~ path) and the tab live in the URL, so Back and deep links work. New script is a
 // wizard of steps, one URL per draft (new/Flow.tsx).
-import { AgentHint, ComputerRequired, EmptyState, ErrorState, ListDetailPage, useGo, usePageShortcuts, useSearchParam, useStrings, useSubPath, type PageHeaderProps } from '@kit';
+import { AgentHint, ComputerRequired, ComputerReads, EmptyState, ErrorState, ListDetailPage, useGo, usePageShortcuts, useSearchParam, useStrings, useSubPath, type PageHeaderProps } from '@kit';
 import { useEffect, useMemo, useState } from 'react';
 import { EXEC_DEFAULT, useAgentScopeFacts } from '@core';
 import { ExecFolderProvider, useExclusive, useExec, useHeldDeletes, useHeldWrites, useOverview, useScriptsTarget } from './data';
 import { Building, openBuild, openChange, useBuildSource, useBuilds } from './parts/Building';
-import { itemId, newKeyEnabled } from './logic';
+import { execOf, itemId, newKeyEnabled } from './logic';
 import { useRunScript } from './parts/runScript';
 import { DeletedDrawer } from './parts/DeletedDrawer';
 import { pageFaq } from './faq';
@@ -96,7 +96,9 @@ function ScriptsPageIn() {
         onOpen={(handle, path, tab) => {
           reload();
           const sel = `sel=${encodeURIComponent(itemId(handle, path))}`;
-          go(withExec(`/scripts?${sel}${tab ? `&tab=${tab}` : ''}`));
+          // The made script's own folder (its path's), never the folder the page shows now: another folder holds another script.
+          const n = execOf(path) ?? exec;
+          go(`/scripts?${sel}${tab ? `&tab=${tab}` : ''}${n !== EXEC_DEFAULT ? `&exec=${n}` : ''}`);
         }}
       />
     );
@@ -119,37 +121,28 @@ function ScriptsPageIn() {
 
   // Nothing to list without a computer that is on: the shell's state says so, with this page's header. A computer that is
   // on but did not answer is not "No computer selected": it says so, with Try again.
-  if (!overview.isPending && !overview.error && !computers.some((c) => c.state === 'on' && !c.err)) {
-    const silent = computers.filter((c) => c.state === 'on' && c.err === 'unreachable');
+  const noneReady = !overview.isPending && !overview.error && !computers.some((c) => c.state === 'on' && !c.err);
+  const silent = noneReady ? computers.filter((c) => c.state === 'on' && c.err) : [];
+  if (noneReady && !silent.length) {
     return (
       <div className={s.page}>
-        {silent.length > 0 ? (
-          <ComputerRequired
-            state="failed"
-            header={{ title: t('title'), subtitle: t('subtitle') }}
-            title={silent.length === 1 ? t('noAnswer.title', { name: silent[0]!.name }) : t('noAnswer.titleMany')}
-            body={t('noAnswer.body')}
-            onRetry={() => void overview.refetch()}
-            top={heldBanner ? <>{heldBanner}{building()}</> : building()}
-          />
-        ) : (
-          <ComputerRequired
-            state={computers.some((c) => c.state !== 'on') ? 'stopped' : 'none'}
-            header={{ title: t('title'), subtitle: t('subtitle') }}
-            top={heldBanner ? <>{heldBanner}{building()}</> : building()}
-          />
-        )}
+        <ComputerRequired
+          state={computers.some((c) => c.state !== 'on') ? 'stopped' : 'none'}
+          header={{ title: t('title'), subtitle: t('subtitle') }}
+          top={heldBanner ? <>{heldBanner}{building()}</> : building()}
+        />
       </div>
     );
   }
 
+  const retry = () => overview.refetch();
   const list = (
     <ScriptsList
       view={view}
       columns={columns}
       items={items}
       computers={computers}
-      onRetry={() => void overview.refetch()}
+      onRetry={retry}
       canCreate={canCreate}
       deletedCount={deletedCount}
       onDeleted={() => setDeletedOpen(true)}
@@ -180,7 +173,17 @@ function ScriptsPageIn() {
         header={header}
         // Saves not confirmed, whatever brought the person here (Home's Needs you, or this page on its own), each with its Check.
         banner={heldBanner}
-        list={overview.isError && !items ? <div className={s.listWrap}>{building()}<ErrorState onRetry={() => void overview.refetch()} /></div> : list}
+        list={silent.length || (overview.isError && !items) ? (
+          <div className={s.listWrap}>
+            {building()}
+            {silent.length ? (
+              <ComputerReads failures={silent.map((c) => ({
+                id: c.id, name: c.name, error: c.readError, retry,
+                reason: c.readError ? undefined : c.err === 'private' ? 'access' as const : 'unreachable' as const,
+              }))} />
+            ) : <ErrorState error={overview.error} onRetry={retry} />}
+          </div>
+        ) : list}
         detail={
           selected && comp ? (
             <Detail
@@ -196,7 +199,7 @@ function ScriptsPageIn() {
                 reload();
               }}
             />
-          ) : sel !== undefined && items ? (
+          ) : sel !== undefined && !silent.length && items ? (
             <Gone onBack={() => select(undefined)} />
           ) : null
         }

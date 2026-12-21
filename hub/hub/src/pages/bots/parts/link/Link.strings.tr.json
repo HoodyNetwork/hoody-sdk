@@ -4,6 +4,8 @@
   "off": "Bağlantı kapalı",
   "gettingReady": "Hazırlanıyor",
   "problem": "Sorun",
+  "working": "Çevrimiçi",
+  "notWorking": "Çalışmıyor",
   "preview": "Önerilen adres",
   "copy": "Adresi kopyala",
   "unavailable": "Adres kullanılamıyor",

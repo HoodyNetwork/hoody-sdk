@@ -145,7 +145,7 @@ function Lead({ c }: { c: Web.ComputerChoice }) {
 function Aside({ c, underRealm }: { c: Web.ComputerChoice; underRealm?: boolean }) {
   return (
     <Box dir="row" gap={2} shrink={0}>
-      {c.place ? <Text colour="muted">{c.place}</Text> : null}
+      {c.place ? <Text truncate colour="muted">{c.place}</Text> : null}
       {c.realm && !underRealm ? <RealmChip realm={c.realm} /> : null}
     </Box>
   );

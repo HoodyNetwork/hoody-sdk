@@ -149,6 +149,9 @@ function Open(p: FileChooserProps) {
       onOpenChange={(o) => { if (!o) onClose(); }}
       title={title ?? (onName ? t(`fc.titleOn.${mode}`, { computer: onName }) : t(`fc.title.${mode}`))}
       overlayId={p.overlayId}
+      // Enter in the box is the box's (submitBox), as in the terminal: a held Enter, which the box's field lets pass,
+      // never presses "Choose" / "Use this folder".
+      fieldEnter="field"
       size="xl"
       className={s.dialog}
       primaryLabel={takesFolder ? t('fc.useFolder') : (primaryLabel ?? t('fc.choose'))}

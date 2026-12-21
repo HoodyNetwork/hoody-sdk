@@ -1,0 +1,24 @@
+ Get a computer                                                       [× Close]
+ ──────────────────────────────────────────────────────────────────────────────
+                                  (•) █ cedar Stopped
+                                                                   Swift Otter
+                                  ( ) █ dune Starting
+                                                                    Vivid Hawk
+                                  ( ) █ ember Failed
+                                                                   Bright Lynx
+                                  ( ) █ fjord Paused                          █
+                                                                    Vivid Hawk█
+                                  ( ) █ granite Running                       █
+                                                                   Swift Otter█
+                                  ( ) █ harbor Running                        █
+                                                                    Vivid Hawk█
+                                                                              █
+                                                                              █
+ ── The copy ─────────────────────────────────────────────────────────────────█
+                                                                              ▀
+ Name
+ ┃ a!
+ ✗ Letters, numbers, dashes and underscores, 3 to 100 characters.
+
+ ──────────────────────────────────────────────────────────────────────────────
+ Check the computer name                                   [Cancel]  Make copy

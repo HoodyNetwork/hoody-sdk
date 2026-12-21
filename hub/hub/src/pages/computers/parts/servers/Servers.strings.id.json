@@ -14,6 +14,7 @@
   "rental": "Sewa {{number}}",
   "rentalState": "Sewa · {{state}}",
   "partial": "Tidak semua langganan dapat dimuat. Muat ulang untuk memeriksa penagihan dan server berbayar.",
+  "unresolvedLink": "Kami tidak dapat mencocokkan link ini dengan satu server. Pilih server dari daftar.",
   "serversFailed": "Gagal memuat daftar server",
   "items_other": "{{count}} entri",
   "more_other": "dan {{count}} lainnya",

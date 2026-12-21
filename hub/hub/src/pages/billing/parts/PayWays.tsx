@@ -51,6 +51,26 @@ function BrandMarks({ kind, label }: { kind: Method; label: string }) {
 }
 
 /**
+ * How the buyer picks on the provider's page, under its marks. The card group adds that the wallets appear only where
+ * the device supports them, so a buyer who does not see one on the card page knows why.
+ */
+function MethodNotes({ kind }: { kind: Method }) {
+  const f = useStrings(strings);
+  return (
+    <>
+      <RowNote>{f(kind === 'crypto' ? 'coinOptions' : 'cardOptions')}</RowNote>
+      {/* Isolated: the sentence starts with brand names, and read in English on a right-to-left page until it is
+          translated, its full stop must stay at its own end. */}
+      {kind === 'card' && (
+        <RowNote>
+          <bdi>{f('walletNote')}</bdi>
+        </RowNote>
+      )}
+    </>
+  );
+}
+
+/**
  * The payment provider selector (card or crypto): two ChoiceCards holding each provider's accepted marks and handoff
  * line inside the selected card, or a single clean summary card when only one provider is enabled.
  */
@@ -69,7 +89,7 @@ export function PayWays({ t, methods, value, onChange, locked }: WaysProps) {
             <RowNote>{payPage}</RowNote>
           </div>
           <BrandMarks kind={only.key} label={label} />
-          <RowNote>{f(only.key === 'crypto' ? 'coinOptions' : 'cardOptions')}</RowNote>
+          <MethodNotes kind={only.key} />
         </div>
       </div>
     );
@@ -85,7 +105,7 @@ export function PayWays({ t, methods, value, onChange, locked }: WaysProps) {
       detail: (
         <>
           <BrandMarks kind={key} label={label} />
-          <RowNote>{f(key === 'crypto' ? 'coinOptions' : 'cardOptions')}</RowNote>
+          <MethodNotes kind={key} />
         </>
       ),
     };

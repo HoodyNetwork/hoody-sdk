@@ -1,8 +1,8 @@
  ▐━┓ HOODY HUB            Plans & Billing                        ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │   Plans   Bare metal   Wallet & usage
+ Home                  │   Plans   Bare metal   Wallet & usage   Documents
  Computers             │  ────────━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────
  Files                 │
- Bots                  │  │ ✗ fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)                          [Pay now]
+ Bots                  │  │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)                    [Pay now]
  Email               3 │  ‹ Plans & Billing  Esc
  Domains               │  AMD Ryzen 9 5950X                                                                           █
  Board                 │  Falkenstein, Saxony, Germany · instant delivery*                                            █

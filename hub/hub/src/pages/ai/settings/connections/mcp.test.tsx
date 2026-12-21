@@ -313,6 +313,16 @@ describe('the settings session', () => {
     expect(within(facts).getByText(strings['facts.from.realm'].replace('{{computer}}', 'atlas'))).toBeInTheDocument();
   });
 
+  it('the table search keeps the servers whose name matches (never an empty table for a name that is there)', async () => {
+    await show();
+    expect(await screen.findByText(/^pg/)).toBeInTheDocument();
+    expect(screen.getByText(/^linear/)).toBeInTheDocument();
+    await userEvent.type(screen.getByRole('searchbox'), 'linear');
+    await flush();
+    expect(screen.getByText(/^linear/)).toBeInTheDocument();
+    expect(screen.queryByText(/^pg/)).toBeNull();
+  });
+
   it('leaving closes the settings chat', async () => {
     await show();
     await screen.findByText(/^pg/);

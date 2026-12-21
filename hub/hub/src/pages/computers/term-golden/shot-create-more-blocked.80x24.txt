@@ -1,0 +1,24 @@
+ Get a computer                                                       [× Close]
+ ──────────────────────────────────────────────────────────────────────────────
+                                 ( ) ██ Plum  ( ) ██ Mint  ( ) ██ Sunflower
+                                 Hex code
+                                 │ #FF6B6B                      ████
+
+ Where it runs                       SG Singapore · 16 dedicated cores · 64 G…
+ Your computers on this server   (•)
+ share its cores, memory and          Swift Otter
+ disk.                            ( ) DE Frankfurt · 4 vCPU · 8 GB RAM · 80 G…
+                                      Bright Lynx                             ▄
+                                  ( ) US Ashburn · 4 vCPU · 8 GB RAM · 160 GB…█
+                                      Vivid Hawk                              █
+                                 [+ Get a new server]                         █
+                                                                              █
+ Project and realm               │ █ Home base ▾                              █
+ Project access rules apply.     [+ New project in this realm]                █
+                                 Realm  █   Personal                          █
+                                        Added automatically                   █
+                                                                              █
+                                                                              █
+ ▸ More options  1 option changed                                             █
+ ──────────────────────────────────────────────────────────────────────────────
+ Check the SSH key                                      [Cancel]  Get computer

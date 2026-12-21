@@ -3,6 +3,7 @@
 // questions, in a fixed order, each answered from its own strings; Plans shows its own eight of them. The answers carry
 // the one-line rules the decision text shares, so a change to a rule is made in both places or fails here.
 import { describe, expect, it } from 'vitest';
+import { planQuestions } from './logic';
 import { pageFaq } from './faq';
 import strings from './strings.en.json';
 
@@ -11,7 +12,8 @@ const PLAN_IDS = ['planShared', 'planFree', 'planRun', 'planPay', 'planData'] as
 const t = (k: keyof typeof strings) => strings[k] as string;
 
 describe('billing pageFaq', () => {
-  const { items, plans, byId } = pageFaq(t as never);
+  const { items, byId } = pageFaq(t as never, true);
+  const plans = planQuestions.map(id => byId[id]);
   const wallet = items.filter((i) => (IDS as readonly string[]).includes(i.id));
   const planOnly = items.filter((i) => (PLAN_IDS as readonly string[]).includes(i.id));
 
@@ -20,6 +22,14 @@ describe('billing pageFaq', () => {
     for (const i of items) {
       expect(i.q).toBe(strings[`faq.${i.id}.q` as keyof typeof strings]);
       expect(i.a).toBe(strings[`faq.${i.id}.a` as keyof typeof strings]);
+    }
+  });
+
+  it('uses the shared plan answers on the new API', () => {
+    const shared = pageFaq(t as never).byId;
+    for (const id of ['aiAllowance', 'planRun', 'planPay'] as const) {
+      expect(shared[id].a).toBe(strings['faq.' + id + '.a.shared' as keyof typeof strings]);
+      expect(shared[id].a).not.toBe(byId[id].a);
     }
   });
 

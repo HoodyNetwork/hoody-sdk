@@ -564,6 +564,18 @@ function loadStored(): boolean {
     reg.delete(id);
     any = true;
   }
+  // A corrupt read proves no absence, but another tab's send stamp this tab took has gone stale: that tab died mid-send
+  // (or its answer is among the rows that cannot be read), so the send may have gone through: pending, as adopt takes a
+  // stale stamp. Left as it was, the stale re-read below would come due again at once (every 50 ms while storage stays
+  // corrupt). A lock being sent here keeps it (adopt never runs on a busy lock): bounded by that send.
+  if (rd.state !== 'clean' && own !== '\u0001') {
+    for (const [id, l] of reg) {
+      if (!id.startsWith(own) || seen.has(id) || l.busy || l.away === undefined || awayLive(l)) continue;
+      if (!l.pending) { l.pending = true; l.seq = ++seq; l.at = l.at ?? now; }
+      l.away = undefined;
+      any = true;
+    }
+  }
   // An older build's unconverted records: a clean read replaces them, so one leaves only once a read no longer lists
   // it (its answer, or its conversion, which stores the older change in the same write: one read, one notice). Not at
   // its stamp's expiry, nor while its conversion waits or is refused. A corrupt read adds what it saw and proves no

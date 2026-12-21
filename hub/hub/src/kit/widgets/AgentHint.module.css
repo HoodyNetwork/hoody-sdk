@@ -25,13 +25,13 @@
 
 /* The two destinations share a row when their explanations fit side by side. */
 @container agent-panel (width >= 330px) {
-  .stack > [role="radiogroup"] {
+  .stack > [role=radiogroup] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 /* The explanation in an unavailable choice needs full contrast. */
-.stack > [role="radiogroup"] [data-disabled] > label {
+.stack > [role=radiogroup] [data-disabled] > label {
   opacity: 1;
 }
 
@@ -174,7 +174,7 @@
     gap: var(--sp-2);
   }
 
-  .stack > [role="radiogroup"] [data-choice] > label {
+  .stack > [role=radiogroup] [data-choice] > label {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: 'text dot';
     gap: var(--sp-1);
@@ -183,16 +183,16 @@
   }
 
   /* Offset the selected bar so choosing an agent never rewraps its label. */
-  .stack > [role="radiogroup"] [data-selected] > label {
+  .stack > [role=radiogroup] [data-selected] > label {
     padding-inline-start: calc(var(--sp-3) - var(--sp-1) + var(--bw));
   }
 
-  .stack > [role="radiogroup"] [data-choice] input {
+  .stack > [role=radiogroup] [data-choice] input {
     align-self: start;
     margin-block-start: var(--sp-half);
   }
 
-  .stack > [role="radiogroup"] [data-choice] [aria-hidden="true"] {
+  .stack > [role=radiogroup] [data-choice] [aria-hidden=true] {
     display: none;
   }
 

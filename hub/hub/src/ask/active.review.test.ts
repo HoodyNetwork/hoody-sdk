@@ -56,4 +56,14 @@ describe("the page's chat source and a requested review", () => {
     expect(await src.reviewReports!()).toEqual({ ok: true, reports: [] });
     expect(f.readReviewReports).toHaveBeenCalledTimes(1);
   });
+
+  it('a closed chat refuses the Stop at the call: the engine is asked nothing', async () => {
+    const f = fake({ conv: { ...C.emptyConv('S'), sid: 'S' }, phase: 'ended' } as Partial<Snapshot>);
+    const src = open(f);
+    const r = await src.stopReview!('task_R1');
+    expect(src.can('stopReview').ok).toBe(false);
+    expect(r.k).toBe('refused');
+    expect(f.stopRequestedReview).not.toHaveBeenCalled();
+  });
 });
+

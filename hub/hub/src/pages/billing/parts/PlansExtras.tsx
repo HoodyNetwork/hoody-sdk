@@ -101,7 +101,7 @@ export function BareBand({ t, open, facts, quiet, email }: { t: T; open: () => v
             {email}
           </Stack>
         </div>
-        <Stack gap={3} align="end">
+        <Stack gap={3} align="end" className={s.bareAct}>
           {facts && (
             <div className={s.rate}>
               <bdi className={s.per}>{t('bare.from')}</bdi>

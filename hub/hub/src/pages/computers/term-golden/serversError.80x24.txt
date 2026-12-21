@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Computers                            [Use with your agent]   + Get a computer
- Your computers: start them, open a terminal, and manage access.
+ Computers                               [Use with your agent]   Browse market
+ Your servers and subscriptions, and how many computers run on each.
   Computers   Servers   Projects
- ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
- Computers 8 · 4 running · 2 stopped · 1 failed · 1 starting    Servers 3     █
- / Search computers     Filters ▾                                             █
- 8 computers  [ ] Show usage  [Ask the Agent]  [↻ Refresh]  View options ▾    █
- ▌ █ atlas · Home base  Current                                   ● Running  ⋯█
-    █ Personal  · SG n12 · Singapore · 4 dedicated cores · 8 GB RAM           █
-   █ borealis · Acme storefront                                   ● Running  ⋯█
-    █ Acme client  · DE Frankfurt · 2 vCPU · 4 GB RAM                         █
-   █ cedar · Home base                                            ● Stopped  ⋯█
-    █ Personal  · SG n12 · Singapore · 2 dedicated cores · 4 GB RAM           █
-   █ dune · Experiments                                           ● Starting ⋯▀
-    █ Lab  · US ash-3 · Ashburn · 1 vCPU · 2 GB RAM
-   █ ember · Acme storefront                                      ✗ Failed   ⋯
-    █ Acme client  · DE Frankfurt · 2 vCPU · 4 GB RAM
-   █ fjord · Home base                                            ● Paused   ⋯
-    █ Personal  · US ash-3 · Ashburn · 1 vCPU · 2 GB RAM
-   █ granite · Acme storefront                                    ● Running  ⋯
-    █ Acme client  · SG n12 · Singapore · 4 dedicated cores · 16 GB RAM
-   █ harbor · Experiments                                         ● Running  ⋯
+ ────────────━━━━━━━━━─────────────────────────────────────────────────────────
+ / Search servers                                  [↻ Refresh]  More actions ▾█
+                                                                              █
+ ✗ Servers                                                                    █
+   The server had a problem. Try again in a moment.                           █
+   [Try again]                                                                █
+   ▸ Details                                                                  █
+                                                                              █
+                                                                              █
+ Questions                                                                    █
+ ▸ What does a new computer come with?                                        █
+ ▸ What are realms and projects?                                              █
+ ▸ What does First project mean?                                              █
+ ▸ How do People and Access rules work together?                              █
+ ▸ What can I do in a project shared with me?                                 █
+ ▸ Why is a project marked “Not in this realm”?                               █
+ ▸ Who can open my computer's programs?
+ ▸ How does the firewall work, and what does No internet block?
+ ▸ How do I use a computer as a proxy, and what is an exit?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

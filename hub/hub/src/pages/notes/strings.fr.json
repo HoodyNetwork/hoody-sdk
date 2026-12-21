@@ -83,7 +83,7 @@
   "new.create": "Créer",
   "new.close": "Fermer",
   "toast.holdNotKept": "Ce navigateur n’a pas pu mémoriser la note en attente. Restez sur cette page jusqu’à la confirmation.",
-  "toast.created": "« {{title}} » a été créée sur {{computer}}.",
+  "toast.created": "« {{title}} » a été créée sur {{computer}}.",
   "toast.createdUnnamed": "La note a été créée sur {{computer}}.",
   "new.allowAgain": "Arrêter le suivi et autoriser une nouvelle création",
   "new.allowAgainShort": "Arrêter le suivi de la note",

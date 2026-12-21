@@ -258,7 +258,7 @@ describe('files page', () => {
   it('shows the page state when the realm has no computer', async () => {
     const { router } = await renderPage(page, { state: 'none' });
     expect(await screen.findByText(strings['none.body'])).toBeInTheDocument();
-    expect(screen.getByText(strings['none.title'])).toBeInTheDocument();
+    expect(screen.getByText(strings['none.storage'])).toBeInTheDocument();
     // The one next step: Get a computer opens Computers.
     await userEvent.click(screen.getByRole('button', { name: strings['none.action'] }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/computers'));

@@ -11,13 +11,13 @@ import {
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { InvalidMailViewLink, batchesOf, source, useAllPages, useThread, useWrite, viewLink, type MsgRef, type MsgSet, type ReportVars } from '../data';
 import {
-  REPORT_KINDS, REPORT_NOTE_MAX, SENDER_FLAGS, arrivalOf, arrivalShown, attachmentMark, blockedKey, catchAllArrival, dataOf, domainOfAddress, isSafeLink, openedMessage, recipientParts, replyAllAdds, savedFileName, sendMoving, senderWarnings, sendingMode, unreadInFolder,
+  REPORT_KINDS, REPORT_NOTE_MAX, SENDER_FLAGS, arrivalOf, arrivalShown, attachmentMark, blockedKey, catchAllArrival, dataOf, domainOfAddress, isSafeLink, openedMessage, recipientParts, replyAllAdds, savedFileName, sendMoving, senderWarnings, sendingMode, unreadInFolder, heldFor,
   type Address, type AuthResult, type BatchAction, type Domain, type BatchItemResult, type Folder, type MessageDetail, type MessageRow, type ReportKind, type Send,
 } from '../logic';
 import { routes } from '../routes';
 import strings from '../strings.en.json';
 import { manageOff, sendOff } from './access.pure';
-import { HeldWrites, roleAllows, tell, useMailCtx, when } from './common';
+import { HeldWrites, receiveOnlyText, roleAllows, tell, useFreeServerWay, useMailCtx, when } from './common';
 import { SendPill } from './MailList';
 import s from './Reader.module.css';
 import { MailIdentity } from './MailIdentity';
@@ -326,12 +326,15 @@ function MessageBody({ m, head, onClose, marks, convo, partial }: { m: MessageDe
   const maySend = known && ctx.canSend && roleAllows(role, 'edit');
   const mayDelete = known && ctx.canManage && roleAllows(role, 'delete');
   const mayAllow = known && ctx.canManage && role === 'owner';
-  // A mailbox shared with this person sends under its owner's plan: this person's own sending mode is not its.
-  const ownPlan = role === 'owner';
-  const smode = ownPlan ? sendingMode(ctx.usage) : null;
+  // The person's own sending mode and holds count on every mailbox, one shared with them included (the API checks the
+  // sender's own plan as well as the owner's; the owner's own restrictions are the API's to say).
+  const smode = sendingMode(ctx.usage);
   const replyOnly = smode === 'reply_only';
-  // Sending off for the account (not in the plan, or paused): Reply, Reply all and Forward say so, as Compose would.
-  const sendingWhy = smode === 'none' ? t('compose.offPlan') : ownPlan && ctx.usage?.sending.held ? t('compose.offHeld') : undefined;
+  const freeGo = useFreeServerWay();
+  // Sending off for the person (receive only, not in the plan, or paused): Reply, Reply all and Forward say so, as
+  // Compose would.
+  // A hold counts as heldFor says: on a shared mailbox the person's own low-pool pause does not stop a reply.
+  const sendingWhy = smode === 'none' ? receiveOnlyText(t, ctx.usage, freeGo) : heldFor(ctx.usage, role) ? t('compose.offHeld') : undefined;
   const mayReply = maySend && sendingWhy === undefined;
   // Marking read or unread needs the read permission and edit rights on the mailbox (a read-level member's view never
   // marks), on an account that takes changes.
@@ -548,9 +551,10 @@ function MessageBody({ m, head, onClose, marks, convo, partial }: { m: MessageDe
   const deleteWhy = !known ? t('role.unknown') : (manageOff(t, ctx) ?? t('role.needDelete'));
   // Why the Report dialog's "Also block" box is off: the role or the account first, then the realm view.
   const blockWhy = mayBlock ? undefined : !mayDelete ? deleteWhy : blockOff;
-  // Why an answer is off: sending for the account, then the account and the key, then the role; Reply all and Forward
-  // also wait out reply-only sending.
-  const noSend = sendingWhy ?? (!known ? t('role.unknown') : (sendOff(t, ctx) ?? t('role.needEdit')));
+  // Why an answer is off: the access first (the role unknown, the account stopped or the key, then the role on the
+  // mailbox: no plan or free server would give those), then sending for the account (receive only, held); Reply all
+  // and Forward also wait out reply-only sending.
+  const noSend = !known ? t('role.unknown') : (sendOff(t, ctx) ?? (!roleAllows(role, 'edit') ? t('role.needEdit') : (sendingWhy ?? t('role.needEdit'))));
   // Under reply-only sending the person is replying already: the reason says to whom a reply may go.
   const noAnswerAll = !mayReply ? noSend : replyOnly ? t('compose.replyOnlyOne') : undefined;
   // The folder's way out, under the email: Archive from the Inbox, back to the Inbox from Archive and Held (a check's

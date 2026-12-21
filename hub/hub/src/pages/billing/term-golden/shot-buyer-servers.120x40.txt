@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Plans & Billing                                                     Wallet $0.00   Add funds
+ Computers             │  Choose a machine by location, hardware and first payment.
+ Files                 │
+ Bots                  │   Plans   Bare metal   Wallet & usage   Documents
+ Email                 │  ────────━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────
+ Domains               │
+ Board                 │  The Free plan isn’t available for your account or region right now. Paid plans are available.
+ Demo                  │  [View shared plans] [Add funds]
+ Vault                 │  Adding funds tops up your wallet. Choose a server separately.
+                       │  (•) Rent a server  ( ) Your reservations  Manage servers and renewals
+On this computer       │
+ Programs              │  / Search servers           Filters ▾                                  12 servers  [↻ Refresh]
+ Schedules             │  Whole machines for you alone, from $30/month. Share your specs
+ Scripts               │
+ Logs                  │    Processor               Cores / threads Location         RAM                         From
+ Tunnels               │  ▌ AMD Ryzen 9 5950X               16 / 32 DE Falkenstein   128 GB DDR4 ECC  $69 for 30 days █
+ Notes                 │    ✓ Featured ! 2 left                                                                       █
+ AI                    │    Intel Core i5-13500               4 / 8 SG Singapore     32 GB DDR4 ECC   $30 for 30 days █
+ VMs                   │    AMD Ryzen 7 5700X                8 / 16 DE Falkenstein   64 GB DDR4 ECC   $34 for 30 days █
+                       │    AMD Ryzen 7 3700X                8 / 16 DE Falkenstein   64 GB DDR4 ECC   $39 for 30 days █
+                       │    Intel Xeon Gold 6226R           12 / 24 US Ashburn       96 GB DDR4 ECC   $79 for 30 days █
+                       │    Intel Xeon E-2288G               8 / 16 SG Singapore     64 GB DDR4 ECC   $89 for 30 days █
+                       │    AMD Ryzen 9 7950X               16 / 32 JP Tokyo         128 GB DDR5     $119 for 30 days █
+                       │    ! 3 left                                                                                  █
+                       │    AMD EPYC 7502P                  32 / 64 JP Tokyo         256 GB DDR4 ECC $228 for 30 days █
+Account                │    ! 1 left                                                                                  █
+▌Plans & Billing       │    Intel Xeon E-2386G               6 / 12 SG Singapore     64 GB            $83 for 30 days ░
+ Referrals             │    · Pre-order ! 2 left                                                                      ░
+ Keys and tokens       │    AMD EPYC 7443P                  24 / 48 DE Frankfurt     256 GB          $178 for 30 days ░
+ API                   │
+ Notifications      26 │  Only yours                                      No default computer limit
+ Account               │  No other tenants on the machine                 By default, as many as it holds
+                       │
+ + Rent servers        │  Virtual machines                                Managed by Hoody
+ Guide                 │  With KVM, inside your computers                 Installed, run and updated for you
+ Support             2 │
+                       │  Instant when in stock
+hub.example.test       │  Pre-orders take longer
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

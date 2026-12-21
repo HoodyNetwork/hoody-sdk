@@ -46,7 +46,7 @@ for (const c of NEW_AT_120) {
     const raw = await s.settle();
     const box = boxRows(raw);
     expect(box.join(' ')).toContain(REASON);
-    expect(box.join('')).toMatch(/https:\/\/[^\s/]+\/auth\/home\?\S*#\/billing/);
+    expect(box.join('')).toContain('https://hub.example.test/auth/home#/billing?view=wallet');
     expect(flat(raw)).toContain('[c Copy link]');
     expect(flat(raw).match(PAY_ACTIONS)?.[0] ?? null).toBeNull();
   }, 180_000);

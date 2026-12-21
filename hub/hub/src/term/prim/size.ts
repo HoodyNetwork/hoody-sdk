@@ -85,7 +85,10 @@ const PaneCtx = createContext<PaneDims | null>(null);
 export function usePaneSize(): PaneDims {
   const pane = useContext(PaneCtx);
   const term = useTerminalSize();
-  return pane ?? { cols: term.width, rows: term.height, source: 'terminal' };
+  // One answer while the terminal keeps its size (the size store keeps its object until a resize): a PaneSize that has
+  // not measured yet hands this on as its context value, and a new object on every draw redrew all its readers.
+  const whole = useMemo<PaneDims>(() => ({ cols: term.width, rows: term.height, source: 'terminal' }), [term]);
+  return pane ?? whole;
 }
 
 export interface PaneSizeProps extends Omit<BoxProps, 'onSize'> {

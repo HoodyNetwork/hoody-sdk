@@ -962,11 +962,16 @@ export function SharedTab({ keysCount }: { keysCount?: number }) {
       }),
     ];
   }, [t, cols, realms, unknown, ops, checkingIds, openStop, listNow, today, endLabel, endsFloor, canManage, openDetails, go]);
+  // Stable between renders (the kit's contract): the view searches again only when the realms' names change.
+  const searchRow = useCallback(
+    (r: (typeof rows)[number]) => [r.made, r.ends ?? "", realmName(realms, r.realm), r.who ?? ""],
+    [realms],
+  );
   const dv = useDataView<(typeof rows)[number]>({
     rows: list.data ? rows : undefined,
     columns,
     getRowId: (r) => r.id,
-    search: (r) => [r.made, r.ends ?? "", realmName(realms, r.realm), r.who ?? ""],
+    search: searchRow,
     sort: "-made",
     isLoading: list.isPending,
     error: list.error,

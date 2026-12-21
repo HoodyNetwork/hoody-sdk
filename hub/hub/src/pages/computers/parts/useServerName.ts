@@ -1,10 +1,17 @@
 // A computer's server by its own name, wherever the computers page names it (ServerLabel: list rows, the widget).
-import { serverShown } from './serverShown';
+import { placementDisplay } from './serverShown';
+import { sizeParts } from '../logic';
 import { useServerOf } from './useServerOf';
 import type { Computer } from '../types';
 
-/** The server's own name (a paid plan's or a free slice's, never the machine's it runs on): the placement servers' row
- *  with the computer's server id, else the slice's own name the row gives, else the row's server name. */
-export function useServerName(c: Computer): string {
-  return serverShown(c, useServerOf(c)).name;
+/** The matching placement's label and any computer specs it has yet to show. */
+export function useServerName(c: Computer) {
+  const server = useServerOf(c);
+  const shown = placementDisplay(c, server);
+  const size = sizeParts(c);
+  if (shown.includesSize) {
+    if (!server || (server.cpu ?? 0) > 0) size.cores = null;
+    if (!server || (server.ram ?? 0) > 0) size.ramGb = null;
+  }
+  return { name: shown.label, size };
 }

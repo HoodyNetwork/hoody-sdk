@@ -25,23 +25,11 @@ const DISPLAY: Readonly<Record<string, number>> = {
   // A server row of a list of servers or rentals (the server is the row; its name is what the row shows), not a computer's node.
   'pages/computers/data.ts': 1,
   'pages/computers/parts/ServerDetail.logic.ts': 1,
-  'pages/billing/logic.ts': 2,
-  'pages/billing/extend-logic.ts': 1,
-  // The plan chip names the free server a computer is on (a label).
-  'core/commerce.ts': 1,
-  // the AI allowance table labels each AI server's row with its name (a label, never a route).
-  'pages/ai/data.ts': 1,
   // A computer's server as the Computers list shows it: the grouping fallback, the label, the search text (display only).
   'pages/computers/logic.ts': 2,
   'pages/computers/parts/ExitIp.pure.ts': 1,
-  // The Bots picker row's place line (computerOf.server, shown as "city · server").
-  'pages/bots/data.ts': 1,
   // The kit gallery's sample table row.
   'kit/gallery/table.tsx': 1,
-  // A list row's region line (containerRowOf: region.server, shown as the place); the row's Target is chooseComputer's flat server_name.
-  'core/computer.ts': 1,
-  // The create drawer's summary names the chosen server (a label).
-  'pages/computers/parts/create/Summary.tsx': 1,
 };
 
 function files(dir: string): string[] {

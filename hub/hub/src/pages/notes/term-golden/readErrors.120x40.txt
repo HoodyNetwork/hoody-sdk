@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Notes                                                     [Use with your agent]   + New note
+ Computers             │  The notes on your computers. Everyone who opens Notes on a computer
+ Files                 │  shares the same notes.
+ Bots                  │
+ Email               3 │  !  ▸ 1 computer didn’t answer in time. 3 computers have an unavailable  Retry failed requests
+ Domains               │       service.
+ Board                 │  / Search                   Computer ▾                             [↻ Refresh]  View options ▾
+ Demo                  │
+ Vault                 │
+                       │  ✗ Notes
+On atlas ▾             │    Notes couldn't be read on 4 computers.
+ Programs              │    ▸ Details
+ Schedules             │
+ Scripts               │
+ Logs                  │
+ Tunnels               │
+▌Notes                 │
+ AI                    │
+ VMs                   │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

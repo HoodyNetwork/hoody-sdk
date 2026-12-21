@@ -142,6 +142,19 @@ export type Compare = { readonly state: 'reading'; readonly folders: readonly st
 
 const parentRel = (rel: string) => (rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : '');
 const leafOf = (rel: string) => rel.slice(rel.lastIndexOf('/') + 1);
+/** Each listing's entries by name (the first of a repeated name, as a find from the start gives), built once per listing
+ *  answer: a check over a folder of thousands of files looks each one up, and a scan per lookup was quadratic. */
+const byName = new WeakMap<Manifest, ReadonlyMap<string, MEntry>>();
+function entryNamed(m: Manifest, name: string): MEntry | undefined {
+  let idx = byName.get(m);
+  if (!idx) {
+    const built = new Map<string, MEntry>();
+    for (const e of m.entries) if (!built.has(e.name)) built.set(e.name, e);
+    byName.set(m, built);
+    idx = built;
+  }
+  return idx.get(name);
+}
 
 export function compareTrees(src: string, dest: string, w: Walked, at: ListingAt, hashAt: HashAt): Compare {
   // The destination listing of each source folder that is there; a folder not there has no listing to read.
@@ -153,7 +166,7 @@ export function compareTrees(src: string, dest: string, w: Walked, at: ListingAt
   const gone: string[] = [], other: string[] = [];
   // Listed only where the parent folder is there (read); under a missing folder only counted.
   const note = (rel: string, e: MEntry | undefined) => { if (listed.has(parentRel(rel))) (e ? other : gone).push(rel); };
-  const entryIn = (rel: string): MEntry | undefined => listed.get(parentRel(rel))?.entries.find((e) => e.name === leafOf(rel));
+  const entryIn = (rel: string): MEntry | undefined => { const m = listed.get(parentRel(rel)); return m ? entryNamed(m, leafOf(rel)) : undefined; };
   // Folders come parents first: a folder is there only when its parent is and lists it as a folder.
   for (const rel of w.dirs) {
     const there = rel === '' || (!absent.has(parentRel(rel)) && listed.has(parentRel(rel)) && entryIn(rel)?.type === 'dir');

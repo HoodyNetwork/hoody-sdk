@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Plans & Billing                                                    Wallet $42.50  [Add funds]
+ Computers             │  Your computers run on a server. A larger plan lets you run more of them
+ Files                 │  or give each one more power.
+ Bots                  │
+ Email               3 │   Plans   Bare metal   Wallet & usage   Documents
+ Domains               │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
+ Board                 │
+ Demo                  │  (•) Buy a new server  ( ) Upgrade a server  Manage servers and renewals                     █
+ Vault                 │                                                                                              █
+                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+On atlas ▾             │  │ ✦ Recommended                                                                            │█
+ Programs              │  │ Plus                                                                                     │█
+ Schedules             │  │ $10 / month                                                                              │█
+ Scripts               │  │ Paid monthly from your wallet                                                            │▀
+ Logs                  │  │                                                                                          │
+ Tunnels               │  │                      │                      │                     │                      │
+ Notes                 │  │ 3                    │ 6 GB                 │ 75 GB               │ up to 50 Mbps        │
+ AI                    │  │ vCPU                 │ Memory               │ Disk                │ Network              │
+ VMs                   │  │                      │                      │                     │                      │
+                       │  │                                                                                          │
+                       │  │ Host a site or keep a bot running.                                                       │
+                       │  │ Up to 12 computers                                                                       │
+                       │  │ @ 10 mailboxes · 50 emails a day                                                         │
+                       │  │ ✓ Email on your own domain: you@yourdomain.com                                           │
+                       │  │ ✦ Included Hoody AI                                                                      │
+Account                │  │ 25 Bot URLs to share your Bots                                                           │
+▌Plans & Billing       │  │ 50 custom URLs for sites and domains                                                     │
+ Referrals             │  │ 25 snapshots per computer                                                                │
+ Keys and tokens       │  │ DE FI SG 3 locations                                                                     │
+ API                   │  │                                                                                          │
+ Notifications      26 │  │ The lowest monthly rate for a new paid server.                                           │
+ Account               │  │                                                                                          │
+                       │  │                                                                           Choose Plus →  │
+ + Rent servers        │  └──────────────────────────────────────────────────────────────────────────────────────────┘
+ Guide                 │
+ Support             2 │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
+                       │  │ Shared server                                                                            │
+hub.example.test       │  │ Pro                                                                                      │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

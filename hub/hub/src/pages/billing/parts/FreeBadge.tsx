@@ -4,7 +4,6 @@
 // page: the seedling and the plan's name here, its tinted plate from the top bar (shell/TopBar.module.css, the
 // billing:free part).
 import { Button, followPageLink, Popover, useGo, usePageLink, useStrings, type PageLink } from '@kit';
-import { links as market } from '../../market/links';
 import { links } from '../links';
 import strings from '../strings.en.json';
 import { useFreeNetworkMbps, useFreeVerdict } from './FreeBadge.data';
@@ -23,7 +22,7 @@ export function FreeBadge({ className }: { className?: string }) {
   // The free server's network cap as the API states it on the free row; no number, no sentence (never a Hub default).
   const mbps = useFreeNetworkMbps();
   const billing = usePageLink('billing');
-  const shop = usePageLink('market');
+  const shop = billing;
   if (verdict !== 'free' || (!billing && !shop)) return null;
   return (
     <Popover
@@ -57,7 +56,7 @@ export function FreeBadge({ className }: { className?: string }) {
                 variant="secondary"
                 onPress={() => {
                   close();
-                  follow(shop, market.list, go);
+                  follow(shop, links.servers(), go);
                 }}
               >
                 {t('free.market')}

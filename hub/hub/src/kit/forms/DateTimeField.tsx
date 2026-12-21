@@ -12,6 +12,7 @@ import { useStrings } from '../strings';
 import { DatePickButton } from './DatePickButton';
 import { TextField } from './fields';
 import f from './fields.module.css';
+import { type ComposingKey, isOwnEnter } from './ime';
 import { useFieldLock } from './lock';
 import { normalizeTime } from './more';
 import { TIME_24 as TIME, compose, dayOf, normalizeDate, partsOf, skippedTime, stepDay as nextDay, stepTimeGrid } from './DateTimeField.pure';
@@ -56,6 +57,8 @@ export function DateTimeField({ label, value, onChange, description, errorMessag
   const [[dateText, timeText], setParts] = useState(() => partsOf(value));
   // The part being typed in: it says it is wrong only once left, and nothing from outside overwrites it.
   const [editing, setEditing] = useState<'date' | 'time' | null>(null);
+  // The part whose error an Enter showed while it was being typed in (holdEnter below); typing again quiets it.
+  const [held, setHeld] = useState<'date' | 'time' | null>(null);
   // A value set from outside (a click on a log line) replaces what is typed; our own changes match it. Not
   // while a part is being typed: a parent that keeps its last valid value (ignores null) would undo each key.
   const [seen, setSeen] = useState(value);
@@ -71,21 +74,34 @@ export function DateTimeField({ label, value, onChange, description, errorMessag
   };
   const stepDay = (dir: 1 | -1) => set(nextDay(dateText, dir), timeText);
   const stepTime = (dir: 1 | -1) => set(dateText, stepTimeGrid(timeText, step, dir));
-  const dateBad = editing !== 'date' && dateText !== '' && !dayOf(dateText);
-  const timeBad = editing !== 'time' && timeText !== '' && !TIME.test(timeText);
+  const dateBad = (editing !== 'date' || held === 'date') && dateText !== '' && !dayOf(dateText);
+  const timeBad = (editing !== 'time' || held === 'time') && timeText !== '' && !TIME.test(timeText);
   // A time the clock skips that day (daylight saving) reads, but makes no value: say so on the time.
-  const timeSkipped = editing !== 'time' && !dateBad && !timeBad && skippedTime(dateText, timeText);
+  const timeSkipped = (editing !== 'time' || held === 'time') && !dateBad && !timeBad && skippedTime(dateText, timeText);
   // A refusal of the whole value belongs to both parts: each is invalid and reads it (aria-describedby).
   const errId = `${id}-e`;
   const whole = errorMessage ? { 'aria-describedby': errId, isInvalid: true } : {};
   // Only the page's error stops blocking the submit; a part's own format hint keeps the native refusal.
   const pageValidation = errorMessage ? 'aria' : 'native';
-  const arrows = (go: (dir: 1 | -1) => void) => (e: { key: string; preventDefault: () => void; continuePropagation: () => void }) => {
+  type Key = ComposingKey & { preventDefault: () => void; continuePropagation: () => void };
+  const arrows = (go: (dir: 1 | -1) => void) => (e: Key) => {
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
       e.preventDefault();
       go(e.key === 'ArrowUp' ? 1 : -1);
     } else e.continuePropagation();
   };
+  // Enter on a part that does not read yet (`2026-1`, `9:`, or a time the clock skips that day) shows that part's error
+  // and submits nothing: a part's native refusal holds only once its error is drawn, which is on leaving it. The
+  // terminal does the same (DateTimeField.term.tsx). A page's own error keeps its own path, and an Enter that picks an
+  // input method's candidate (isComposing, Safari's 229) is the composition's, never refused here (ime.ts isOwnEnter).
+  const holdEnter = (part: 'date' | 'time', bad: () => boolean, next: (e: Key) => void) => (e: Key) => {
+    if (isOwnEnter(e) && !errorMessage && bad()) {
+      e.preventDefault();
+      setHeld(part);
+    } else next(e);
+  };
+  const dateUnread = () => dateText !== '' && !dayOf(dateText);
+  const timeUnread = () => timeText !== '' && (!TIME.test(timeText) || skippedTime(dateText, timeText));
   return (
     <div role="group" aria-labelledby={`${id}-l`} aria-describedby={description ? `${id}-d` : undefined} className={cx(s.group, className)}>
       <span id={`${id}-l`} className={f.label}>
@@ -95,15 +111,19 @@ export function DateTimeField({ label, value, onChange, description, errorMessag
         <TextField
           aria-label={t('dt.date')}
           value={dateText}
-          onChange={(v) => set(v.replace(/[^\d-]/g, '').slice(0, 10), timeText)}
+          onChange={(v) => {
+            setHeld(null);
+            set(v.replace(/[^\d-]/g, '').slice(0, 10), timeText);
+          }}
           {...whole}
           onFocus={() => setEditing('date')}
           onBlur={() => {
             setEditing(null);
+            setHeld(null);
             const n = normalizeDate(dateText);
             if (n !== dateText) set(n, timeText);
           }}
-          onKeyDown={arrows(stepDay)}
+          onKeyDown={holdEnter('date', dateUnread, arrows(stepDay))}
           inputMode="numeric"
           placeholder={t('dt.datePlaceholder')}
           mono
@@ -129,15 +149,19 @@ export function DateTimeField({ label, value, onChange, description, errorMessag
         <TextField
           aria-label={t('dt.time')}
           value={timeText}
-          onChange={(v) => set(dateText, v.replace(/[^\d:]/g, '').slice(0, 5))}
+          onChange={(v) => {
+            setHeld(null);
+            set(dateText, v.replace(/[^\d:]/g, '').slice(0, 5));
+          }}
           {...whole}
           onFocus={() => setEditing('time')}
           onBlur={() => {
             setEditing(null);
+            setHeld(null);
             const n = normalizeTime(timeText);
             if (n !== timeText) set(dateText, n);
           }}
-          onKeyDown={arrows(stepTime)}
+          onKeyDown={holdEnter('time', timeUnread, arrows(stepTime))}
           inputMode="numeric"
           placeholder={t('dt.timePlaceholder')}
           mono

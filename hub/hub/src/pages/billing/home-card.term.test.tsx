@@ -37,7 +37,7 @@ async function until(p: PageSession, ok: (frame: string) => boolean): Promise<st
 }
 /** The card's server list (another card may name a list "Servers" too): the one holding the fra-7 row (the fixture's
  *  server on hold, which leads). */
-const rowIn = (l: SemNode): SemNode | undefined => queryAllByRole(within(l), 'link', { name: /fra-7/ })[0];
+const rowIn = (l: SemNode): SemNode | undefined => queryAllByRole(within(l), 'link', { name: /Bright Lynx/ })[0];
 const serverList = (p: PageSession): SemNode | undefined =>
   queryAllByRole(tree(p), 'list', { name: strings['widget.servers'] }).find((l) => rowIn(l) !== undefined);
 /** The card's balance as drawn: the line above its "Wallet balance" caption, from the caption's column. */

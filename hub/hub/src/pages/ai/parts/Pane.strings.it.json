@@ -40,6 +40,7 @@
   "list.count_many": "{{count}} di chat",
   "list.count_other": "{{count}} chat",
   "list.partial": "Alcune chat potrebbero mancare",
+  "group.openComputer": "Apri il computer",
   "group.notRead.stopped": "Lettura non eseguita: il computer è fermo. Avvialo per vedere le chat.",
   "group.notRead.starting": "Lettura in attesa: il computer è in avvio.",
   "group.notRead.attention": "Non letto. Richiede attenzione.",
@@ -80,5 +81,6 @@
   "main.pickBody": "Le tue chat su {{computer}} sono ordinate per ultima attività. Quelle in attesa di un tuo intervento sono in cima.",
   "main.back": "← Chat",
   "noComputer.title": "Scegli un computer",
+  "noComputer.needs": "Le chat AI funzionano su un computer.",
   "noComputer.body": "L'AI gira su uno dei tuoi computer. Scegline uno nella barra in alto."
 }

@@ -4,6 +4,8 @@
 import {
   Band,
   Button,
+  CellLines,
+  RowNote,
   createColumnHelper,
   cx,
   DataTable,
@@ -22,6 +24,7 @@ import { aiUsage, LANES, laneLevel, laneWords, type LaneReading, type UsageRow }
 import { links } from '../links';
 import { usePlace } from '../pagelinks';
 import type { RawUsage } from '../types';
+import { useFreePlanStatus } from '@core';
 import { pageFaq } from '../faq';
 import { ServerMark } from './ServerMark';
 import { Section, type T, say } from './Bits';
@@ -53,6 +56,7 @@ function Lane({ t, l }: { t: T; l: LaneReading }) {
 }
 
 export function UsageSection({ t, banned }: { t: T; banned: boolean }) {
+  const { status } = useFreePlanStatus();
   const usage = useUsage();
   const subs = useSubs();
   const plans = usePlans();
@@ -60,8 +64,8 @@ export function UsageSection({ t, banned }: { t: T; banned: boolean }) {
   const go = useGo();
   const market = usePlace('market');
   const view = useMemo(
-    () => (usage.data ? aiUsage(usage.data as RawUsage, subs.data?.subs ?? null, plans.data ?? null, kinds.data ?? {}) : null),
-    [usage.data, subs.data, plans.data, kinds.data],
+    () => (usage.data ? aiUsage(usage.data as RawUsage, subs.data?.subs ?? null, plans.data ?? null, kinds.data ?? {}, kinds.placements) : null),
+    [usage.data, subs.data, plans.data, kinds.data, kinds.placements],
   );
 
   const more = (r: UsageRow) => {
@@ -119,7 +123,7 @@ export function UsageSection({ t, banned }: { t: T; banned: boolean }) {
   const kindOf = (r: UsageRow) => r.plan ?? (r.tier ? t(`aiu.tier.${r.tier}`) : null);
   const head = (r: UsageRow) => {
     const kind = kindOf(r);
-    const mult = r.mult && !r.bare ? t('aiu.mult', { n: r.mult }) : null;
+    const mult = r.mult && !r.bare ? t('ai.included') : null;
     return (
       <Row>
         <ServerMark name={r.name} size="lg" />
@@ -155,12 +159,12 @@ export function UsageSection({ t, banned }: { t: T; banned: boolean }) {
         const r = c.row.original;
         if (!r.ok) {
           return (
-            <div className={s.usageUnavailable}>
-              <span className={s.muted}>{t('aiu.unavailable')}</span>
+            <CellLines>
+              <RowNote>{t('aiu.unavailable')}</RowNote>
               <Button size="sm" icon="reload" chip={false} busy={usage.isFetching} onPress={() => void usage.refetch()}>
                 {t('action.tryAgain')}
               </Button>
-            </div>
+            </CellLines>
           );
         }
         return (
@@ -180,7 +184,7 @@ export function UsageSection({ t, banned }: { t: T; banned: boolean }) {
     }),
     col.display({
       id: 'action',
-      header: () => <span className={s.srOnly}>{t('col.action')}</span>,
+      header: t('col.action'),
       meta: { label: t('col.action'), list: false, card: 'foot' },
       cell: (c) => more(c.row.original),
     }),
@@ -194,7 +198,7 @@ export function UsageSection({ t, banned }: { t: T; banned: boolean }) {
       title={t('aiu.title')}
       description={
         <>
-          {t('aiu.lede')} <FaqLink item={pageFaq(t).byId.aiAllowance}>{t('aiu.allowanceMore')}</FaqLink>
+          {t('aiu.shared')} <FaqLink item={pageFaq(t, status?.policy === 'legacy').byId.aiAllowance}>{t('aiu.allowanceMore')}</FaqLink>
         </>
       }
     >
@@ -210,14 +214,12 @@ export function UsageSection({ t, banned }: { t: T; banned: boolean }) {
           <EmptyState
             size="sm"
             icon="ai"
-            title={t('aiu.noServersTitle')}
-            body={t('aiu.noServers')}
+            title={t('ai.usage')}
+            body={t('ai.details')}
             action={
-              view.more ? (
-                <Button variant="secondary" onPress={() => go(links.plansFor(view.more as string))}>
-                  {t('aiu.more')}
-                </Button>
-              ) : undefined
+              <Button variant="secondary" icon="reload" onPress={() => void usage.refetch()}>
+                {t('servers.refreshUsage')}
+              </Button>
             }
           />
         ) : (

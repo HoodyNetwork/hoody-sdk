@@ -4,7 +4,9 @@
 // (120x40, then resized to 80x24) and driven through its secret states:
 //   <case>@<size>            as drawn
 //   <case>/typed@80x24       a canary typed into every secret input (SecretInput, OtpField: semantics `secret` + type)
-//   <case>/revealed@<size>   every reveal control pressed (Show, Show codes, Show what you typed)
+//                            that holds the keys (takesKeys), kept only once it landed in that field; a field that
+//                            does not hold them (under a modal layer) or stays empty is counted unreachable
+//   <case>/revealed@<size>   every reveal control pressed (Show, Show codes, Show what you typed) that holds the keys
 // Searched in every state: the frame, the semantics text (semText, what agents read) and JSON (semJson). Searched once
 // per case (all states): console (error/warn/log/info/debug), process stdout/stderr writes, clipboard (OSC 52), the
 // terminal title and every other engine control (OSC), page failures (diagnostics) and the unsettled text.
@@ -31,7 +33,8 @@
 // scripts/term/secrets.allow.json: { "<page>/<case>/<sha12>": "why showing it is intended" } (`*` as the case matches
 // every case of the page); a row that matches nothing fails (stale), as contract.debt.json does.
 // Pages known to hold secrets (SECRET_PAGES) fail when no reveal control was found and pressed in any of their cases:
-// a renamed button would otherwise make the revealed state unchecked, silently.
+// a renamed button would otherwise make the revealed state unchecked, silently. Likewise a secret input (by its place:
+// fieldPlace) that no case or flow of its page ever got a value into fails the page: the gate would be blind there.
 // Each page runs in its own child process (a page's leaked state cannot hide another's), one at a time.
 import './netns-first'; // the OS boundary before anything else (netns.term.test.ts 'every entry')
 import { spawnSync } from 'node:child_process';
@@ -107,9 +110,23 @@ export function sourceNeedles(text: string, out: Map<string, Needle>): void {
 /** Pages that hold secrets: each must offer at least one reveal control somewhere in its cases (else the gate is blind). */
 export const SECRET_PAGES = ['account', 'bots', 'keys', 'vault'] as const;
 // The computers create drawer up to a typed environment value: "More options" is a fold whose one pressable line is
-// named by its title and its description (Disclosure), so the step names both.
+// named by its title and its description (Disclosure), so the step names both. Both are read from the drawer's own
+// words (CreateDrawer.tsx: `create.more`, `create.optionsHelp`): a reworded fold once left every env flow pressing a
+// name that was gone, so the env values went unchecked. Words that cannot be read fail the computers flows only
+// (an `unreadable|` step), never the import of this gate, which every page runs.
+const readComputerWords = (): Record<string, unknown> | null => {
+  try { return JSON.parse(fs.readFileSync(path.join(SRC, 'pages', 'computers', 'strings.en.json'), 'utf8')) as Record<string, unknown>; } catch { return null; }
+};
+/** The env flows' step that opens the "More options" fold: a press by its title and description, or, when either word
+ *  is missing, an `unreadable|` step that fails the flow saying so. */
+export function foldStep(words: Readonly<Record<string, unknown>> | null): string {
+  const more = words?.['create.more'];
+  const help = words?.['create.optionsHelp'];
+  if (typeof more !== 'string' || !more || typeof help !== 'string' || !help) return 'unreadable|the computers strings create.more and create.optionsHelp';
+  return `press|${more} ${help}`;
+}
 const ENV_TYPED = [
-  'press|Get a computer', 'press|More options Colour, software, SSH key, a note and variables. All optional.',
+  'press|Get a computer', foldStep(readComputerWords()),
   'press|Add variable', 'type|Variable 1 name|GATE_VAR', 'secret|Variable 1 value|Qz7cnryEnv1x4Lp9Tv', 'shot|env-typed',
 ] as const;
 /** Why a `shot|<tag>` tag is refused, or null. `typed` and `revealed` name the gate's own states (`<case>/typed@80x24`,
@@ -294,6 +311,9 @@ export interface Leak { page: string; case: string; where: Where; key: string; l
 export interface PageOut {
   page: string; cases: string[]; states: number; needles: number; needleKeys?: Record<string, number>; empty?: string[];
   reveals: number; canaries: number; leaks: Leak[]; unsettled: string[]; error?: string; ms: number;
+  /** Times a secret input or a reveal control did not hold the keys (takesKeys: under a modal layer they go to the
+   *  layer), or a canary typed did not land in its field: nothing was typed or pressed for it there. */
+  unreachable?: number;
   /** Acting shots whose action was replayed before their state was judged; and those the terminal cannot replay (names
    *  only), judged before their action as a state case. */
   replayed?: number; notReplayed?: string[];
@@ -491,6 +511,10 @@ async function child(page: string): Promise<PageOut> {
     const canaries = new Map<string, Needle>();
     const unsettled: string[] = [];
     let reveals = 0;
+    // Every secret input met, by its place (fieldPlace): how often a value landed in it (a canary, or a flow's declared
+    // secret), and the states where none did.
+    const secretInputs = new Map<string, { reached: number; missed: string[] }>();
+    let unreachable = 0;
     const flowErrors: string[] = [];
     let replayed = 0;
     const notReplayed: Array<{ label: string; why: string }> = [];
@@ -502,6 +526,10 @@ async function child(page: string): Promise<PageOut> {
       try {
         const r = s.renderer as unknown as { root: unknown; stdin: unknown };
         const root = (): SemanticsMod.SemRoot => ({ root: r.root, stdin: r.stdin } as never);
+        // One drawn element across snapshots (a ref is only an address inside one tree, and a namesake may take it).
+        const same = (a: SemanticsMod.SemNode, b: SemanticsMod.SemNode): boolean => { const ra = sem.renderableOf(a); return ra !== undefined && ra === sem.renderableOf(b); };
+        // `n` in the current tree, or null when it is gone (a stale snapshot is never acted on).
+        const fresh = (n: SemanticsMod.SemNode): SemanticsMod.SemNode | null => flat(sem.semanticsOf(root())).find((x) => same(x, n)) ?? null;
         const shot = (name: string, revealed: boolean | 'pressed'): void => {
           const tree = sem.semanticsOf(root());
           const json = sem.semJson(tree);
@@ -591,9 +619,11 @@ async function child(page: string): Promise<PageOut> {
             if (flat(sem.semanticsOf(root())).some((x) => x.role === name && x.name === value)) { flowErrors.push(`${label}: step "${said}": it is still there`); break; }
             continue;
           }
+          if (kind === 'unreadable') { flowErrors.push(`${label}: step "${said}": could not be read, so the flow cannot name the control`); break; }
           if (kind !== 'press' && kind !== 'type' && kind !== 'secret') { flowErrors.push(`${label}: step "${said}": unknown step kind`); break; }
           const types = kind === 'type' || kind === 'secret';
-          const n = flat(sem.semanticsOf(root())).find((x) => x.name === name && !x.states.disabled && (types ? x.actions.includes('type') : x.actions.includes('press')));
+          const stepTree = sem.semanticsOf(root());
+          const n = flat(stepTree).find((x) => x.name === name && !x.states.disabled && (types ? x.actions.includes('type') : x.actions.includes('press')));
           if (!n) { flowErrors.push(`${label}: step "${said}" found no control`); break; }
           if (types) {
             if (kind === 'secret') {
@@ -606,7 +636,19 @@ async function child(page: string): Promise<PageOut> {
             if (!n.states.focused && n.actions.includes('focus')) { sem.act(n, 'focus'); await s.settle(); }
             let live = n;
             try { live = sem.getByRef(sem.semanticsOf(root()), n.ref); } catch { /* moved */ }
+            // A declared secret typed into an empty secret field that held the keys and is filled after: that field is
+            // covered as a canary would cover it (its value is a needle in every state).
+            const covers = kind === 'secret' && n.states.secret === true && !!value && value.length >= 6 && !live.filled && takesKeys(sem.semanticsOf(root()), live, same);
             sem.act(live, 'type', value ?? '');
+            if (covers) {
+              await s.settle();
+              if (fresh(live)?.filled === true) {
+                const place = fieldPlace(stepTree, n) ?? n.ref;
+                const field = secretInputs.get(place) ?? { reached: 0, missed: [] };
+                field.reached++;
+                secretInputs.set(place, field);
+              }
+            }
             // What a flow types into a SECRET input (a password) must never show either; a name typed is meant to.
             if (kind === 'type' && value && value.length >= 6 && n.states.secret) canaries.set(value, { value, key: 'typed', from: 'source' });
           } else sem.act(n, 'press');
@@ -619,27 +661,51 @@ async function child(page: string): Promise<PageOut> {
         shot(`${label}@80x24`, reveal);
         // Type a canary into every secret input (masked: the frame must not show it either).
         let typed = 0;
-        for (const n of flat(sem.semanticsOf(root()))) {
+        let sent = 0;
+        const tree0 = sem.semanticsOf(root());
+        for (const n of flat(tree0)) {
           if (!n.states.secret || !n.actions.includes('type') || n.states.disabled || n.states.readonly) continue;
+          const place = fieldPlace(tree0, n) ?? n.ref;
+          const field = secretInputs.get(place) ?? { reached: 0, missed: [] };
+          secretInputs.set(place, field);
+          // Typing sends keys to whatever holds them. The canary is typed only when THIS field holds them (takesKeys:
+          // the page under a modal layer, or a lower layer under a top one, gets none) and counts only once it landed
+          // in this field: a field left empty after typing (a refused type, a stale node) got none of it. Either miss
+          // is counted unreachable. A canary typed while the field held the keys stays a needle even when it did not
+          // land: whatever shows it (a field that echoes what is typed but keeps no value) shows a typed secret.
+          const miss = (): void => { field.missed.push(label); unreachable++; };
+          let live = fresh(n);
+          if (live && live.filled && live.actions.includes('clear')) { sem.act(live, 'clear'); await s.settle(); live = fresh(n); }
+          if (live && !takesKeys(sem.semanticsOf(root()), live, same) && live.actions.includes('focus')) { sem.act(live, 'focus'); await s.settle(); live = fresh(n); }
+          if (!live || live.filled || !takesKeys(sem.semanticsOf(root()), live, same)) { miss(); continue; }
           const i = canaries.size;
           const v = CODE_INPUT.test(`${n.name} ${n.description ?? ''}`) ? CANARY_CODE(i) : CANARY_TEXT(i);
           canaries.set(v, { value: v, key: 'canary', from: 'source' });
-          let live = n;
-          try { live = sem.getByRef(sem.semanticsOf(root()), n.ref); } catch { /* moved */ }
-          if (!live.states.focused && live.actions.includes('focus')) { sem.act(live, 'focus'); await s.settle(); try { live = sem.getByRef(sem.semanticsOf(root()), n.ref); } catch { /* moved */ } }
-          try { sem.act(live, 'type', v); await s.settle(); typed++; } catch { /* it refused typing: the next state shows it */ }
+          let landed = false;
+          sent++;
+          try { sem.act(live, 'type', v); await s.settle(); landed = fresh(n)?.filled === true; } catch { /* refused: not landed */ }
+          if (!landed) { miss(); continue; }
+          field.reached++;
+          typed++;
         }
-        if (typed) shot(`${label}/typed@80x24`, false);
+        // Drawn whenever a canary was sent, landed or not (one that did not land may still show somewhere).
+        if (sent) shot(`${label}/typed@80x24`, false);
         typedTotal += typed;
         // Press every reveal control until none is left (a press may re-render; the Hide that replaces it is skipped).
+        // A press is Enter to whatever holds the keys: a reveal control that cannot take them (under a modal layer) is
+        // not pressed and counts unreachable, never revealed (its Enter would press the layer's own control).
         const pressed = new Set<string>();
+        let revealedNow = 0;
         for (let round = 0; round < 24; round++) {
           const next = revealControls(sem.semanticsOf(root())).find((n) => !pressed.has(n.ref));
           if (!next) break;
           pressed.add(next.ref);
-          try { sem.act(next, 'press'); await s.settle(); reveals++; } catch { /* not pressable after all */ }
+          let live: SemanticsMod.SemNode | null = next;
+          if (!takesKeys(sem.semanticsOf(root()), live, same) && live.actions.includes('focus')) { sem.act(live, 'focus'); await s.settle(); live = fresh(next); }
+          if (!live || !takesKeys(sem.semanticsOf(root()), live, same)) { unreachable++; continue; }
+          try { sem.act(live, 'press'); await s.settle(); reveals++; revealedNow++; } catch { /* not pressable after all */ }
         }
-        if (pressed.size) {
+        if (revealedNow) {
           shot(`${label}/revealed@80x24`, true);
           await s.resize(120, 40);
           shot(`${label}/revealed@120x40`, true);
@@ -700,16 +766,60 @@ async function child(page: string): Promise<PageOut> {
     // A blank frame or tree would pass every search: it is an error, not a clean case.
     const empty = shots.filter((x) => !x.frame.trim() || !x.tree.trim()).filter((x) => !x.revealed).map((x) => x.name);
     const said = redactedReasons({ notReplayed, staticSkipped, flowErrors, unsettled }, needles.keys());
-    return { page, cases: [...cases.map((x) => x.name), ...flows.map((f) => `${f.case}+${f.name}`)], states: shots.length, needles: needles.size, needleKeys, empty, reveals, canaries: typedTotal, leaks, unsettled: said.unsettled, replayed, ...(said.notReplayed.length ? { notReplayed: said.notReplayed } : {}), ...(Object.keys(said.staticSkipped).length ? { staticSkipped: said.staticSkipped } : {}), ...(said.flowErrors.length ? { error: `secret flows: ${said.flowErrors.join('; ')}` } : {}), ms: Math.round(performance.now() - t0) };
+    const blindSaid = blindInputs(secretInputs);
+    const errors = [...(said.flowErrors.length ? [`secret flows: ${said.flowErrors.join('; ')}`] : []), ...(blindSaid ? [redactSecrets(blindSaid, needles.keys())] : [])];
+    return { page, cases: [...cases.map((x) => x.name), ...flows.map((f) => `${f.case}+${f.name}`)], states: shots.length, needles: needles.size, needleKeys, empty, reveals, canaries: typedTotal, leaks, unsettled: said.unsettled, replayed, ...(unreachable ? { unreachable } : {}), ...(said.notReplayed.length ? { notReplayed: said.notReplayed } : {}), ...(Object.keys(said.staticSkipped).length ? { staticSkipped: said.staticSkipped } : {}), ...(errors.length ? { error: errors.join('; ') } : {}), ms: Math.round(performance.now() - t0) };
   } finally {
     process.stdout.write = realOut as typeof process.stdout.write;
     process.stderr.write = realErr as typeof process.stderr.write;
   }
 }
 
+/** Where a field sits, as the coverage of secret inputs counts it: the role and name of each named ancestor, then its
+ *  own role and name. A ref is unique only inside one tree (`textbox "Current password"` is the change-password drawer's
+ *  field in one state and the two-factor setup's in another), so coverage keyed by ref let one field hide a miss on the
+ *  other; the place keeps them apart, while one field drawn by two cases keeps one place. Null when `target` is not in
+ *  `tree`. */
+export function fieldPlace(tree: readonly SemanticsMod.SemNode[], target: SemanticsMod.SemNode): string | null {
+  const said = (n: SemanticsMod.SemNode): string => `${n.role} "${n.name}"`;
+  const walk = (nodes: readonly SemanticsMod.SemNode[], up: string[]): string | null => {
+    for (const n of nodes) {
+      if (n === target) return [...up, said(n)].join(' > ');
+      const found = walk(n.children, n.name && n.role !== 'text' ? [...up, said(n)] : up);
+      if (found) return found;
+    }
+    return null;
+  };
+  return walk(tree, []);
+}
+
+/** Whether keys sent now reach `target`: the focus holder (the deepest focused node, the top layer's) IS the target, by
+ *  `same` (the drawn element, not a namesake), and while a modal layer is open the target sits inside the topmost one.
+ *  A lower layer keeps its own focused field while every key goes to the layer above it, so `focused` alone is not
+ *  enough. */
+export function takesKeys(tree: readonly SemanticsMod.SemNode[], target: SemanticsMod.SemNode, same: (a: SemanticsMod.SemNode, b: SemanticsMod.SemNode) => boolean): boolean {
+  const all: SemanticsMod.SemNode[] = [];
+  const walk = (nodes: readonly SemanticsMod.SemNode[]): void => { for (const n of nodes) { all.push(n); walk(n.children); } };
+  walk(tree);
+  const holder = all.filter((n) => n.states.focused).pop();
+  if (!holder || !same(holder, target)) return false;
+  const top = all.filter((n) => n.states.modal).pop();
+  if (!top) return true;
+  const inside = (n: SemanticsMod.SemNode): boolean => n.children.some((c) => same(c, target) || inside(c));
+  return inside(top);
+}
+
+/** The error for the secret inputs of a page that no state got a value into (no canary landed, no flow secret: the
+ *  gate is blind there), or null. Each is named by its place (fieldPlace) and the first state it was missed in. */
+export function blindInputs(inputs: ReadonlyMap<string, { reached: number; missed: readonly string[] }>): string | null {
+  const blind = [...inputs].filter(([, f]) => f.reached === 0);
+  if (!blind.length) return null;
+  return `secret inputs no case or flow got a value into (blind there): ${blind.map(([place, f]) => `${place} (missed in ${f.missed.length} state(s), first ${f.missed[0] ?? '?'})`).join('; ')}`;
+}
+
 /** One page's line of the text report (every reason in `out` is already redacted: redactedReasons). `bad`: leaks not allowed. */
 export function pageLine(out: PageOut, bad: number): string {
-  return `${out.error ? 'ERROR' : bad ? 'FAIL ' : 'ok   '} ${out.page}: ${out.cases.length} cases, ${out.states} states, ${out.reveals} reveals, ${out.canaries} canaries, ${out.needles} needles${out.needles ? ` (${Object.entries(out.needleKeys ?? {}).map(([k, v]) => `${k} ${v}`).join(', ')})` : ''}, ${bad} leaks${out.replayed ? `, ${out.replayed} actions replayed` : ''}${out.notReplayed?.length ? `, ${out.notReplayed.length} not replayable (${out.notReplayed.join('; ')})` : ''}${out.staticSkipped ? `, ${Object.keys(out.staticSkipped).length} shots never drawn (${Object.entries(out.staticSkipped).map(([k, v]) => `${k}: ${v.slice(0, 120)}`).join('; ')})` : ''}${out.unsettled.length ? `, ${out.unsettled.length} unsettled` : ''}, ${(out.ms / 1000).toFixed(1)} s${out.error ? `  ${out.error}` : ''}\n`;
+  return `${out.error ? 'ERROR' : bad ? 'FAIL ' : 'ok   '} ${out.page}: ${out.cases.length} cases, ${out.states} states, ${out.reveals} reveals, ${out.canaries} canaries${out.unreachable ? ` (${out.unreachable} unreachable)` : ''}, ${out.needles} needles${out.needles ? ` (${Object.entries(out.needleKeys ?? {}).map(([k, v]) => `${k} ${v}`).join(', ')})` : ''}, ${bad} leaks${out.replayed ? `, ${out.replayed} actions replayed` : ''}${out.notReplayed?.length ? `, ${out.notReplayed.length} not replayable (${out.notReplayed.join('; ')})` : ''}${out.staticSkipped ? `, ${Object.keys(out.staticSkipped).length} shots never drawn (${Object.entries(out.staticSkipped).map(([k, v]) => `${k}: ${v.slice(0, 120)}`).join('; ')})` : ''}${out.unsettled.length ? `, ${out.unsettled.length} unsettled` : ''}, ${(out.ms / 1000).toFixed(1)} s${out.error ? `  ${out.error}` : ''}\n`;
 }
 
 /** Pages a set of changed files can reach: a file under src/pages/<id>/ is that page; any other file under src/ (kit,

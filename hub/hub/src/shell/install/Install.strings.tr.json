@@ -43,5 +43,14 @@
   "chrome.title": "Bilgisayarınızda Chrome’da",
   "chrome.menu": "Chrome’un üç noktalı menüsünü açın.",
   "chrome.share": "Yayınla, kaydet ve paylaş’ı seçin.",
-  "chrome.install": "Sayfayı uygulama olarak yükle’yi seçin."
+  "chrome.install": "Sayfayı uygulama olarak yükle’yi seçin.",
+  "file": "Tek dosya olarak indir",
+  "file.title": "Tek dosyada Hub",
+  "file.open": "Hub’ın kendisi tamamen açık kaynaktır.",
+  "file.http": "Hoody’de her şey düz HTTP olduğu için Hub’ın tamamı tek bir .html dosyasına sığar. Saklayın, diskinizden açın veya herhangi bir HTTPS sitesinde barındırın.",
+  "file.agent": "Ajanınızla istediğiniz kadar değiştirin.",
+  "file.download": ".html dosyasını indir",
+  "file.star": "GitHub’da yıldız ver",
+  "file.source": "Kaynak kodunu görüntüle",
+  "file.help": "Saklayabileceğiniz veya herhangi bir HTTPS sitesinde barındırabileceğiniz tek bir .html dosyasında Hub’ın tamamı."
 }

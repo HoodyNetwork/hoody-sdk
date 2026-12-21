@@ -1,4 +1,5 @@
 {
+  "ask.computerNeeded": "Wähle einen Computer, um einen Chat zu starten.",
   "ask.retrySuperseded": "Danach wurde bereits etwas ausgeführt. Sieh dir die neuesten Nachrichten an.",
   "ask.retryBusy": "Dieser Chat ist beschäftigt. Sieh dir die neuesten Nachrichten an.",
   "ask.retryUnavailable": "Es ließ sich nicht prüfen, ob diese Nachricht gefahrlos erneut gesendet werden kann. Sieh dir die neuesten Nachrichten an.",
@@ -129,7 +130,6 @@
   "ask.noComputers": "In {{realm}} gibt es noch keine Computer",
   "ask.computersNotLoaded": "Computer in {{realm}} konnten nicht geladen werden",
   "ask.computersNotLoadedBody": "Versuche es gleich noch einmal.",
-  "ask.noComputersBody": "Der erste ist kostenlos.",
   "ask.getComputer": "Computer erstellen",
   "ask.thisRealm": "Dieses Realm",
   "ask.provisioning": "{{computer}} wird eingerichtet · meist 1 bis 2 Minuten",
@@ -440,5 +440,15 @@
   "ask.skipQuestion": "Wenn du eine Nachricht sendest, überspringst du diese Frage.",
   "ask.skipTurnEnd": "Wenn du eine Nachricht sendest, überspringst du diese Frage. Claude Code liest deine Nachricht, sobald diese Antwort fertig ist.",
   "ask.queuedTurnEnd": "Deine Nachricht wartet, bis diese Antwort fertig ist.",
-  "ask.questionChanged": "Die Frage hat sich vor dem Senden deiner Antwort geändert."
+  "ask.questionChanged": "Die Frage hat sich vor dem Senden deiner Antwort geändert.",
+  "ask.reviewCorrected": "Die automatische Prüfung hat dem Agenten ihre Befunde geschickt. Die Antwort unten ist die Antwort des Agenten danach; seine erste Antwort findest du bei den Schritten.",
+  "ask.reviewFix": "Eine Prüfung, die du angefordert hast, hat dem Agenten ihre Befunde zur Korrektur geschickt.",
+  "ask.reviewChecked": "Der Agent sollte hier seine Arbeit prüfen. Die Antwort unten ist seine Antwort danach; seine frühere Antwort findest du bei den Schritten.",
+  "ask.reviewRefused": "Die automatische Prüfung kann mit den Einstellungen, die sie auf diesem Computer nutzen würde, nicht laufen. Schalte sie in den Optionen aus, um ohne sie zu starten.",
+  "ask.maybeReviewFix": "Das sind vielleicht die Befunde der Prüfung, die du angefordert hast und die sie dem Agenten zur Korrektur geschickt hat, keine Nachricht von dir.",
+  "ask.reviewSentFindings": "Die automatische Prüfung hat dem Agenten hier ihre Befunde geschickt. Seine Antwort davor findest du bei den Schritten.",
+  "ask.reviewNoAnswer": "Die automatische Prüfung hat dem Agenten ihre Befunde geschickt, und der Durchgang endete, bevor der Agent erneut geantwortet hat. Seine frühere Antwort findest du bei den Schritten.",
+  "ask.reviewAnswerMissing": "Die automatische Prüfung hat diese Antwort ersetzt, und die korrigierte Antwort hat diese Seite nicht erreicht. Was der Agent geschrieben hat, findest du bei den Schritten.",
+  "ask.rejectedWithheld": "Der Anbieter hat in diesem Durchlauf eine Antwort abgelehnt oder gefiltert, und diese Seite konnte nicht erkennen, welcher Text es war. Die zuletzt empfangene Antwort findest du bei den Schritten; sie wird nicht als Antwort gezeigt.",
+  "ask.uncheckedWithheld": "Dieser Seite fehlt ein Teil dieses Durchlaufs, daher konnte sie seine letzte Antwort nicht prüfen. Diese Antwort findest du bei den Schritten; sie wird nicht als Antwort gezeigt."
 }

@@ -1,7 +1,7 @@
 // The computers page's data: its queries and mutations, declared in one place.
 // Every read and change goes through core (coreSource over the routes in routes.ts); in fixture mode core's rules
 // answer (fixtures.ts, in core's format). The pure rules are in logic.ts.
-import { paidPlaceable, paidSettingUp, aliasList, aliasLock, commerceRules, aliasRowsOf, customDomainRowsOf, type CustomDomainRow, realmSetOf, realmSetProves, sshKeyIdentity, sshKeyProves, computerLifecycle, queryClient, computersPage, computersPageOf, coreSource, readLanes, realmDomain, subjectOf, targetOf, defineQuery, defineRoute, heldChanges, nobodysHeld, programLock, programModel, programOp, programProves, sendingChanges, setupLocks, useCan, useChangesVersion, useCurrentComputer, useRealms as useCoreRealms, useSetupState, stringOrEmpty as str, type HubError, type SetupRoom, type Subject, type HeldChange, type HeldRow, type ProgramAct, type ProgramStateKey, type SourceTable } from '@core';
+import { useSharedPlacement, paidPlaceable, paidSettingUp, aliasList, aliasLock, commerceRules, aliasRowsOf, customDomainRowsOf, type CustomDomainRow, realmSetOf, realmSetProves, sshKeyIdentity, sshKeyProves, computerLifecycle, queryClient, computersPage, computersPageOf, coreSource, readLanes, realmDomain, subjectOf, targetOf, defineQuery, defineRoute, heldChanges, nobodysHeld, programLock, programModel, programOp, programProves, sendingChanges, setupLocks, useCan, useChangesVersion, useCurrentComputer, useRealms as useCoreRealms, useSetupState, stringOrEmpty as str, type HubError, type SetupRoom, type Subject, type HeldChange, type HeldRow, type ProgramAct, type ProgramStateKey, type SourceTable } from '@core';
 import { bytesToMemoryGb, ipDetailsFrom, type IpDetails } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fromAnswer, requestBody } from './cmd-logic';
@@ -327,7 +327,8 @@ export const computersTable: SourceTable = {
             return {
               id: str(v?.id) || str(x?.server_id),
               name: str(v?.name),
-              place: str(v?.city),
+              displayName: f?.displayName ?? '',
+              place: f?.city ?? '',
               cc: str(v?.country) || undefined,
               cpu: f?.cores ?? null,
               ram: f?.ramGb ?? null,
@@ -349,7 +350,7 @@ export const computersTable: SourceTable = {
         input: (p: { id: string }) => ({ params: { id: p.id }, timeoutMs: PLACE_READ_MS }),
         select: (raw, p: { id: string }): PlaceFacts | null => {
           const f = oneFacts(raw, p.id);
-          return f ? { cpu: f.cores, ram: f.ramGb, disk: f.diskGb, cap: f.cap } : null;
+          return f ? { displayName: f.displayName ?? '', place: f.city, cpu: f.cores, ram: f.ramGb, disk: f.diskGb, cap: f.cap } : null;
         },
       },
       // The Servers cards' AI footer; each server's lanes by core's lane rule (the one Billing uses).
@@ -672,7 +673,7 @@ export const computersTable: SourceTable = {
       // Nothing read today proves a redeem: a computer that shows up in the realm (shared in, moved in) says nothing
       // about the code, and the account's setup state moves past the code for any unlock (another code, the gate
       // switched off, a grant). A lost redeem stays held until the person's warned Stop tracking.
-      redeem: { route: routes.redeem, input: (v: { code: string }) => ({ body: { code: v.code } }), reads: ['computers'], ...setupLocks.redeem },
+      redeem: { route: routes.redeem, input: (v: { code: string }) => ({ query: { eligibility: 'full' }, body: { code: v.code } }), reads: ['computers'], ...setupLocks.redeem },
       retrySetup: { route: routes.retrySetup, input: () => ({ body: {} }), reads: ['computers'], ...setupLocks.retry },
       // A project is the same project in every realm view: create and update file their locks across realms
       // (acrossRealms); remove stays realm-filed until core reads realm-filed holds across realms. Only this
@@ -882,8 +883,9 @@ export function useMembers(p: { id: string; owner?: string } | undefined, enable
 /** The caller's place on each project (the actions a level allows): 'owner' or 'unknown' with no read. A project
  *  shared with the caller takes its level from its member list, the same query as the Permissions column (one read
  *  serves both): the first MISSING_READS such projects read it; the rest only watch it, so a row the page shows (its
- *  Permissions column reads it) gets its level too, and no read goes out for rows nobody shows. A read that failed, is
- *  paused offline or has not answered is 'unknown': today's actions. */
+ *  Permissions column reads it) gets its level too, and no read goes out for rows nobody shows. The caller passes the
+ *  rows shown now. A read that failed or is paused offline is 'unknown': today's actions. A read still out (the first,
+ *  or a refresh of an older answer) is 'read' until it answers: no Rename or Delete from a level not yet known. */
 export function useMyLevels(projects: readonly { id: string; owner?: string }[] | undefined, uid: string | null | undefined, enabled: boolean): Map<string, Mine> {
   const shared = (enabled ? projects ?? [] : []).filter((p) => sharedWithMe(p, uid));
   const key = (p: { id: string; owner?: string }) => ({ id: p.id, ...(p.owner ? { owner: p.owner } : {}) });
@@ -894,7 +896,15 @@ export function useMyLevels(projects: readonly { id: string; owner?: string }[] 
   for (const p of projects ?? []) m.set(p.id, myLevel(p, null, uid));
   shared.forEach((p, i) => {
     const q = qs[i];
-    m.set(p.id, q && !q.isError && q.fetchStatus !== 'paused' ? myLevel(p, q.data, uid) : 'unknown');
+    // A level being read (its first read, a refresh of an older answer — a row shown again after a filter, while its
+    // members were changed meanwhile — or a retry after a failed read) is not known yet: the least place (See) until
+    // the read answers, so a level that may have been lowered never offers Rename or Delete from an old answer. Checked
+    // before the error: a retry still out after a failure is a read in flight, not a settled failure.
+    // The row's label (PeopleFact) keeps the last known level meanwhile; only the actions wait for a fresh answer.
+    if (q?.isFetching) m.set(p.id, 'read');
+    else if (!q || q.isError || q.fetchStatus === 'paused') m.set(p.id, 'unknown');
+    else if (!q.isSuccess) m.set(p.id, 'read');
+    else m.set(p.id, myLevel(p, q.data, uid));
   });
   return m;
 }
@@ -944,6 +954,7 @@ export function useServers() {
  * three again.
  */
 export function usePlaceServers() {
+  const shared = useSharedPlacement();
   const list = useServers();
   const subs = useSubscriptions();
   const subRows = subs.data?.items;
@@ -967,7 +978,17 @@ export function usePlaceServers() {
   // A servers list that failed to read is no rows (its error still shows): a paid server proved by its own read is
   // still offered (a copy onto it keeps working). Only a list still being read is waited for.
   const listRows = list.data ?? (list.isError ? NO_SERVERS : undefined);
-  const data = useMemo(() => (listRows === undefined || subsWait || ownWait ? undefined : placeServers(listRows, subRows, facts)), [listRows, subsWait, ownWait, subRows, facts]);
+  const data = useMemo(() => {
+    if (listRows === undefined || subsWait || ownWait) return undefined;
+    const rows = placeServers(listRows, subRows, facts);
+    // The last answer of the shared-placement read stays through a failed refresh (a blip never empties the list).
+    if (!shared.data) return rows;
+    const seen = new Set(rows.map(x => x.id));
+    const extra = shared.data.rows.filter(x => !seen.has(x.id)).map(({ id, name }): Server => ({
+      id, name, status: 'active', place: '', cpu: null, ram: null, disk: null, free: false, days: null, cap: null,
+    }));
+    return extra.length ? rows.concat(extra) : rows;
+  }, [listRows, subsWait, ownWait, subRows, facts, shared.data]);
   // While a plan is being set up, its server is read again on a slow timer, so it is offered once ready, without a reload.
   const settingUp = (subRows ?? []).some((x) => x.state === 'provisioning');
   const refetchSubs = subs.refetch;
@@ -987,11 +1008,11 @@ export function usePlaceServers() {
     usableSeen.current = usable;
   }, [usable]);
   // One function for the page's life (a reload callback keeps it), reading the latest queries.
-  const latest = useRef({ list, subs, own });
-  latest.current = { list, subs, own };
+  const latest = useRef({ list, subs, own, shared });
+  latest.current = { list, subs, own, shared };
   const refetch = useCallback(() => {
     const now = latest.current;
-    return Promise.all([now.list.refetch(), now.subs.refetch(), ...now.own.map((r) => r.refetch())]);
+    return Promise.all([now.list.refetch(), ...(now.shared.isEnabled ? [now.shared.refetch()] : []), now.subs.refetch(), ...now.own.map((r) => r.refetch())]);
   }, []);
   // The subscriptions could not be read and the servers list offers nothing: whether a paid server is there is not
   // known, so the pickers say the servers could not be read, never "no server".
@@ -1340,7 +1361,7 @@ export function useAliases(id: string | undefined) {
   return { ...q, data: id ? (q.data?.[id] ?? []) : undefined };
 }
 
-export type ZeroKind = 'provisioning' | 'empty' | 'unknown' | 'invite' | 'waiting' | 'capacity' | 'mailbox' | 'review' | 'reviewDenied' | 'held' | 'heldClaim' | 'emailChange' | 'expired' | 'reinstalled' | 'paidSetup'
+export type ZeroKind = 'unavailable' | 'replacing' | 'owned' | 'paidReserved' | 'provisioning' | 'empty' | 'unknown' | 'invite' | 'waiting' | 'capacity' | 'mailbox' | 'review' | 'reviewDenied' | 'held' | 'heldClaim' | 'emailChange' | 'expired' | 'reinstalled' | 'paidSetup'
   | 'checkWaiting' | 'checkRequired' | 'checkAhead' | 'checkPhone' | 'checkPassed' | 'checkReview' | 'checkRefused';
 /** The free-server check states whose next step is the check itself (done in a web browser; Home starts it there). */
 export const ZERO_STARTABLE: readonly ZeroKind[] = ['checkRequired', 'checkAhead', 'checkPhone'];
@@ -1361,7 +1382,7 @@ export const ZERO_STARTABLE: readonly ZeroKind[] = ['checkRequired', 'checkAhead
  *  it offers). `unclaimed`: the held creates that record no sender (core nobodysHeld), the way out of that
  *  'unknown': the person's warned Dismiss frees them (useCreate().dismissHeld), nothing else does. `releaseAt`
  *  ('held' only): when the hold ends, when the answer says. `error` ('unknown' only): the failed setup read (its Details). */
-export function useZeroState(): { kind: ZeroKind | undefined; held: boolean; unclaimed: readonly HeldRow[]; accountComputers: boolean | null; room: SetupRoom | null; releaseAt: string | null; error: HubError | null; refetch: () => Promise<unknown>; isFetching: boolean } {
+export function useZeroState(): { kind: ZeroKind | undefined; preparing?: boolean; held: boolean; unclaimed: readonly HeldRow[]; accountComputers: boolean | null; room: SetupRoom | null; releaseAt: string | null; error: HubError | null; refetch: () => Promise<unknown>; isFetching: boolean } {
   const setup = useSetupState();
   const account = useCan('account');
   const realm = useShownRealm();
@@ -1380,7 +1401,7 @@ export function useZeroState(): { kind: ZeroKind | undefined; held: boolean; unc
     : d.kind === 'held' && d.claim ? 'heldClaim'
     : d.kind === 'checkRequired' && d.ahead ? 'checkAhead'
     : d.kind;
-  return { kind, held, unclaimed, accountComputers: d?.kind === 'empty' ? (d.accountComputers ?? null) : null, room: d?.kind === 'reinstalled' ? (d.room ?? null) : null,
+  return { kind, preparing: d?.preparing, held, unclaimed, accountComputers: d?.kind === 'empty' ? (d.accountComputers ?? null) : null, room: d?.kind === 'reinstalled' || d?.kind === 'owned' ? (d.room ?? null) : null,
     releaseAt: kind === 'held' ? (d?.releaseAt ?? null) : null, error: kind === 'unknown' && setup.isError ? setup.error : null, refetch: setup.refetch, isFetching: setup.isFetching };
 }
 

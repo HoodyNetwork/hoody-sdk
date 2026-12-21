@@ -78,7 +78,7 @@
 import { AnatomySection, CardGrid, PickCard, SideTabs, StatusPill, SubSection, Tabs, useIsPhone, useMedia } from '@kit';
 import { TileMark } from './TileMark';
 import { FrameBody } from './FrameBody';
-import { Band, Button, ComputerMark, EmptyState, ErrorState, formatRelative, Icon, matchesSearch, Notice, NumberField, Outcome, SearchField, Skeleton, TextField, showToast, useContributions, type IconName, openOutside as openInBrowser } from '@kit';
+import { FreePlanAvailability, Band, Button, ComputerMark, EmptyState, ErrorState, formatRelative, Icon, matchesSearch, Notice, NumberField, Outcome, SearchField, Skeleton, TextField, showToast, useContributions, type IconName, openOutside as openInBrowser } from '@kit';
 import { useConversationList } from '@kit';
 import { BOARD_BROWSER_IDS, computerState, errorInfo, useComputerBots, useRealms } from '@core';
 import { lazy, Suspense, useCallback, useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type Ref } from 'react';
@@ -908,13 +908,13 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
   ) : !complete ? (
     <Notice>{t('picker.partial')}</Notice>
   ) : (
-    <EmptyState
+    <FreePlanAvailability compact title={t('picker.noneAll')}><EmptyState
       size="sm"
       icon="computer"
       title={realmName === null ? t('picker.noneAll') : t('picker.none', { realm: realmName })}
       body={realmName === null ? t('picker.noneAllBody') : t('picker.noneBody')}
       action={onComputers ? <Button variant="secondary" onPress={onComputers}>{t('picker.goComputers')}</Button> : undefined}
-    />
+    /></FreePlanAvailability>
   )) : null;
   // The first step in the frame: the computers as tiles in one section card, Recent in a second.
   const computersFrame = () => {
@@ -1150,13 +1150,13 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
           ) : !complete ? (
             <Notice>{t('picker.partial')}</Notice>
           ) : (
-            <EmptyState
+            <FreePlanAvailability compact title={t('picker.noneAll')}><EmptyState
               size="sm"
               icon="computer"
               title={realmName === null ? t('picker.noneAll') : t('picker.none', { realm: realmName })}
               body={realmName === null ? t('picker.noneAllBody') : t('picker.noneBody')}
               action={onComputers ? <Button variant="secondary" onPress={onComputers}>{t('picker.goComputers')}</Button> : undefined}
-            />
+            /></FreePlanAvailability>
           ))}
           {list(mainGroups, listId, crumbs[order.indexOf(step)]![1])}
           {/* The Delete instruction the Recent options and the search field point to (aria-describedby); Recent is at this step only. */}

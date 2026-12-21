@@ -1,0 +1,226 @@
+/* Fresh · The World · load after kit/tokens.css. Shared geometry and colour roles, then the daylight palette. */
+:root[data-hx-look="fresh"] {
+  /* Geist throughout, heavy and tight at display sizes. Buttons keep the kit's cut corner, sizes and spacing: only
+     kit/tokens.css sets a --btn-* token (kit/controls/Button.glyph.css.test.ts); the sidebar keeps the kit's width. */
+  --font-head: var(--font-text);
+  --fw-head: 730;
+  --tracking-head: -0.045em;
+  --tracking-title: -0.04em;
+  --t-display: 820 clamp(28px, 3.4vw, 48px)/1.04 var(--font-head); /* Home's greeting: the name always shows */
+  --t-title: 760 32px/36px var(--font-head);
+  --t-heading: 710 23px/28px var(--font-head);
+  --t-section: 690 18px/22px var(--font-head);
+  --t-stat: 720 23px/26px var(--font-head);
+  --t-body: 430 14px/var(--lh-box-body) var(--font-text);
+  --t-body-strong: 570 14px/var(--lh-box-body) var(--font-text);
+  --t-mono: 480 13px/18px var(--font-mono);
+  --t-label: 550 11px/15px var(--font-mono);
+  --fs-md: 14px;
+
+  /* Small corners at 6 and 10 px; cards and table frames are rounded panels at 20 px with no cut corner (CardEdge
+     draws their line along the rounded border box), while controls keep the kit's --r-0. A table's last cells keep
+     clear of the round corner. */
+  --r-card: 20px;
+  --card-clip: clip;
+  --table-cut-shape: inset(0 round var(--r-card));
+  --table-cut-shape-rtl: inset(0 round var(--r-card));
+  --r-1: 6px;
+  --r-2: 10px;
+  --card-cut: 0px;
+  --table-cut: 0px;
+  --table-cut-clear: var(--sp-5);
+  --r-mark-square: 1px;
+  --hx-bubble-cut: 4px;
+  --th-h: 36px;
+  --topbar-h: 64px;
+  --pad-surface: 20px;
+  --gap-section: 20px;
+
+  /* Shadows: a short one on the controls that draw --sh-control, a diffuse one on the surfaces that draw
+     --sh-surface. The lime key draws neither (Button.module.css). */
+  --sh-control: 0 2px 0 rgb(14 18 17 / 10%), 0 3px 5px rgb(14 18 17 / 5%);
+  --sh-surface: 0 2px 3px rgb(14 18 17 / 4%), 0 12px 32px -12px rgb(14 18 17 / 13%);
+  --sh-pop: 0 2px 0 rgb(14 18 17 / 7%), 0 5px 13px rgb(14 18 17 / 14%);
+
+  /* A fixed brand key, including when a previous highlight is still on the root. */
+  --hx-acc: #eeff22;
+  --hx-acc-text-on: #10110e;
+  --hx-acc-ink: var(--hx-acc-text-on);
+  --hx-acc-hover: #dff006;
+  --hx-acc-press: #c9db00;
+  --hx-tour-run-alt: var(--hx-acc-press);
+  --hx-acc-edge: #687200;
+  --hx-count-line: var(--hx-acc-edge);
+  --hx-acc-soft-lt: var(--hx-acc);
+  --hx-acc-soft: var(--hx-acc-soft-lt);
+  --hx-btn-primary-line: var(--hx-acc-edge);
+
+  /* Lime on white is 1.1:1: the AI list's Needs you square takes an ink edge to read at 3:1. */
+  --hx-mark-needs-edge: var(--hx-ink);
+
+  --hx-bg: #f5f6f4;
+  --hx-card: #fff;
+  --hx-raised: #fff;
+  --hx-fill: #ecefec;
+  --hx-sec-bg: var(--hx-fill);
+  --hx-input-bg: var(--hx-card);
+  --hx-grey: var(--hx-fill);
+  --hx-bubble-plate: var(--hx-fill);
+  --hx-table-head-bg: #f7f8f6;
+  --hx-ledger-head-bg: var(--hx-table-head-bg);
+  --hx-faq-well: var(--hx-card);
+  --hx-topbar-search-bg: var(--hx-bg);
+  --hx-ink: #141514;
+  --hx-heading: var(--hx-ink);
+  --hx-on-ink: #fff;
+  --hx-do-text: var(--hx-ink);
+  --hx-muted-text: #4f5553;
+  --hx-muted-fill: #717874;
+  --hx-faint: #5f6561;
+  --hx-code-blue: var(--hx-ink);
+  --hx-code-purple: #713991;
+  --hx-code-pink: #a52559;
+  --hx-line: rgb(18 23 21 / 11.3%);
+  --hx-line-2: rgb(18 23 21 / 7%);
+  --hx-line-strong: #727976;
+  --hx-panel-line: #ccd1cc; /* the top bar's bottom line: 1.39:1 or more on the bar and on the page (kit/theme/rules.ts) */
+  --hx-rule: #e3e6e3;
+  --hx-field-line: var(--hx-line-strong);
+  --hx-frame: var(--hx-line-strong);
+  --hx-hover: rgb(14 22 20 / 5.5%); /* a hovered row stays as far from the card as the default look keeps it */
+  --hx-selected: rgb(14 22 20 / 8%);
+
+  /* Blue is reserved for links, focus and the 3 px selection bar. Written out, not read from --hx-blue or --hx-focus
+     (lint: only tokens.css may pass blue between tokens). */
+  --hx-blue: #154cc0;
+  --hx-blue-text: #154cc0;
+  --hx-blue-hover: #0e3599;
+  --hx-focus: #124bd9;
+  --hx-selected-bar: #124bd9;
+
+  --hx-btn-text: var(--hx-ink);
+  --hx-btn-icon: var(--hx-ink);
+  --hx-btn-plate: var(--hx-card);
+  --hx-btn-plate-hover: #f0f2ef;
+  --hx-btn-plate-press: #e1e5e1;
+  --hx-btn-line: var(--hx-line-strong);
+  --hx-btn-line-hover: var(--hx-ink);
+  --hx-btn-pager-hover: var(--hx-fill);
+  --hx-tog-track: var(--hx-fill);
+  --hx-tog-thumb: var(--hx-card);
+  --hx-switch-line: var(--hx-field-line);
+  --hx-tog-on-line: var(--hx-muted-fill); /* the selected segment's frame: 3:1 or more on the track, the thumb, the card,
+                                             the page and the thumb's shadow, light and dark */
+
+  /* The rail and header form a quiet frame around the sky. */
+  --hx-sidebar: var(--hx-card);
+  --bottom-nav-bg: var(--hx-sidebar);
+  --nav-ink: var(--hx-ink);
+  --nav-text: #363b39;
+  --nav-muted: var(--hx-faint);
+  --nav-rule: var(--hx-line);
+  --nav-hover: var(--hx-hover);
+  --nav-pick: #eff1ee;
+  --nav-pick-ink: var(--hx-ink);
+  --nav-pick-bar: var(--hx-selected-bar);
+  --nav-pick-line: var(--hx-line-2);
+  --nav-count-bg: var(--hx-fill);
+  --nav-pick-count-bg: var(--hx-card);
+
+  /* Red means danger, orange warns and green confirms. */
+  --hx-ok: #00633e;
+  --hx-ok-t: #dff7ea;
+  --hx-warn-fill: #e27a13;
+  --hx-warn-text: #894100;
+  --hx-warn-t: #fff0dd;
+  --hx-danger-text: #b1231b;
+  --hx-danger-t: #ffebe7;
+  --hx-notice-calm-bar: var(--hx-muted-fill);
+  --hx-notice-warn: var(--hx-warn-t);
+  --hx-notice-warn-line: #dfa66e;
+  --hx-notice-ok: var(--hx-ok-t);
+  --hx-tag-ok-ink: var(--hx-ok);
+  --hx-tag-ok-dot: #008654;
+  --hx-tag-ok-bg: var(--hx-ok-t);
+  --hx-tag-warn-ink: var(--hx-warn-text);
+  --hx-tag-warn-bg: var(--hx-warn-t);
+  --hx-tag-warn-dot: #b15400;
+  --hx-tag-bad-ink: var(--hx-danger-text);
+  --hx-tag-bad-bg: var(--hx-danger-t);
+  --hx-tag-bad-dot: #da392b;
+  --hx-tag-neutral-ink: var(--hx-muted);
+  --hx-tag-neutral-bg: var(--hx-fill);
+  --hx-tag-neutral-edge: var(--hx-panel-line);
+
+  --hx-app: #171918;
+  --hx-verdict-bg: #141614;
+  --hx-verdict-warn: #ffb866;
+  --hx-verdict-good: #74efaa;
+  --hx-feature-good: var(--hx-ok);
+}
+
+/* Night. Neutral raised surfaces leave the colour to the aurora. */
+:root[data-hx-look="fresh"][data-hx-theme="dark"] {
+  --sh-control: inset 0 1px 0 rgb(255 255 255 / 7%), 0 2px 0 rgb(0 0 0 / 38%);
+  --sh-surface: inset 0 1px 0 rgb(255 255 255 / 4%), 0 14px 28px -12px rgb(0 0 0 / 48%);
+  --sh-pop: 0 2px 0 rgb(0 0 0 / 40%), 0 6px 15px rgb(0 0 0 / 38%);
+  --hx-acc-soft: #343817;
+  --hx-count-line: var(--hx-acc);
+  --hx-btn-primary-line: var(--hx-acc);
+
+  /* The lime square reads on the night grounds on its own. */
+  --hx-mark-needs-edge: transparent;
+  --hx-bg: #101114;
+  --hx-card: #1b1c20;
+  --hx-raised: #23252a;
+  --hx-fill: #2c2e33;
+  --hx-input-bg: #141519;
+  --hx-table-head-bg: #222428;
+  --hx-faq-well: #17181c;
+  --hx-ink: #f8faf7;
+  --hx-on-ink: #141519;
+  --hx-muted-text: #c0c4ca;
+  --hx-muted-fill: #969da6;
+  --hx-faint: #acb2ba;
+  --hx-code-purple: #d0a9ff;
+  --hx-code-pink: #ff95bc;
+  --hx-line: rgb(244 248 255 / 13%);
+  --hx-line-2: rgb(244 248 255 / 8%);
+  --hx-line-strong: #848b94;
+  --hx-panel-line: #393c42;
+  --hx-rule: #323439;
+  --hx-hover: rgb(244 248 255 / 6%);
+  --hx-selected: rgb(244 248 255 / 10%);
+  --hx-blue: #94baff;
+  --hx-blue-text: #94baff;
+  --hx-blue-hover: #bed7ff;
+  --hx-focus: #87b0ff;
+  --hx-selected-bar: #87b0ff;
+  --hx-btn-plate: #2a2d31;
+  --hx-btn-plate-hover: #373a40;
+  --hx-btn-plate-press: #444850;
+  --hx-tog-track: var(--hx-bg);
+  --hx-tog-thumb: var(--hx-fill);
+  --hx-sidebar: #16171b;
+  --nav-text: #d4d7dd;
+  --nav-pick: #303339;
+  --nav-pick-count-bg: var(--hx-bg);
+  --hx-ok: #72e8aa;
+  --hx-ok-t: #15362a;
+  --hx-warn-fill: #ff952f;
+  --hx-warn-text: #ffb768;
+  --hx-warn-t: #402a19;
+  --hx-danger-text: #ff968a;
+  --hx-danger-t: #421e20;
+  --hx-notice-warn-line: #865020;
+  --hx-tag-ok-dot: #50d992;
+  --hx-tag-warn-dot: #ffa143;
+  --hx-tag-bad-dot: #ff695b;
+  --hx-tag-neutral-bg: #373b42;
+  --hx-tag-neutral-edge: #545963;
+  --hx-app: #0b0c10;
+  --hx-verdict-bg: #08090d;
+  --hx-verdict-edge: #a5adb7;
+  --hx-verdict-warn: #ffb563;
+  --hx-feature-good: var(--hx-ok);
+}

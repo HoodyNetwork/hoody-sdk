@@ -31,8 +31,8 @@ describe('useCountdown', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it('counts the seconds down once a second and stops at 0, never below', () => {
-    const { result } = run(T0 + 5000);
+  it('counts the seconds down once a second and stops at 0, never below; at 0 its timer is gone', () => {
+    const { result, seen } = run(T0 + 5000);
     expect(result.current).toBe(5);
     act(() => void vi.advanceTimersByTime(1000));
     expect(result.current).toBe(4);
@@ -40,9 +40,12 @@ describe('useCountdown', () => {
     expect(result.current).toBe(1);
     act(() => void vi.advanceTimersByTime(1000));
     expect(result.current).toBe(0);
+    // The wait ran out with `until` still set (only the next write resets it): no tick re-renders the page any more.
+    expect(vi.getTimerCount()).toBe(0);
+    const renders = seen.length;
     act(() => void vi.advanceTimersByTime(3000));
     expect(result.current).toBe(0);
-    expect(vi.getTimerCount()).toBe(1);
+    expect(seen.length).toBe(renders);
   });
 
   it('a part of a second left counts as the whole second: 500 ms shows 1, 1500 ms shows 2', () => {

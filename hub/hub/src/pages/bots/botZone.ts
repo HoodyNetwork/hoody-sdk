@@ -2,10 +2,8 @@
 // platformDomain (lib/domain-utils.ts).
 //
 // Contract, in plain words:
-//   - botZoneFor and platformDomain give what the SDK's give for the same input. botZone.test.ts compares their
-//     bodies with the SDK source where that tree exists, and checks the answers everywhere.
-//   - botZoneFor stays the SDK's first-match chain, production first, the second zone written relative to the
-//     platform: never a map or a list. Keep the body the same as the SDK's.
+//   - botZoneFor and platformDomain give what the SDK's give for the same input.
+//   - botZoneFor is a first-match chain, production first: never a map or a list.
 //   - zoneOfApiHost gives the zone of the platform an API host belongs to (the page's realm API domain, such as
 //     api.<platform>), or '' when the host is empty or its platform has no Bot zone. It never guesses a zone.
 
@@ -24,7 +22,6 @@ const REALM_API_PREFIX = /^[a-f0-9]{24}\.api\./i;
 /** The Bot zone of a platform domain, or undefined when the platform has none. */
 export function botZoneFor(platform: unknown): string | undefined {
   if (platform === 'hoody.com') return BOT_URL_ZONE;
-  if (platform === BUILD_PLATFORM_DOMAIN) return 'bots.' + platform;
   return undefined;
 }
 

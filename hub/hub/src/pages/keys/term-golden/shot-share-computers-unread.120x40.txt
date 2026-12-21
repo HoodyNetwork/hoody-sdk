@@ -37,4 +37,4 @@ Account                │ ▸ Never included                                   
  Support             2 │ │ 203.0.113.7, 198.51.100.0/24
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │ Whole realm · See only · ends Nov 18                                        [Cancel]   Review
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

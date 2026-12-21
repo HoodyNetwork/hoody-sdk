@@ -46,7 +46,7 @@ import {
   type TableGroup,
 } from '@kit';
 import { alive, capture, hostEnv, hubSiteOrigin, identityEpoch, officialPageSite, useCore, type Ctx } from '@core';
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   type Box,
   type Change,
@@ -74,7 +74,6 @@ import { links as homeLinks } from '../../home/links';
 import { links as keyLinks } from '../../keys/links';
 import { links as supportLinks } from '../../support/links';
 import { usePageViews, useTabUnread } from './PageTabs';
-import { SignOutAction } from './SignOutAction';
 import s from './Inbox.module.css';
 import { cardsRow, hintRow, isolated, kindMark, metaWord, noticeBody, rowSentence, titleMarks } from './noticeBits';
 import { shortWhen } from './when';
@@ -307,7 +306,7 @@ export function Inbox() {
       computers: computerLinks.list,
       projects: computerLinks.projects,
       servers: computerLinks.servers,
-      setup: homeLinks.setup,
+      viewStatus: homeLinks.setup,
       reservations: billingLinks.servers({ tab: 'reservations' }),
       subscriptions: billingLinks.subscriptions,
       wallet: billingLinks.view('wallet'),
@@ -563,17 +562,19 @@ export function Inbox() {
     }),
     [t, now, waiting, oldestFirst],
   );
-  const view = useDataView<Notice>({
-    rows,
-    columns,
-    getRowId: (n) => n.id,
-    // A fold answers for every notice in it: a search finds it by any of their sentences.
-    search: (n) => [n.title, kindLabel(n), ...membersOf(n).map((m) => noticePlainText(m.message))],
-    filters: [
+  // The search and the filters are stable, as the data view asks: new ones each render ran its whole match, facets and
+  // groups again.
+  // A fold answers for every notice in it: a search finds it by any of their sentences.
+  const search = useCallback(
+    (n: Notice) => [n.title, t(`kind.${eventOf(n).kind}`), ...(feed?.folds.get(n.id)?.members ?? [n]).map((m) => noticePlainText(m.message))],
+    [t, feed],
+  );
+  const filters = useMemo(
+    () => [
       {
         id: 'type',
         label: t('h.filter.type'),
-        value: (n) => eventOf(n).kind,
+        value: (n: Notice) => eventOf(n).kind,
         options: KINDS.map((k) => ({
           value: k,
           label: t(`kind.${k}`),
@@ -582,10 +583,18 @@ export function Inbox() {
       {
         id: 'look',
         label: t('h.filter.look'),
-        value: (n) => (eventOf(n).level === 'needs' ? '1' : '0'),
+        value: (n: Notice) => (eventOf(n).level === 'needs' ? '1' : '0'),
         options: [{ value: '1', label: t('h.filter.lookOnly') }],
       },
     ],
+    [t],
+  );
+  const view = useDataView<Notice>({
+    rows,
+    columns,
+    getRowId: (n) => n.id,
+    search,
+    filters,
     sort: '-when',
     ...(multiGroup ? { group } : {}),
     pageSize: 25,
@@ -927,7 +936,7 @@ export function Inbox() {
       toolbar={noAccess ? undefined : rowNotice}
       list={
         noAccess ? (
-          <NoAccessState title={t('token.title')} body={t('token.body')} action={<SignOutAction />} />
+          <NoAccessState title={t('token.title')} body={t('token.body')} signOut />
         ) : (
         <>
           {showCards && cardsRow(<ActionCards label={t('cards.label')} cards={cards} equal />)}

@@ -157,7 +157,7 @@ export const SERVER_FRAMES = {
   'vad.start': { req: { utt: 'int' }, opt: {} },
   'vad.end': { req: { utt: 'int' }, opt: {} },
   'transcript.partial': { req: { utt: 'int', text: 'str' }, opt: {} },
-  'transcript.final': { req: { utt: 'int', text: 'str' }, opt: { message_id: 'str', no_speech: 'str', rejected: 'str', failed: 'str', error: 'obj' } },
+  'transcript.final': { req: { utt: 'int', text: 'str' }, opt: { conn: 'str', message_id: 'str', no_speech: 'str', rejected: 'str', failed: 'str', error: 'obj' } },
   'reply.provisional': { req: { turn_id: 'str', seq: 'int', text: 'str' }, opt: {} },
   'reply.invalidate': { req: { turn_id: 'str', from_raw: 'int' }, opt: {} },
   'reply.final': { req: { turn_id: 'str', text: 'str', spoken: 'boolstr' }, opt: { reason: 'str', truncated: 'bool', own: 'bool', failure: 'str', error: 'obj' } },
@@ -193,7 +193,9 @@ export type ServerFrame =
   | { type: 'session'; epoch: number; conn: string; in_rate: number; out_rate: number; vad: boolean; speak?: boolean; play_lead?: boolean }
   | { type: 'vad.start' | 'vad.end' | 'busy'; utt: number }
   | { type: 'transcript.partial'; utt: number; text: string }
-  | { type: 'transcript.final'; utt: number; text: string; message_id?: string; no_speech?: string; rejected?: string; failed?: string; error?: VoiceError }
+  /** `conn`: present only for an utterance spoken on an earlier connection before this one took over (that connection's id;
+   *  `utt` is then that connection's number, not this one's). */
+  | { type: 'transcript.final'; utt: number; text: string; conn?: string; message_id?: string; no_speech?: string; rejected?: string; failed?: string; error?: VoiceError }
   | { type: 'reply.provisional'; turn_id: string; seq: number; text: string }
   | { type: 'reply.invalidate'; turn_id: string; from_raw: number }
   | { type: 'reply.final'; turn_id: string; text: string; spoken: boolean | 'partial' | 'unknown'; reason?: string; truncated?: boolean; own?: boolean; failure?: string; error?: VoiceError }

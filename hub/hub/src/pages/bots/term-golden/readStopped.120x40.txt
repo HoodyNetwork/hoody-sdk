@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Bots                                                                    [Use with your agent]
+ Computers             │  Answer requests, follow tasks and choose who can reach your Bots.
+ Files                 │
+▌Bots                  │
+ Email               3 │
+ Domains               │  · Make your first Bot
+ Board                 │    A Bot is an assistant on one of your computers. It can take on tasks and
+ Demo                  │    ask before risky steps.
+ Vault                 │
+                       │     + New Bot   How to connect  What a Bot can do
+On atlas ▾             │    Talk to it here, in Telegram, Slack or Discord, or from any app, agent
+ Programs              │    or program that speaks HTTP, including OpenAI, Anthropic and MCP
+ Schedules             │    clients.
+ Scripts               │
+ Logs                  │
+ Tunnels               │  Questions
+ Notes                 │  ▸ What is a Bot, and where does it run?
+ AI                    │  ▸ What is the default Bot of a realm?
+ VMs                   │  ▸ What is a link, and what do keys do?
+                       │  ▸ What do Other websites (CORS) and the call limits mean?
+                       │  ▸ What does Allow everything do, and what does mixed mean?
+                       │  ▸ Who becomes the owner of a chat app, and how do others join?
+                       │  ▸ What does the warning that privacy is on mean?
+                       │  ▸ What does the Bot read in a group?
+                       │  ▸ Which model answers me, and which do the Bot's helpers use?
+Account                │  ▸ Can a Bot run on Claude Code instead of a Hoody AI model?
+ Plans & Billing       │  ▸ What is the file that Save as HTML makes?
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -188,6 +188,9 @@ function NotReady({ state, status, error, realm, computer, onRetry }: { state: L
 }
 
 const pcol = createColumnHelper<ProjectRow>();
+/** What the projects' search box matches: the name and the folder the name cell shows (the folder has no column of its own,
+ *  so a list of column ids would never search it). */
+const projectSearch = (r: ProjectRow): readonly string[] => [r.name, r.root];
 
 function Projects({ header, band, q, realm, onOpen }: {
   header: { title: string; subtitle: string };
@@ -228,7 +231,7 @@ function Projects({ header, band, q, realm, onOpen }: {
     columns,
     // The realm-wide row's key is '' (a row id is never empty; the agent's project keys read 'v1:<hex>').
     getRowId: (r) => (r.key === '' ? '~wide' : r.key),
-    search: ['name', 'root'],
+    search: projectSearch,
     sort: '-memories',
     pageSize: 50,
     param: 'p',

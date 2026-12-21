@@ -9,6 +9,9 @@ const pick = (computer: string, program: string, session?: string) => [
 ];
 
 export default [
+  { name: 'buyer', state: 'buyer', realm: 'all', computer: false, click: 'Add a program', extra: ['390-dark'] },
+  { name: 'eligible', state: 'eligible', realm: 'all', computer: false, click: 'Add a program', extra: ['390-dark'] },
+  { name: 'availability-unread', state: 'availabilityUnread', realm: 'all', computer: false, click: 'Add a program', extra: ['390-dark'] },
   { name: 'first-visit', waitForText: 'Put your computers side by side' },
   // The strip with several Boards and two tiles: the room above the strip, under it and around the tiles. Two Boards are
   // made from the Boards menu (the strip's on a wide screen, the bottom row's on a phone, which draws no strip), then

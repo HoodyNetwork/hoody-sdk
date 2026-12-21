@@ -3,8 +3,8 @@
 ▌Computers             │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
  Files                 │
  Bots                  │  ‹ Computers  Esc
- Email               3 │  atlas  ● Stopped  Current computer                                            [Go to n12] [⋯]
- Domains               │  SG n12 · Singapore · Home base · █  Personal
+ Email               3 │  atlas  ● Stopped  Current computer                                    [Go to Swift Otter] [⋯]
+ Domains               │  SG Swift Otter · Singapore · Home base · █  Personal
  Board                 │
  Demo                  │   Overview   Connect   Permissions   Ports & addresses   Desktop   Network   Run    3 ›
  Vault                 │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
@@ -17,24 +17,24 @@ On atlas ▾             │  │   again.                                      
  Tunnels               │  │ ·State Stopped                                                                           │█
  Notes                 │  │ CPU 4 dedicated cores                                                                    │█
  AI                    │  │ Memory 8 GB                                                                              │█
- VMs                   │  │ Disk 200 GB                                                                              │█
+ VMs                   │  │ Disk 200 GB                                                                              │▀
                        │  │ Turn on Show usage to read CPU, memory and disk.                                         │
                        │  │ SSH address  atlas.ssh.cloud.example  ⧉ copy                                             │
-                       │  │ CPU and memory are shared with the other computers on n12; none is reserved for this     │
-                       │  │ one. Disk space comes from the same server, and a computer can have its own disk limit.  │
+                       │  │ CPU and memory are shared with the other computers on Swift Otter; none is reserved for  │
+                       │  │ this one. Disk space comes from the same server, and a computer can have its own disk    │
+                       │  │ limit.                                                                                   │
                        │  └──────────────────────────────────────────────────────────────────────────────────────────┘
-                       │
-Account                │  ── Open on atlas ───────────────────────────────────────────────────────────────────────────
- Plans & Billing       │          Terminal                                       Desktop
- Referrals             │          Expired                                        Expired
- Keys and tokens       │          Files                                          Browser
- API                   │          Expired                                        Expired
- Notifications      26 │          Agent                                          Website
- Account               │          Expired                                        Expired
-                       │          SSH
- + Rent servers        │          Connect ›
- Guide                 │
+Account                │
+ Plans & Billing       │  ── Open on atlas ───────────────────────────────────────────────────────────────────────────
+ Referrals             │          Terminal                                       Desktop
+ Keys and tokens       │          Expired                                        Expired
+ API                   │          Files                                          Browser
+ Notifications      26 │          Expired                                        Expired
+ Account               │          Agent                                          Website
+                       │          Expired                                        Expired
+ + Rent servers        │          SSH
+ Guide                 │          Connect ›
  Support             2 │
-                       │  ── On atlas ─────────────────────────────────  ── Access ───────────────────────────────────
-hub.example.test       │   Programs              None: it has expired ›  [Access of atlas: Has access rules]
+                       │
+hub.example.test       │  ── On atlas ─────────────────────────────────  ── Access ───────────────────────────────────
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

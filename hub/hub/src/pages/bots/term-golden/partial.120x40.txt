@@ -7,34 +7,34 @@
  Domains               │  on 1 computer    Show          Show           Show
  Board                 │
  Demo                  │  / Search                   Filters ▾                    11 Bots  [↻ Refresh]  View options ▾█
- Vault                 │  i boreal: Starting. Its Bots show here when it runs.                                        █
-                       │  ────────────────────────────────────────────────────────────────────────────────────────────█
-On atlas ▾             │  ! cinder: Couldn't read this computer's Bots.                                      Try again█
- Programs              │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Schedules             │                                                                                              █
- Scripts               │  ▌ C Chief                                                      ● Waiting for you [Answer] ⋯██
- Logs                  │      Waiting for an answer or approval · Runs the team day: triage, approvals and summaries ██
- Tunnels               │       · atlas · Acme client · Model Hoody Free                                              ██
- Notes                 │      Telegram Slack Discord                                                                 ██
- AI                    │       Public link                                                                           ██
- VMs                   │    S Support                                                            ● Working          ⋯██
-                       │      … Working on a reply · Answers questions about the shop and drafts replies             ██
-                       │       · atlas · Acme client · Model Hoody Free                                              ██
-                       │      Discord                                                                                ██
+ Vault                 │  !  ▸ 1 computer is starting. 1 computer didn’t answer in time.         Retry failed requests█
+                       │                                                                                              █
+On atlas ▾             │  ▌ C Chief                                                      ● Waiting for you [Answer] ⋯██
+ Programs              │      Waiting for an answer or approval · Runs the team day: triage, approvals and summaries ██
+ Schedules             │       · atlas · Acme client · Model Hoody Free                                              ██
+ Scripts               │      Telegram Slack Discord                                                                 ██
+ Logs                  │       Public link                                                                           ██
+ Tunnels               │    S Support                                                            ● Working          ⋯██
+ Notes                 │      … Working on a reply · Answers questions about the shop and drafts replies             ██
+ AI                    │       · atlas · Acme client · Model Hoody Free                                              ██
+ VMs                   │      Discord                                                                                ██
                        │    D Digest                                                  ● 2 messages waiting          ⋯██
                        │      2 messages to read next · Writes the daily summary of what changed                     ██
                        │       · atlas · Acme client · Model Hoody Free                                              ██
-Account                │      Hub only                                                                               ██
- Plans & Billing       │    N Notes                                                                 ● Idle          ⋯█
- Referrals             │      Last active 19 days ago · Files meeting notes where they belong · atlas · Personal     █
- Keys and tokens       │       · Model Hoody Free                                                                    █
- API                   │      Hub only                                                                               █
- Notifications      26 │    H Helper 1                                                              ● Idle          ⋯█
- Account               │      Last active 20 days ago · Short-lived task helper · atlas · Acme client                █
-                       │       · Model Hoody Free                                                                    █
- + Rent servers        │      Hub only                                                                               ░
- Guide                 │    H Helper 3                                                              ● Idle          ⋯░
- Support               │      Last active 20 days ago · Short-lived task helper · atlas · Acme client                ░
-                       │       · Model Hoody Free                                                                    ░
-hub.example.test       │      Hub only                                                                               ░
+                       │      Hub only                                                                               ██
+                       │    N Notes                                                                 ● Idle          ⋯██
+                       │      Last active 19 days ago · Files meeting notes where they belong · atlas · Personal     ██
+Account                │       · Model Hoody Free                                                                    ██
+ Plans & Billing       │      Hub only                                                                               ██
+ Referrals             │    H Helper 1                                                              ● Idle          ⋯█
+ Keys and tokens       │      Last active 20 days ago · Short-lived task helper · atlas · Acme client                █
+ API                   │       · Model Hoody Free                                                                    █
+ Notifications      26 │      Hub only                                                                               ░
+ Account               │    H Helper 3                                                              ● Idle          ⋯░
+                       │      Last active 20 days ago · Short-lived task helper · atlas · Acme client                ░
+ + Rent servers        │       · Model Hoody Free                                                                    ░
+ Guide                 │      Hub only                                                                               ░
+ Support               │    H Helper 5                                                              ● Idle          ⋯░
+                       │      Last active 20 days ago · Short-lived task helper · atlas · Acme client                ░
+hub.example.test       │       · Model Hoody Free                                                                    ░
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

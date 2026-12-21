@@ -10,8 +10,8 @@ import type { Server } from './types';
 
 const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // The source computer's own server: a copy is offered only that one (logic.ts copyRoom).
-const servers: Server[] = [{ id: computers[0]!.server_id ?? 's1', name: 'paris-1', place: 'Paris, France', cc: 'FR', cpu: 4, ram: 8, disk: 80, free: false, days: null, status: 'active', cap: null }];
-const serverButton = (d: HTMLElement) => within(d).getByRole('button', { name: new RegExp(`${esc(strings['field.server'])}$`) });
+const servers: Server[] = [{ id: computers[0]!.server_id ?? 's1', name: 'paris-1', displayName: 'Swift Otter', place: 'Paris, France', cc: 'FR', cpu: 4, ram: 8, disk: 80, free: false, days: null, status: 'active', cap: null }];
+const server = (d: HTMLElement) => within(d).getByRole('radio', { name: /Paris.*4.*8 GB.*Swift Otter/, checked: true });
 
 describe('Get a computer: a copy names its server as the new form does', () => {
   it('the picked server shows flag, name and place in both forms', async () => {
@@ -19,16 +19,11 @@ describe('Get a computer: a copy names its server as the new form does', () => {
     const p = definePage({ id: 'computers', path: '/computers', title: 'title', description: 'harness', nav: { group: 'main', order: 20, icon: 'computer', label: 'nav' }, layout: 'list-detail', load: async () => ({ default: Harness }), status: 'preview', sensitive: false, strings });
     await renderPage(p, { path: '/computers' });
     const d = await screen.findByRole('dialog', { name: strings['create.title'] }, { timeout: 8000 });
-    const shown = `${countryFlag('FR')} paris-1 · Paris`;
-    expect(shown.startsWith('paris')).toBe(false);
-    const serverRow = d.querySelector('[data-create-row="server"]') as HTMLElement;
-    const picked = await within(serverRow).findByRole('radio', { name: /^paris-1/ });
-    expect(picked).toHaveTextContent('paris-1');
-    expect(picked).toHaveTextContent('Paris');
+    expect(server(d)).toHaveTextContent(countryFlag('FR'));
     const src = computers[0]!;
     await userEvent.click(within(within(d).getByRole('radiogroup', { name: strings['create.from'] })).getByRole('radio', { name: new RegExp(`^${esc(strings['create.fromCopy'])}`) }));
     await userEvent.click(within(within(d).getByRole('radiogroup', { name: strings['create.copyFrom'] })).getByRole('radio', { name: new RegExp(`^${esc(src.name)}`) }));
     await waitFor(() => expect((within(d).getByLabelText(strings['field.name']) as HTMLInputElement).value).toBe(`${src.name}-copy`));
-    await waitFor(() => expect(serverButton(d)).toHaveTextContent(shown));
+    await waitFor(() => expect(server(d)).toHaveTextContent(countryFlag('FR')));
   }, 40000);
 });

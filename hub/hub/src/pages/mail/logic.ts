@@ -75,6 +75,9 @@ export interface UsageItem {
   readonly effectiveMax?: number;
   readonly rampNextAt?: number;
   readonly custom?: boolean;
+  /** The next plan above the account's that allows more of this (`free`: a free server's plan). Absent when none does,
+   *  when the limit is set for the account itself, or for a key limited to one realm. */
+  readonly unlockedBy?: string;
 }
 /** How long Trash is kept when neither the mailbox nor its plan says (the store's DEFAULT_TRASH_DAYS). */
 export const TRASH_DAYS_DEFAULT = 30;
@@ -165,6 +168,10 @@ function parseUsageItem(r: unknown): UsageItem | null | 'skip' {
     if (s === null) return null;
     out.custom = s === 'custom';
   }
+  if (r.unlocked_by !== undefined && r.unlocked_by !== null) {
+    if (typeof r.unlocked_by !== 'string' || r.unlocked_by === '') return null;
+    out.unlockedBy = r.unlocked_by;
+  }
   return out;
 }
 
@@ -223,6 +230,60 @@ export function limitState(it: UsageItem | undefined): LimitState {
   const max = it.effectiveMax ?? it.max;
   if (it.used >= max) return 'full';
   return max > 0 && it.used / max >= 0.9 ? 'near' : 'room';
+}
+/** A mailbox needs a server first: the account holds no server (plan `no_server`), its mailbox ceiling was set to 0 (the
+ *  ordinary no-server plan has one mailbox: only a ceiling configured as zero says this) and a free server's plan has
+ *  some (`unlocked_by: 'free'`). False while the usage is not read, for a key limited to one realm (it is told no plan)
+ *  and on every other plan: their words stay as they are. */
+export function needsServer(u: Usage | null | undefined): boolean {
+  const it = u?.items.get('max_mailboxes');
+  return u?.tier === 'no_server' && it !== undefined && (it.effectiveMax ?? it.max) === 0 && it.unlockedBy === 'free';
+}
+/** Receive only: the caller's own sending mode is `none` (whatever mailbox the email would go from: the API checks the
+ *  sender's own mode as well as the mailbox owner's). False while the usage is not read. */
+export function receiveOnly(u: Usage | null | undefined): boolean {
+  return sendingMode(u) === 'none';
+}
+/** A free server would let this account send: plan `no_server`, sending mode `none`, and the API names a free server's
+ *  plan as the one that unlocks sending (`sending_mode` item, `unlocked_by: 'free'`). False for hidden or missing plan
+ *  data (a key limited to one realm is told no plan) and for a restriction set for the account itself (no unlock). */
+export function freeServerSends(u: Usage | null | undefined): boolean {
+  return u?.tier === 'no_server' && receiveOnly(u) && u.items.get('sending_mode')?.unlockedBy === 'free';
+}
+/** A free server would give this account more mailboxes: a configured zero (needsServer), or plan `no_server` with its
+ *  mailbox count full or near and a free server's plan naming more (`unlocked_by: 'free'`). False while the count is not
+ *  known (a key limited to one realm), on every other plan, and for a ceiling set for the account itself. */
+export function freeServerMailboxes(u: Usage | null | undefined): boolean {
+  if (needsServer(u)) return true;
+  const it = u?.items.get('max_mailboxes');
+  const st = limitState(it);
+  return u?.tier === 'no_server' && it?.unlockedBy === 'free' && (st === 'full' || st === 'near');
+}
+/** The lower plans whose own account allowance the API also charges when the person sends from a mailbox shared with
+ *  them (the free server's plan, and a no-server plan staff let send). */
+const ACTOR_CHARGED_TIERS: readonly string[] = ['free', 'no_server'];
+/** Whether the person's own daily account count and recipient ceiling apply to a send from this mailbox: their own
+ *  mailbox (or none picked yet), or one shared with them while their own plan is one the API charges as well. An
+ *  editor on another plan sends under the owner's counts only; a plan not told (a key limited to one realm) is not
+ *  assumed: the API decides. */
+/** Whether the person's own sending hold stops a send from a mailbox they hold `role` on. On their own mailbox (or none
+ *  picked yet) every hold does. On a mailbox shared with them every hold does too, the kill switch included, except
+ *  the send pool's low-pool pause (`pool_low`): it is about the pool their own mailboxes send through, and a shared
+ *  mailbox sends through its owner's (the API skips it for such a send). The usage read names `pool_low` only when no
+ *  other hold is open. */
+export function heldFor(u: Usage | null | undefined, role: Role | undefined): boolean {
+  if (u?.sending.held !== true) return false;
+  if (role === undefined || role === 'owner') return true;
+  return u.sending.reasonCode !== 'pool_low';
+}
+/** Whether a hold stops every send the person could make: held, and no mailbox shared with them that the hold leaves
+ *  free (`sharedEditable`: an active mailbox of another owner they may send from). */
+export function heldEverywhere(u: Usage | null | undefined, sharedEditable: boolean): boolean {
+  return heldFor(u, 'owner') && (!sharedEditable || heldFor(u, 'edit'));
+}
+export function actorLimitsApply(u: Usage | null | undefined, role: Role | undefined): boolean {
+  if (role === undefined || role === 'owner') return true;
+  return u?.tier !== undefined && ACTOR_CHARGED_TIERS.includes(u.tier);
 }
 /** Whether a feature key allows its feature (false when unknown: a control stays off with its reason). */
 export function allows(u: Usage | null | undefined, key: LimitKey): boolean {
@@ -917,11 +978,41 @@ export interface DailyCapHit {
   readonly mb: string;
   readonly n: number;
   readonly day: number | null;
+  /** The count refused is the person's own account count (their own mailbox's account, or their own count read again
+   *  after a send from a shared mailbox): it stops every mailbox their own count applies to, not only `mb`. */
+  readonly caller?: boolean;
 }
-/** Whether a refused daily count still stops this draft: the same mailbox, the same day, and at least as many recipients
- *  (each recipient takes one from the count, so fewer may still fit). */
-export function capStillHit(hit: DailyCapHit | null, now: { mb: string | undefined; n: number; day: number | null }): boolean {
-  return hit !== null && hit.mb === now.mb && hit.day === now.day && now.n >= hit.n;
+/** Whether a refused daily count still stops this draft: the same day, at least as many recipients (each recipient takes
+ *  one from the count, so fewer may still fit), and the same mailbox, or any mailbox the person's own count applies to
+ *  (`actorLimits`) when the refused count was their own account's. Another owner's count stays on its own mailbox: the
+ *  person can switch to another one. */
+export function capStillHit(hit: DailyCapHit | null, now: { mb: string | undefined; n: number; day: number | null; actorLimits?: boolean }): boolean {
+  return hit !== null && (hit.mb === now.mb || (hit.caller === true && now.actorLimits === true)) && hit.day === now.day && now.n >= hit.n;
+}
+/** What a fresh read of the person's own usage says about a daily-count refusal: 'clear' (the person's own count that
+ *  was refused takes the draft again), 'caller' (the person's own account count is used up: it stops every mailbox it
+ *  applies to), or 'keep' (another owner's count, or one the person cannot see: it stays on the refused mailbox for the
+ *  day). A shared mailbox's refusal once read as the person's own count (`caller`) clears on room like their own.
+ *  `owned`: the draft went from the person's own mailbox; `actorLimits`: the person's own counts applied to it. */
+export function capAfterRead(
+  hit: Pick<DailyCapHit, 'scope' | 'n' | 'caller'> & { readonly owned: boolean; readonly actorLimits: boolean },
+  fresh: { readonly sends: UsageItem | undefined; readonly mbUse: Pick<MailboxUse, 'sendsToday' | 'sendsMax'> | undefined },
+): 'clear' | 'caller' | 'keep' {
+  const fits = (r: ReturnType<typeof sendRoom>) => r.left !== null && !r.full && !r.short;
+  if (hit.scope === 'mailbox') {
+    // A mailbox's own count is told only for the person's own mailboxes.
+    if (!hit.owned || fresh.mbUse === undefined || fresh.mbUse.sendsMax <= 0) return 'keep';
+    return fits(sendRoom(undefined, fresh.mbUse, hit.n)) ? 'clear' : 'keep';
+  }
+  // The account's count: on the person's own mailbox it is theirs whatever the read says; a count not told stays.
+  if (!hit.actorLimits || fresh.sends?.used === undefined) return hit.owned ? 'caller' : 'keep';
+  const room = fits(sendRoom(fresh.sends, undefined, hit.n));
+  // The person's own count was the refusal (their own mailbox, or a shared one whose earlier read showed their count
+  // used up): room now clears it, as on reset.
+  if (hit.owned || hit.caller === true) return room ? 'clear' : 'caller';
+  // A shared mailbox never read as the person's count: used up now, it is theirs ('caller'); room in it means the
+  // owner's count was refused, so the refusal stays on that mailbox alone.
+  return room ? 'keep' : 'caller';
 }
 /** Whether the day's count cannot take this draft: each recipient takes one, and a send has at least one. */
 export function sendsWontFit(sends: UsageItem | undefined, nRcpt: number): boolean {

@@ -1,6 +1,7 @@
 // SessionTab (Details → Session): the live/fixed split, busy refusals, the session-only model switch and
 // its `persisted` / default-changed words, the product's own agents never offered, and the unknown-outcome rule (a change is sent once; "Saved" only when the
 // read-back shows it; a lost answer is "may have gone through" with Check again, which sends nothing).
+import { useEffect } from 'react';
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -1003,6 +1004,31 @@ describe('Details → Session: the busy help beside the Claude Code gate', () =>
 });
 
 describe('Details → Session: the agent', () => {
+  it('New agent sits under the agent picker when the caller gives a place to make one: a press asks the caller once and sends nothing', async () => {
+    const onNewAgent = vi.fn();
+    render(<SessionTab realmId="r-work" target={TARGET} session="s1" computer="atlas" realm="Work" agents={W.agents} onNewAgent={onNewAgent} />);
+    await waitFor(() => expect(free()).not.toHaveAttribute('aria-disabled', 'true'));
+    const action = screen.getByRole('button', { name: S['st.newAgent'] });
+    // Right under the agent picker: after it, before the reply length.
+    expect(sel(S['st.agent']!).compareDocumentPosition(action) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(action.compareDocumentPosition(sel(S['st.verbosity']!)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await userEvent.click(action);
+    expect(onNewAgent).toHaveBeenCalledTimes(1);
+    expect(W.sent).toEqual([]);
+  });
+
+  it('no place to make an agent: no New agent', async () => {
+    await ready();
+    expect(screen.queryByRole('button', { name: S['st.newAgent'] })).toBeNull();
+  });
+
+  it('while the chat works the busy summary shows no New agent (the agent picker is not drawn either)', async () => {
+    W.row.state = 'running';
+    render(<SessionTab realmId="r-work" target={TARGET} session="s1" computer="atlas" realm="Work" agents={W.agents} onNewAgent={vi.fn()} />);
+    await waitFor(() => expect(screen.getByText(S['st.liveBusy']!)).toBeInTheDocument());
+    expect(screen.queryByRole('button', { name: S['st.newAgent'] })).toBeNull();
+  });
+
   it('never offers the product\'s own agents; a switch is sent once and Saved after the read-back', async () => {
     await ready();
     await userEvent.click(sel(S['st.agent']!));
@@ -1058,6 +1084,28 @@ describe('Details → Session: one chat at a time', () => {
     view();
     expect(await screen.findByText(S['st.readFailed']!)).toBeInTheDocument();
     expect(screen.queryByRole('radio', { name: /Hoody Free/ })).toBeNull();
+  });
+  it('the host\'s own sections stay mounted when the read moves from failed to answered (their reads and drafts are kept)', async () => {
+    const good = W.row;
+    W.row = { id: 'other' };
+    let mounts = 0;
+    function Probe() {
+      useEffect(() => { mounts++; }, []);
+      return <p>probe</p>;
+    }
+    render(<SessionTab realmId="r-work" target={TARGET} session="s1" computer="atlas" realm="Work" agents={W.agents} extra={<Probe />} />);
+    expect(await screen.findByText(S['st.readFailed']!)).toBeInTheDocument();
+    W.row = good;
+    await userEvent.click(screen.getByRole('button', { name: /try again/i }));
+    await waitFor(() => expect(screen.queryByText(S['st.readFailed']!)).toBeNull());
+    expect(screen.getByText('probe')).toBeInTheDocument();
+    expect(mounts).toBe(1);
+  });
+  it('the read fails: the host\'s own sections (extra) stay, so an unsettled change of theirs keeps its line and its Check again', async () => {
+    W.row = { id: 'other' };
+    render(<SessionTab realmId="r-work" target={TARGET} session="s1" computer="atlas" realm="Work" agents={W.agents} extra={<p>The chat's own settings</p>} />);
+    expect(await screen.findByText(S['st.readFailed']!)).toBeInTheDocument();
+    expect(screen.getByText("The chat's own settings")).toBeInTheDocument();
   });
 });
 

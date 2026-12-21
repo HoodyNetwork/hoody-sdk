@@ -1,6 +1,6 @@
 // Realm and computer switchers and the account menu in the top bar.
 import { type CSSProperties, type KeyboardEvent, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
-import { Autocomplete, Button as AriaButton, Dialog, Header, Heading, type Key, Link, Menu, MenuItem, MenuSection, MenuTrigger, Modal, ModalOverlay, Popover, Separator, Text, useFilter } from 'react-aria-components';
+import { Autocomplete, Button as AriaButton, Dialog, Header, Heading, type Key, Link, Menu, MenuItem, MenuSection, MenuTrigger, Modal, ModalOverlay, Popover, Separator, SubmenuTrigger, Text, useFilter, useLocale } from 'react-aria-components';
 import { useCan } from '@core';
 import { useRealmCap } from '@core/realms';
 import { isStandalone, servedHubUrl } from '@core/origin';
@@ -15,7 +15,8 @@ import { IconButton } from '@kit/controls/Button';
 import { ComputerMark } from '@kit/data/ComputerMark';
 import { RowNote, StatusPill } from '@kit/data/Display';
 import { SearchField } from '@kit/forms/fields';
-import { Icon } from '@kit/icons';
+import { Icon, type IconName } from '@kit/icons';
+import { useMedia } from '@kit/media';
 import { menuFooterSectionClass, menuSearchClass } from '@kit/overlays/Menu';
 import { InfoTip } from '@kit/overlays/InfoTip';
 import { menuFooterClass } from '@kit/overlays/MenuFooter';
@@ -28,10 +29,12 @@ import perfStrings from '@kit/perf.strings.en.json';
 import { SEARCH_ABOVE } from '@kit/pickers/PickerPanel';
 import { Spinner } from '@kit/states/States';
 import { makeT, useStrings } from '@kit/strings';
+import kitStrings from '@kit/strings.en.json';
 import { chromeHidden, restoreChrome } from './chrome';
 import { initials, switchTarget, useShellData } from './context';
 import { shownRealmName } from './realmName';
 import { type PageLink, usePageLink, useServedPage, useServedPageLink } from './pageLinks';
+import { OFFERED, type LookName } from './looks';
 import { useShellPrefs } from './prefs';
 import { OPEN_REALM } from './realmParam';
 import { useRenameRealms } from './RenameRealms';
@@ -542,7 +545,7 @@ export function ComputerSwitcher() {
                   </span>
                   <span className={s.itemText}>
                     <span>{c.name}</span>
-                    {c.location && <span className={s.itemSub}>{c.location}</span>}
+                    {c.location && <bdi className={s.itemSub}>{c.location}</bdi>}
                   </span>
                   {typeof c.running === 'boolean' && (
                     <span id={`${textId}-status-${index}`} aria-hidden="true" className={s.running}>
@@ -597,13 +600,185 @@ function LockNowItem({ label }: { label: string }) {
   );
 }
 
+/** Each look's name in the Style rows (shell/looks.ts). */
+const LOOK_LABEL = {
+  hoody: 'look.hoody',
+  console: 'look.console',
+  paper: 'look.paper',
+  aurora: 'look.aurora',
+  swiss: 'look.swiss',
+  studio: 'look.studio',
+  fresh: 'look.fresh',
+} as const satisfies Record<LookName, keyof typeof strings>;
+/** Each look's icon in the Style rows, so their names line up with the theme rows' (an icon before each name). */
+const LOOK_ICON = {
+  hoody: 'logo',
+  console: 'terminal',
+  paper: 'notes',
+  aurora: 'sprout',
+  swiss: 'columns',
+  studio: 'pen',
+  fresh: 'globe',
+} as const satisfies Record<LookName, IconName>;
+/** A look row's menu key: the look's name behind a prefix, so it never meets the account menu's own keys. */
+const LOOK_ITEM = 'look-';
+/** The menu key of the Style row (it opens the looks) and of the in-place list's Back row. */
+const STYLE = 'style';
+const STYLE_BACK = 'style-back';
+/** A token's length in px as the page draws it (kit/tokens.css); NaN when it is not drawn or not a px length. */
+function tokenPx(name: string): number {
+  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return /^\d+(\.\d+)?px$/.test(v) ? parseFloat(v) : NaN;
+}
+/**
+ * Where the looks open in place of the menu's rows rather than in a submenu beside it: below the width of the account
+ * menu (--popover-w) and the submenu (--popover-w-sm) side by side, with a --sp-5 margin at each window edge (640 px
+ * with today's tokens); a submenu there would overlap the menu or be cut off. A phone is inside it. Read from the
+ * tokens the two menus are drawn with, in px as they are, so it moves with them and not with the browser's font size
+ * (an em query would). None of them is a token a look sets (kit/theme/geometry.ts KEPT_GEOMETRY). Where they are not
+ * drawn (no stylesheet), a query that never matches: the submenu.
+ */
+function styleInPlaceQuery(): string {
+  if (typeof document === 'undefined' || typeof getComputedStyle !== 'function') return 'not all';
+  const need = tokenPx('--popover-w') + tokenPx('--popover-w-sm') + 2 * tokenPx('--sp-5');
+  return Number.isFinite(need) ? `(width < ${need}px)` : 'not all';
+}
+
+/** The looks, one checked row each (the current one carries the check), for the Style submenu and the in-place list. */
+function LookRows({ current }: { current: LookName }) {
+  const t = useStrings(strings);
+  return OFFERED.map((look) => (
+    <MenuItem key={look} id={LOOK_ITEM + look} className={s.item} textValue={t(LOOK_LABEL[look])}>
+      <Icon name={LOOK_ICON[look]} size="sm" />
+      <span className={s.itemText}>{t(LOOK_LABEL[look])}</span>
+      {current === look && (
+        <span className={s.check}>
+          <Icon name="check" size="sm" />
+        </span>
+      )}
+    </MenuItem>
+  ));
+}
+
+/**
+ * The Style submenu's looks, drawn when the submenu opens. The focus goes into them (React Aria's own autoFocus, landing
+ * on the checked look), so Escape closes the looks alone and the arrows move through them: for a press, and for a
+ * hover's open unless a key was pressed after the hover began and the focus is on another row (its open comes 200 ms
+ * late). Then the focus goes back to that row once React Aria's popover has taken it, and React Aria closes the looks
+ * (a focus on another row of the menu closes an open submenu). A key's open is React Aria's own (it focuses the looks).
+ */
+function StyleSubmenu({ byPress, keyedSinceHover, current, onPick }: { byPress: boolean; keyedSinceHover: boolean; current: LookName; onPick: (keys: 'all' | Set<Key>) => void }) {
+  const t = useStrings(strings);
+  // Read once, as the looks open: where the focus is then, and whether the keys moved it since the hover began.
+  const [opened] = useState(() => {
+    const at = typeof document === 'undefined' ? null : document.activeElement;
+    const onStyle = at instanceof HTMLElement && at.dataset.key === STYLE;
+    const keysMoved = !byPress && !onStyle && keyedSinceHover && at instanceof HTMLElement && !!at.closest('[role="menu"]');
+    return { at: keysMoved ? at : null, focusIn: !keysMoved };
+  });
+  useEffect(() => {
+    const at = opened.at;
+    if (!at) return;
+    const id = window.setTimeout(() => {
+      if (at.isConnected && document.activeElement !== at) at.focus();
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, [opened]);
+  const focusIn = opened.focusIn;
+  return (
+    // eslint-disable-next-line jsx-a11y/no-autofocus -- a submenu takes the focus it was opened for, as a key gives it
+    <Menu className={s.menu} aria-label={t('account.style')} autoFocus={focusIn ? 'first' : undefined} selectionMode="single" disallowEmptySelection selectedKeys={[LOOK_ITEM + current]} onSelectionChange={onPick}>
+      <LookRows current={current} />
+    </Menu>
+  );
+}
+
 /** Collects account links, preferences and session actions in one menu. */
 export function AccountMenu({ onOpenShortcuts, compact }: { onOpenShortcuts?: () => void; compact?: boolean }) {
   const t = useStrings(strings);
+  const tkit = useStrings(kitStrings);
   const data = useShellData();
   const prefs = useShellPrefs();
   const perf = usePerf();
   const tp = useStrings(perfStrings);
+  const { direction } = useLocale();
+  // The looks (shell/looks.ts) sit behind one Style row under Appearance, naming the current look. On a wide window it
+  // opens React Aria's submenu beside the menu (ArrowRight, Enter or a hover open it; ArrowLeft or Escape close it and
+  // focus the Style row again). A narrow one (styleInPlaceQuery, phones too) has no room beside the menu: the row swaps
+  // the menu's rows for a Back row and the looks, in the same popover; Back, Escape or ArrowLeft (ArrowRight right to
+  // left) swap them back and focus Style.
+  const [inPlaceQuery] = useState(styleInPlaceQuery);
+  const inPlace = useMedia(inPlaceQuery);
+  const [pane, setPane] = useState<'menu' | 'style'>('menu');
+  // A window that turns wide or narrow while the menu is open starts again from the menu's rows (a list opened in place
+  // is not shown again when it turns narrow once more).
+  const [paneWidth, setPaneWidth] = useState(inPlace);
+  // The row the rows drawn next take focus on: Back when the looks come in, Style when the menu comes back.
+  const focusNext = useRef<string | null>(null);
+  if (paneWidth !== inPlace) {
+    setPaneWidth(inPlace);
+    // The looks were in place: the menu's rows come back on Style (else React Aria's first focus of the menu drawn
+    // again, its first or last row, would stand).
+    if (pane === 'style') focusNext.current = STYLE;
+    setPane('menu');
+  }
+  const stylePane = inPlace && pane === 'style';
+  const paneRef = useRef<HTMLDivElement>(null);
+  const styleNameId = useId();
+  // Whether a key was pressed in the menu since a hover on the Style row began (StyleSubmenu: a hover's late open).
+  const [keyedSinceHover, setKeyedSinceHover] = useState(false);
+  useEffect(() => {
+    const key = focusNext.current;
+    if (key === null) return;
+    focusNext.current = null;
+    // After React Aria's own first focus of the rows drawn again (no autoFocus: the effect moves it, as kit menus do).
+    const id = window.setTimeout(() => paneRef.current?.querySelector<HTMLElement>(`[data-key="${key}"]`)?.focus(), 0);
+    return () => window.clearTimeout(id);
+  }, [stylePane]);
+  // A window turning narrow or wide with the menu open swaps the submenu for the in-place row (or the list for the
+  // menu's rows) and drops the focus with the rows it was on: it goes back to the Style row, so the keys still work.
+  // (On the first draw the menu is closed: no rows, nothing to do.)
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      const box = paneRef.current;
+      if (!box) return;
+      const at = document.activeElement;
+      if (at && at !== document.body && box.contains(at)) return;
+      box.querySelector<HTMLElement>(`[data-key="${STYLE}"]`)?.focus();
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, [inPlace]);
+  const showLooks = () => {
+    focusNext.current = STYLE_BACK;
+    setPane('style');
+  };
+  const showMenu = () => {
+    focusNext.current = STYLE;
+    setPane('menu');
+  };
+  const pickLook = (keys: 'all' | Set<Key>) => {
+    const k = keys === 'all' ? undefined : [...keys][0];
+    const look = typeof k === 'string' && k.startsWith(LOOK_ITEM) ? OFFERED.find((l) => LOOK_ITEM + l === k) : undefined;
+    if (look) prefs.setLook(look);
+  };
+  const backKey = direction === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
+  const openKey = direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+  // The in-place list's keys: Escape and the back arrow go back to the menu instead of closing it; on the Style row the
+  // forward arrow opens the list, as the submenu's does.
+  const onPaneKey = (e: KeyboardEvent<HTMLElement>) => {
+    if (!keyedSinceHover) setKeyedSinceHover(true);
+    if (!inPlace) return;
+    const onStyle = e.target instanceof HTMLElement && e.target.dataset.key === STYLE;
+    if (pane === 'style' && (e.key === 'Escape' || e.key === backKey)) {
+      e.preventDefault();
+      e.stopPropagation();
+      showMenu();
+    } else if (pane === 'menu' && onStyle && e.key === openKey) {
+      e.preventDefault();
+      e.stopPropagation();
+      showLooks();
+    }
+  };
   const initial = initials(data.account?.name);
   // Each entry is a link (its href, routed by the Hub); a page this load hides has no entry.
   const settingsLink = usePageLink('account');
@@ -622,8 +797,52 @@ export function AccountMenu({ onOpenShortcuts, compact }: { onOpenShortcuts?: ()
     else if (k === 'lock') lockNow();
     else if (k === 'keys') onOpenShortcuts?.();
   };
+  // The Style row: the current look's icon and name, and the chevron of a row that opens more rows. Named "Style" (so
+  // is the submenu it opens, named by its row), the look's name its description (muted, as a row's second line is).
+  // In a submenu React Aria marks it as opening a menu; in place it says so itself, and opens the list on a press (a row
+  // marked so runs no menu action: React Aria leaves it to the submenu).
+  const styleRowParts = (
+    <>
+      <Icon name={LOOK_ICON[prefs.look]} size="sm" />
+      <span className={s.itemText}>{t('account.style')}</span>
+      <Text slot="description" className={cx(s.itemSub, s.itemValue)}>
+        {t(LOOK_LABEL[prefs.look])}
+      </Text>
+      <Icon name="chevron-right" size="sm" tone="muted" />
+    </>
+  );
+  // Whether a press opened the submenu (a click, a tap or a key; StyleSubmenu puts the focus in the looks for one). A
+  // hover starting on the row forgets an earlier press. Each press draws the looks afresh (`n`, their key), so a press
+  // on looks a hover already opened still puts the focus in them.
+  const [stylePress, setStylePress] = useState({ n: 0, on: false });
+  const styleRow = inPlace ? (
+    <MenuItem id={STYLE} className={s.item} aria-label={t('account.style')} textValue={t('account.style')} aria-haspopup="menu" aria-expanded="false" onPress={showLooks}>
+      {styleRowParts}
+    </MenuItem>
+  ) : (
+    <MenuItem id={STYLE} className={s.item} aria-label={t('account.style')} textValue={t('account.style')} onPress={() => setStylePress((p) => ({ n: p.n + 1, on: true }))} onHoverStart={() => {
+      setKeyedSinceHover(false);
+      setStylePress((p) => (p.on ? { n: p.n, on: false } : p));
+    }}>
+      {styleRowParts}
+    </MenuItem>
+  );
+  // The in-place list of looks, in place of the menu's rows: Back first, then the looks under the Style title. Named
+  // Style by a hidden line (the menu trigger would name it Account menu).
+  const lookList = (
+    <Menu key="style" className={s.menu} aria-labelledby={styleNameId} onAction={(k) => { if (k === STYLE_BACK) showMenu(); }}>
+      <MenuItem id={STYLE_BACK} className={s.item} textValue={tkit('action.back')} shouldCloseOnSelect={false}>
+        <Icon name="chevron-left" size="sm" />
+        <span className={s.itemText}>{tkit('action.back')}</span>
+      </MenuItem>
+      <MenuSection selectionMode="single" disallowEmptySelection selectedKeys={[LOOK_ITEM + prefs.look]} onSelectionChange={pickLook}>
+        <Header className={s.menuHead}>{t('account.style')}</Header>
+        <LookRows current={prefs.look} />
+      </MenuSection>
+    </Menu>
+  );
   return (
-    <MenuTrigger>
+    <MenuTrigger onOpenChange={(open) => { if (!open) setPane('menu'); }}>
       <AriaButton className={s.avatarBtn} aria-label={t('top.account')}>
         <span className={s.avatar} aria-hidden="true">
           {initial}
@@ -631,15 +850,24 @@ export function AccountMenu({ onOpenShortcuts, compact }: { onOpenShortcuts?: ()
         {!compact && <Icon name="chevron-down" size="sm" />}
       </AriaButton>
       <Popover className={cx(s.popover, s.accountPop)} placement="bottom end">
+        {/* The rows' own box (no box of its own on the page: display contents), for the in-place list's keys and focus. */}
+        <div ref={paneRef} className={s.pane} onKeyDownCapture={onPaneKey}>
+        {stylePane && (
+          <span id={styleNameId} hidden>
+            {t('account.style')}
+          </span>
+        )}
+        {stylePane && lookList}
         {/* The name/email head opens Account: the menu's first item, named by the name and
             described by the email. A load that hides Account keeps it a plain heading above the menu. */}
-        {data.account && !settingsLink && (
+        {!stylePane && data.account && !settingsLink && (
           <div className={s.accountHead}>
             <strong className={s.accountName}>{data.account.name}</strong>
             {data.account.detail && <span className={s.itemSub}>{data.account.detail}</span>}
           </div>
         )}
-        <Menu className={s.menu} aria-label={t('top.account')} onAction={onAction}>
+        {!stylePane && (
+        <Menu key="menu" className={s.menu} aria-label={t('top.account')} onAction={onAction}>
           {data.account && settingsLink && (
             <MenuItem id="head" href={settingsLink.href} className={cx(s.item, s.accountHeadItem)} textValue={data.account.name}>
               <span className={s.avatar} aria-hidden="true">{initial}</span>
@@ -720,6 +948,20 @@ export function AccountMenu({ onOpenShortcuts, compact }: { onOpenShortcuts?: ()
               )}
             </MenuItem>
           </MenuSection>
+          {/* The look (shell/looks.ts): one Style row under the theme rows, naming the current look (Hoody when nothing
+              is saved); it opens the offered looks, the current one checked. Shown once there is a look besides the
+              default. Web only: the terminal's menu has no theme or Style rows. */}
+          {OFFERED.length > 1 &&
+            (inPlace ? (
+              styleRow
+            ) : (
+              <SubmenuTrigger>
+                {styleRow}
+                <Popover className={s.popover}>
+                  <StyleSubmenu key={stylePress.n} byPress={stylePress.on} keyedSinceHover={keyedSinceHover} current={prefs.look} onPick={pickLook} />
+                </Popover>
+              </SubmenuTrigger>
+            ))}
           {/* Performance mode: a checkbox item, on or off for this browser; a toast says which. */}
           <MenuSection
             selectionMode="multiple"
@@ -744,6 +986,8 @@ export function AccountMenu({ onOpenShortcuts, compact }: { onOpenShortcuts?: ()
             <span className={s.itemText}>{t('account.signOut')}</span>
           </MenuItem>
         </Menu>
+        )}
+        </div>
       </Popover>
     </MenuTrigger>
   );
@@ -913,7 +1157,7 @@ export function PhoneContext() {
                       <span className={s.itemText}>
                         <span>{c.name}</span>
                         {c.location && ' '}
-                        {c.location && <span className={s.itemSub}>{c.location}</span>}
+                        {c.location && <bdi className={s.itemSub}>{c.location}</bdi>}
                       </span>
                       {typeof c.running === 'boolean' && ' '}
                       {typeof c.running === 'boolean' && (

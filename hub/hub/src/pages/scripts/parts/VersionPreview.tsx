@@ -53,6 +53,7 @@ export function VersionPreview({ id, version, at, current, canRestore, onRestore
           ) : (
             <CodeBlock
               wrap
+              exact
               lang="diff"
               label={t('versions.diff')}
               code={changed.slice(0, SHOWN).map((o) => `${o.t} ${o.line}`).join('\n') + (changed.length > SHOWN ? `\n${t('versions.more', { n: String(changed.length - SHOWN) })}` : '')}

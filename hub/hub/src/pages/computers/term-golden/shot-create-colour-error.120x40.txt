@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Get a computer                                                                       [× Close]
+▌Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │                                                                                              █
+ Bots                  │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐█
+ Email               3 │ │ (•) A new computer                         │ │ ( ) A copy of one of yours                 │█
+ Domains               │ │     Start with Debian 13.                  │ │     Same files, on the same server.        │█
+ Board                 │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘█
+ Demo                  │                                                                                              █
+ Vault                 │ ─────────────────────────────────────────────────────────────────────────────────────────────█
+                       │                                                                                              █
+On atlas ▾             │ Name                            │ plucky-ruby-cobra   [Suggest another name]                 █
+ Programs              │ Leave this blank to use the                                                                  █
+ Schedules             │ suggested name.                                                                              █
+ Scripts               │                                                                                              █
+ Logs                  │ Colour                          ( ) ██ Coral  ( ) ██ Turquoise  ( ) ██ Sky blue              █
+ Tunnels               │                                 ( ) ██ Sage  ( ) ██ Cream  ( ) ██ Plum  ( ) ██ Mint          █
+ Notes                 │                                 ( ) ██ Sunflower                                             █
+ AI                    │                                 Hex code                                                     █
+ VMs                   │                                 ┃ #xyz                                                       █
+                       │                                 ✗ Use a hex colour such as                                   █
+                       │                                   #4ECDC4.                                                   █
+                       │                                                                                              █
+                       │ Where it runs                   ▌(•) SG Singapore · 16 dedicated cores · 64 GB RAM · 1 TB di…█
+                       │ Your computers on this server        Swift Otter                                             █
+                       │ share its cores, memory and      ( ) DE Frankfurt · 4 vCPU · 8 GB RAM · 80 GB disk           █
+Account                │ disk.                                Bright Lynx                                             █
+ Plans & Billing       │                                  ( ) US Ashburn · 4 vCPU · 8 GB RAM · 160 GB disk            █
+ Referrals             │                                      Vivid Hawk                                              █
+ Keys and tokens       │                                 [+ Get a new server]                                         █
+ API                   │                                                                                              █
+ Notifications      26 │ Project and realm               │ █ Home base ▾                                              █
+ Account               │ Project access rules apply.     [+ New project in this realm]                                █
+                       │                                 Realm  █   Personal                                          █
+ + Rent servers        │                                        Added automatically                                   █
+ Guide                 │
+ Support             2 │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │ Check the colour                                                       [Cancel]  Get computer
+ Page shortcuts paused

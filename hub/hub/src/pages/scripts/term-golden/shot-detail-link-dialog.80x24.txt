@@ -21,4 +21,4 @@
  [+ Make a link]
  ──────────────────────────────────────────────────────────────────────────────
                                               [▷ Try it]  [✦ Ask the assistant]
- Typing · Esc leaves the field · Ctrl+K commands
+ Typing · page shortcuts paused

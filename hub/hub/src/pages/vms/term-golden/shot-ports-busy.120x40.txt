@@ -37,4 +37,4 @@ Account                │
  Support             2 │ ──────────────────────────────────────────────────────────────────────────────────────────────
                        │ ✗ Didn't go through                                            Details
 hub.example.test       │ Another change of this VM is under way. Try again in a moment.           [Cancel]  Save ports
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

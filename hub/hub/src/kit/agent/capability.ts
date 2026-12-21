@@ -15,12 +15,12 @@ export type Action =
   | 'setModel' | 'setAgent' | 'setEffort' | 'setVerbosity' | 'setApproval' | 'setRules' | 'setYolo' | 'setFolderAccess'
   | 'fork' | 'trim' | 'rename' | 'close' | 'reopen' | 'delete'
   | 'resend' | 'retry' | 'takeBack' | 'withdraw'
-  | 'setAutoReview' | 'reviewNow';
+  | 'setAutoReview' | 'reviewNow' | 'setHelpers';
 
 export const ACTIONS: readonly Action[] = [
   'send', 'followUp', 'interruptSend', 'autoApproveTurn', 'attachImages', 'stopTurn', 'stopChat', 'stopJob', 'stopReview', 'decide', 'answer', 'check', 'compact',
   'setModel', 'setAgent', 'setEffort', 'setVerbosity', 'setApproval', 'setRules', 'setYolo', 'setFolderAccess', 'fork', 'trim', 'rename', 'close', 'reopen', 'delete',
-  'resend', 'retry', 'takeBack', 'withdraw', 'setAutoReview', 'reviewNow',
+  'resend', 'retry', 'takeBack', 'withdraw', 'setAutoReview', 'reviewNow', 'setHelpers',
 ];
 
 /** Everything that sends or decides (and so needs the activation prerequisites). */
@@ -219,8 +219,10 @@ export function can(action: Action, f: CapFacts): Capability {
       // running is when a message is queued at all. A closed chat holds no queue to take it from.
       return f.state === 'closed' ? no('closed') : yes;
     case 'setAutoReview':
-      // The chat's own automatic-review setting: the agent takes it on a live chat at any time (the next turn starts under it, a
-      // running turn keeps its own), behind a parked gate too; never on a chat asleep on the computer.
+    case 'setHelpers':
+      // The chat's own automatic-review and parallel-helpers settings: the agent takes them on a live chat at any time (the next
+      // turn or helper launch runs under them, a running one keeps its own), behind a parked gate too; never on a chat asleep on
+      // the computer.
       if (f.state === 'closed') return no('closed');
       return f.asleep ? no('asleep') : yes;
     case 'reviewNow':

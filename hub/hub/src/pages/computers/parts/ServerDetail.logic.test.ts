@@ -69,7 +69,8 @@ describe('factsOf', () => {
   it('anything that is not a row is nothing', () => {
     expect(factsOf(null)).toBeNull();
     expect(factsOf('x')).toBeNull();
-    expect(factsOf({})).toMatchObject({ name: '', cores: null, kvm: null, cap: null });
+    expect(factsOf({})).toBeNull();
+    expect(factsOf({ server_id: rental.server_id })).toMatchObject({ name: '', cores: null, kvm: null, cap: null });
   });
 });
 

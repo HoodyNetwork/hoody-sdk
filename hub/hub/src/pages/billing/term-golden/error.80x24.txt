@@ -2,9 +2,9 @@
  Plans & Billing                   ✗ Balance unavailable Try again  [Add funds]
  Your computers run on a server. A larger plan lets you run more of them
  or give each one more power.
-  Plans   Bare metal   Wallet & usage
+  Plans   Bare metal   Wallet & usage   Documents
  ━━━━━━━───────────────────────────────────────────────────────────────────────
- (•) Buy a new server  ( ) Upgrade a server                                   █
+ (•) Buy a new server  ( ) Upgrade a server  Manage servers and renewals      █
                                                                               █
                                                                               █
  ✗ Couldn't load the offer.

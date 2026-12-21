@@ -14,6 +14,12 @@ const NEW_BOT_ANTHROPIC: readonly ActStep[] = [
 ];
 
 export default [
+  { name: 'buyer', state: 'buyer', realm: 'all', computer: false, extra: ['390-dark'] },
+  { name: 'eligible', state: 'eligible', realm: 'all', computer: false, extra: ['390-dark'] },
+  { name: 'availability-unread', state: 'availabilityUnread', realm: 'all', computer: false, extra: ['390-dark'] },
+  { name: 'buyer-new', state: 'buyer', realm: 'all', computer: false, path: '?drawer=new' },
+  { name: 'eligible-new', state: 'eligible', realm: 'all', computer: false, path: '?drawer=new' },
+  { name: 'availability-unread-new', state: 'availabilityUnread', realm: 'all', computer: false, path: '?drawer=new' },
   // List
   { name: 'list-many', extra: ['1350-light', '1350-dark', '390-dark'] },
   { name: 'agent-hint', act: [{ click: 'role=button[name="Use with your agent"]' }] },
@@ -26,6 +32,32 @@ export default [
   { name: 'start-pending', state: 'startUnknown', act: [{ click: 'role=button[name="Start atlas"]' }, { waitFor: 'text=may have gone through' }, { click: 'role=button[name=/Check again/] >> visible=true' }, { waitFor: 'text=may have gone through' }] },
   { name: 'start-dismiss-confirm', state: 'startUnknown', act: [{ click: 'role=button[name="Start atlas"]' }, { waitFor: 'text=may have gone through' }, { click: 'role=button[name=/^Stop tracking/]' }, { waitFor: 'text=Stop tracking the change to atlas' }] },
   { name: 'list-partial', state: 'partial' },
+  { name: 'read-stopped', state: 'readStopped', path: '?computer=c-atlas' },
+  { name: 'read-starting', state: 'readStarting' },
+  { name: 'read-attention', state: 'readAttention' },
+  { name: 'read-address', state: 'readAddress' },
+  { name: 'read-signed-out', state: 'readSignedOut' },
+  { name: 'read-password', state: 'readPassword' },
+  { name: 'read-locked', state: 'readLocked' },
+  { name: 'read-realm', state: 'readRealm' },
+  { name: 'read-choose-realm', state: 'readChooseRealm' },
+  { name: 'read-access', state: 'readAccess' },
+  { name: 'read-permission', state: 'readPermission' },
+  { name: 'read-paused', state: 'readPaused' },
+  { name: 'read-update', state: 'readUpdate' },
+  { name: 'read-timeout', state: 'readTimeout' },
+  { name: 'read-unreachable', state: 'readUnreachable' },
+  { name: 'read-service', state: 'readService' },
+  { name: 'read-rate', state: 'readRate' },
+  { name: 'read-unexplained', state: 'readUnknown' },
+  { name: 'read-stopped-many', state: 'readStoppedMany', act: [{ click: 'role=button[name=/6 computers are stopped/]' }] },
+  { name: 'read-outage', state: 'readOutage', extra: ['390-dark'] },
+  { name: 'read-outage-open', state: 'readOutage', act: [{ click: 'role=button[name=/^\\d+ computer/]' }] },
+  { name: 'read-services-open', state: 'readServices', act: [{ click: 'role=button[name=/^\\d+ computer/]' }] },
+  { name: 'read-rights-open', state: 'readRights', act: [{ click: 'role=button[name=/^\\d+ computer/]' }] },
+  { name: 'read-account-open', state: 'readAccount', act: [{ click: 'role=button[name=/^\\d+ computer/]' }] },
+  { name: 'read-mixed-open', state: 'readMixed', act: [{ click: 'role=button[name=/^\\d+ computer/]' }] },
+
   // A Bot whose Telegram app has privacy on, and groups waiting: the list's warn tags and the privacy tip.
   { name: 'list-privacy', state: 'chatsWaiting', extra: ['1350-light', '1350-dark', '390-dark'] },
   { name: 'list-error', state: 'error' },
@@ -44,6 +76,11 @@ export default [
   // A Chief-like conversation in markdown (paragraphs, lists, code, a hidden key, HTML-looking text, Arabic).
   { name: 'bot-markdown', state: 'markdown', path: bot(), waitForText: 'Here is yesterday', act: [{ hover: 'text=Can you sum up' }] },
   { name: 'bot-no-expect', state: 'noExpect', path: bot() },
+  // After the agent restarted: a long thread, three messages queued, the reply cut short and three ended tasks. The pane opens
+  // as tall as its box: header and tabs on screen, the thread's end above the chat box, no blank screen under it. Where the
+  // list stands beside the Bot (1100 and wider), its group bands and rows reach its edge, and the page header keeps a quiet
+  // New Bot.
+  { name: 'bot-queued-gone', state: 'queuedGone', path: bot(), waitForText: 'could not be re-attached' },
   { name: 'bot-gone', path: '?sel=c-atlas~a1b2c3d4e5f60718293a4b5c~nobody' },
   { name: 'bot-menu', state: 'idle', path: bot(), click: 'More actions' },
   // Where the Bot lives (its server and realm) is behind the meta's "+N".
@@ -65,7 +102,8 @@ export default [
   { name: 'link', state: 'idle', path: bot('&tab=link') },
   { name: 'link-none', state: 'noLink', path: bot('&tab=link') },
   { name: 'link-propagating', state: 'linkPropagating', path: bot('&tab=link') },
-  // The API's address check of a new link (a read, not an action's outcome): still spreading, then blocked (needs support).
+  // The API's address check of a link (a read, not an action's outcome): working, still spreading, then blocked (needs support).
+  { name: 'link-address-working', state: 'linkAddressWorking', path: bot('&tab=link'), waitForText: 'Online' },
   { name: 'link-address-preparing', state: 'linkAddressPending', path: bot('&tab=link'), waitForText: 'Getting ready' },
   { name: 'link-address-blocked', state: 'linkAddressFailed', path: bot('&tab=link'), waitForText: "couldn't be set up" },
   { name: 'link-address-stalled', state: 'linkAddressStalled', path: bot('&tab=link'), waitForText: 'Contact support' },

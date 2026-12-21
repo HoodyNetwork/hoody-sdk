@@ -17,6 +17,7 @@ import f from './fields.module.css';
 import { fieldWidthClass, type FieldChrome, type FieldWidth } from './fields';
 import { useFieldLock } from './lock';
 import m from './more.module.css';
+import { isComposing, isOwnEnter } from './ime';
 import { pageErrorProps } from './pageError';
 import { pathJoin, pathMatches, pathSplit, type PathEntry, type PathReads } from './pathPick';
 import strings from './PathField.strings.en.json';
@@ -204,7 +205,10 @@ export function PathField({ label, description, errorMessage, className, value, 
       >
         <AfterPick pick={picked} />
         {label && <Label className={f.label}>{label}</Label>}
-        <div className={cx(b.box, f.slotBox)}>
+        {/* An input method owns its keys (Safari's candidate Enter has keyCode 229): stopped on the way down, before React
+            Aria's combo box picks a suggestion with them. */}
+        {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- a capture guard; the input inside is the control */}
+        <div className={cx(b.box, f.slotBox)} onKeyDownCapture={(e) => { if (isComposing(e)) e.stopPropagation(); }}>
           {/* A typed absolute path reads as itself: no root before it (the host decides whether it takes one). */}
           {rootLabel !== null && !value.startsWith('/') && (
             <div className={f.prefix} data-literal="">
@@ -213,7 +217,7 @@ export function PathField({ label, description, errorMessage, className, value, 
           )}
           <Input
             className={cx(f.boxInput, f.mono)} placeholder={placeholder} spellCheck={false} autoComplete="off"
-            onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) onCommit?.(); }}
+            onKeyDown={(e) => { if (isOwnEnter(e)) onCommit?.(); }}
             onBlur={() => onCommit?.()}
           />
           {canBrowse && <div className={f.suffix}>

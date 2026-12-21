@@ -121,6 +121,11 @@ test('the held value is the selected row; a failed read offers Try again', async
   expect(retried).toBe(1);
 }, 30_000);
 
+test('a failed read: the band carries the rejection’s Details, as on the web', async () => {
+  await draw({ evidence: evidence7k('catalogueFailed'), value: 'hoody-ai/hoody-free' });
+  expect(getAllByRole(tree(), 'button', { name: 'Details' }).length).toBeGreaterThan(0);
+}, 30_000);
+
 test('no computer: says so and draws no list', async () => {
   const f = await draw({ evidence: null, noComputer: true });
   expect(f).toContain('Choose a computer first.');

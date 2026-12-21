@@ -43,5 +43,14 @@
   "chrome.title": "No Chrome do computador",
   "chrome.menu": "Abra o menu de três pontos do Chrome.",
   "chrome.share": "Escolha Transmitir, salvar e compartilhar.",
-  "chrome.install": "Escolha Instalar página como app."
+  "chrome.install": "Escolha Instalar página como app.",
+  "file": "Baixar como um único arquivo",
+  "file.title": "O Hub em um único arquivo",
+  "file.open": "O Hub em si é totalmente de código aberto.",
+  "file.http": "Tudo no Hoody é HTTP simples, então o Hub inteiro cabe em um único arquivo .html. Guarde, abra do seu disco ou hospede em qualquer site HTTPS.",
+  "file.agent": "Altere o quanto quiser com seu agente.",
+  "file.download": "Baixar o .html",
+  "file.star": "Dar uma estrela no GitHub",
+  "file.source": "Ver o código-fonte",
+  "file.help": "O Hub inteiro em um único arquivo .html que você pode guardar ou hospedar em qualquer site HTTPS."
 }

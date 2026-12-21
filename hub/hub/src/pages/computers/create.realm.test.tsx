@@ -40,7 +40,7 @@ function expectFixed(d: HTMLElement, name: string) {
   expect(row).not.toBeNull();
   expect(row).toHaveTextContent(strings['create.realm']);
   expect(within(row!).getByText(name)).toBeInTheDocument();
-  expect(row).toHaveTextContent(strings['create.realmHost']);
+  expect(row).toHaveTextContent(strings['create.fixedRealm']);
   expect(within(row!).queryByRole('checkbox')).toBeNull();
   expect(within(row!).queryByRole('switch')).toBeNull();
   expect(within(row!).queryByRole('button')).toBeNull();
@@ -111,7 +111,7 @@ describe('Get a computer: the realm it is made in', () => {
     const d = await openMore('all');
     expect(box(d, host!.name)).not.toBeChecked();
     expect(box(d, host!.name)).not.toHaveAttribute('aria-disabled', 'true');
-    expect(within(d).queryByText(strings['create.realmHost'])).toBeNull();
+    expect(within(d).queryByText(strings['create.fixedRealm'])).toBeNull();
     expect(realmRow(d)).toBeNull();
     await userEvent.click(box(d, host!.name));
     expect(box(d, host!.name)).toBeChecked();

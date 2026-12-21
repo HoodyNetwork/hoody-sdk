@@ -1,3 +1,4 @@
+import { serverDisplay } from '@core';
 // The Files page: browse the folders of any computer of the realm, two panes side by
 // side when the page region has room for both at a usable width, otherwise one with a From / To switch. The choice
 // follows the room the page has (the sidebar and the Ask dock take width too), never the viewport alone. Changes
@@ -191,7 +192,7 @@ export default function FilesPage() {
         loading ? (
           <Skeleton variant="table" rows={8} columns={4} />
         ) : /* The anatomy detector counts layout.explain for only the branch of this ternary with the most hits (Storage): a tab that grows past it shows up as new debt rows for its whole panel. */ needsComputer ? (
-          <ComputerRequired inline state="none" title={t('none.title')} body={t('none.body')} action={computersPage ? <Button onPress={() => (computersPage.kind === 'hub' ? go(computersLinks.list) : followPageLink(computersPage, go))}>{t('none.action')}</Button> : null} />
+          <ComputerRequired inline state="none" title={t('none.storage')} body={t('none.body')} action={computersPage ? <Button onPress={() => (computersPage.kind === 'hub' ? go(computersLinks.list) : followPageLink(computersPage, go))}>{t('none.action')}</Button> : null} />
         ) : search.tab === 'storage' ? (
           <StoragePanel computers={computers} />
         ) : search.tab === 'transfers' ? (
@@ -225,7 +226,8 @@ export default function FilesPage() {
 function choiceOf(x: FilesComputer, realms: readonly ShellRealm[], t: ReturnType<typeof useStrings<typeof strings>>): ComputerChoice {
   const realm = realms.find((r) => x.realm_ids?.includes(r.id));
   const state = stateOf(x);
-  const place = [x.city, x.server_name].filter(Boolean).join(' · ') || undefined;
+  const display = x.placement && serverDisplay(x.placement);
+  const place = display?.named && x.placement?.city ? [x.placement.city, display.label].join(' · ') : display?.label ?? x.city;
   const city = x.city || (/^[a-z]\d+ (.+)$/.exec(place ?? '')?.[1]) || undefined;
   return {
     id: x.id,

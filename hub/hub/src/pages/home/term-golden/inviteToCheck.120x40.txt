@@ -12,10 +12,10 @@
 On this computer       │    Chief · atlas     ◆ Waiting for you [Review] $42.50
  Programs              │    Support · atlas                    ✓ Working Wallet balance
  Schedules             │    Digest · atlas          i 2 messages waiting
- Scripts               │    Ledger · cinder                     ! Paused Servers
- Logs                  │    Scout · cinder                        · Idle   fra-7                              ✗ On hold
- Tunnels               │                                                 ✓ n12                        Renews in 11 days
- Notes                 │                                                 ✓ Singapore M                  Ends in 24 days
+ Scripts               │    Ledger · cinder                     ! Paused Plan subscriptions
+ Logs                  │    Scout · cinder                        · Idle   Bright Lynx                        ✗ On hold
+ Tunnels               │                                                 ✓ Swift Otter                Renews in 11 days
+ Notes                 │                                                 ✓ Calm Falcon                  Ends in 24 days
  AI                    │
  VMs                   │  ── Notifications ──────────────── View all › ─ ── Email ──────────────────────── View all › ─
                        │  ✗ Computer atlas stopped           19 days ago 3

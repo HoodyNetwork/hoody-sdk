@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Buy a plan                                                                           [× Close]
+ Computers             │ Plus · $10.00 / month
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Email                 │
+ Domains               │   Your purchase                                                                  Charged now
+ Board                 │   Plus                                                                           $10.00
+ Demo                  │   You’re adding a separate server.
+ Vault                 │
+                       │
+On this computer       │ Location
+ Programs              │ │ Automatic (best available) ▾
+ Schedules             │ Right now that is Frankfurt, Germany. The location is set when you confirm.
+ Scripts               │
+ Logs                  │ Charged now                                                                             $10.00
+ Tunnels               │ Wallet balance                                                                          $42.50
+ Notes                 │
+ AI                    │ ▸ What you get
+ VMs                   │
+                       │ Renews on Dec 11, 2026 at $10.00 a month from your wallet.
+                       │ If a renewal isn't paid, the server is stopped and kept 7 days, then permanently deleted.
+                       │
+                       │ [ ] I understand this purchase is not eligible for a customer-requested refund, and I agree to
+                       │     the Terms of Service and Privacy Policy.
+                       │
+Account                │
+▌Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │ Tick the box to agree to the terms first.                         [Cancel]   Confirm purchase
+ Page shortcuts paused

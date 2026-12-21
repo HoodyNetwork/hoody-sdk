@@ -95,8 +95,6 @@
   "dep.files": "Files stop working until it runs again.",
   "dep.daemon": "This page and every program here depend on it.",
   "st.stale": "Couldn't refresh the programs. This list may be out of date.",
-  "st.old": "{{name}} runs an older version that can't list its programs here. Update the computer to manage them.",
-  "st.private": "Ask the owner of {{name}} for access, or open it from the account that owns it.",
   "st.failed": "Couldn't read the programs on {{name}}.",
   "st.pick": "Pick a computer in the top bar to see its programs.",
   "st.stopped": "{{name}} is not running. Its programs are listed once it runs.",
@@ -374,5 +372,7 @@
   "ed.dismissBody": "It may have been saved. Stop tracking only if you know it was not: Edit shows where it stands.",
   "ed.refused": "{{name}} was not changed.",
   "ed.refusedText": "Not saved: {{text}}",
-  "ed.refusedShort": "Not saved"
+  "ed.refusedShort": "Not saved",
+  "st.old": "{{name}} runs an older version that can't list its programs here. Update the computer to manage them.",
+  "st.private": "Ask the owner of {{name}} for access, or open it from the account that owns it."
 }

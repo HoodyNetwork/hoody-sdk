@@ -227,6 +227,11 @@ describe('a chat asleep on the computer (the agent let it go idle)', () => {
 
 describe('automatic review', () => {
   it('its setting changes on an idle chat, during a turn and behind a parked gate (the next turn takes it)', () => {
+    for (const x of ['setAutoReview', 'setHelpers'] as const) {
+      expect(why(x, { state: 'running', turn: true })).toBe('ok');
+      expect(why(x, { state: 'closed' })).toBe('closed');
+    }
+    expect(why('setHelpers')).toBe('ok');
     expect(why('setAutoReview')).toBe('ok');
     expect(why('setAutoReview', { state: 'running', turn: true })).toBe('ok');
     expect(why('setAutoReview', { state: 'running', turn: true, gate: 'confirm' })).toBe('ok');

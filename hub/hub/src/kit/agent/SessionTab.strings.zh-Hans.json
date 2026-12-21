@@ -29,6 +29,7 @@
   "st.deferred": "有一项待审批操作，智能体未能切换。等回复结束后再更改。",
   "st.agent": "智能体",
   "st.agentUnknown": "未报告",
+  "st.newAgent": "新建智能体",
   "st.agentsFailed": "无法读取这台电脑上的智能体，目前无法在此更改智能体。",
   "st.thatAgent": "此聊天的智能体",
   "st.effort": "推理强度",

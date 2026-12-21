@@ -3,7 +3,7 @@
 // notes, and frame-aligned empty/error states.
 // Nothing here suggests loosening a computer's access rules.
 import { servedHubUrl } from '@core';
-import { Band, Button, EmptyState, ErrorState, ItemList, RowNote, TextButton, formatNumber, openOutside, type ItemProps } from '@kit';
+import { Band, Button, EmptyState, ErrorState, ComputerReads, ItemList, RowNote, TextButton, formatNumber, openOutside, type ItemProps } from '@kit';
 import { useState } from 'react';
 import type { Snapshot } from '../controller';
 import { errKey, isKit, liveFiltered, waitText, type ErrState } from '../logic';
@@ -162,7 +162,9 @@ export function Notes({ t, snap, onRetry, onGuide, onResume, onNewest, onVisits 
   if (!items.length && !quietNotes.length) return null;
   return (
     <div className={s.notes}>
-      {items.map((band) => (
+      {items.map((band) => band.key === 'err' && snap.err?.readError && (progs || isKit(snap.v.source)) ? (
+        <ComputerReads key={band.key} failures={[{ id: 'logs', error: snap.err.readError, context: band.text, retry: onRetry }]} />
+      ) : (
         <Band key={band.key} size="table" tone={band.tone === 'info' ? 'neutral' : 'warn'} /* noDetails: notes on partial data and Live; the failed changes read keeps only that it failed (controller chgFailed) */ actions={band.action ? <>{band.first ? <Button size="sm" variant="secondary" onPress={band.first.run}>{t(band.first.key)}</Button> : null}<Button size="sm" variant="secondary" onPress={band.action.run}>{t(band.action.key)}</Button></> : undefined}>
           {band.text}
         </Band>
@@ -196,5 +198,6 @@ export function StateBox({ t, err, onRetry, onHome, onScripts, onGuide, tooLong 
   if (c === 'scriptPick') return <EmptyState place="frame" icon="scripts" title={t('sc.pickTitle')} body={t('sc.pick')} action={onScripts ? <Button variant="primary" onPress={onScripts}>{t('act.scripts')}</Button> : undefined} />;
   if (c === 'noPrograms') return <EmptyState place="frame" icon="programs" title={t('st.noPrograms')} />;
   if (c === 'offline' || c === 'update' || c === 'tooLong' || tooLong) return <EmptyState place="frame" icon="info" title={t(errKey(c) as never)} action={c === 'update' && onGuide ? <Button variant="secondary" onPress={onGuide}>{t('act.guide')}</Button> : c === 'update' || c === 'offline' ? <Button variant="secondary" onPress={onRetry}>{t('act.retry')}</Button> : undefined} {...(c === 'update' && onGuide ? { secondary: <TextButton onPress={onRetry}>{t('act.retry')}</TextButton> } : {})} />;
+  if (err.readError) return <ComputerReads failures={[{ id: 'logs', error: err.readError, context: t('st.failed'), retry: onRetry }]} />;
   return <ErrorState place="frame" title={t(errKey(c) as never)} {...(wait ? { body: t('st.retryIn', { when: wait }) } : {})} onRetry={onRetry} />;
 }

@@ -125,7 +125,7 @@ const FACT_LABEL: Record<FactId, Key> = {
   snapshots: 'buy.resSnapshots',
   boturls: 'buy.resBotUrls',
   aliases: 'buy.resAliases',
-  ai: 'plans.aiLabel',
+  ai: 'plans.includedAi',
 };
 
 const fromCompare = (c: CompareCell | undefined): CmpCell => {
@@ -262,7 +262,7 @@ export function compareTable({ cmp, bare, regions, term = null, mail = null }: C
     if (id === 'cores') return { id, label: 'plans.cmp.cores', cells: across((_p, i) => vcpuCell(fromCompare(own?.cells[i])), last) };
     return {
       id,
-      label: id === 'ai' ? 'plans.aiLabel' : (own?.label ?? FACT_LABEL[id]),
+      label: id === 'ai' ? 'plans.includedAi' : (own?.label ?? FACT_LABEL[id]),
       cells: across((_p, i) => withTip(fromCompare(own?.cells[i]), tipOf(id, own?.cells[i], i)), last),
     };
   };

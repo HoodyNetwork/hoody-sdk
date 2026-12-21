@@ -39,14 +39,14 @@ describe('a ?sub= that names no server able to upgrade now', () => {
     const { router } = await renderPage(page, { state: 'plans-sub-held', path: '/billing?sub=a1b2c3d4e5f60718293a4b01' });
     await ready();
     noActionableBuy();
-    expect(screen.getByText("n12 can't be upgraded right now. Choose Buy a new server above, or another of your servers.")).toBeInTheDocument();
+    expect(screen.getByText("Swift Otter can't be upgraded right now. Choose Buy a new server above, or another of your servers.")).toBeInTheDocument();
     // n12 is not a choice any more; the server choice shows the servers that can, none picked until the person picks.
     const select = serverSelect();
     expect(select).not.toBeNull();
-    expect(select).not.toHaveTextContent(/n12/);
+    expect(select).not.toHaveTextContent(/Swift Otter/);
     await userEvent.click(select!);
-    expect(screen.queryByRole('option', { name: /^n12/ })).toBeNull();
-    expect(screen.getByRole('option', { name: /^Singapore M/ })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /^Swift Otter/ })).toBeNull();
+    expect(screen.getByRole('option', { name: /^Calm Falcon/ })).toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
     await userEvent.click(buyCard());
     await waitFor(() => expect(router.state.location.search).not.toHaveProperty('sub'));
@@ -72,7 +72,7 @@ describe('a ?sub= that names no server able to upgrade now', () => {
     await ready();
     noActionableBuy();
     expect(screen.getByText(strings['plans.forGoneAt'])).toBeInTheDocument();
-    expect(screen.queryByText(/^n12 can't upgrade now/)).toBeNull();
+    expect(screen.queryByText(/^Swift Otter can't upgrade now/)).toBeNull();
   });
 });
 
@@ -81,10 +81,10 @@ describe('the server to upgrade is picked by the whole id', () => {
     const { router } = await renderPage(page, { path: '/billing?sub=a1b2c3d4e5f60718293a4b01' });
     await ready();
     await userEvent.click(serverSelect()!);
-    await userEvent.click(await screen.findByRole('option', { name: /^Singapore M · Pro/ }));
+    await userEvent.click(await screen.findByRole('option', { name: /^Calm Falcon · Pro/ }));
     await waitFor(() => expect(router.state.location.search).toMatchObject({ view: 'plans', sub: 'a1b2c3d4e5f60718293a4b03' }));
-    expect(within(column('Plus')).getByText('Not an upgrade for Singapore M')).toBeInTheDocument();
-    expect(serverSelect()).toHaveTextContent('Singapore M · Pro');
+    expect(within(column('Plus')).getByText('Not an upgrade for Calm Falcon')).toBeInTheDocument();
+    expect(serverSelect()).toHaveTextContent('Calm Falcon · Pro');
   });
 });
 
@@ -92,27 +92,27 @@ describe('the upgrade note: what an upgrade does, never a difference of prices',
   it('the server\'s own record says $10, its catalogue version $10: the note says it upgrades in place; the amount is the checkout\'s', async () => {
     await renderPage(page, { state: 'plans-own-terms', path: '/billing?sub=a1b2c3d4e5f60718293a4b01' });
     await ready();
-    expect(within(column('Pro')).getByText(/^Changes n12 in place$/)).toBeInTheDocument();
+    expect(within(column('Pro')).getByText(/^Changes Swift Otter in place$/)).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/a month over|\+\$\d/);
   });
   it('its version is no longer on sale: the note says what Upgrade does, no monthly difference', async () => {
     await renderPage(page, { state: 'plans-own-gone', path: '/billing?sub=a1b2c3d4e5f60718293a4b01' });
     await ready();
-    expect(within(column('Pro')).getByText(/^Changes n12 in place$/)).toBeInTheDocument();
+    expect(within(column('Pro')).getByText(/^Changes Swift Otter in place$/)).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/a month over/);
   });
   it('its version is no longer on sale: the one plan of its family on sale never says the server is on it', async () => {
     await renderPage(page, { state: 'plans-own-gone', path: '/billing?sub=a1b2c3d4e5f60718293a4b01' });
     await ready();
     expect(within(column('Plus')).queryByText(/is on this plan/)).toBeNull();
-    expect(document.body.textContent).not.toMatch(/n12 is on this plan/);
+    expect(document.body.textContent).not.toMatch(/Swift Otter is on this plan/);
   });
-  it('an entry no column shows has n12\'s version id as its family: no column says n12 is on it, no monthly difference', async () => {
+  it('an entry no column shows has Swift Otter\'s version id as its family: no column says Swift Otter is on it, no monthly difference', async () => {
     await renderPage(page, { state: 'plans-own-hidden-family', path: '/billing?sub=a1b2c3d4e5f60718293a4b01' });
     await ready();
-    expect(within(column('Pro')).getByText(/^Changes n12 in place$/)).toBeInTheDocument();
+    expect(within(column('Pro')).getByText(/^Changes Swift Otter in place$/)).toBeInTheDocument();
     expect(within(column('Plus')).queryByText(/is on this plan/)).toBeNull();
-    expect(document.body.textContent).not.toMatch(/a month over|n12 is on this plan/);
+    expect(document.body.textContent).not.toMatch(/a month over|Swift Otter is on this plan/);
   });
 });
 
@@ -144,15 +144,15 @@ describe('Upgrade opens the checkout for the server picked by its whole id', () 
   const upgradeHref = async () => {
     const { router } = await renderPage(page, { state: 'plans-sub-twins', path: `/billing?sub=${TWIN1}` });
     await ready();
-    await userEvent.click(within(column('Pro')).getByRole('button', { name: 'Upgrade to Pro: twin-1' }));
+    await userEvent.click(within(column('Pro')).getByRole('button', { name: 'Upgrade to Pro: Development 1' }));
     await waitFor(() => expect(router.state.location.search).toMatchObject({ checkout: 'upgrade', sub: TWIN1, plan: 'plan-pro-v2', exact: 'true' }));
     return router.state.location.href;
   };
   it('two servers share the id ending: the checkout opens on the one picked', { timeout: 40_000 }, async () => {
     await upgradeHref();
     const d = await screen.findByRole('dialog');
-    expect(await within(d).findAllByText(/twin-1/, {}, { timeout: 15_000 })).not.toHaveLength(0);
-    expect(within(d).queryByText(/twin-2/)).toBeNull();
+    expect(await within(d).findAllByText(/Development 1/, {}, { timeout: 15_000 })).not.toHaveLength(0);
+    expect(within(d).queryByText(/Development 2/)).toBeNull();
     expect(within(d).queryByText(strings.payAmbiguous)).toBeNull();
   });
   it('the picked server leaves the list before the checkout reads it: never the other server with that ending', { timeout: 40_000 }, async () => {
@@ -160,7 +160,7 @@ describe('Upgrade opens the checkout for the server picked by its whole id', () 
     await renderPage(page, { state: 'plans-sub-twins-gone', path: href });
     const d = await screen.findByRole('dialog');
     expect(await within(d).findByText(strings.payMissing, {}, { timeout: 15_000 })).toBeInTheDocument();
-    expect(within(d).queryByText(/twin-2/)).toBeNull();
+    expect(within(d).queryByText(/Development 2/)).toBeNull();
   });
 });
 
@@ -184,7 +184,7 @@ describe('a failed subscriptions refresh after a good read', () => {
   it('Upgrade goes away and the line says the servers are unreadable', { timeout: 40_000 }, async () => {
     const { queryClient } = await renderPage(page, { path: '/billing?sub=a1b2c3d4e5f60718293a4b01' });
     await ready();
-    expect(within(column('Pro')).getByRole('button', { name: 'Upgrade to Pro: n12' })).toBeEnabled();
+    expect(within(column('Pro')).getByRole('button', { name: 'Upgrade to Pro: Swift Otter' })).toBeEnabled();
     const q = queryClient.getQueryCache().findAll().find((x) => Array.isArray((x.state.data as { subs?: unknown } | undefined)?.subs));
     expect(q).toBeDefined();
     await act(async () => {
@@ -200,7 +200,7 @@ describe('two versions of one family on sale, a server on the first', () => {
   it('Pro (its version) says it is on this plan; Medium Plus never does', { timeout: 40_000 }, async () => {
     await renderPage(page, { state: 'plans-two-versions', path: '/billing?sub=a1b2c3d4e5f60718293a4b03' });
     await ready();
-    expect(within(column('Pro')).getByText(/^Singapore M is on this plan/)).toBeInTheDocument();
+    expect(within(column('Pro')).getByText(/^Calm Falcon is on this plan/)).toBeInTheDocument();
     expect(within(column('Medium Plus')).queryByText(/is on this plan/)).toBeNull();
   });
 });

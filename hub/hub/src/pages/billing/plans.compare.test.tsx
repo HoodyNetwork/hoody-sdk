@@ -49,7 +49,7 @@ describe('the plan offer cards', () => {
       expect(tableLabels).toContain(strings[k]);
     }
     // Email follows Free AI, as the cards' email line sits by their Free AI line.
-    expect(tableLabels.indexOf(strings['plans.email'])).toBe(tableLabels.indexOf(strings['plans.aiLabel']) + 1);
+    expect(tableLabels.indexOf(strings['plans.email'])).toBe(tableLabels.indexOf(strings['plans.includedAi']) + 1);
     expect(tableLabels).not.toContain(strings['buy.resDiskIo']);
     // Paid plan shows live locations with room and leaves out full ones.
     const flags = await within(column('Beta')).findByRole('img', { name: /^Available in / });
@@ -63,7 +63,7 @@ describe('the plan offer cards', () => {
   });
 
   it('the AI wording names no limit: only the tier and multiple', () => {
-    for (const k of ['plans.aiLabel', 'plans.aiTierMult', 'plans.aiMult', 'plans.aiScale', 'plans.aiScaleBase'] as const) {
+    for (const k of ['plans.includedAi', 'plans.aiTierMult', 'plans.aiMultStandard'] as const) {
       expect(strings[k]).not.toMatch(/token|request|credit|limit|\d/i);
     }
   });
@@ -75,7 +75,7 @@ describe('the plan offer cards', () => {
     expect(planCards().map((c) => c.getAttribute('aria-label'))).toEqual(['Alpha', 'Beta']);
     expect(specRows('Alpha').find(([l]) => l === strings['spec.cores'])?.[1]).toBe('2');
     expect(specRows('Beta').find(([l]) => l === strings['spec.cores'])?.[1]).toBe('8');
-    expect(within(column('Beta')).getByText(strings['story.ai'].replace('{{count}}', '10'))).toBeInTheDocument();
+    expect(within(column('Beta')).getByText(strings['ai.included'])).toBeInTheDocument();
   });
 
   it('one card per plan with its price and one Choose button, no raw catalogue description', async () => {

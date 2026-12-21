@@ -38,6 +38,7 @@
   "list.noMatch": "没有匹配的聊天",
   "list.count_other": "{{count}} 个聊天",
   "list.partial": "部分聊天可能未显示",
+  "group.openComputer": "打开电脑",
   "group.notRead.stopped": "电脑已停止，未读取聊天。启动电脑即可查看。",
   "group.notRead.starting": "电脑正在启动，尚未读取聊天。",
   "group.notRead.attention": "电脑需要关注，未读取聊天。",
@@ -78,5 +79,6 @@
   "main.pickBody": "{{computer}} 上的聊天按最近活跃时间排列，等待你处理的聊天排在最前。",
   "main.back": "← 聊天",
   "noComputer.title": "选择电脑",
+  "noComputer.needs": "AI 聊天在电脑上运行。",
   "noComputer.body": "AI 在你的一台电脑上运行。在顶部栏选择一台电脑。"
 }

@@ -1,4 +1,5 @@
 {
+  "none.storage": "Files are stored on a computer.",
   "kind.pdf": "PDF",
   "kind.link": "Symbolic link",
   "kind.document": "Text document",

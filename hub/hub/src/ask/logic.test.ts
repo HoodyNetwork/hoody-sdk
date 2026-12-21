@@ -465,7 +465,8 @@ describe('reducer: frames for this turn only, each once', () => {
       SEQ = 5000; const b = run(started(), ...frames(false));
       expect(a.cost).toBe(0.375);
       expect(b.cost).toBe(0.375);
-      const strip = (x: any) => { const rest = plain(x); delete rest.responses; delete rest.responsesSkipped; return rest; };
+      // (lastDoneEmpty reads the counts by design: a flush with none is a failed attempt's, which a retry redoes)
+      const strip = (x: any) => { const rest = plain(x); delete rest.responses; delete rest.responsesSkipped; delete rest.lastDoneEmpty; return rest; };
       expect(strip(a)).toEqual(strip(b));
     });
     test('a usage_only stream_done is a turn total, not a request: neither kept nor counted as skipped, and its cost still counts', () => {

@@ -182,5 +182,8 @@ export function useAiModel(): AiModel {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shown, bundle.isError, bundle.isPending, bundle.error, bundle.dataUpdatedAt, bundle.errorUpdatedAt, src.computer, readerFor, core.account, core.realm, core.gen, r.version.data, r.agents.data, r.bots.data, r.acp.data, r.acpDefault.data, r.jev.data, r.jevModels.data, comp.data, r.agents.status, r.bots.status, r.acp.status, r.jev.status, r.acpDefault.status,
     // A read that stops or starts waiting (the computer cleared or picked mid-load) keeps its data and status.
-    comp.isPending, r.agents.isPending, r.bots.isPending, r.acp.isPending, r.jev.isPending, reload]);
+    comp.isPending, r.agents.isPending, r.bots.isPending, r.acp.isPending, r.jev.isPending, reload,
+    // The errors settled() reads: a later failure of another kind (a 404 unknown_agent, then a 502) changes what is shown
+    // while the status stays 'error' and the data stays as it was.
+    r.acp.error, r.acpDefault.error, r.jev.error]);
 }

@@ -199,3 +199,7 @@ test('row', async () => {
   expect(b.box[0] + b.box[2]).toBeLessThanOrEqual(d.box[0] + d.box[2] - 1);
   expect(s.failures).toEqual([]);
 }, 240_000);
+
+// The colour group's pointer handling is the live Hub's (STRUCTURAL-TODO "keys/pointer").
+test.todo('keys/pointer: colour: a click picks, then the arrows move on from it');
+test.todo('keys/pointer: colour: a click and Right read at once move on from the colour clicked');

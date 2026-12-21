@@ -1,7 +1,8 @@
 {
-  "ask.retrySuperseded": "Bu mesajdan sonra başka bir işlem zaten çalıştı. Son mesajları kontrol et.",
-  "ask.retryBusy": "Bu sohbet meşgul. Son mesajları kontrol et.",
-  "ask.retryUnavailable": "Bu mesajı yeniden göndermenin güvenli olup olmadığı kontrol edilemedi. Son mesajları kontrol et.",
+  "ask.computerNeeded": "Sohbet başlatmak için bir bilgisayar seçin.",
+  "ask.retrySuperseded": "Bu mesajdan sonra başka bir işlem zaten çalıştı. Son mesajları kontrol edin.",
+  "ask.retryBusy": "Bu sohbet meşgul. Son mesajları kontrol edin.",
+  "ask.retryUnavailable": "Bu mesajı yeniden göndermenin güvenli olup olmadığı kontrol edilemedi. Son mesajları kontrol edin.",
   "ask.providerCreditNeeded": "Bu model için daha fazla kredi gerekiyor. Sağlayıcından kredi ekle veya modeli değiştir.",
   "ask.retryChecking": "Kontrol ediliyor…",
   "ask.historyUpdated": "Bilgisayardan güncellendi.",
@@ -129,7 +130,6 @@
   "ask.noComputers": "{{realm}} grubunda henüz bilgisayar yok",
   "ask.computersNotLoaded": "{{realm}} grubundaki bilgisayarlar yüklenemedi",
   "ask.computersNotLoadedBody": "Biraz sonra tekrar deneyin.",
-  "ask.noComputersBody": "İlk bilgisayar ücretsiz.",
   "ask.getComputer": "Bilgisayar edin",
   "ask.thisRealm": "Bu grup",
   "ask.provisioning": "{{computer}} hazırlanıyor · genellikle 1 ila 2 dakika",
@@ -440,5 +440,15 @@
   "ask.skipQuestion": "Mesaj gönderirseniz bu soruyu atlarsınız.",
   "ask.skipTurnEnd": "Mesaj gönderirseniz bu soruyu atlarsınız. Claude Code bu yanıt bittiğinde mesajınızı okur.",
   "ask.queuedTurnEnd": "Mesajınız bu yanıt bitene kadar sırada bekleyecek.",
-  "ask.questionChanged": "Yanıtınız gönderilmeden önce soru değişti."
+  "ask.questionChanged": "Yanıtınız gönderilmeden önce soru değişti.",
+  "ask.reviewCorrected": "Otomatik inceleme bulgularını ajana gönderdi. Aşağıdaki yanıt, ajanın bu bulgulardan sonra verdiği yanıttır; ilk yanıtı adımlarla birlikte duruyor.",
+  "ask.reviewFix": "İstediğiniz bir inceleme, bulgularını düzeltmesi için ajana gönderdi.",
+  "ask.reviewChecked": "Ajandan burada kendi işini kontrol etmesi istendi. Aşağıdaki yanıt, bundan sonra verdiği yanıttır; önceki yanıtı adımlarla birlikte duruyor.",
+  "ask.reviewRefused": "Otomatik inceleme, bu bilgisayarda kullanacağı ayarlarla çalışamıyor. İnceleme olmadan başlamak için Seçenekler'den kapatın.",
+  "ask.maybeReviewFix": "Bu, sizin mesajınız değil, istediğiniz incelemenin düzeltmesi için ajana gönderdiği bulgular olabilir.",
+  "ask.reviewSentFindings": "Otomatik inceleme bulgularını burada ajana gönderdi. Ajanın bundan önceki yanıtı adımlarla birlikte duruyor.",
+  "ask.reviewNoAnswer": "Otomatik inceleme bulgularını ajana gönderdi ve ajan yeniden yanıt vermeden tur sona erdi. Önceki yanıtı adımlarla birlikte duruyor.",
+  "ask.reviewAnswerMissing": "Otomatik inceleme bu yanıtın yerini aldı ve düzeltilmiş yanıt bu sayfaya ulaşmadı. Ajanın yazdıkları adımlarla birlikte duruyor.",
+  "ask.rejectedWithheld": "Sağlayıcı bu turda bir yanıtı reddetti veya filtreledi ve bu sayfa bunun hangi metin olduğunu anlayamadı. Alınan son yanıt adımlarla birlikte duruyor, cevap olarak gösterilmiyor.",
+  "ask.uncheckedWithheld": "Bu sayfa bu turun bir kısmını kaçırdı, bu yüzden son yanıtını kontrol edemedi. Bu yanıt adımlarla birlikte duruyor, cevap olarak gösterilmiyor."
 }

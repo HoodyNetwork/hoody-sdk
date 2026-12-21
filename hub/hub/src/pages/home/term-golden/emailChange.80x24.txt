@@ -7,18 +7,18 @@
  no longer be undone.                                                         █
                                                                               █
  [Check again]                                                                █
+                                                                              █
+ Choose a shared plan to get started, or rent a whole server with bare        █
+ metal.                                                                       █
+ [View shared plans] [Bare metal] [Add funds]                                 █
+ Adding funds tops up your wallet. Choose a server separately.                █
  ─────────────────────────────────────────────────────────────────────────────█
  HOW HOODY FITS TOGETHER                                                      █
-                                                                              █
- 1. Realms                                                                    █
-    Separate spaces for work, a client or a project. The menu at the top picks█
-    one.                                                                      █
-                                                                              █
- 2. Computers                                                                 █
-    Real Linux machines that you own, each with its own address.              █
-                                                                              █
- 3. On each computer
-    Programs at their own link, a terminal, scripts, schedules and an AI agent
-    that works there.
 
+ 1. Realms
+    Separate spaces for work, a client or a project. The menu at the top picks
+    one.
+
+ 2. Computers
+    Real Linux machines that you own, each with its own address.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -11,9 +11,15 @@ import type { TalkSession, TalkSnapshot } from './session';
 import { TALK_VIEW_START } from './talkView';
 import { useTalkSlots, type TalkSlots } from './TalkHost';
 
-const h = vi.hoisted(() => ({ snap: null as unknown, session: null as unknown, caps: null as unknown, framed: false, rows: null as unknown }));
-vi.mock('./useBotVoice', () => ({ useBotVoice: (_k: string, _c: unknown, rows: unknown) => { h.rows = rows; return { session: h.session, snap: h.snap }; } }));
-vi.mock('../data', async (orig) => ({ ...(await orig<typeof Data>()), useVoiceCaps: () => h.caps, useLog: () => ({ page: { rows: ['ROW'] } }), useBotView: () => ({ refetch: vi.fn() }) }));
+const h = vi.hoisted(() => ({ snap: null as unknown, session: null as unknown, caps: null as unknown, framed: false, rows: null as unknown, gate: null as unknown, ownReads: 0 }));
+vi.mock('./useBotVoice', () => ({ useBotVoice: (_k: string, _c: unknown, rows: unknown, gate: unknown) => { h.rows = rows; h.gate = gate; return { session: h.session, snap: h.snap }; } }));
+// A read of Talk's own would add a second observer with its own poll interval (the log's 5 s beside the pane's 30 s).
+vi.mock('../data', async (orig) => ({
+  ...(await orig<typeof Data>()),
+  useVoiceCaps: () => h.caps,
+  useLog: () => { h.ownReads++; return { page: { rows: ['OWN'] } }; },
+  useBotView: () => { h.ownReads++; return { refetch: vi.fn() }; },
+}));
 vi.mock('@core', async (orig) => ({ ...(await orig<typeof Core>()), isFramed: () => h.framed }));
 
 const session = (): TalkSession => new Proxy({}, { get: (t: Record<string, unknown>, k: string) => (t[k] ??= vi.fn()) }) as unknown as TalkSession;
@@ -22,8 +28,9 @@ const bot = (o: Partial<BotView> = {}): BotView => ({ name: 'Juno', turnRunning:
 const allCaps = (o: Partial<VoiceCaps> = {}): VoiceCaps => ({ ...VOICE_CAPS_UNKNOWN, check: true, ...o });
 
 let slots!: TalkSlots;
+const readView = vi.fn();
 function Host({ b }: { b: BotView }): ReactElement {
-  slots = useTalkSlots(b, 'key', () => undefined);
+  slots = useTalkSlots(b, 'key', ['ROW'] as unknown as Data.LogRow[], readView, () => undefined);
   return <div>{slots.mic}{slots.talk}{slots.captions}</div>;
 }
 const draw = (b: BotView = bot()) => render(<Host b={b} />);
@@ -66,6 +73,14 @@ describe('the Mic', () => {
   it('passes the log rows on, so a note can settle', () => {
     draw();
     expect(h.rows).toEqual(['ROW']);
+  });
+  it("reads nothing of its own: the pane's log rows and view read go in", () => {
+    h.ownReads = 0;
+    readView.mockClear();
+    draw();
+    expect(h.ownReads).toBe(0);
+    (h.gate as () => void)();
+    expect(readView).toHaveBeenCalledTimes(1);
   });
 });
 

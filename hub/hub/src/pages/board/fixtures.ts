@@ -1,3 +1,4 @@
+import { buyerFixtures } from '@core';
 // Fake-API states of the Board for hub:dev, hub:shots, tests and specs, in core's format. The Board reads the
 // realm's computer list (core's containersRoute; core's fixtures answer it from fixtureWorld by default) and sends
 // Start / Resume through core's lifecycle change.
@@ -178,6 +179,9 @@ const browse = reply(browseRoute, (req) => {
 export default defineFixtures({
   default: 'default',
   states: {
+    buyer: buyerFixtures('buyer'),
+    eligible: buyerFixtures('eligible'),
+    availabilityUnread: buyerFixtures('availabilityUnread'),
     default: [powerOk, ...extras, ...sessions, ...notes, ...browsers, browse, codeExtensions],
     browserUp: [powerOk, ...extras, ...sessions, ...notes, browserUp, browse],
     browserReadFailed: [powerOk, ...extras, ...sessions, reply(boardFixtureRoute('browser', 'GET', '/api/v1/browser/devtools-url'), answers.refused(500, 'SERVER_ERROR')), browse],

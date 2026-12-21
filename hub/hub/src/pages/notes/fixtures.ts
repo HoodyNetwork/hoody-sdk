@@ -1,3 +1,4 @@
+import { buyerFixtures } from '@core';
 // Fake-API states of the notes page for hub:dev, hub:shots, tests and specs (names from fixtureWorld only).
 // States: default (a mix of computers), none, onlyStopped, loading, error (every Notes unreachable), empty, emptyRunning
 // (only the running computers, each with no note), mixed (one of each refusal), refusals (the other four), many (ten notes
@@ -83,11 +84,15 @@ const all = (f: (c: Computer) => FxNotes): Record<string, FxNotes> => Object.fro
 export default defineFixtures({
   default: 'default',
   states: {
+    buyer: { ...state({}, { computers: [] }), rules: buyerFixtures('buyer') },
+    eligible: { ...state({}, { computers: [] }), rules: buyerFixtures('eligible') },
+    availabilityUnread: { ...state({}, { computers: [] }), rules: buyerFixtures('availabilityUnread') },
     default: state(defaultNotes()),
     none: state({}, { computers: [] }),
     onlyStopped: state({}, { computers: computers.filter((c) => c.state !== 'running') }),
     loading: state(all(() => ({ state: 'ok', hang: true }))),
     error: state(all(() => ({ state: 'unreachable' }))),
+    readErrors: state(all((c) => ({ state: 'unreachable', readError: { status: c.name === 'atlas' ? 504 : 503 } })), { computers: running }),
     empty: state(all(() => ok([]))),
     emptyRunning: state(all(() => ok([])), { computers: running }),
     mixed: state(

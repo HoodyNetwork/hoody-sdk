@@ -682,6 +682,15 @@ describe('hooks: a refusal is a refusal', () => {
 
 describe('hooks: the Hooks card', () => {
   const card = async () => (await screen.findByRole('heading', { name: strings.title })).closest('section')!;
+  it('the table search keeps the hooks whose shown name matches (label, else command)', async () => {
+    await show();
+    const c = await card();
+    await within(c).findByText('Guard shell');
+    await userEvent.type(within(c).getByRole('searchbox'), 'notify');
+    await flush();
+    expect(within(c).getByText('notify-send done')).toBeInTheDocument();
+    expect(within(c).queryByText('Guard shell')).toBeNull();
+  });
   it('says nothing about the settings chat on the card: that is the page FAQ answer', async () => {
     await show();
     const c = await card();

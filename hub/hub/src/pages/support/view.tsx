@@ -36,7 +36,6 @@ import { useUnreadCount } from './count';
 import { pageFaq } from './faq';
 import { useTickets } from './data';
 import { noAccessOf, statusWord, type Ticket, type TicketStatus } from './logic';
-import { SignOutAction } from './parts/SignOut';
 import { CategoryMark } from './parts/CategoryMark';
 import { CategoryWord, TicketStatus as StatusOf, TicketUnread } from './parts/Status';
 import { Thread } from './parts/Thread';
@@ -202,7 +201,7 @@ export default function SupportPage() {
   if (!list.account) {
     return (
       <DetailPage header={noAccessHeader}>
-        <NoAccessState body={t('access.signIn')} action={<SignOutAction />} />
+        <NoAccessState body={t('access.signIn')} signOut />
       </DetailPage>
     );
   }
@@ -211,7 +210,7 @@ export default function SupportPage() {
   if (no) {
     return (
       <DetailPage header={noAccessHeader}>
-        <NoAccessState body={t(`access.${no}`)} action={<SignOutAction />} />
+        <NoAccessState body={t(`access.${no}`)} signOut />
       </DetailPage>
     );
   }

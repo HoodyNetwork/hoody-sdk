@@ -13,6 +13,7 @@ import { useSearchParam } from '../nav';
 import { SegmentedControl } from '../controls/SegmentedControl';
 import { DataTable, type RowActionEntry, type TableGroup } from '../data/DataTable';
 import { FilterChips, type FilterChip } from '../data/FilterChips';
+import { ComputerReads } from '../data/ComputerReads';
 import { GroupNotes } from '../data/GroupNotes';
 import { useDataView } from '../data/DataTableView';
 import { Facts, StatusPill, Tag, type Tone } from '../data/Display';
@@ -542,7 +543,7 @@ function GroupsAndPages({ t }: { t: T }) {
 /**
  * GroupNotes: what a list grouped by computer says about one computer, as the group's first row
  * (TableGroup.note), the header naming the computer so the words do not. Each action's name still says the computer.
- * Above an ungrouped list (`named`) each note names its computer.
+ * Above an ungrouped list (`named`) each note names its computer. Failed reads are ComputerReads, the one notice above them.
  */
 function ComputerNotes({ t }: { t: T }) {
   const [busy, setBusy] = useState(false);
@@ -573,6 +574,8 @@ function ComputerNotes({ t }: { t: T }) {
         </div>
         <div className={s.short}>
           <Stack gap={0}>
+            {/* A failed read is not a note: the kit's one read-failure notice, above the notes. */}
+            <ComputerReads failures={[{ id: 'atlas', name: 'atlas', error: { status: 504 }, retry: () => undefined }]} />
             <GroupNotes name="borealis" named notes={[{ id: 'off', text: t('notes.off') }, { id: 'failed', text: t('notes.failed'), tone: 'warn', action: { label: t('notes.tryAgain'), onPress: () => undefined } }]} />
           </Stack>
         </div>

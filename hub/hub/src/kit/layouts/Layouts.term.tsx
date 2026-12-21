@@ -1,3 +1,4 @@
+import { selectFaq } from './faq.pure';
 // Page layouts in the terminal. The same props and decisions as Layouts.tsx; the drawing is cells:
 // - One scroll owner per region (termScroll.PageBody): a page's header (and a sticky footer: a save bar, a wizard's
 //   footer, a detail's actions) stays put, the body scrolls by wheel and PageUp/PageDown/Home/End, and its position is
@@ -166,7 +167,8 @@ function DetailGrid({ aside, faq, state, empty, inPane, children }: { aside?: Re
 const BODY_MIN_ROWS = 4;
 
 /** Terminal DetailPage — organise a record, its sections and an optional facts rail. */
-export const DetailPage = (<K extends string = string>({ header, views, banner, notice, tabs, tabParam = 'tab', aside, menu, footer, faq, state, empty, children }: Web.DetailPageProps<K>) => {
+export const DetailPage = (<K extends string = string>({ header, views, banner, notice, tabs, tabParam = 'tab', aside, menu, footer, faq: questions, onSelectQuestions, state, empty, children }: Web.DetailPageProps<K>) => {
+  const faq = selectFaq(questions, onSelectQuestions);
   const pane = useDetailPane();
   const keep = useKeepKey();
   const [tabValue, setTab] = useSearchParam(tabParam);
@@ -512,8 +514,30 @@ export const DashboardPage: typeof Web.DashboardPage = ({ header, notice, childr
       claim: (box) => { cards.current.add(box); queueMicrotask(fullRows); return () => { cards.current.delete(box); }; },
     };
   }, [width, tracks, fullRows]);
+  // A grid child that is not a card can come after the last size change and the last claim, with neither to set its width:
+  // a notice that arrives with a late read (Home's "Could not check your account's setup") kept its max-content width and
+  // wrapped its sentence beside a blank half line, depending on what the session had read before. Every layout pass of the
+  // grid sets such a child to the full width (a no-op once it is), chained like the other lifecycle passes (centre.ts).
+  // Hooked through the grid box's own ref: the box is a new one whenever it moves (the page's questions come or go and it
+  // goes into or out of QuestionsLast), and each box gets the pass when it mounts and gives it back when it leaves.
+  const unhook = useRef<(() => void) | null>(null);
+  const gridRef = useCallback((node: BoxRenderable | null) => {
+    unhook.current?.();
+    unhook.current = null;
+    grid.current = node;
+    const g = node as (BoxRenderable & { onLifecyclePass?: (() => void) | null }) | null;
+    if (!g) return;
+    let alive = true;
+    const before = g.onLifecyclePass ?? null;
+    const mine = (): void => { before?.(); if (alive) fullRows(); };
+    g.onLifecyclePass = mine;
+    unhook.current = () => {
+      alive = false;
+      if (!g.isDestroyed && g.onLifecyclePass === mine) g.onLifecyclePass = before;
+    };
+  }, [fullRows]);
   const tiles = (
-    <Box dir="row" wrap gapX={1} gapY={framed ? gap : 0} shrink={0} boxRef={grid} onSize={(w, h) => { onSize(w, h); fullRows(); }}>
+    <Box dir="row" wrap gapX={1} gapY={framed ? gap : 0} shrink={0} boxRef={gridRef} onSize={(w, h) => { onSize(w, h); fullRows(); }}>
       <DashCtx.Provider value={size ? ctx : null}>{size ? children : null}</DashCtx.Provider>
     </Box>
   );

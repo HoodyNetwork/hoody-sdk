@@ -987,7 +987,9 @@ describe('buy: parseResume', () => {
     expect(parseResume(JSON.stringify({ ...base, sub: '../x' }), now)).toBeNull();
     expect(parseResume(JSON.stringify({ ...base, sub: undefined }), now)).toBeNull();
     expect(parseResume(JSON.stringify({ ...base, name: 5, paid_through: 5, hold_days: -1 }), now))
-      .toMatchObject({ name: '', paid_through: null, holdDays: null });
+      .toMatchObject({ name: 'T', paid_through: null, holdDays: null });
+    expect(parseResume(JSON.stringify({ ...base, name: 'paid-2e0a34ab83ef451127a91b0c' }), now))
+      .toMatchObject({ name: 'T', pay: 'sub_1-x' });
   });
 });
 
@@ -1449,13 +1451,12 @@ describe('subs: sortSubs, validSub, hostLabel', () => {
     expect(validSub(sub({ state: 3 }))).toBe(false);
     expect(validSub(null)).toBe(false);
   });
-  it('hostLabel: the slice name, else a short id of the server, else of the subscription', () => {
-    expect(hostLabel({ id: 's1', server_id: 'a'.repeat(24), server_name: 'builder-eu-1' })).toBe('builder-eu-1');
-    expect(hostLabel({ id: 's1', server_id: 'a'.repeat(24), server_name: 'paid-66fa1c2b9e8d7f0a1b2c3d4e' })).toBe('#1b2c3d4e');
-    expect(hostLabel({ id: 's1', server_id: 'a'.repeat(24), server_name: 'paid-66FA1C2B9E8D7F0A1B2C3D4E' })).toBe('paid-66FA1C2B9E8D7F0A1B2C3D4E');
-    expect(hostLabel({ id: 's1', server_id: 'a'.repeat(24), server_name: 'paid-66fa1c2b9e8d7f0a1b2c3d4e0' })).toBe('paid-66fa1c2b9e8d7f0a1b2c3d4e0');
-    expect(hostLabel({ id: 's1', server_id: '0123456789abcdef01234567', server_name: null })).toBe('#01234567');
-    expect(hostLabel({ id: 'sub-0123456789abcdef', server_id: null })).toBe('#89abcdef');
-    expect(hostLabel({ id: 's1', server_id: 'x', server_name: 'n'.repeat(200) })).toHaveLength(80);
+  it('hostLabel uses the saved display name and never derives presentation from a subscription or technical name', () => {
+    const sub = { id: 's1', server_id: 'a'.repeat(24), server_name: 'paid-66fa1c2b9e8d7f0a1b2c3d4e' };
+    expect(hostLabel({ ...sub, server_display_name: 'Denver Lab' })).toBe('Denver Lab');
+    for (const name of [null, 'builder-eu-1', sub.server_name, sub.server_name.toUpperCase(), 'n'.repeat(200)]) {
+      expect(hostLabel({ ...sub, server_name: name })).toBe('Paid');
+    }
+    expect(hostLabel({ id: 'sub-0123456789abcdef', server_id: null })).toBe('Paid');
   });
 });

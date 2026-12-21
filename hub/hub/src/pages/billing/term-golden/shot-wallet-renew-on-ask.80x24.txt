@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Plans & Billing                                    Wallet $120.00   Add funds
+ Manage your servers, check your balance and track AI usage.
+  Plans   Bare metal   Wallet & usage   Documents
+ ─────────┌──────────────────────────────────────────────────────────┐─────────
+ │        │ Turn on auto-renew?                                Esc × │       │
+ │        │ ──────────────────────────────────────────────────────── │       │▄
+ │   Use y│ Tokyo Workshop renews from your wallet for $99.00 every  │       │█
+ │   and r│ 90 days, before its rental ends on Nov 14, 2026. We      │───────┘█
+ │   Revie│ never charge your card, so keep enough in your wallet.   │        █
+ │        │                                                          │        █
+ │   Reser│                           [Cancel]   Turn on auto-renew  │        █
+ └────────└──────────────────────────────────────────────────────────┘        █
+
+
+ Your servers
+ Dedicated servers can renew from your wallet. We never charge your card.
+ What happens when auto-renew is off
+
+ / Search               Filters ▾                        1 server  [↻ Refresh]
+   JP Tokyo Workshop                                ● Active [Extend rental] ⋯
+   Dedicated server (bare metal) · Tokyo · Rental ends Nov 14, 2026
+    · $99.00 every 90 days · [□ off] Auto-renew off
+ Page shortcuts paused

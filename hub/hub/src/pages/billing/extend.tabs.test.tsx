@@ -20,7 +20,7 @@ import pageStrings from './strings.en.json';
 const T = { timeout: 20000 };
 const PATH = `/billing?view=wallet&extend=${EXT_N12}`;
 const fill = (s: string, v: Record<string, string>) => s.replace(/\{\{(\w+)\}\}/g, (_, k: string) => v[k] ?? '');
-const NAME = fill(ext['ext.titleOf'], { server: 'n12' });
+const NAME = fill(ext['ext.titleOf'], { server: 'Swift Otter' });
 const DAY = 86_400_000;
 const iso = (d: number) => new Date(Date.now() + d * DAY).toISOString();
 const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
@@ -80,7 +80,7 @@ const row = () => ({
   server_id: '5e0000000000000000000012',
   is_free_tier: false,
   renewal_pricing_frozen: api.tiers,
-  server: { id: '5e0000000000000000000012', name: 'n12', city: api.city, country: 'SG', is_vm: false },
+  server: { id: '5e0000000000000000000012', name: 'n12', display_name: 'Swift Otter', city: api.city, country: 'SG', is_vm: false },
 });
 const apiRules = () => {
   const { rentalsRoute, extendRoute } = commerce.commerceRoutes;
@@ -221,7 +221,7 @@ describe('Extend rental: another tab sends while this dialog is open', { timeout
     await waitFor(() => expect(radio(d, 90)?.checked).toBe(true), T);
     ctl.hold = null;
     await poke(router);
-    await within(d).findByText(fill(ext['ext.notYetChoose'], { server: 'n12', date: day(Date.parse(api.end)) }), undefined, T);
+    await within(d).findByText(fill(ext['ext.notYetChoose'], { server: 'Swift Otter', date: day(Date.parse(api.end)) }), undefined, T);
     expect(within(d).queryByText(/can't be charged twice/)).toBeNull();
     const b = await noneChecked(d);
     await noSendThenPick(d, b, 0);
@@ -244,7 +244,7 @@ describe('Extend rental: another tab sends while this dialog is open', { timeout
     d = await dlg();
     await waitFor(() => expect(checked(d)).toEqual([90]), T);
     await stopTracking(d);
-    await within(d).findByText(fill(ext['ext.notYet'], { server: 'n12', date: day(Date.parse(api.end)) }), undefined, T);
+    await within(d).findByText(fill(ext['ext.notYet'], { server: 'Swift Otter', date: day(Date.parse(api.end)) }), undefined, T);
     expect(checked(d)).toEqual([90]);
     api.post = 'done';
     await press(d);
@@ -286,7 +286,7 @@ describe('Extend rental: another tab sends while this dialog is open', { timeout
     // nothing is checked and no retry is offered (a press would buy the month a second time).
     ctl.hold = null;
     await poke(router);
-    await within(d).findByText(fill(ext['ext.endsNow'], { server: 'n12', date: day(Date.parse(api.end)) }), undefined, T);
+    await within(d).findByText(fill(ext['ext.endsNow'], { server: 'Swift Otter', date: day(Date.parse(api.end)) }), undefined, T);
     expect(within(d).queryByText(/can't be charged twice/)).toBeNull();
     expect(extendedToasts()).toHaveLength(1);
     const b = await noneChecked(d);
@@ -409,7 +409,7 @@ describe('Extend rental: what is offered', { timeout: 90_000 }, () => {
 });
 
 describe("Extend rental: a retry only repeats the person's own send", { timeout: 90_000 }, () => {
-  const choose = () => fill(ext['ext.notYetChoose'], { server: 'n12', date: day(Date.parse(api.end)) });
+  const choose = () => fill(ext['ext.notYetChoose'], { server: 'Swift Otter', date: day(Date.parse(api.end)) });
   async function chooseLine(d: HTMLElement) {
     await within(d).findByText(choose(), undefined, T);
     expect(within(d).queryByText(/can't be charged twice/)).toBeNull();
@@ -542,7 +542,7 @@ describe("Extend rental: a retry only repeats the person's own send", { timeout:
     await within(d).findByText(/can't be charged twice/, undefined, T);
     later(29);
     await poke(router);
-    await within(d).findByText(fill(ext['ext.notYetPick'], { server: 'n12', date: day(Date.parse(api.end)) }), undefined, T);
+    await within(d).findByText(fill(ext['ext.notYetPick'], { server: 'Swift Otter', date: day(Date.parse(api.end)) }), undefined, T);
     expect(within(d).queryByText(/can't be charged twice/)).toBeNull();
     const b = await nothingPicked(d);
     await noSendThenPick(d, b, 1);

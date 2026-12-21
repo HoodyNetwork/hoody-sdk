@@ -10,7 +10,6 @@
   "token.title": "Hesap ayarları hesaba özeldir",
   "token.body": "Oturum açma ve güvenlik ayarlarını görmek veya değiştirmek için doğrudan bu hesapla oturum açın.",
   "token.section": "Paylaşılan erişim oturumu",
-  "token.signOut": "Oturumu kapat",
   "loadFailed": "Yüklenemedi",
   "p.title": "Profil",
   "p.email": "E-posta",

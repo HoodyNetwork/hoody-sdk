@@ -222,7 +222,7 @@ function factsOf(r: MemoryRecord, t: T): Fact[] {
     out.push({ label: t('f.concepts'), value: r.concepts.length ? r.concepts.join(', ') : t('none') });
     out.push({ label: t('f.files'), value: r.files.length ? r.files.join('\n') : t('none'), mono: r.files.length > 0 });
   }
-  if (r.kind === 'lesson') out.push({ label: t('f.confidence'), value: r.confidence === null ? t('unknown') : formatPercent(r.confidence) });
+  if (r.kind === 'lesson') out.push({ label: t('f.confidence'), value: r.confidence === null ? t('unknown') : t('confidence.pct', { n: formatPercent(r.confidence * 100) }) });
   if (r.kind === 'observation' && r.tool) out.push({ label: t('f.tool'), value: r.tool, mono: true });
   if (r.kind === 'observation') {
     out.push({ label: t('f.when'), value: at(r.created) });

@@ -104,7 +104,7 @@ export function PlanOffer({ t, plan, pick, owned, price, purpose, action, action
           <bdi className={s.use}>{purpose}</bdi>
           {plan.computers !== null && <Row gap={2}><Icon name="computer" size="sm" /><bdi>{t('story.capacity', { count: plan.computers })}</bdi></Row>}
           {email}
-          {multiple !== null && <Row gap={2}><Icon name="sparkle" size="sm" /><bdi>{t('story.ai', { count: multiple })}</bdi></Row>}
+          {multiple !== null && <Row gap={2}><Icon name="sparkle" size="sm" /><bdi>{t('ai.included')}</bdi></Row>}
           {limits.map((l) => {
             const n = num(l.id);
             return n === null ? null : <Row key={l.id} gap={2}><Icon name={l.icon} size="sm" /><bdi>{t(l.key, { count: n })}</bdi></Row>;

@@ -4,7 +4,6 @@
   "cmd.open": "Open VMs",
   "subtitle": "Full machines that run inside {{name}}.",
   "subtitle.none": "Full machines that run inside one of your computers.",
-
   "host.title": "This computer",
   "host.about": "VMs need a bare-metal server, with KVM on for the computer.",
   "host.facts": "KVM",
@@ -36,7 +35,6 @@
   "host.note.notInside": "KVM is on and not available inside. Restart the computer; if it stays, contact support.",
   "host.note.kindUnknown": "Could not check what kind of server this computer is on.",
   "host.note.unmatched": "Something this page cannot match to a VM holds part of this memory.",
-
   "list.title": "VMs",
   "list.label": "VMs inside {{name}}",
   "list.col.name": "Name",
@@ -48,7 +46,6 @@
   "list.empty.title": "No VMs inside {{name}} yet",
   "list.empty.body": "A VM is a full machine that runs inside this computer, with its own system, memory and disk. Press New VM to make one.",
   "list.empty.notAllowed": "This server does not allow VMs, so none can be made here. VMs need a bare-metal server that allows them.",
-
   "state.stopped": "Stopped",
   "state.runFailed": "Failed",
   "state.running": "Running",
@@ -60,7 +57,6 @@
   "state.orphaned": "Needs repair",
   "state.unknown": "Not known",
   "state.stalled": "Not answering",
-
   "st.shared": "VMs need a bare-metal server. {{name}} is on a shared server, and shared servers cannot run VMs.",
   "st.shared.action": "See bare-metal servers",
   "st.stopped": "{{name}} is stopped. Start it to see the VMs inside it.",
@@ -91,7 +87,6 @@
   "st.noScreen.title": "Nothing is at this address",
   "st.noScreen.body": "The address names no part of this page.",
   "st.allVms": "All VMs",
-
   "vm.crumb": "Virtual machines",
   "vm.subtitle": "A VM inside {{name}}.",
   "vm.overview": "Overview",
@@ -117,7 +112,6 @@
   "vm.missing.body": "It may have been deleted, or it is inside another computer.",
   "vm.badName.title": "This is not a VM name",
   "vm.badName.body": "A VM name has lower-case letters, digits and hyphens, and starts with a letter or a digit.",
-
   "tab.overview": "Overview",
   "tab.screen": "Screen",
   "tab.ports": "Ports",
@@ -125,7 +119,6 @@
   "tab.snapshots": "Snapshots",
   "tab.settings": "Settings",
   "tab.logs": "Logs",
-
   "logs.title": "Logs",
   "logs.source": "Log",
   "logs.src.console": "Console",
@@ -163,7 +156,6 @@
   "logs.held.ConsoleDeliveryIndeterminate": "The computer reported: part of the line may have arrived.",
   "logs.held.checked": "The console was read again. Whether the line arrived is still not known.",
   "logs.held.dismissBody": "The page stops tracking this line. It may still have arrived; read the console before you send it again.",
-
   "faq.what.q": "What is a VM?",
   "faq.what.a": "A VM is a full machine (Linux, Windows or another x86-64 system) that runs inside one of your computers. The computer gives it memory, disk and a network. You can run as many VMs as the computer has memory and disk for.",
   "faq.bareMetal.q": "Why can't my computer run VMs?",
@@ -178,7 +170,6 @@
   "faq.failed.a": "The VM's own screen says the last problem it had. For more, open its Logs tab: Machine shows the machine's own errors, Console what the system inside printed. A VM may not start when the computer has too little memory or disk left for it.",
   "faq.console.q": "Is the console line a terminal?",
   "faq.console.a": "No. It types one line at the VM's console, followed by Enter, and nothing else. What the VM answers shows in the Console log after a refresh. If a line's answer is lost, the page never sends it again on its own: read the console first.",
-
   "views.label": "Views",
   "view.vms": "VMs",
   "view.kvm": "KVM on computers",
@@ -251,7 +242,6 @@
   "kvm.status.paused": "Paused",
   "kvm.status.starting": "Starting",
   "kvm.status.other": "Needs a look",
-
   "view.images": "Images",
   "images.title": "Images",
   "images.about": "Installer images (ISO) kept on this computer.",
@@ -346,7 +336,6 @@
   "images.err.add.SpecInvalid": "This link cannot be used. Only public http(s) links work.",
   "images.err.add.AlreadyExists": "This image is already on this computer.",
   "images.err.add.OperationInProgress": "Too many downloads are running. Wait for one to finish.",
-
   "snap.title": "Snapshots",
   "snap.about": "A snapshot keeps the VM's disk as it is now, so you can go back to it.",
   "snap.label": "Snapshots of {{vm}}",
@@ -421,7 +410,6 @@
   "snap.move.title": "Move this VM",
   "snap.move.about": "To move a VM to another computer, export a snapshot with the CLI.",
   "snap.move.code": "Export command",
-
   "list.col.memory": "Memory",
   "list.col.cpus": "CPUs",
   "list.col.disk": "Disk",
@@ -431,7 +419,6 @@
   "list.unread_one": "{{count}} VM on this page could not be read.",
   "list.unread_other": "{{count}} VMs on this page could not be read.",
   "list.open": "Open {{vm}}",
-
   "vm.fact.state": "State",
   "vm.fact.bus": "Disk connection",
   "vm.bus.virtio": "VirtIO",
@@ -448,7 +435,6 @@
   "vm.helper.passt": "Network",
   "vm.helper.virtiofsd": "Shared folder",
   "vm.helper.swtpm": "TPM",
-
   "power.start": "Start",
   "power.stop": "Shut down",
   "power.forceStop": "Power off",
@@ -527,7 +513,6 @@
   "power.ask.forceStop.body": "This cuts the power of {{vm}} inside {{name}}. Anything it has not saved is lost.",
   "power.ask.reset.title": "Reset {{vm}}?",
   "power.ask.reset.body": "This restarts {{vm}} inside {{name}} at once, like a machine's reset button. Anything it has not saved is lost.",
-
   "delete.ask.title": "Delete {{vm}}?",
   "delete.ask.body": "This deletes the VM {{vm}} inside {{name}}.",
   "delete.ask.disk": "Its disk and everything on it are deleted.",
@@ -541,7 +526,6 @@
   "delete.remove.go": "Remove",
   "delete.note.notYet": "It is still in the list.",
   "delete.done": "{{vm}} was deleted.",
-
   "create.open": "New VM",
   "create.title": "New VM inside {{name}}",
   "create.title.none": "New VM",
@@ -701,7 +685,6 @@
   "create.console": "Text console (read in Logs)",
   "create.share": "Shared folder",
   "create.share.help": "A folder of this computer the VM can open.",
-
   "screen.title": "Screen",
   "screen.info": "Copy and paste do not reach the VM. Leave screen gives your keys back.",
   "screen.none.headless": "This VM has no screen. Turn it on in Settings while the VM is stopped.",
@@ -726,7 +709,6 @@
   "screen.leave": "Leave screen",
   "term.screen.reason": "A VM's screen is a picture, and a terminal cannot draw it.",
   "term.screen.what": "screen",
-
   "ports.title": "Ports",
   "ports.about": "Ports that lead into the VM.",
   "ports.webNote": "A web link works when the VM serves HTTP there. Reach other services at localhost:<port> inside the computer.",
@@ -763,7 +745,6 @@
   "ports.conflict": "Port {{port}} ({{proto}}) on the computer is already used by the VM {{holder}}. Pick another port, or change {{holder}} first.",
   "ports.save": "Save ports",
   "ports.saved": "Ports saved",
-
   "settings.title": "Settings",
   "settings.about": "Changes apply when the VM next starts.",
   "settings.size": "Size",
@@ -796,7 +777,6 @@
   "settings.err.audio": "This VM plays sound, which needs its screen.",
   "settings.save": "Save settings",
   "settings.saved": "Saved",
-
   "storage.title": "Storage",
   "storage.about": "The VM's disk, its disc drives and its shared folder.",
   "storage.disk.size": "Size",
@@ -836,7 +816,6 @@
   "storage.share.usedNoLimit": "{{used}}, no limit",
   "storage.share.over": "The shared folder is over its size limit. The VM will not start until it is under the limit or the limit is raised in Settings.",
   "storage.share.partial": "at least {{used}}",
-
   "settings.chg.why.notStopped": "Shut the VM down to change this.",
   "settings.chg.why.creating": "The VM is still being created.",
   "settings.chg.why.noSettings": "This VM's settings could not be read.",

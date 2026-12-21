@@ -45,6 +45,8 @@ export const links = {
   /** Agents, and one agent's overview. */
   agents: '/ai/agents',
   agent: (name: string) => `/ai/agents/${encodeURIComponent(name)}`,
+  /** Agents with its New agent drawer open (taken once and cleared; where the page offers no create, nothing opens). */
+  newAgent: '/ai/agents?new=1',
   /** Settings → Connections (GitHub accounts). */
   connections: '/ai/connections',
   /** Settings → Rules & safety (Pause all and Stop everything). */
@@ -73,6 +75,15 @@ export function chatAgentLink(name: string, realm: string, shown: string, pinned
   if (LONE_SURROGATE.test(name)) return '';
   if (realm === shown) return links.agent(name);
   return !pinned && isRealmId(realm) ? `${links.agent(name)}?${new URLSearchParams({ open_realm: realm }).toString()}` : '';
+}
+
+/** New agent for a chat's realm (Details → Session's agent picker). `page` is the realm the Agents page would make it in now (aiRealm.ts
+ *  on the chat's computer, '' while not decided): the same realm needs no switch; a chat in a realm the top bar does not show takes it along
+ *  (?open_realm=, after which the page reads that realm). '' when no link can say it (a Global chat the page would not read as Global or has
+ *  not decided on yet, a session pinned to its view): the agent would be made in another realm than the chat's, so nothing is offered. */
+export function chatNewAgentLink(realm: string, page: string, pinned = false): string {
+  if (page !== '' && realm === page) return links.newAgent;
+  return !pinned && isRealmId(realm) ? `${links.newAgent}&${new URLSearchParams({ open_realm: realm }).toString()}` : '';
 }
 
 /** A conversation: `/ai/c/<sid>?computer=<handle>&realm=<realm>`; '' when a part of the reference is not one a link may

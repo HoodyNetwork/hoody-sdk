@@ -3,38 +3,38 @@
  Computers             │  Your computers run on a server. A larger plan lets you run more of them
  Files                 │  or give each one more power.
  Bots                  │
- Email               3 │   Plans   Bare metal   Wallet & usage
+ Email               3 │   Plans   Bare metal   Wallet & usage   Documents
  Domains               │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
- Board                 │  │ ✗ fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)                          [Pay now]
+ Board                 │  │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)                    [Pay now]
  Demo                  │
- Vault                 │  (•) Buy a new server  ( ) Upgrade a server 2         (•) Monthly  ( ) Yearly (2 months free)█
-                       │                                                                                              █
+ Vault                 │  (•) Buy a new server  ( ) Upgrade a server 2  Manage servers and renewals                   █
+                       │  (•) Monthly  ( ) Yearly (2 months free)                                                     █
 On this computer       │                                                                                              █
  Programs              │                                                                                              █
- Schedules             │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- Scripts               │  │ ✦ Recommended · 2 on this plan                                                           │█
- Logs                  │  │ Plus                                                                                     │
- Tunnels               │  │ $10.00 / month                                                                           │
- Notes                 │  │ Paid monthly from your wallet                                                            │
- AI                    │  │                                                                                          │
- VMs                   │  │                      │                      │                     │                      │
+ Schedules             │                                                                                              █
+ Scripts               │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+ Logs                  │  │ ✦ Recommended · 2 on this plan                                                           │
+ Tunnels               │  │ Plus                                                                                     │
+ Notes                 │  │ $10.00 / month                                                                           │
+ AI                    │  │ Paid monthly from your wallet                                                            │
+ VMs                   │  │                                                                                          │
+                       │  │                      │                      │                     │                      │
                        │  │ 3                    │ 6 GB                 │ 75 GB               │ up to 50 Mbps        │
                        │  │ vCPU                 │ Memory               │ Disk                │ Network              │
                        │  │                      │                      │                     │                      │
                        │  │                                                                                          │
                        │  │ Host a site or keep a bot running.                                                       │
-                       │  │ Up to 12 computers                                                                       │
-Account                │  │ @ 10 mailboxes · 50 emails a day                                                         │
-▌Plans & Billing       │  │ ✓ Email on your own domain: you@yourdomain.com                                           │
- Referrals             │  │ ✦ 2× the Free AI allowance                                                               │
- Keys and tokens       │  │ 25 Bot URLs to share your Bots                                                           │
- API                   │  │ 50 custom URLs for sites and domains                                                     │
- Notifications      26 │  │ 25 snapshots per computer                                                                │
- Account               │  │ DE FI SG 3 locations                                                                     │
-                       │  │                                                                                          │
- + Rent servers        │  │ The lowest monthly rate among these plans.                                               │
- Guide                 │  │                                                                                          │
- Support             2 │  │                                                                           Choose Plus →  │
-                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘
-hub.example.test       │
+Account                │  │ Up to 12 computers                                                                       │
+▌Plans & Billing       │  │ @ 10 mailboxes · 50 emails a day                                                         │
+ Referrals             │  │ ✓ Email on your own domain: you@yourdomain.com                                           │
+ Keys and tokens       │  │ ✦ Included Hoody AI                                                                      │
+ API                   │  │ 25 Bot URLs to share your Bots                                                           │
+ Notifications      26 │  │ 50 custom URLs for sites and domains                                                     │
+ Account               │  │ 25 snapshots per computer                                                                │
+                       │  │ DE FI SG 3 locations                                                                     │
+ + Rent servers        │  │                                                                                          │
+ Guide                 │  │ The lowest monthly rate among these plans.                                               │
+ Support             2 │  │                                                                                          │
+                       │  │                                                                           Choose Plus →  │
+hub.example.test       │  └──────────────────────────────────────────────────────────────────────────────────────────┘
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

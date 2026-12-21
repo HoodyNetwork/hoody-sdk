@@ -1,18 +1,18 @@
- Upgrade n12                                                          [× Close]
+ Upgrade Swift Otter                                                  [× Close]
  Choose plan
  ──────────────────────────────────────────────────────────────────────────────
                                                                               █
    ↑ New plan                                                 Price           █
    Pro                                                        $25.00 / month  █
-   n12 is on Plus. Pick a bigger plan for it.                                 █
-   ×5 the free AI allowance                                                   █
+   Swift Otter is on Plus. Pick a bigger plan for it.                         █
+   Included Hoody AI                                                          █
                                                                               █
                                                                               █
  Computers                                                                  30█
  ─────────────────────────────────────────────────────────────────────────────█
  vCPU cores                                                                  6█
  ─────────────────────────────────────────────────────────────────────────────█
- Memory                                                                  16 GB█
+ Memory                                                                  16 GB▀
  ─────────────────────────────────────────────────────────────────────────────
  Disk                                                                   200 GB
  ─────────────────────────────────────────────────────────────────────────────

@@ -1,4 +1,5 @@
 {
+  "ask.computerNeeded": "Escolha um computador para iniciar uma conversa.",
   "ask.retrySuperseded": "Outra tarefa já foi executada depois desta mensagem. Confira as mensagens mais recentes.",
   "ask.retryBusy": "Esta conversa está ocupada. Confira as mensagens mais recentes.",
   "ask.retryUnavailable": "Não foi possível verificar se é seguro enviar esta mensagem novamente. Confira as mensagens mais recentes.",
@@ -133,7 +134,6 @@
   "ask.noComputers": "{{realm}} ainda não tem computadores",
   "ask.computersNotLoaded": "Não foi possível carregar os computadores de {{realm}}",
   "ask.computersNotLoadedBody": "Tente de novo em instantes.",
-  "ask.noComputersBody": "O primeiro é grátis.",
   "ask.getComputer": "Criar um computador",
   "ask.thisRealm": "Este realm",
   "ask.provisioning": "Configurando {{computer}} · geralmente leva de 1 a 2 minutos",
@@ -446,5 +446,15 @@
   "ask.skipQuestion": "Se você enviar uma mensagem, vai pular esta pergunta.",
   "ask.skipTurnEnd": "Se você enviar uma mensagem, vai pular esta pergunta. O Claude Code vai ler sua mensagem quando terminar esta resposta.",
   "ask.queuedTurnEnd": "A mensagem fica na fila até o fim desta resposta.",
-  "ask.questionChanged": "A pergunta mudou antes do envio da sua resposta."
+  "ask.questionChanged": "A pergunta mudou antes do envio da sua resposta.",
+  "ask.reviewCorrected": "A revisão automática enviou seus achados ao agente. A resposta abaixo é a do agente depois deles; a primeira resposta dele está junto das etapas.",
+  "ask.reviewFix": "Uma revisão que você pediu enviou seus achados ao agente para corrigir.",
+  "ask.reviewChecked": "O agente foi chamado a conferir o próprio trabalho aqui. A resposta abaixo é a dele depois disso; a resposta anterior está junto das etapas.",
+  "ask.reviewRefused": "A revisão automática não pode rodar com as configurações que usaria neste computador. Desative-a em Opções para começar sem ela.",
+  "ask.maybeReviewFix": "Talvez estes sejam os achados da revisão que você pediu, enviados ao agente para corrigir, e não uma mensagem sua.",
+  "ask.reviewSentFindings": "A revisão automática enviou aqui seus achados ao agente. A resposta dele antes disso está junto das etapas.",
+  "ask.reviewNoAnswer": "A revisão automática enviou seus achados ao agente, e o turno terminou antes que o agente respondesse de novo. A resposta anterior dele está junto das etapas.",
+  "ask.reviewAnswerMissing": "A revisão automática substituiu esta resposta, e a resposta corrigida não chegou a esta página. O que o agente escreveu está junto das etapas.",
+  "ask.rejectedWithheld": "O provedor recusou ou filtrou uma resposta neste turno, e esta página não conseguiu saber qual texto era. A última resposta recebida está junto das etapas, não exibida como a resposta.",
+  "ask.uncheckedWithheld": "Esta página perdeu parte deste turno, então não conseguiu verificar a última resposta dele. Essa resposta está junto das etapas, não exibida como a resposta."
 }

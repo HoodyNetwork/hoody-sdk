@@ -1,6 +1,14 @@
 // Hub v3 entry: global styles, page discovery, router, @core boot (fixtures or live), then mount.
 import '@kit/tokens.css';
 import '@kit/base.css';
+// The looks (shell/looks.ts): each kit/themes/<name>.css after tokens.css, then the conditions set again over them.
+import '@kit/themes/console.css';
+import '@kit/themes/paper.css';
+import '@kit/themes/aurora.css';
+import '@kit/themes/swiss.css';
+import '@kit/themes/studio.css';
+import '@kit/themes/fresh.css';
+import '@kit/looks.after.css';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { lockHost, queryClient } from '@core';
 import { RouterProvider } from '@tanstack/react-router';
@@ -18,7 +26,7 @@ import { askEngineReady } from '../ask';
 import { adoptViewParam } from '../shell/hubUrl';
 import { LockRoot } from '../shell/LockRoot';
 import { MaintenanceBoot } from '../shell/Maintenance';
-import { applyTheme, pinTheme } from '../shell/prefs';
+import { startPrefs } from '../shell/prefs';
 import { installStaleChunk } from '../shell/staleChunk';
 import { hubLocale } from '@kit/lang';
 import { installFirstKeyMark } from '@kit/overlays/firstKey';
@@ -37,15 +45,15 @@ installTransitionCancelFix();
 // Before anything renders: a focus moved by code draws no box until this page's first key.
 installFirstKeyMark();
 
+/** Whether this load shows a hosted tool in place of the Hub's pages (a web Hub address only). */
+const hosted =
+  false;
+
 const query = new URLSearchParams(window.location.search);
 
-// Fixtures mode takes the theme from the URL (?theme=light|dark) so shots are deterministic: pinned, the device's scheme
-// is not followed. Without it (fixtures, where fouc.js does not run) the Hub's own choice applies, system by default.
-{
-  const theme = query.get('theme');
-  if (__HUB_FIXTURES__ && (theme === 'light' || theme === 'dark')) pinTheme(theme);
-  else if (__HUB_FIXTURES__) applyTheme();
-}
+// The theme and the look before anything renders (shell/prefs.ts startPrefs): fixtures take ?theme=light|dark, a built
+// Hub draws the saved look again over a cached older fouc.js.
+startPrefs({ fixtures: __HUB_FIXTURES__, theme: query.get('theme') });
 
 const { pages, problems } = discoverPages();
 if (problems.length > 0) console.error('hub: pages left out', problems);
@@ -58,7 +66,7 @@ const visible = visiblePages(pages, {
 
 // A deep link through sign-in (?view=, which the login pages forward) becomes the v3 route before
 // the router reads the location.
-adoptViewParam(visible);
+if (!hosted) adoptViewParam(visible);
 
 // Error details name a page by its title and link (core keeps only the id).
 registerPageResolver(visible);
@@ -76,11 +84,11 @@ declare module '@tanstack/react-router' {
 
 const root = document.getElementById('root');
 // The page the address names starts loading now, while @core boots (a built Hub only; app/pageChunks.ts).
-preloadFirstPage(visible);
+if (!hosted) preloadFirstPage(visible);
 // Ask's engines and the providers pages reach them through are their own chunk (ask/index.ts askEngineReady), loading since
 // the boot chunk ran: the first render waits for it as for @core, so no page or shell part draws without them. A chunk that
 // does not arrive leaves Ask without its engines (the shell's notice says so when a deploy removed it); the Hub still draws.
-const [boot] = await Promise.all([bootCore(visible.map((p) => p.id)), askEngineReady().catch(() => undefined)]);
+const [boot] = hosted ? [await bootCore([])] : await Promise.all([bootCore(visible.map((p) => p.id)), askEngineReady().catch(() => undefined)]);
 if (root && (boot === 'render' || boot === 'maintenance')) {
   // The lock host's own root first: a tab that boots locked shows the lock screen, never the app.
   const host = lockHost();
@@ -99,8 +107,10 @@ if (root && (boot === 'render' || boot === 'maintenance')) {
         {/* During maintenance only the panel mounts, so no page starts a query. */}
         {boot === 'maintenance' ? <MaintenanceBoot /> : (
           <QueryClientProvider client={queryClient}>
-            <RouterProvider router={router} />
-            {__HUB_FIXTURES__ && query.get('fxbar') !== '0' && <DevToolbar pages={visible} />}
+            {
+              <RouterProvider router={router} />
+            }
+            {!hosted && __HUB_FIXTURES__ && query.get('fxbar') !== '0' && <DevToolbar pages={visible} />}
           </QueryClientProvider>
         )}
       </I18nProvider>

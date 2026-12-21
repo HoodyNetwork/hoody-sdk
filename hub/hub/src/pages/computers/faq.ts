@@ -11,7 +11,7 @@ export function pageFaq(t: T): { items: FaqItem[]; byId: Record<FaqId, FaqItem> 
   const items = [
     { id: 'whatYouGet', q: t('faq.whatYouGet.q'), a: t('faq.whatYouGet.a') },
     { id: 'realmsAndProjects', q: t('faq.realmsAndProjects.q'), a: t('faq.realmsAndProjects.a') },
-    { id: 'firstProject', q: t('faq.firstProject.q'), a: t('faq.firstProject.a') },
+    { id: 'firstProject', q: t('faq.firstProject.q'), a: t('faq.firstProject.a.default') },
     { id: 'projectAccess', q: t('faq.projectAccess.q'), a: t('faq.projectAccess.a') },
     { id: 'sharedProject', q: t('faq.sharedProject.q'), a: t('faq.sharedProject.a') },
     { id: 'projectRealm', q: t('faq.projectRealm.q'), a: t('faq.projectRealm.a') },

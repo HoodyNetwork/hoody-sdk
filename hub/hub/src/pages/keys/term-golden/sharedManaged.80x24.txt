@@ -10,11 +10,11 @@
  ▌ C ci-deploy                            Personal   Jan 20, 2027 ● Active   ⋯█
      Developer · Only from 203.0.113.7/32                                     █
    H hoody share bcdefghijklm             Personal   Nov 14, 2026 ● Active   ⋯█
-     5 of 43 rights                                                           █
+     5 of 44 rights                                                           █
    H hoody share cdefghijklmn             Personal   Nov 12, 2026 ● Active   ⋯█
-     5 of 43 rights                                                           █
+     5 of 44 rights                                                           █
    H hoody share efghijklmnop Robin       Personal   Nov 14, 2026 ● Active   ⋯█
-     5 of 43 rights                                                           █
+     5 of 44 rights                                                           █
    H hoody-agent auto 7f3a                All realms No end date  ● Active   ⋯▀
      Full · Agent sign-in · Can make keys
    S sdk-readonly                         All realms Nov 20, 2026 ● Active   ⋯

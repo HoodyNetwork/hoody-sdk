@@ -739,6 +739,7 @@ export default defineConfig(({ command, mode }) => {
   const cacheDir = process.env.HUB_CACHE_DIR ?? (nmOutside() ? path.join(HUB, '.term-cache', 'vite-hub') : path.join(API_ROOT, 'node_modules', '.vite-hub'));
   const define = {
     __HUB_FIXTURES__: JSON.stringify(fixtures),
+    __HUB_OPERATOR__: 'true',
     __HUB_PAGE__: JSON.stringify(process.env.HUB_PAGE ?? ''),
   };
   // The module cache is opt-in: on only with HUB_FS_CACHE=1 and when its

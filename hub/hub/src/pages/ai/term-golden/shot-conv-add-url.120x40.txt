@@ -37,4 +37,4 @@ Account                │ │                                                  
  Support             2 │  │ Message your agent                                                                        │
                        │  └───────────────────────────────────────────────────────────────────────────────────────────┘
 hub.example.test       │  [+]  [/ Commands]  [Ask when needed]                                            [Send ↵]  [▾]
- Typing · Esc leaves the field · Ctrl+K commands
+ Typing · page shortcuts paused

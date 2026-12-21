@@ -9,7 +9,7 @@
  Demo                  │   You’re adding a separate server.
  Vault                 │
                        │   Your free server
-On atlas ▾             │   ash-3
+On atlas ▾             │   Vivid Hawk
  Programs              │    stays as it is.
  Schedules             │
  Scripts               │
@@ -37,4 +37,4 @@ Account                │ If a renewal isn't paid, the server is stopped and ke
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │ Tick the box to agree to the terms first.                         [Cancel]   Confirm purchase
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

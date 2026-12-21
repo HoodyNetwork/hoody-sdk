@@ -105,3 +105,4 @@ function gate(): void {
   installLockHost({ fallbackFocus: focusShownTitle });
   startLockReceiver();
 }
+

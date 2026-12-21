@@ -71,7 +71,7 @@ export function TermSection({ anchor, title, count, info, description, actions, 
   // A state the kit draws in words (empty, nothing matches, failed, not here) keeps that inset too: on the web it is the
   // sm state's own padding; here it would sit against the border ("│! This didn't load", "│[Try again]"). A table's
   // states stay edge to edge with the table: the loading rows, and the warn bands over its rows (partial, stale, unknown).
-  const worded = inset > 0 && (state?.kind === 'empty' || state?.kind === 'noMatch' || state?.kind === 'failed' || state?.kind === 'notHere');
+  const worded = inset > 0 && (state?.kind === 'empty' || state?.kind === 'noMatch' || state?.kind === 'failed' || state?.kind === 'readFailed' || state?.kind === 'notHere');
   const body = <StateBody state={state} empty={empty} primary={actions?.primary}>{children}</StateBody>;
   // `anchor` also answers a #hash jump (the router's HashAnchor), as the web section's DOM id does.
   const box = useRef<BoxRenderable | null>(null);

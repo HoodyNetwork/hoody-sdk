@@ -41,7 +41,16 @@ describe('nameProblem', () => {
 describe('protected subtrees and other disks', () => {
   it('judges the resolved path against the protected list', () => {
     for (const p of ['/etc/hosts', '/usr/bin/x', '/lib64/a', '/lib/a', '/var/log', '/hoody/x', '/proc/1', '/etc']) expect(protectedPath(p)).toBe(true);
-    for (const p of ['/home/ada/etc', '/srv/usr', '/library', '/etcetera', '/tmp/x', '/']) expect(protectedPath(p)).toBe(false);
+    for (const p of ['/home/ada/etc', '/srv/usr', '/etcetera', '/tmp/x']) expect(protectedPath(p)).toBe(false);
+  });
+
+  it('is core\'s rule: every top-level /lib* name, the root and an unclean path are protected (a typed name)', () => {
+    for (const p of ['/libexec/x', '/lib.usr-is-merged', '/library', '/', '/etc//passwd', '/home/../etc/x']) expect(protectedPath(p)).toBe(true);
+    expect(renameTyped('/libexec/x')).toBe(true);
+    const item = { path: '/libexec/x', name: 'x', dir: false, size: 1, modified: 1 };
+    const plan = planDelete([item], (x) => x, { complete: true, items: [] });
+    expect(plan.protected).toBe(true);
+    expect(plan.typed).not.toBeNull();
   });
 
   it('exempts mount contents from protection, and calls them another disk', () => {

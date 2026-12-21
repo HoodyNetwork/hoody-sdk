@@ -3,7 +3,7 @@
  ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
  ‹ Computers  Esc
  atlas  ● Running  Current computer                       [Open terminal ⇗] [⋯]
- SG n12 · Singapore · Home base · █  Personal
+ SG Swift Otter · Singapore · Home base · █  Personal
 
   Overview   Connect   Permissions   Ports & addresses   Desktop    5 ›
  ━━━━━━━━━━────────────────────────────────────────────────────────────────────
@@ -21,4 +21,4 @@
 └──────────────────────────────────────┘──────────────────────────────────────
  [Access of atlas: Couldn't check] Who can open its programs       Permissions
                                    Couldn't check
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

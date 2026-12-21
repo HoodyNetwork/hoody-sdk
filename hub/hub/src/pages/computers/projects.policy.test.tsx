@@ -87,6 +87,81 @@ describe('A shared project offers what the caller\'s level allows', () => {
     expect(named(items, ['pp.open'])).toEqual([strings['pp.open']]);
   }, 60000);
 
+  it('the members read for levels are the shown rows\' only, never the first 50 shared projects of the whole list', async () => {
+    // The search shows one row, the 55th shared project; the 54 others are not on screen.
+    await renderPage(page, { path: '/computers/projects?pq=Shared%2055', state: 'projectManyShared' });
+    const row = await rowOf('Shared 55');
+    await waitFor(() => expect(within(row).getByText(interpolate(strings['pp.sharedLevel'], { level: level('read') }))).toBeInTheDocument(), { timeout: 8000 });
+    await act(async () => { await settle(); });
+    expect([...new Set(memberReads)]).toEqual([`6b${'55'.padStart(22, '0')}`]);
+  }, 60000);
+
+  it('a Full control project filtered out, its level lowered meanwhile, shown again: no Rename or Delete from the old level while it is read again', async () => {
+    const { queryClient } = await renderPage(page, { path: '/computers/projects', state: 'projectMemberdelete' });
+    const before = await menuOf(LAB.name);
+    expect(named(before.items, ['pp.open', 'proj.rename', 'proj.delete'])).toEqual([strings['pp.open'], strings['proj.rename'], strings['proj.delete']]);
+    await userEvent.keyboard('{Escape}');
+    // The search hides the project; its level drops to See meanwhile and the people lists are read again (another
+    // project's change, say); the read for this one, once it is shown again, does not answer yet.
+    const box = screen.getByPlaceholderText(strings['proj.search']);
+    await userEvent.type(box, 'zzzz');
+    await waitFor(() => expect(screen.queryByText(LAB.name, { selector: 'strong' })).toBeNull(), { timeout: 8000 });
+    memberServer.level = { ada: 'read' };
+    // Every people read from now on waits (the one for this project among them), until released below.
+    memberServer.holdNext = 1000;
+    // Not awaited: a read made now is held (a list that still reads this project's people would wait here forever).
+    act(() => { void queryClient.invalidateQueries(); });
+    await userEvent.clear(box);
+    const row = await rowOf(LAB.name);
+    await waitFor(() => expect(memberReads.filter((id) => id === LAB.id).length).toBeGreaterThan(1), { timeout: 8000 });
+    await waitFor(() => expect(held.waiting).toBeGreaterThan(0), { timeout: 8000 });
+    // The row keeps saying the last level it knew; only the actions wait for the answer.
+    expect(within(row).getByText(interpolate(strings['pp.sharedLevel'], { level: level('delete') }))).toBeInTheDocument();
+    await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
+    const menu = await screen.findByRole('menu');
+    const items = within(menu).getAllByRole('menuitem').map((m) => m.textContent ?? '');
+    expect(named(items, ['pp.open', 'proj.rename', 'proj.delete'])).toEqual([strings['pp.open']]);
+    await userEvent.keyboard('{Escape}');
+    // The read answers See: still only Open.
+    memberServer.holdNext = 0;
+    act(() => { held.release(); });
+    await waitFor(() => expect(within(row).getByText(interpolate(strings['pp.sharedLevel'], { level: level('read') }))).toBeInTheDocument(), { timeout: 8000 });
+    const after = await menuOf(LAB.name);
+    expect(named(after.items, ['pp.open', 'proj.rename', 'proj.delete'])).toEqual([strings['pp.open']]);
+    expect(deletes()).toHaveLength(0);
+  }, 60000);
+
+  it('a refresh of their level that failed, read again and slow to answer while lowered: no Rename or Delete meanwhile', async () => {
+    const { queryClient } = await renderPage(page, { path: '/computers/projects', state: 'projectMemberdelete' });
+    const before = await menuOf(LAB.name);
+    expect(named(before.items, ['pp.open', 'proj.rename', 'proj.delete'])).toEqual([strings['pp.open'], strings['proj.rename'], strings['proj.delete']]);
+    await userEvent.keyboard('{Escape}');
+    // A refresh fails: the level can't be read now (an unknown level, today's actions).
+    memberServer.fail = true;
+    await act(async () => { await queryClient.invalidateQueries(); });
+    await waitFor(() => expect(within(before.row).getByText(strings['pp.fact.people.failed'])).toBeInTheDocument(), { timeout: 8000 });
+    // Their level drops to See meanwhile; the read again does not answer yet (not awaited: it is held).
+    memberServer.fail = false;
+    memberServer.level = { ada: 'read' };
+    memberServer.holdNext = 1000;
+    const reads = memberReads.filter((id) => id === LAB.id).length;
+    act(() => { void queryClient.invalidateQueries(); });
+    await waitFor(() => expect(memberReads.filter((id) => id === LAB.id).length).toBeGreaterThan(reads), { timeout: 8000 });
+    await waitFor(() => expect(held.waiting).toBeGreaterThan(0), { timeout: 8000 });
+    await userEvent.click(within(before.row).getByRole('button', { name: 'Row actions' }));
+    const menu = await screen.findByRole('menu');
+    const items = within(menu).getAllByRole('menuitem').map((m) => m.textContent ?? '');
+    expect(named(items, ['pp.open', 'proj.rename', 'proj.delete'])).toEqual([strings['pp.open']]);
+    await userEvent.keyboard('{Escape}');
+    // The read answers See: still only Open.
+    memberServer.holdNext = 0;
+    act(() => { held.release(); });
+    await waitFor(() => expect(within(before.row).getByText(interpolate(strings['pp.sharedLevel'], { level: level('read') }))).toBeInTheDocument(), { timeout: 8000 });
+    const after = await menuOf(LAB.name);
+    expect(named(after.items, ['pp.open', 'proj.rename', 'proj.delete'])).toEqual([strings['pp.open']]);
+    expect(deletes()).toHaveLength(0);
+  }, 60000);
+
   it('a level the Hub can\'t read keeps today\'s actions (an unknown level)', async () => {
     await renderPage(page, { path: '/computers/projects', state: 'projectMemberUnknown' });
     const { row, items } = await menuOf(LAB.name);

@@ -20,6 +20,7 @@ import { usePerf } from '../perf';
 import { useStrings } from '../strings';
 import strings from './forms.strings.en.json';
 import { useFieldLock } from './lock';
+import { isOwnEnter } from './ime';
 import s from './CodeEditor.module.css';
 
 export interface CodeProblem {
@@ -138,7 +139,8 @@ export const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(function
   );
   const marked = useMemo(() => new Set(shown.map((p) => p.line).filter((l): l is number => l !== null)), [shown]);
 
-  const hits = useMemo(() => findHits(value, q, matchCase), [q, matchCase, value]);
+  // Searched only while find is open: a query kept from an earlier find is not run over the text on every key.
+  const hits = useMemo(() => findHits(value, findOpen ? q : '', matchCase), [findOpen, q, matchCase, value]);
   const cur = hits.length ? Math.min(at, hits.length - 1) : -1;
 
   // The gutter and the colour mirror follow the textarea's scroll (CSSOM, no style attribute rewrite per render).
@@ -153,6 +155,11 @@ export const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(function
   }, []);
   useLayoutEffect(sync, [sync, lineCount, painted]);
   const tokens = useMemo(() => (painted && lang !== undefined ? highlight(value, lang) : []), [painted, value, lang]);
+  // The mirror's pieces change with the text only, never with the caret or the find bar.
+  const mirrorText = useMemo(() => tokens.map((tok, k) => <MirrorTok key={k} t={tok} />), [tokens]);
+  // The caret's line and column: a new state only when one of them moved (a click or key that leaves the caret where it
+  // was renders nothing).
+  const placeCaret = useCallback((line: number, col: number) => setCaret((p) => (p.line === line && p.col === col ? p : { line, col })), []);
 
   const reveal = useCallback(
     (pos: number) => {
@@ -175,9 +182,9 @@ export const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(function
       el.focus();
       el.setSelectionRange(start, nl === -1 ? el.value.length : nl);
       reveal(start);
-      setCaret({ line, col: 1 });
+      placeCaret(line, 1);
     },
-    [reveal],
+    [reveal, placeCaret],
   );
 
   const selectHit = useCallback(
@@ -267,7 +274,7 @@ export const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(function
     if (!el) return;
     const pos = el.selectionStart;
     const line = lineAt(el.value, pos);
-    setCaret({ line, col: pos - offsetOf(el.value, line) + 1 });
+    placeCaret(line, pos - offsetOf(el.value, line) + 1);
   };
 
   const numbers = useMemo(() => Array.from({ length: lineCount }, (_, i) => i + 1), [lineCount]);
@@ -325,7 +332,7 @@ export const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(function
               setAt(0);
             }}
             onKeyDown={(e) => {
-              if (e.key === 'Enter') {
+              if (isOwnEnter(e)) {
                 e.preventDefault();
                 go(e.shiftKey ? -1 : 1);
               } else if (e.key === 'Escape') {
@@ -367,9 +374,7 @@ export const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(function
             {painted && (
               // What the textarea holds, coloured; the textarea above it keeps the caret, the selection and the name.
               <pre ref={mirror} className={cx(s.text, s.mirror)} aria-hidden="true">
-                {tokens.map((t, k) => (
-                  <MirrorTok key={k} t={t} />
-                ))}
+                {mirrorText}
                 {/* A trailing newline is a line the textarea shows; the pre needs a character after it to keep it. */}
                 {value.endsWith('\n') ? ' ' : ''}
               </pre>

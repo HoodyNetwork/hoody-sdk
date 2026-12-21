@@ -10,15 +10,15 @@
  the Hub in a browser and sign in.                                            █
  [c Copy link] [r QR code]                                                    █
  https://hub.example.test/auth/home?realm=all#/home?setup=1                   █
- ─────────────────────────────────────────────────────────────────────────────█
- Your own computers in the cloud, each with an                        [× Hide]▀
+                                                                              ▀
+ Choose a shared plan to get started, or rent a whole server with bare
+ metal.
+ [View shared plans] [Bare metal] [Add funds]
+ Adding funds tops up your wallet. Choose a server separately.
+ ─────────────────────────────────────────────────────────────────────────────
+ Your own computers in the cloud, each with an                        [× Hide]
  AI agent. Reach them from anywhere.
 
  ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]
  https://hub.example.test/auth/home?realm=all#/onboarding
-
- Open-source SDK and CLI
-
- [Star on GitHub]
- ─────────────────────────────────────────────────────────────────────────────
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

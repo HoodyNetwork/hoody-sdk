@@ -2,39 +2,39 @@
 ▌Home                  │  Welcome, Ada
  Computers             │  ■ All realms
  Files                 │
- Bots                  │  ── Your free server is ready to claim ───────────────────────────────────────────────────────
- Email               3 │  Claim it to start setting up your first computer.
- Domains               │
- Board                 │   Claim free server   [Check again]
- Demo                  │
- Vault                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │  Your own computers in the cloud, each with an                                        [× Hide]
-On this computer       │  AI agent. Reach them from anywhere.
- Programs              │
- Schedules             │  ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]
- Scripts               │  https://hub.example.test/auth/home?realm=all#/onboarding
- Logs                  │
- Tunnels               │  Open-source SDK and CLI
- Notes                 │
- AI                    │  [Star on GitHub]
- VMs                   │
-                       │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │  HOW HOODY FITS TOGETHER
+ Bots                  │  ── Your free server is ready to claim ──────────────────────────────────────────────────────█
+ Email               3 │  Claim it to start setting up your first computer.                                           █
+ Domains               │                                                                                              █
+ Board                 │   Claim free server   [Check again]                                                          █
+ Demo                  │                                                                                              █
+ Vault                 │  Choose a shared plan to get started, or rent a whole server with bare                       █
+                       │  metal.                                                                                      █
+On this computer       │  [View shared plans] [Bare metal] [Add funds]                                                █
+ Programs              │  Adding funds tops up your wallet. Choose a server separately.                               █
+ Schedules             │                                                                                              █
+ Scripts               │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Logs                  │  Your own computers in the cloud, each with an                                       [× Hide]█
+ Tunnels               │  AI agent. Reach them from anywhere.                                                         █
+ Notes                 │                                                                                              █
+ AI                    │  ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]                             █
+ VMs                   │  https://hub.example.test/auth/home?realm=all#/onboarding                                    █
+                       │                                                                                              █
+                       │  Open-source SDK and CLI                                                                     █
+                       │                                                                                              █
+                       │  [Star on GitHub]                                                                            █
+                       │                                                                                              █
+                       │  ────────────────────────────────────────────────────────────────────────────────────────────█
+Account                │  HOW HOODY FITS TOGETHER                                                                     █
+ Plans & Billing       │                                                                                              █
+ Referrals             │  1. Realms                                                                                   █
+ Keys and tokens       │     Separate spaces for work, a client or a project. The menu at the top picks one.          █
+ API                   │                                                                                              █
+ Notifications      26 │  2. Computers                                                                                █
+ Account               │     Real Linux machines that you own, each with its own address.                             █
+                       │                                                                                              █
+ + Rent servers        │  3. On each computer                                                                         ▀
+ Guide                 │     Programs at their own link, a terminal, scripts, schedules and an AI agent that works
+ Support             2 │     there.
                        │
-                       │  1. Realms
-                       │     Separate spaces for work, a client or a project. The menu at the top picks one.
-                       │
-Account                │  2. Computers
- Plans & Billing       │     Real Linux machines that you own, each with its own address.
- Referrals             │
- Keys and tokens       │  3. On each computer
- API                   │     Programs at their own link, a terminal, scripts, schedules and an AI agent that works
- Notifications      26 │     there.
- Account               │
-                       │  4. Bots
- + Rent servers        │     Assistants that work on your computers, reached by link, Telegram, Slack, Discord or the
- Guide                 │     API. They can ask you before risky steps.
- Support             2 │
-                       │  Read the 2-minute Guide
-hub.example.test       │
+hub.example.test       │  4. Bots
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

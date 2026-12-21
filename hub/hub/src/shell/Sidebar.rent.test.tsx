@@ -1,5 +1,5 @@
 // "Rent servers" at the bottom of the side menu: a real link to the Market page's rent
-// view (its default Listings tab), inside the Hub when the market page is served, and absent while it is hidden.
+// view, inside the Hub when the Bare metal view is served, and absent while it is hidden.
 // It shows in the open sidebar, as an icon with a tooltip on the collapsed rail, and at the same
 // spot in the phone menu sheet; the keyboard reaches and opens it.
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
@@ -61,7 +61,7 @@ describe('Sidebar press feedback', () => {
     { target: '/logs', collapsed: true },
     { target: '/billing', drawer: true },
     { target: '/guide' },
-    { target: '/market' },
+    { target: '/billing?view=servers' },
     { target: '/billing?view=plans#plans', offerUpgrade: true },
   ])('selects $target during the press and restores the original row when blocked', async ({ target, ...layout }) => {
     const start = target === '/files' ? '/home' : '/files';
@@ -107,28 +107,28 @@ describe('Sidebar "Rent servers"', () => {
     expect(screen.getByRole('link', { current: 'page' })).toHaveAttribute('href', '/billing');
   });
 
-  it('keeps the rental link if Billing is unavailable', async () => {
-    const { link } = await mount([pg('market'), HELP], { offerUpgrade: true });
-    expect(link()).toHaveAttribute('href', '/market');
+  it('hides both offers if Billing is unavailable', async () => {
+    await mount([pg('market'), HELP], { offerUpgrade: true });
+    expect(screen.queryByRole('link', { name: /Rent servers|Upgrade/ })).toBeNull();
   });
 
-  it('links to the market page inside the Hub when it is served', async () => {
-    const { link } = await mount([pg('home', 'main'), pg('market'), HELP]);
-    expect(link()).toHaveAttribute('href', '/market');
+  it('links to the Bare metal view inside the Hub when it is served', async () => {
+    const { link } = await mount([pg('home', 'main'), pg('billing', 'account'), HELP]);
+    expect(link()).toHaveAttribute('href', '/billing?view=servers');
     expectHostIcon(link());
   });
 
-  it('is absent while the market page is hidden: no Not Found link, no link to another Hub', async () => {
+  it('is absent while the Bare metal view is hidden: no Not Found link, no link to another Hub', async () => {
     await mount([pg('home', 'main'), HELP]);
     expect(screen.queryByRole('link', { name: 'Rent servers' })).toBeNull();
     expect(screen.getAllByRole('link').map((a) => a.getAttribute('href')).some((h) => h?.startsWith('/auth/'))).toBe(false);
   });
 
   it('sits at the bottom of the menu, below the page groups, before the Guide', async () => {
-    await mount([pg('home', 'main'), pg('market'), HELP]);
+    await mount([pg('home', 'main'), pg('billing', 'account'), HELP]);
     const nav = screen.getByRole('navigation', { name: 'Main navigation' });
     const links = within(nav).getAllByRole('link');
-    const rent = links.findIndex((l) => l.getAttribute('href') === '/market' && l.textContent?.includes('Rent servers'));
+    const rent = links.findIndex((l) => l.getAttribute('href') === '/billing?view=servers' && l.textContent?.includes('Rent servers'));
     const home = links.findIndex((l) => l.getAttribute('href') === '/home');
     const guide = links.findIndex((l) => l.getAttribute('href') === '/guide');
     expect(rent).toBeGreaterThan(home);
@@ -137,7 +137,7 @@ describe('Sidebar "Rent servers"', () => {
 
   it('on the collapsed rail it is an icon named "Rent servers" with a tooltip', async () => {
     const user = userEvent.setup();
-    const { link } = await mount([pg('home', 'main'), pg('market'), HELP], { collapsed: true });
+    const { link } = await mount([pg('home', 'main'), pg('billing', 'account'), HELP], { collapsed: true });
     expect(link()).toHaveAccessibleName('Rent servers');
     // The rail hides the visible label (display: none in Sidebar.module.css, which jsdom does not apply), so the name
     // must be the link's own aria-label.
@@ -149,19 +149,20 @@ describe('Sidebar "Rent servers"', () => {
   });
 
   it('is in the phone menu sheet at the same spot', async () => {
-    const { link } = await mount([pg('home', 'main'), pg('market'), HELP], { drawer: true });
-    expect(link()).toHaveAttribute('href', '/market');
+    const { link } = await mount([pg('home', 'main'), pg('billing', 'account'), HELP], { drawer: true });
+    expect(link()).toHaveAttribute('href', '/billing?view=servers');
     expectHostIcon(link());
   });
 
-  it('the keyboard reaches it and Enter opens the market page', async () => {
+  it('the keyboard reaches it and Enter opens the Bare metal view', async () => {
     const user = userEvent.setup();
-    const { link, router, onNavigate } = await mount([pg('home', 'main'), pg('market'), HELP]);
+    const { link, router, onNavigate } = await mount([pg('home', 'main'), pg('billing', 'account'), HELP]);
     for (let i = 0; i < 10 && document.activeElement !== link(); i += 1) await user.tab();
     expect(link()).toHaveFocus();
     expect(link()).toHaveAttribute('data-focus-visible');
     await user.keyboard('{Enter}');
-    await waitFor(() => expect(router.state.location.pathname).toBe('/market'));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/billing'));
+    expect(router.state.location.search).toMatchObject({ view: 'servers' });
     expect(onNavigate).toHaveBeenCalled();
   });
 });

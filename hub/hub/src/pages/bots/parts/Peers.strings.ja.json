@@ -65,7 +65,7 @@
   "peers.reason.thisGone": "許可を作ったあとで、このBotは置き換えられました。許可を削除してから、もう一度許可してください。",
   "peers.reason.thisOff": "このBotのメッセージがオフのため、オンに戻すまでこの許可は休止しています。",
   "peers.reason.otherOff": "{{name}}のメッセージがオフのため、オンに戻るまでこの許可は休止しています。",
-  "peers.stoppedAt": "止まった手順: {{step}}",
+  "peers.stoppedAt": "止まった手順：{{step}}",
   "peers.waitingHosts": "Hoodyのサーバーがまだ変更を反映しています。通常は数秒で終わります。",
   "peers.applying": "Hoodyのサーバーが最後の変更をまだ反映しています。",
   "peers.act.pause": "一時停止",

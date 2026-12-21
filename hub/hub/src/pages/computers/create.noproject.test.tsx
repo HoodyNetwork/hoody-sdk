@@ -70,7 +70,7 @@ describe('Get a computer: no project in the realm', () => {
     await settle();
     expect(rec.calls).toEqual([]);
     expect(within(d).queryByText(/Nothing was sent/)).toBeNull();
-    expect(within(d).getByRole('alert')).toHaveTextContent(strings['create.error.noProject']);
+    expect(within(d).getByRole('alert')).toHaveTextContent(strings['create.emptyRealm']);
   }, 40000);
 
   it('a token session pinned to its realm is never told to pick All realms', async () => {
@@ -78,7 +78,7 @@ describe('Get a computer: no project in the realm', () => {
     vi.spyOn(core, 'useRealms').mockReturnValue({ ...real, selected: 'all', pinned: real.rows?.[0]?.id ?? '0123456789abcdef01234567' });
     await renderPage(page, { path: '/computers' });
     const d = await openCreate();
-    expect(within(d).getByRole('alert')).toHaveTextContent(strings['create.error.noProjectPinned']);
+    expect(within(d).getByRole('alert')).toHaveTextContent(strings['create.emptyPinned']);
     expect(within(d).getByRole('alert')).not.toHaveTextContent(/All realms/);
   }, 40000);
 
@@ -96,8 +96,8 @@ describe('Get a computer: no project in the realm', () => {
     setMode('loading');
     await renderPage(page, { path: '/computers' });
     const d = await openCreate();
-    expect(within(d).getByText(strings['create.projectsLoading'])).toBeInTheDocument();
-    expect(go(d)).toBeDisabled();
+    expect(within(d).getByText(strings['create.readingProjects'])).toBeInTheDocument();
+    expect(go(d)).toHaveAttribute('aria-disabled', 'true');
     await userEvent.click(go(d));
     await settle();
     expect(rec.calls).toEqual([]);
@@ -121,7 +121,7 @@ describe('Get a computer: no project in the realm', () => {
     await renderPage(page, { path: '/computers' });
     const d = await openCreate();
     expect(within(d).getByRole('alert')).toHaveTextContent(strings['create.projectsFail']);
-    expect(go(d)).toBeDisabled();
+    expect(go(d)).toHaveAttribute('aria-disabled', 'true');
     await userEvent.click(go(d));
     await settle();
     expect(rec.calls).toEqual([]);
@@ -131,10 +131,10 @@ describe('Get a computer: no project in the realm', () => {
     setMode('real');
     await renderPage(page, { path: '/computers' });
     const d = await openCreate();
-    expect(go(d)).not.toBeDisabled();
+    expect(go(d)).not.toHaveAttribute('aria-disabled', 'true');
     await answer('empty');
-    await waitFor(() => expect(within(d).getByRole('alert')).toHaveTextContent(strings['create.error.noProject']));
-    expect(go(d)).toBeDisabled();
+    await waitFor(() => expect(within(d).getByRole('alert')).toHaveTextContent(strings['create.emptyRealm']));
+    expect(go(d)).toHaveAttribute('aria-disabled', 'true');
     await userEvent.click(go(d));
     await settle();
     expect(rec.calls).toEqual([]);
@@ -152,13 +152,13 @@ describe('Get a computer: the project sent is the one shown', () => {
     await userEvent.click(await screen.findByRole('radio', { name: /^Gamma/ }));
     await answer('ab');
     await waitFor(() => expect(within(d).getByText(strings['create.error.projectGone'])).toBeInTheDocument());
-    expect(go(d)).toBeDisabled();
+    expect(go(d)).toHaveAttribute('aria-disabled', 'true');
     await userEvent.click(go(d));
     await settle();
     expect(rec.calls).toEqual([]);
     await userEvent.click(projectButton(d));
     await userEvent.click(await screen.findByRole('radio', { name: /^Beta/ }));
-    expect(go(d)).not.toBeDisabled();
+    expect(go(d)).not.toHaveAttribute('aria-disabled', 'true');
     await userEvent.click(go(d));
     await vi.waitFor(() => expect(rec.calls).toHaveLength(1));
     expect(rec.calls[0]!.project).toBe('pB');

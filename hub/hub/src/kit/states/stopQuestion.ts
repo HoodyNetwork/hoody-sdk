@@ -29,7 +29,8 @@ export function useStopQuestion(attempt: unknown, allowed: boolean): StopQuestio
     confirm: () => {
       const go = mine ? asking.go : undefined;
       setAsking(null);
-      if (go) void go();
+      // The host's own Stop tracking says its outcome; a rejection here has no one to tell, so it is not left unhandled.
+      if (go) void Promise.resolve(go()).catch(() => undefined);
     },
   };
 }

@@ -37,4 +37,4 @@ Account                │     ▸ Advanced — A fixed port, or a computer that
  Support             2 │     │  $ curl -fsSL https://install.hoody.com | sh                                  ⧉ copy  │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                                        [Close]
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

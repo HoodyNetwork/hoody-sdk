@@ -29,6 +29,7 @@
   "st.deferred": "Bekleyen bir onay, ajanın geçiş yapmasını engelledi. Yanıt tamamlandığında değiştirin.",
   "st.agent": "Ajan",
   "st.agentUnknown": "Bildirilmedi",
+  "st.newAgent": "Yeni ajan",
   "st.agentsFailed": "Bu bilgisayardaki ajanlar okunamadı. Bu yüzden ajan şu anda buradan değiştirilemiyor.",
   "st.thatAgent": "bu sohbetin ajanı",
   "st.effort": "Akıl yürütme düzeyi",

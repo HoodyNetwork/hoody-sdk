@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Plans & Billing                                                   Wallet $120.00   Add funds
+ Computers             │  Manage your servers, check your balance and track AI usage.
+ Files                 │
+ Bots                  │   Plans   Bare metal   Wallet & usage   Documents
+ Email               3 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
+ Domains               │
+ Board                 │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+ Demo                  │  │                                                                                          │█
+ Vault                 │  │    Available balance                                                                     │█
+                       │  │   $120.00                                                                                │█
+On atlas ▾             │  │                                                                                          │█
+ Programs              │  │                                                                                          │█
+ Schedules             │  │   Use your balance for servers and renewals.                                             │█
+ Scripts               │  │   Review AI usage Reservation history                                                    │█
+ Logs                  │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+ Tunnels               │                                                                                              █
+ Notes                 │                                                                                              █
+ AI                    │  Your servers                                                                                █
+ VMs                   │                                                                                              █
+                       │  / Search                   Filters ▾                                   1 server  [↻ Refresh]█
+                       │                                                                                              █
+                       │    US Vivid Hawk                                                                       ● Free█
+                       │    Ashburn · $0 · No renewal needed                                                          █
+                       │                                                                                              █
+                       │                                                                                              █
+Account                │                                                                                              █
+▌Plans & Billing       │  AI usage & limits                                                                           ▀
+ Referrals             │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from
+ Keys and tokens       │
+ API                   │                                                         1 server  [↻ Refresh]  View options ▾
+ Notifications      26 │
+ Account               │    V Vivid Hawk · Free
+                       │    Chat             █████████████████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░  60%
+ + Rent servers        │    Quick decisions  ██████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  20%
+ Guide                 │    Web search       ███████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  10%
+ Support             2 │    Speech           ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░   0%
+                       │    Transcription    ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░   0%
+hub.example.test       │    [Get more AI]
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

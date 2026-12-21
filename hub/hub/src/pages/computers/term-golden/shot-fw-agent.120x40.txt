@@ -37,4 +37,4 @@ Account                │  - Block TCP port 3306 from 198.51.100.0/24          
  Support             2 │  - Block TCP port 25 to anywhere {"action":"drop","protocol":"tcp","description":"No
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                 [Close]   ✦ Send to the Agent
- Typing · Esc leaves the field · Ctrl+K commands
+ Typing · page shortcuts paused

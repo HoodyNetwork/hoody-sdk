@@ -165,11 +165,13 @@
   color: var(--hx-danger);
 }
 
+/* The editor and the versions beside it are as tall as their content. No least height guessed from the window: the
+   editor keeps its own rows, so such a floor only added blank space under it, and in a detail pane, whose tab panel
+   scrolls on its own, it made the panel scroll past the editor into that blank. */
 .codeGrid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-4);
-  min-block-size: max(24rem, calc(100dvh - 18rem));
 }
 
 .codeMain {

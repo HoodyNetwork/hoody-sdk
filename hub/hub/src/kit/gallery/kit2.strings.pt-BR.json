@@ -1,4 +1,6 @@
 {
+  "tag.hoody": "Hoody AI",
+  "empty.computer": "Um computador roda seus apps, agentes e Bots.",
   "tab.text": "Texto e teclas",
   "tab.feedback": "Estados compactos e avisos",
   "sec.keys": "Dicas de teclado",
@@ -80,7 +82,6 @@
   "stats.alertsDetail": "requerem sua atenção",
   "sec.tags": "Tags, marcas e linhas de lista",
   "sec.tagsDesc": "Uma tag identifica uma linha e nunca muda sozinha. Um estado que se atualiza usa um selo de status. Um monograma substitui o logotipo do provedor. Cada linha da lista é um botão com uma marca em uma caixa fixa, o nome como foi escrito, dados discretos no fim e o mesmo preenchimento ao passar o cursor ou dar foco, como nas listas de provedores do seletor de modelo.",
-  "tag.provider": "OpenRouter",
   "tag.included": "Incluído",
   "tag.current": "Atual",
   "tag.needsKey": "Requer uma chave",
@@ -130,7 +131,6 @@
   "compact.errorDefault": "Texto padrão",
   "sec.emptyPage": "Página vazia",
   "empty.title": "Seus computadores ficam aqui",
-  "empty.body": "Um computador executa seus apps, agentes e Bots. O primeiro é grátis.",
   "empty.action": "Criar um computador",
   "empty.guide": "Como funcionam os computadores",
   "empty.hint": "para criar um",

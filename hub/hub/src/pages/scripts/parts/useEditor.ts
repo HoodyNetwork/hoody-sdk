@@ -4,7 +4,7 @@ import { showToast } from '@kit';
 import type { Target } from '@core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { sameComputer, useFile, useRestore, useScriptsTarget, useValidate, useVersions, useWrite } from '../data';
-import { changesOf, diff, expectRoute, folderOf, isConflict, itemKey, newOpId, routeOf, splitKey, verdictOf, withKeys, type Change, type Verdict } from '../logic';
+import { changesOf, expectRoute, folderOf, isConflict, itemKey, newOpId, routeOf, splitKey, verdictOf, withKeys, type Change, type Verdict } from '../logic';
 import type { CompScripts, ScriptFile, ScriptItem } from '../types';
 import { sentOf, useOpCheck } from './opcheck';
 import { forScript, ofPath, useChange } from './ops';
@@ -134,12 +134,6 @@ export function useEditor(item: ScriptItem, comp: CompScripts, onSaved: () => vo
   const text = draft?.text ?? null;
   const baseBody = draft?.base.body ?? null;
   const changes = useMemo<Change[]>(() => (dirty && baseBody !== null && text !== null ? changesOf(baseBody, text) : []), [dirty, baseBody, text]);
-  const stat = useMemo(() => {
-    if (!dirty || baseBody === null || text === null) return null;
-    const d = diff(baseBody, text);
-    return 'tooBig' in d ? null : d;
-  }, [dirty, baseBody, text]);
-  const errorLines = useMemo(() => new Set(verdict?.verdict === 'needs_fix' ? verdict.errors.flatMap((e) => (e.line ? [e.line] : [])) : []), [verdict]);
 
   /** Change the text (typing, an AI proposal). Refused while a save or a read the editor waits on is out, or a change of this
    *  script is held: the answer would replace it. Answers whether it was taken. */
@@ -376,9 +370,6 @@ export function useEditor(item: ScriptItem, comp: CompScripts, onSaved: () => vo
     setNote,
     restoreVersion: doRestore,
     changes,
-    stat,
-    errorLines,
-    hasKey: draft?.base.key != null,
   };
 }
 

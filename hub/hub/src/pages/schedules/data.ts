@@ -1,8 +1,8 @@
 // The schedules page's data: its routes, queries and mutations, declared in one place.
 // Under the fixture transport (hub:dev, hub:shots, tests) the hooks read and write through core's pageFixtures; live, they
 // call the computer's own endpoints (live.ts, live-act.ts), with the same names and types.
-import { api, capture, fixtureModeActive, recordOrEmpty, useCore, useCurrentComputer, version, pageFixtures } from '@core';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { api, capture, fixtureModeActive, hostEnv, recordOrEmpty, useCore, useCurrentComputer, version, pageFixtures } from '@core';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useShellData } from '@kit';
 import type { OutcomeKind } from '@kit';
 import { type Call, loadSchedules } from './live';
@@ -55,16 +55,20 @@ function useComputerFixture(): ComputerRead {
 function useComputerLive(): ComputerRead {
   const target = useCurrentComputer();
   const shell = useShellData();
-  if (!target) {
+  const id = target ? target.container.id : null;
+  const row = id === null ? undefined : shell.computers.find((c) => c.id === id);
+  // Chosen but not in the shell's list (yet): no name, assumed running. The live path reads no fixture, so a live
+  // transport with fixtures compiled in (a terminal live mount, tests) never names a fixture computer.
+  const name = row ? row.name : '';
+  const status = row && row.running === false ? 'stopped' : 'running';
+  // The same computer, name and state give the same object on every render: the page's sign-in box keys on it, and a new
+  // object each render re-ran the agent's sign-in reads on every poll and every change (AgentSignIn agentReplaceOffer).
+  const data = useMemo<Computer | null>(() => (id === null ? null : { name, status }), [id, name, status]);
+  if (id === null) {
     const read = shell.computersRead;
     return { data: null, ...(read ? { read } : {}), ...(read && shell.retryComputers ? { retry: shell.retryComputers } : {}) };
   }
-  const id = target.container.id;
-  const row = shell.computers.find((c) => c.id === id);
-  if (row) return { data: { name: row.name, status: row.running === false ? 'stopped' : 'running' } };
-  // Chosen but not in the shell's list (yet): no name, assumed running. The live path reads no fixture, so a live
-  // transport with fixtures compiled in (a terminal live mount, tests) never names a fixture computer.
-  return { data: { name: '', status: 'running' } };
+  return { data };
 }
 // The transport mode is fixed for the life of a page, so the branch never changes between renders.
 export function useComputer(): ComputerRead {
@@ -80,7 +84,7 @@ const READ = {
 } as const;
 
 /** Every source of the selected computer, read again every 30 s while shown (live), or the page's fixtures. */
-function useSchedulesLive() {
+function useSchedulesLive(enabled: boolean) {
   const s = useCore();
   const target = useCurrentComputer();
   const id = target?.container.id ?? null;
@@ -119,15 +123,18 @@ function useSchedulesLive() {
     loadNow.current = load;
   }, [load]);
   useEffect(() => {
+    // A computer that is not running is not read (the page shows it stopped): no first read and no poll until it runs.
+    if (!enabled) return;
     // A refetch of this context made after the commit, before this effect, is its first read: it stands.
     if (ac.current?.owner !== load) {
       setState({ key, data: undefined, error: null, pending: !!id });
       void load();
     }
     // A poll never cancels this context's read still in flight (a slow load would be aborted every 30 s and never show):
-    // it starts the next read only once that one ended. The person's Refresh still starts a fresh one.
+    // it starts the next read only once that one ended. The person's Refresh still starts a fresh one. A hidden tab skips
+    // the poll; the next one after it shows again reads.
     const t = setInterval(() => {
-      if (ac.current?.owner === load) return;
+      if (ac.current?.owner === load || !hostEnv().visible()) return;
       void load();
     }, 30000);
     // Aborts only this context's read (the next context's refetch may already have started one) and lets it go, so a
@@ -140,14 +147,15 @@ function useSchedulesLive() {
     };
   // `key` changes exactly when `load` does.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [load, id]);
+  }, [load, id, enabled]);
   const shown = state.key === key ? state : { data: undefined, error: null, pending: !!id };
   return { data: shown.data, isPending: shown.pending, error: shown.data ? null : shown.error, refetch: load };
 }
 const useSchedulesFixture = () => source!.useQuery<RawSchedules>('schedules');
-export function useSchedules(): { data: RawSchedules | undefined; isPending: boolean; error: unknown; refetch: () => Promise<{ data?: RawSchedules | undefined }> } {
+/** `enabled`: the computer shown is running (default true). A stopped one is neither read nor polled (live). */
+export function useSchedules(enabled = true): { data: RawSchedules | undefined; isPending: boolean; error: unknown; refetch: () => Promise<{ data?: RawSchedules | undefined }> } {
   // eslint-disable-next-line react-hooks/rules-of-hooks
-  return fixtureModeActive() ? useSchedulesFixture() : useSchedulesLive();
+  return fixtureModeActive() ? useSchedulesFixture() : useSchedulesLive(enabled);
 }
 
 export interface HistoryRun {
@@ -170,11 +178,62 @@ const ms = (v: unknown): number => (typeof v === 'string' ? Date.parse(v) : type
 const num = (v: unknown): number | null => (Number.isFinite(ms(v)) ? ms(v) : null);
 const recs = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? (v as Record<string, unknown>[]) : []);
 
+/** Each ambiguous row's id is new (see runIds): a counter for this page's life, never reused. */
+let ambiguous = 0;
+/** Per schedule (computer and row), each run key after the last read: the row id it had while it stood alone in that
+ *  read, or false once it was ambiguous in a read or missing from one after it was seen (see runIds). */
+const seen = new Map<string, Map<string, string | false>>();
+/** Keys kept per schedule: those gone longest are forgotten first (a read holds at most a few dozen runs). */
+const SEEN_MAX = 2000;
+/** Each run's row id, kept across reads: the kit's own id for the run (an exec fire's runId, a curl job's id); its time
+ *  only when it has none. The table keeps the cursor and an open row by this id, so a place in the list (e0, the newest)
+ *  would hand them to another run when a new one comes in first.
+ *  A key two runs of one read share is ambiguous: neither run can be told from the other, so neither keeps an identity.
+ *  Each such row gets an id never given before, so an open row or the cursor on it closes or resets at the next read
+ *  rather than move to a run it may not be.
+ *  With a `scope` (one schedule's reads), a key that stood alone in the last read keeps its id. A key that comes back
+ *  alone after it was ambiguous or missing from a read is a run that may not be the one seen before: it gets a new id
+ *  (the key, '?' and the counter), so the table's open rows and cursor, kept by id, never fall on it.
+ *  Unique by construction: ids and times are written encoded (no ':', '@' or '?' of their own), so a run's key never meets
+ *  another kind of key, an ambiguous row's or a key that came back. */
+export function runIds(xs: readonly Record<string, unknown>[], own: (x: Record<string, unknown>) => unknown, at: (x: Record<string, unknown>) => unknown, prefix: string, scope?: string): string[] {
+  const known = (v: unknown): v is string | number => (typeof v === 'string' && v !== '') || (typeof v === 'number' && Number.isFinite(v));
+  const enc = (v: unknown): string => (known(v) ? encodeURIComponent(String(v)) : '');
+  const keys = xs.map((x) => {
+    const o = own(x);
+    return known(o) ? `${prefix}:${enc(o)}` : `${prefix}@${enc(at(x))}`;
+  });
+  const count = new Map<string, number>();
+  for (const k of keys) count.set(k, (count.get(k) ?? 0) + 1);
+  const alone = (k: string) => (count.get(k) ?? 0) === 1;
+  const was = scope === undefined ? undefined : seen.get(scope);
+  const ids = keys.map((k) => {
+    if (!alone(k)) return `${prefix}?${(ambiguous += 1)}`;
+    const before = was?.get(k);
+    if (before === undefined) return k;
+    return before === false ? `${k}?${(ambiguous += 1)}` : before;
+  });
+  if (scope !== undefined) {
+    // Gone keys first, those gone longest at the front (the order they were kept in), then this read's.
+    const now = new Map<string, string | false>();
+    for (const [k] of was ?? []) if (!count.has(k)) now.set(k, false);
+    keys.forEach((k, i) => now.set(k, alone(k) ? ids[i]! : false));
+    for (const k of now.keys()) {
+      if (now.size <= SEEN_MAX) break;
+      if (now.get(k) === false && !count.has(k)) now.delete(k);
+    }
+    seen.set(scope, now);
+  }
+  return ids;
+}
+
 /** One schedule's past runs from its own kit: cron runs, exec history, curl jobs. Loops keep only their last fire. */
 export async function readHistory(row: SchedRow, target: ReturnType<typeof useCurrentComputer>): Promise<{ runs: HistoryRun[]; partial?: boolean }> {
   const ctx = capture(target);
   const call = (route: Parameters<typeof api>[0], input: Record<string, unknown>) => api(route, { index: 1, ctx, ...input } as never);
   const r = row.ref;
+  // Run ids remember this schedule's last read (runIds): one memory per computer and row.
+  const scope = `${target?.container.id ?? ''}\u0001${row.key}`;
   if (row.src === 'cron' || row.src === 'timer') {
     const l = recordOrEmpty(await call(routes.runs, { query: { user: String(r.user), entry_id: String(r.entry), limit: 20 } }));
     return {
@@ -189,9 +248,11 @@ export async function readHistory(row: SchedRow, target: ReturnType<typeof useCu
   }
   if (row.src === 'exec' && typeof r.path === 'string' && r.path) {
     const h = recordOrEmpty(await call(routes.execHistory, { query: { scriptPath: r.path, limit: 20 } }));
+    const entries = recs(h.entries);
+    const ids = runIds(entries, (x) => x.runId, (x) => x.ts, 'e', scope);
     return {
-      runs: recs(h.entries).map((x, i) => ({
-        id: `e${i}`,
+      runs: entries.map((x, i) => ({
+        id: ids[i]!,
         at: ms(x.ts),
         result: x.status === 'ok' ? 'ok' : x.status === 'timeout' ? 'timeout' : x.status === 'disabled' || x.status === 'skipped_overload' ? 'skipped' : 'failed',
         ...(typeof x.error === 'string' && x.error ? { output: x.error.slice(0, 500) } : {}),
@@ -200,7 +261,9 @@ export async function readHistory(row: SchedRow, target: ReturnType<typeof useCu
   }
   if (row.src === 'curl') {
     const l = recordOrEmpty(await call(routes.curlJobs, { query: { schedule_id: String(r.job), limit: 20 } }));
-    return { runs: recs(l.items ?? l.jobs).map((j, i) => ({ id: `c${i}`, at: ms(j.created_at), result: j.status === 'completed' ? 'ok' : j.status === 'failed' ? 'failed' : 'running' })) };
+    const jobs = recs(l.items ?? l.jobs);
+    const ids = runIds(jobs, (j) => j.id, (j) => j.created_at, 'c', scope);
+    return { runs: jobs.map((j, i) => ({ id: ids[i]!, at: ms(j.created_at), result: j.status === 'completed' ? 'ok' : j.status === 'failed' ? 'failed' : 'running' })) };
   }
   return { runs: [], partial: true };
 }
@@ -208,9 +271,9 @@ export async function readHistory(row: SchedRow, target: ReturnType<typeof useCu
 function useHistoryLive(row: SchedRow, tick = 0) {
   const target = useCurrentComputer();
   const s = useCore();
-  // Each answer names the row and generation it was read for: on the render after a row switch the old answer is not
-  // this row's, so it reads as pending, never as this row's runs (the effect clears it only after that render).
-  const owner = `${s.gen}\u0001${row.key}`;
+  // Each answer names the row, computer and generation it was read for: on the render after a row or computer switch the old
+  // answer is not this row's, so it reads as pending, never as this row's runs (the effect clears it only after that render).
+  const owner = `${s.gen}\u0001${target?.container.id ?? ''}\u0001${row.key}`;
   const [st, setSt] = useState<{ owner: string; data?: { runs: HistoryRun[]; partial?: boolean }; error: unknown; pending: boolean }>({ owner, error: null, pending: true });
   const [again, setAgain] = useState(0);
   // The list's word on the last run: a read of the list that shows a new run (Run now, a poll, Refresh) reads the history
@@ -226,7 +289,7 @@ function useHistoryLive(row: SchedRow, tick = 0) {
     return () => {
       alive = false;
     };
-  // A row's identity is its key; the account, realm and computer are in the core generation.
+  // A row's identity is its key and its computer; the account and realm are in the core generation.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [owner, again, lastSeen, tick]);
   if (st.owner !== owner) return { data: undefined, isPending: true, error: null, refetch: () => setAgain((n) => n + 1) };

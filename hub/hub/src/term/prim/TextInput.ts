@@ -1,9 +1,13 @@
 // TextInput: one line of editable text. It edits only while it has the focus.
-import { useMemo, type ReactElement } from 'react';
+import { useMemo, useRef, type ReactElement } from 'react';
 import { el } from './otui';
 import { useFocusChange, useFocusable, type Focusable, type KeyHandler } from './focus';
 import { colour, fill } from './tokens';
 import { mergeRefs, useSem, type Sem } from './semantics';
+import { enginePaste, type PasteEvent } from './FieldInput';
+
+/** The engine's input, as this file uses it (its paste). */
+type EngineEditor = { insertText(text: string): void; isDestroyed: boolean };
 
 export interface TextInputProps {
   value: string;
@@ -25,19 +29,25 @@ export interface TextInputProps {
 
 /** Renders a terminal text editor for a control. */
 export function TextInput(p: TextInputProps): ReactElement {
+  // The engine input, for its paste.
+  const node = useRef<EngineEditor | null>(null);
   // Printable keys and editing keys are the input's own; Tab still moves the focus (FocusRoot sees it first).
   const f = useFocusable({ editor: true, disabled: p.disabled, auto: p.autoFocus ? 'explicit' : undefined, onKey: (k) => p.onKey?.(k) === true || k.name !== 'escape' });
   if (p.handle) p.handle.current = f;
   useFocusChange(f.focused, p.onFocusChange);
   const semRef = useSem(p.sem, { role: 'textbox', disabled: p.disabled, focus: f, value: p.value });
-  const ref = useMemo(() => mergeRefs(f.ref, semRef), [f.ref, semRef]);
+  const ref = useMemo(() => mergeRefs(f.ref, semRef, (n: unknown) => {
+    // Only the engine input (a disabled TextInput draws a box, which is no editor).
+    node.current = n && typeof (n as { insertText?: unknown }).insertText === 'function' ? n as EngineEditor : null;
+  }), [f.ref, semRef]);
   const props: Record<string, unknown> = {
     ref, value: p.value, focused: f.focused && !p.disabled, placeholder: p.placeholder ?? '',
     // Disabled = inert at every boundary: no focus by click, no edit, no paste, no callback.
     onInput: (v: string) => { if (!p.disabled) p.onChange(v); else return; },
     onSubmit: (v: string) => { if (!p.disabled) p.onSubmit?.(v); },
     onMouseDown: () => { if (!p.disabled) f.focus(); },
-    ...(p.disabled ? { onPaste: (e: { preventDefault?: () => void }) => e.preventDefault?.() } : {}),
+    // A paste is inserted as editorText makes it (no C1 controls, bidi overrides or escapes), never the raw bytes.
+    onPaste: (e: PasteEvent) => { if (p.disabled) e.preventDefault(); else enginePaste(node.current, e); },
     flexShrink: 1,
   };
   if (p.width !== undefined) props.width = p.width;

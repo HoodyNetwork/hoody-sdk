@@ -1,6 +1,7 @@
 {
   "code.copyAll": "انسخ الكل",
   "copy.value": "انسخ {{label}}",
+  "copy.failedShort": "تعذر النسخ",
   "code.copyLine": "انسخ {{caption}}",
   "code.copyLinePlain": "انسخ هذا السطر",
   "code.placeholderReason": "املأ الجزء الناقص أولا",

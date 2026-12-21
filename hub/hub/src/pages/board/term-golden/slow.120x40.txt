@@ -1,4 +1,4 @@
- ▐━┓ HOODY HUB            Board                     ◆ Personal ▾  … Loading computers… ▾  [A]  Ctrl+K commands · ? keys
+ ▐━┓ HOODY HUB            Board                       ◆ Personal ▾  Loading computers… ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
  Computers             │  │ ⇗ The Board shows live programs and web pages side by side in browser frames, which a     │
  Files                 │  │ terminal cannot draw.                                                                     │

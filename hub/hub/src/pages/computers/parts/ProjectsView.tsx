@@ -1,3 +1,4 @@
+import { FreePlanAvailability } from '@kit';
 // Projects: the groups computers live in. Each row has its colour, how many computers it holds (a link to them),
 // its realms and its permissions; New, Rename and, for an empty project only, Delete. A project's id never
 // reaches the URL: rows and links use its handle (name plus the id's last four). A project outside this realm (its
@@ -80,11 +81,9 @@ export function ProjectsView({
   const [present, setPresent] = useMachinesView();
   const canUpdate = useCan('projects.update');
   const canDelete = useCan('projects.delete');
-  // The caller's place on each project: Rename and Delete only where it allows them.
   const uid = useCore().account;
   // Exactly "not a shared-access (key) session": a key session reads no people (projectPerms.logic.ts).
   const account = useCan('account');
-  const levels = useMyLevels(projects, uid, account);
   const canAdd = useCallback((p: Project) => account && !p.readOnly && !p.outside && !sharedWithMe(p, uid), [account, uid]);
   const [open, setOpen] = useState<Open>(null);
   const show = useCallback((p: Project, tab: PermsTab = 'overview') => setOpen({ kind: 'perms', p, tab }), []);
@@ -151,8 +150,13 @@ export function ProjectsView({
     error,
     search: ['name'],
     sort: 'name',
+    // Each row reads its people and its rules (two reads a project): a page of rows, not every project at once.
+    pageSize: 50,
     param: 'p',
   });
+  // The caller's place on each project shown now (Rename and Delete only where it allows them): a shared project's
+  // membership is read for the rows on screen, never for the first shared projects of the whole list.
+  const levels = useMyLevels(view.rows, uid, account);
 
   const deleteWhy = (p: Project): string | undefined => {
     if (p.is_default) return t('proj.deleteDefault');
@@ -208,6 +212,7 @@ export function ProjectsView({
             ];
           }}
         />
+        {!loading && !error && projects?.length === 0 && <FreePlanAvailability compact />}
       </div>
       {open?.kind === 'add' && (
         <AddComputer project={open.p} computers={computers} realms={realms} onClose={() => setOpen(null)} />

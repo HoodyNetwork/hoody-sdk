@@ -20,6 +20,7 @@
   "rental": "Aluguel {{number}}",
   "rentalState": "Aluguel · {{state}}",
   "partial": "Não foi possível carregar todas as assinaturas. Atualize a página para verificar a cobrança e os servidores pagos.",
+  "unresolvedLink": "Não conseguimos associar este link a um único servidor. Escolha um servidor da lista.",
   "serversFailed": "Não foi possível carregar a lista de servidores",
   "items_one": "{{count}} registro",
   "items_many": "{{count}} registros",

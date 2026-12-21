@@ -1,5 +1,5 @@
 // Public hrefs of the billing page ("Plans & billing"): the only file other pages may import from this folder.
-// The page has three views (`?view=plans|servers|wallet`; none or an unknown one is Plans, and a bare #subscriptions or
+// The page has four views (`?view=plans|servers|wallet|documents`; none or an unknown one is Plans, and a bare #subscriptions or
 // #usage opens the wallet). A checkout is addressed by what it buys: a plan (version or family id), a subscription by its
 // short handle, or by its whole id where the person picked one server (the Plans columns: an ending may be shared), a
 // bare-metal listing by its opaque id. `view` is the view drawn behind the drawer, and `from` the page the drawer returns
@@ -30,7 +30,7 @@ function query(params: Record<string, string | number | boolean | null | undefin
 }
 
 /** The page's views (the layout's view bar, `views`). */
-export type BillingView = 'plans' | 'servers' | 'wallet';
+export type BillingView = 'plans' | 'servers' | 'wallet' | 'documents';
 
 /** The view a URL shows: its `view`, else a bare #subscriptions or #usage opens the wallet, else the plans. */
 /** A drawer's own return: the link's `from` when it is a path on this Hub, else none. */
@@ -45,7 +45,7 @@ export function carriedReturn(q: { view?: unknown; from?: unknown }): Pick<Check
 }
 
 export function viewOf(view: unknown, hash: string): BillingView {
-  if (view === 'plans' || view === 'servers' || view === 'wallet') return view;
+  if (view === 'plans' || view === 'servers' || view === 'wallet' || view === 'documents') return view;
   return hash.endsWith('#subscriptions') || hash.endsWith('#usage') ? 'wallet' : 'plans';
 }
 
@@ -70,6 +70,11 @@ export const serversKeys = [
  *  billing term the prices are shown for (`term`, months; none: the shortest on sale). */
 export const plansKeys = ['plan', 'sub', 'term'] as const;
 
+/** Every URL key of the Documents view (documents/DocumentsView.tsx): the documents table (`doc` keys: sort, page, the
+ *  open document, the kind and status filters; its number search never reaches the URL), Past purchases (`buy`
+ *  keys: its page) and the billing details drawer (`details`). */
+export const documentsKeys = ['docsort', 'docpage', 'docsel', 'dockind', 'docstatus', 'buypage', 'details'] as const;
+
 const PLANS = '/billing?view=plans#plans';
 
 export const links = {
@@ -89,6 +94,8 @@ export const links = {
   /** The plans for one of the account's paid servers (its whole subscription id; a link may still carry an ending that
    *  names one server only): its Upgrade buttons, Upgrade a server chosen with it picked. */
   plansOn: (sub: string) => `/billing${query({ view: 'plans', sub })}`,
+  /** The Documents view: billing details, documents, Past purchases; `doc` opens one document (its whole id). */
+  documents: (o: { doc?: string | null } = {}) => `/billing${query({ view: 'documents', docsel: o.doc })}`,
   /** The Bare metal view. */
   servers: (o: ServersLink = {}) => `/billing${query({ view: 'servers', sel: o.sel, tab: o.tab === 'rent' ? null : o.tab, country: o.country })}`,
   /** Add funds drawer. `from` brings the person back after the provider's page. */
@@ -120,3 +127,8 @@ export const links = {
   rent: (listing: string, days: number, from?: string) => `/billing${query({ view: 'servers', checkout: 'rent', item: listing, days, from })}`,
   reserve: (offer: string, days: number, from?: string) => `/billing${query({ view: 'servers', checkout: 'reserve', item: offer, days, from })}`,
 } as const;
+
+export const availabilityLinks = {
+  plans: links.plans, servers: links.servers(), funds: links.funds(),
+  subscriptions: links.subscriptions, reservations: links.servers({ tab: 'reservations' }),
+};

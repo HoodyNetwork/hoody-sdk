@@ -8,14 +8,18 @@ import type { ConversationSource } from '@kit';
 import { links } from '../links';
 import { SessionPanel } from './SessionPanel';
 
-const seen = vi.hoisted(() => ({ went: [] as string[], props: null as Record<string, unknown> | null, asked: [] as Array<{ target: unknown; realm: string }>, names: undefined as string[] | null | undefined }));
+const R = vi.hoisted(() => ({ page: { realm: 'r-own', deciding: false }, pinned: null as string | null }));
+vi.mock('../aiRealm', () => ({ useAiRealm: () => R.page }));
+vi.mock('@core', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useRealms: () => ({ selected: 'all', pinned: R.pinned, rows: null }) }));
+const seen = vi.hoisted(() => ({ own: null as Record<string, unknown> | null, went: [] as string[], props: null as Record<string, unknown> | null, asked: [] as Array<{ target: unknown; realm: string }>, names: undefined as string[] | null | undefined }));
 vi.mock('@kit', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useGo: () => (to: string) => { seen.went.push(to); }, SessionTab: (p: Record<string, unknown>) => { seen.props = p; return null; } }));
+vi.mock('./ChatSettings', () => ({ ChatSettings: (p: Record<string, unknown>) => { seen.own = p; return null; } }));
 vi.mock('./sessionAgents', () => ({ useSessionAgents: (target: unknown, realm: string) => { seen.asked.push({ target, realm }); return { names: seen.names }; } }));
 
 const TARGET = { project: { id: 'p1' }, container: { id: 'c1' } } as unknown as Target;
 const panel = () => render(<SessionPanel target={TARGET} session="s1" computer="atlas" realm="Personal" realmId="r-own" />);
 
-beforeEach(() => { seen.went = []; seen.props = null; seen.asked = []; seen.names = undefined; });
+beforeEach(() => { R.page = { realm: 'r-own', deciding: false }; R.pinned = null; seen.own = null; seen.went = []; seen.props = null; seen.asked = []; seen.names = undefined; });
 
 describe('SessionPanel', () => {
   it('gives the tab the chat, its computer and realm names, the realm\'s wire id (the key of an unproven change), the Claude Code flag and a way to set a provider up, and no ensemble flag', () => {
@@ -71,8 +75,52 @@ describe('SessionPanel and a chat asleep on the computer', () => {
     expect(seen.props).not.toBe(before);
     expect(chat().can('setModel')).toEqual({ ok: true });
   });
-  it('without a source the tab gets no table (it reads the chat itself, as before)', () => {
+  it('inside the tab (its declared extra slot), the chat\'s own review and helpers settings: the open chat, its computer and its realm\'s wire id', () => {
+    const snap = {};
+    const source = { subscribe: () => () => {}, snapshot: () => snap, can: () => ({ ok: true }) } as unknown as ConversationSource;
+    render(<SessionPanel target={TARGET} session="s1" computer="atlas" realm="Personal" realmId="r-own" source={source} />);
+    const extra = seen.props!.extra as { props: Record<string, unknown> } | undefined;
+    expect(extra?.props).toMatchObject({ target: TARGET, session: 's1', realm: 'r-own', source });
+  });
+  it('without a source the tab gets no table (it reads the chat itself, as before), and the chat\'s own settings are not drawn', () => {
     panel();
+    expect('extra' in seen.props!).toBe(false);
     expect('chat' in seen.props!).toBe(false);
+  });
+});
+
+describe('SessionPanel: New agent under the agent picker', () => {
+  const REALM = 'aaaaaaaaaaaaaaaaaaaaaaaa';
+  const offer = (realmId: string) => {
+    render(<SessionPanel target={TARGET} session="s1" computer="atlas" realm="Personal" realmId={realmId} />);
+    return seen.props!.onNewAgent as (() => void) | undefined;
+  };
+  it('the Agents page reads the chat\'s realm: New agent opens its New agent drawer there, no realm switch', () => {
+    offer('r-own')!();
+    expect(seen.went).toEqual([links.newAgent]);
+  });
+  it('a Global chat where the page reads Global: the same, no switch', () => {
+    R.page = { realm: 'global', deciding: false };
+    offer('global')!();
+    expect(seen.went).toEqual(['/ai/agents?new=1']);
+  });
+  it('the page reads another realm: the link takes the chat\'s realm along', () => {
+    R.page = { realm: 'all', deciding: false };
+    offer(REALM)!();
+    expect(seen.went).toEqual([`/ai/agents?new=1&open_realm=${REALM}`]);
+  });
+  it('no link can name the chat\'s realm (a Global chat the page would read as a realm or has not decided yet, a pinned session): not offered', () => {
+    R.page = { realm: REALM, deciding: false };
+    expect(offer('global')).toBeUndefined();
+    R.page = { realm: 'global', deciding: true };
+    expect(offer('global')).toBeUndefined();
+    R.page = { realm: 'all', deciding: false };
+    R.pinned = 'bbbbbbbbbbbbbbbbbbbbbbbb';
+    expect(offer(REALM)).toBeUndefined();
+  });
+  it('while the page has not decided, a chat in a realm still goes there by naming it', () => {
+    R.page = { realm: REALM, deciding: true };
+    offer(REALM)!();
+    expect(seen.went).toEqual([`/ai/agents?new=1&open_realm=${REALM}`]);
   });
 });

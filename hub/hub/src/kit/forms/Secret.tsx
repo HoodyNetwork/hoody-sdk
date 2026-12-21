@@ -40,6 +40,7 @@ import { Spinner } from '../states/States';
 import { Icon } from '../icons';
 import { useStrings } from '../strings';
 import { Checkbox } from './fields';
+import { isComposing } from './ime';
 import b from './fieldBox.module.css';
 import f from './fields.module.css';
 import { useFieldLock } from './lock';
@@ -113,7 +114,7 @@ export function copyWhenRead(text: () => Promise<string | null>, handoff?: () =>
     );
   }
   return text().then(
-    async (v): Promise<CopyAttempt> => (!leaves(v) ? { wrote: false, reason: 'none' } : (await copyText(v)) ? { wrote: true } : { wrote: false, reason: 'refused' }),
+    async (v): Promise<CopyAttempt> => (!leaves(v) ? { wrote: false, reason: 'none' } : (await copyText(v, true)) ? { wrote: true } : { wrote: false, reason: 'refused' }),
     (): CopyAttempt => ({ wrote: false, reason: 'none' }),
   );
 }
@@ -359,12 +360,13 @@ export function SecretField({
     if (!v) return;
     if (load) {
       // The exact stored text, whatever the view shows (formatted JSON included).
-      tryCopy(async () => ((await copyText(v)) ? { wrote: true } : { wrote: false, reason: 'refused' }));
+      tryCopy(async () => ((await copyText(v, true)) ? { wrote: true } : { wrote: false, reason: 'refused' }));
       return;
     }
     copiedFor.current = held;
     // onCopy only once the clipboard took it (a refused write is no copy).
-    copy(format === 'lines' ? items.join('\n') : v, onCopy);
+    // A stored value, byte for byte (its own directional marks included).
+    copy(format === 'lines' ? items.join('\n') : v, onCopy, true);
   };
 
   const copyWord = copyLabel ?? t('secret.copy');
@@ -771,7 +773,7 @@ export function SecretInput({ kind = 'secret', label, description: text, promise
     // Backspace/Delete remove the selection or one character. Shortcuts (Ctrl or Cmd, not AltGr), Tab, dead keys and IME
     // composition are left alone; composing needs Show.
     const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-      if (!masked || disabled || e.nativeEvent.isComposing) return;
+      if (!masked || disabled || isComposing(e)) return;
       const el = e.currentTarget;
       let start = el.selectionStart;
       let end = el.selectionEnd;

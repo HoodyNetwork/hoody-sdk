@@ -29,11 +29,10 @@ export function PlansMore({ t }: { t: T }) {
   );
 }
 
-/** The plan page's closing links: the policies, documentation, and subscriptions management link. */
-export function PlansLinks({ t, manage }: { t: T; manage?: string }) {
+/** Documentation and policies at the end of the plan catalogue. */
+export function PlansLinks({ t }: { t: T }) {
   return (
     <Row gap={4} wrap>
-      {manage && <Link href={manage} variant="nav">{t('overview.manage')}</Link>}
       <Link href={DOCS.billing} variant="nav">{t('plans.more.link.docsBilling')}</Link>
       <Link href={SITE.infrastructure} variant="nav">{t('plans.more.link.infrastructure')}</Link>
       <Link href={SITE.terms} variant="nav">{t('plans.more.link.terms')}</Link>

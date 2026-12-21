@@ -1,5 +1,5 @@
 // Shapes of the Hoody API answers this page reads (only the fields it uses).
-import type { LaneReading, commerceRules } from '@core';
+import type { LaneReading, ServerDisplay, commerceRules } from '@core';
 
 export interface ServerSpecs {
   cpu_cores?: number | null;
@@ -11,6 +11,7 @@ export interface ServerSpecs {
 }
 
 export interface ComputerServer {
+  display_name?: string | null;
   id?: string;
   name?: string;
   city?: string;
@@ -36,6 +37,7 @@ export interface Computer {
   project_id: string;
   server_id?: string;
   server_name?: string;
+  server_display_name?: string | null;
   /** A slice's own name (a free slice or a paid plan's server), as Servers lists it; `server_name` is then the machine
    *  it runs on. Absent for a whole machine. */
   subserver_name?: string | null;
@@ -116,6 +118,10 @@ export interface Realm {
 }
 
 export interface Server {
+  /** Only name is technical. Presentation never participates in identity, routing or availability. */
+  displayName?: string;
+  planTitle?: string;
+  shown?: ServerDisplay;
   id: string;
   name: string;
   place: string;
@@ -146,6 +152,7 @@ export interface Subscription {
    *  key a subscription and a server are matched by: a name can come back on another server. */
   server_id?: string | null;
   server_name?: string | null;
+  server_display_name?: string | null;
   /** Where that server is, as the answer says (`country` is the ISO code the server rows carry); null when it does not. */
   region?: { region?: string; country?: string; city?: string } | null;
   paid_through?: string;

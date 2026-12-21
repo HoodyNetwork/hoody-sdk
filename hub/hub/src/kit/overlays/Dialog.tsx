@@ -129,6 +129,11 @@ export interface DialogProps {
    *  dialog never opens on its primary, whatever this asks: `cancel` opens on Cancel, anything else on a text field (never a
    *  tick box, a radio or a select), else Cancel; with no such target, on the dialog itself. */
   initialFocus?: 'field' | 'cancel' | 'primary';
+  /** Who takes Enter in a one-line text field: `primary` (default) presses the primary; `field` leaves it to the field,
+   *  for a dialog whose field acts on Enter itself (the FileChooser's path box opens or selects what was typed). On the
+   *  web a field with its own Enter handler sees it first anyway; the terminal dialog reads keys before its fields, so
+   *  there this is what lets the field have it. */
+  fieldEnter?: 'primary' | 'field';
   /** Focus target on close when the invoker is gone. Default: the page title. */
   returnFocus?: () => HTMLElement | null | undefined;
   /** Focus target on close that wins over the invoker, as Drawer's: a programmatic target (tabindex="-1"), focused without
@@ -211,6 +216,7 @@ export function Dialog({
   onCheck,
   checking,
   initialFocus,
+  fieldEnter = 'primary',
   returnFocus,
   closeFocus,
   role = 'dialog',
@@ -376,9 +382,11 @@ export function Dialog({
   };
   // Enter in a one-line text field presses the primary; never from a tick box, a radio or any other input that is not
   // text, and never in a danger dialog (only its own button confirms it). No <form> of our own: a field inside its own
-  // form (the OTP host) submits that form instead, and nested forms are invalid HTML.
+  // form (the OTP host) submits that form instead, and nested forms are invalid HTML. `fieldEnter="field"`: the fields
+  // keep their Enter.
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const el = e.target;
+    if (fieldEnter === 'field') return;
     if (e.key !== 'Enter' || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
     // Enter that picks an IME candidate (CJK input) is not a confirm.
     if (e.nativeEvent.isComposing || e.keyCode === 229) return;

@@ -4,7 +4,7 @@
 import { CaptionStrip, MicButton, TalkBar, useStrings, useTalkShortcuts, type ComposerNote, type TalkActivity } from '@kit';
 import { isFramed } from '@core';
 import { useRef, type ReactElement } from 'react';
-import { useLog, useBotView, useVoiceCaps, type BotView } from '../data';
+import { useVoiceCaps, type BotView, type LogRow } from '../data';
 import { micReason } from '../logic';
 import strings from './talk.strings.en.json';
 import { useBotVoice } from './useBotVoice';
@@ -24,14 +24,12 @@ export interface TalkSlots {
   notes: ComposerNote[];
 }
 
-export function useTalkSlots(bot: BotView, botKey: string, onOpenSettings: () => void): TalkSlots {
+/** `rows` and `readView` are the Bot pane's own log and view reads: Talk opens no read of its own, so the pane's poll pace
+ *  (slow while the log's stream is live) is the only one (each observer of a query runs its own interval). */
+export function useTalkSlots(bot: BotView, botKey: string, rows: readonly LogRow[] | undefined, readView: () => void, onOpenSettings: () => void): TalkSlots {
   const t = useStrings(strings);
   const caps = useVoiceCaps(botKey);
-  const logQ = useLog(botKey);
-  const viewQ = useBotView(botKey);
-  const refetchView = useRef(viewQ.refetch);
-  refetchView.current = viewQ.refetch;
-  const { session, snap } = useBotVoice(botKey, caps, logQ.page?.rows, () => void refetchView.current());
+  const { session, snap } = useBotVoice(botKey, caps, rows, readView);
   const v = snap.voice;
   const on = !OFF.has(v.phase);
   const liveNow = v.phase === 'live' || v.phase === 'muting' || v.phase === 'muted';

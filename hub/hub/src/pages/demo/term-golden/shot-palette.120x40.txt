@@ -37,4 +37,4 @@ Account                │    K kestrel-8      ✗ Failed        Chen Wei       
  Support             2 │    K kestrel-2      ● Paused        Chen Wei       Oct 16, 2026, 2:00 AM             17 GB  ⋯░
                        │    D delta-3        ● Paused        Dara Novak     Oct 14, 2026, 3:00 PM             21 GB  ⋯░
 hub.example.test       │  1–50 of 120 ‹ ›
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ ↑↓ choose · Enter run · Esc close · Ctrl+K anytime

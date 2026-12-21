@@ -41,6 +41,41 @@ describe('a sandbox save answered 400 with no words', () => {
     expect(await save({ id: '7', block: { process: { max_memory: '64M' } }, beforeFp: 'x', target })).toMatchObject({ kind: 'refused' });
   });
 
+  it.each([
+    [403, { error: { code: 'INSUFFICIENT_PERMISSIONS', message: 'no sandbox right' } }, ''],
+    [403, { success: false, error: 'sandbox: permission denied' }, 'sandbox: permission denied'],
+    [404, { success: false, error: 'program 7 not found' }, 'program 7 not found'],
+    [401, { success: false, error: 'not signed in' }, 'not signed in'],
+    [401, { success: false }, ''],
+    // A bare error code is no words: the generic refusal copy, never the code.
+    [403, { success: false, error: 'FORBIDDEN' }, ''],
+  ])('a %s is a refusal before any effect: refused, never unclear (nothing held)', async (status, body, text) => {
+    resetChanges();
+    const w: SandboxWorld = { status: {}, sent: [], edit: () => ({ status, body }) };
+    bootFixtureCore({ rules: sandboxRulesFor(w) });
+    queryClient.clear();
+    const target = snapshot().target as Target;
+    expect(await save({ id: '7', block: { process: { max_memory: '64M' } }, beforeFp: 'x', target })).toEqual({ kind: 'refused', text, tooLarge: false });
+  });
+
+  it.each([
+    [409, { success: false, error: 'program 7 is being changed' }],
+    [409, { success: false }],
+    [422, { success: false, error: 'sandbox: could not apply' }],
+    [429, { success: false, error: 'slow down' }],
+    // A refusal status whose text says the edit was persisted contradicts itself: never "not saved".
+    [403, { success: false, error: 'program 7 saved but NOT applied: supervisor refused the reload' }],
+    [401, { success: false, error: 'program 7 persisted but its configuration was NOT applied' }],
+    [404, { success: false, error: 'program 7 was updated but its configuration was NOT removed' }],
+  ])('a %s does not prove nothing was saved: unclear (held), never refused', async (status, body) => {
+    resetChanges();
+    const w: SandboxWorld = { status: {}, sent: [], edit: () => ({ status, body }) };
+    bootFixtureCore({ rules: sandboxRulesFor(w) });
+    queryClient.clear();
+    const target = snapshot().target as Target;
+    expect(await save({ id: '7', block: { process: { max_memory: '64M' } }, beforeFp: 'x', target })).toEqual({ kind: 'unclear' });
+  });
+
   it('noText is the one reading', () => {
     expect(noText(null)).toBe(true);
     expect(noText('')).toBe(true);

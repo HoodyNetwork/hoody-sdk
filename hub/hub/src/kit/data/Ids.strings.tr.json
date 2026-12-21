@@ -1,6 +1,7 @@
 {
   "code.copyAll": "Tümünü kopyala",
   "copy.value": "Kopyala: {{label}}",
+  "copy.failedShort": "Kopyalanamadı",
   "code.copyLine": "Kopyala: {{caption}}",
   "code.copyLinePlain": "Bu satırı kopyala",
   "code.placeholderReason": "Önce eksik kısmı doldurun",

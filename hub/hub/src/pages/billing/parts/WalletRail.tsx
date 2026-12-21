@@ -4,19 +4,20 @@ import { Band, Button, CutFrame, Disclosure, ErrorState, Icon, Ledger, Link, Row
 import { useEffect, useState } from 'react';
 import { type Balance, useBalance, useBonus, useBonusCooling, useClaimBonus } from '../data';
 import { marketBalanceChanged } from '../servers/data';
-import { bonusCoolMs, bonusView, paidServers, usd } from '../logic';
-import type { BonusResult, RawBonus, RawSub } from '../types';
+import { bonusCoolMs, bonusView, usd } from '../logic';
+import type { BonusResult, RawBonus } from '../types';
 import { type T, say } from './Bits';
 import { links } from '../links';
 import type { Receipt } from './Receipt';
+import type { ServerRow } from '../inventory';
 import { AccountSummary } from './AccountSummary';
 import { HoldDismiss } from './HoldDismiss';
+import { MoneyHandoff, moneyInWebHub } from './moneyHandoff';
 import { ReferralLines } from './ReferralLines';
 import s from './parts.module.css';
 
 /** The wallet and renewals remain independent when only one read succeeds. */
-export function WalletBand({ t, servers, receipts = [] }: { receipts?: readonly Receipt[]; t: T; servers?: readonly RawSub[] }) {
-  const paid = paidServers(servers);
+export function WalletBand({ t, upcoming, receipts }: { receipts: readonly Receipt[]; t: T; upcoming: readonly ServerRow[] }) {
   const bonus = useBonusState();
   return (
     <Stack gap={3}>
@@ -30,7 +31,7 @@ export function WalletBand({ t, servers, receipts = [] }: { receipts?: readonly 
             </Row>
           </div>
         </CutFrame>
-        {!!paid.length && <CutFrame innerClassName={s.walletStats}><AccountSummary t={t} paid={paid} /></CutFrame>}
+        {!!upcoming.length && <CutFrame innerClassName={s.walletStats}><AccountSummary t={t} upcoming={upcoming} /></CutFrame>}
         {bonus?.v.claim && <BonusCard t={t} state={bonus} />}
       </div>
       {bonus && !bonus.v.claim && (
@@ -165,6 +166,7 @@ function useBonusState() {
 
 function BonusCard({ t, state }: { t: T; state: NonNullable<ReturnType<typeof useBonusState>> }) {
   const { v, claim, bonus, setRes, onClaim } = state;
+  const handOff = moneyInWebHub() && !v.unknown;
   return (
     <CutFrame innerClassName={s.walletBonus} role="group" aria-labelledby="bill-bonus" data-card="bonus">
       <div className={s.cardHead}>
@@ -183,16 +185,22 @@ function BonusCard({ t, state }: { t: T; state: NonNullable<ReturnType<typeof us
           {say(t, v.note)}
         </Band>
       )}
+      {/* A claim credits the wallet, so where this Hub sends no payment (the live terminal) it is made in the web Hub: said
+          before any press, with the address. Check (after an unknown claim) only reads, so it stays. One line, never
+          asking for the focus: the card can arrive after the person has moved on. */}
+      {handOff && <MoneyHandoff to="/billing?view=wallet" size="line" />}
       <Row gap={2} wrap align="center">
-        <Button variant="secondary" busy={claim.running} isDisabled={v.cooling} onPress={onClaim}>
-          {claim.running
-            ? t('bonus.ghBonusClaiming')
-            : v.unknown
-              ? t('bonus.ghBonusCheck')
-              : v.retry
-                ? t('bonus.ghBonusTryAgain')
-                : t('bonus.ghBonusClaim')}
-        </Button>
+        {!handOff && (
+          <Button variant="secondary" busy={claim.running} isDisabled={v.cooling} onPress={onClaim}>
+            {claim.running
+              ? t('bonus.ghBonusClaiming')
+              : v.unknown
+                ? t('bonus.ghBonusCheck')
+                : v.retry
+                  ? t('bonus.ghBonusTryAgain')
+                  : t('bonus.ghBonusClaim')}
+          </Button>
+        )}
         {v.unknown && claim.pending && !claim.running && (
           <HoldDismiss
             t={t}

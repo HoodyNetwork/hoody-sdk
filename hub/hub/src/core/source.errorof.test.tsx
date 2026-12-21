@@ -38,6 +38,18 @@ async function errorFor(rejection: unknown): Promise<SourceError | null> {
 beforeEach(() => boot({ realm: R1 }));
 
 describe('coreSource read rejections', () => {
+  it('retains a named permission on an answered 403 without exposing the response body', async () => {
+    const denied = await errorFor({ status: 403, code: 'INSUFFICIENT_PERMISSIONS', perm: 'resources.bot_urls', data: { message: 'private text' } });
+    expect(errorInfo(denied)).toMatchObject({ outcome: 'failed', status: 403, perm: 'resources.bot_urls', message: null });
+    expect(denied).not.toHaveProperty('data');
+  });
+
+  it('converts platform seconds once and uses the kit delay when both are present', async () => {
+    expect(errorInfo(await errorFor({ status: 429, retryAfter: 3 })).retryAfterMs).toBe(3000);
+    expect(errorInfo(await errorFor({ status: 429, retryAfter: 3, retryAfterMs: 750 })).retryAfterMs).toBe(750);
+    expect(errorInfo(await errorFor({ status: 429, retryAfter: -1 })).retryAfterMs).toBeNull();
+  });
+
   it('a refusal before sending (api refusal(): kind not_sent, notSent): not_sent with its code', async () => {
     const e = await errorFor({ kind: 'not_sent', code: 'AGENT_REALM_REQUIRED', notSent: true });
     expect(e).toMatchObject({ kind: 'not_sent', code: 'AGENT_REALM_REQUIRED', status: null, perm: null });

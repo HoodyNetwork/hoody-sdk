@@ -128,9 +128,14 @@ Rules. The secret gate and the tests hold them.
 `bun scripts/term/secrets.ts [<page>…]` (from `hub/`, `NODE_ENV=test`). It is also the `secrets` gate of `check.ts`. For every page case it:
 
 1. Draws the case at 120x40, then at 80x24.
-2. Types a canary into every secret input. An OTP or code field gets six digits. A `/typed@80x24` state is drawn.
-3. Presses every reveal control (`Show`, `Show codes`, `Show what you typed`, and any `Show…` inside a secret node) and
-   draws `/revealed@80x24` and `/revealed@120x40`.
+2. Types a canary into every secret input that holds the keys: it is the focused element itself, and, while a modal
+   is open, it sits inside the topmost one. An OTP or code field gets six digits. A `/typed@80x24` state is drawn. The
+   canary counts only once the field is filled by it. An input that does not hold the keys (the page under an open
+   modal, a drawer under a confirm) or stays empty is skipped and counted unreachable: typing would put the canary in
+   another field instead.
+3. Presses every reveal control (`Show`, `Show codes`, `Show what you typed`, and any `Show…` inside a secret node)
+   that holds the keys, and draws `/revealed@80x24` and `/revealed@120x40`. One that does not is counted unreachable,
+   not revealed.
 4. Searches every state for the page's fixture secrets and the canaries.
 
 Where it searches:
@@ -151,7 +156,12 @@ name it by key, length and a sha256 prefix.
 A secret state that no fixture state draws (a mint's one-time view, a setup sheet) is reached by a **flow**: a row in
 `SECRET_FLOWS` in `scripts/term/secrets.ts`, pressing and typing by accessible name from a case. A step that finds no
 control fails the gate, so a renamed button cannot switch a flow off. A page in `SECRET_PAGES` (account, bots, keys,
-vault) with no reveal control driven fails too. A new page that shows or takes a secret: add it to both.
+vault) with no reveal control driven fails too. A new page that shows or takes a secret: add it to both. A secret
+input that no case or flow of its page ever got a value into fails the page as well. A field is told apart by its
+place (its named ancestors, such as the drawer it is in), so two "Current password" fields in two drawers are two
+fields. A flow's `secret|` step that lands in the field counts for it. Flow
+steps that name a control by words the page draws from its strings read those words from the strings file, as the
+computers env flows do for the "More options" fold.
 
 Real output (`keys`):
 

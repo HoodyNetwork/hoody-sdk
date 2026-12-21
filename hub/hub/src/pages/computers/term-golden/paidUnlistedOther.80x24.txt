@@ -4,19 +4,19 @@
   Computers   Servers   Projects
  ────────────━━━━━━━━━─────────────────────────────────────────────────────────
  / Search servers       Filters ▾       2 servers  [↻ Refresh]  More actions ▾█
- ▌ A ash-3 › · Free                                                           █
+ ▌ S Swift Otter › · Large · Bare metal                                       █
+   SG Singapore                                                               █
+   16 dedicated cores · 64 GB RAM · 1 TB disk                                 █
+   3 computers ›                                                              █
+   ● Active                                                                   █
+   Renews Dec 10, 2026                                                        █
+   V Vivid Hawk › · Free                                                      █
    US Ashburn                                                                 █
    4 vCPU · 8 GB RAM · 160 GB disk                                            █
    3 computers ›                                                              █
-   Get more room                                                              █
-   ● Active                                                                   █
-   Nothing to renew                                                           █
-   N n12 › · Large · Bare metal                                               █
-   SG Singapore                                                               █
-   16 dedicated cores · 64 GB RAM · 1 TB disk                                 █
-   3 computers ›                                                              ▀
+   Get more room                                                              ▀
    ● Active
-   Renews Dec 10, 2026
+   Nothing to renew
 
  Questions
  ▸ What does a new computer come with?

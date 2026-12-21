@@ -5,6 +5,18 @@ import { pickFilter } from '@app/e2e-toolbar';
 import kitStrings from '@kit/strings.en.json';
 import strings from './strings.en.json';
 
+test('rename a server after a lost answer and keep the original placement and link', async ({ page }) => {
+  const id = '0112233445566778899aabbc';
+  await gotoHub(page, '/computers/servers?server=' + id, { state: 'namesRecover' });
+  await page.getByRole('button', { name: 'Rename', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Display name' }).fill('Denver Lab');
+  await page.getByRole('button', { name: 'Save name' }).click();
+  await page.getByRole('button', { name: 'Check again' }).click();
+  await expect(page.getByRole('dialog', { name: 'Denver Lab' })).toBeVisible();
+  await expect(page).not.toHaveURL(/server=|Denver/);
+  await expect(page.getByRole('dialog')).not.toContainText(/paid-[a-f0-9]{24}/i);
+});
+
 test('select a computer, then Back returns to the list', async ({ page }) => {
   await gotoHub(page, '/computers');
   await page.getByRole('table').getByText('borealis').click();
@@ -24,7 +36,7 @@ test('the Get a computer drawer opens and closes', async ({ page }) => {
 
 test('the Servers view lists servers', async ({ page }) => {
   await gotoHub(page, '/computers/servers');
-  await expect(page.getByText('fra-7').first()).toBeVisible(); // reason: several computers sit on fra-7
+  await expect(page.getByText('Bright Lynx').first()).toBeVisible(); // reason: several computers sit on fra-7
 });
 
 const main = (page: Page) => page.locator('#hub-main');

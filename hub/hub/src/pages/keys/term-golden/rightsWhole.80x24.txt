@@ -12,7 +12,7 @@
    H hoody-agent auto 7f3a                All realms No end date  ● Active   ⋯█
      Full · Agent sign-in · Can make keys                                     █
    P projects-admin                       All realms No end date  ● Active   ⋯█
-     8 of 43 rights                                                           █
+     8 of 44 rights                                                           █
    S sdk-readonly                         All realms Nov 20, 2026 ● Active   ⋯█
      Read only                                                                █
                                                                               █

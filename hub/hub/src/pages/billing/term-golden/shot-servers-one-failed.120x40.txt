@@ -2,15 +2,15 @@
  Home                  │  Plans & Billing                          ! Wallet $250.00  Low · 1 unpaid server   Add funds
  Computers             │  Choose a machine by location, hardware and first payment.
  Files                 │
- Bots                  │   Plans   Bare metal   Wallet & usage
+ Bots                  │   Plans   Bare metal   Wallet & usage   Documents
  Email               3 │  ────────━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────
  Domains               │
- Board                 │  │ ✗ fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)                          [Pay now]
+ Board                 │  │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)                    [Pay now]
  Demo                  │  ! We couldn’t load pre-orders. Only stock listings are shown.              Try again  Details
- Vault                 │  (•) Rent a server  ( ) Your reservations
+ Vault                 │  (•) Rent a server  ( ) Your reservations  Manage servers and renewals
                        │
 On atlas ▾             │  / Search servers           Filters ▾                                   9 servers  [↻ Refresh]
- Programs              │  Whole machines for you alone, from $30/month.
+ Programs              │  Whole machines for you alone, from $30/month. Share your specs
  Schedules             │
  Scripts               │    Processor               Cores / threads Location         RAM                         From
  Logs                  │  ▌ AMD Ryzen 9 5950X               16 / 32 DE Falkenstein   128 GB DDR4 ECC  $69 for 30 days

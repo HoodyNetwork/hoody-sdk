@@ -7,7 +7,7 @@
  3 to 100 letters, digits, - or _.
 
  Server
- │ DE fra-7 ▾
+ │ DE Bright Lynx ▾
 
  Project
  ┃ Pick a project ▾

@@ -66,7 +66,7 @@ describe('Extend rental in the server panel', () => {
     await mount([row()]);
     const b = await screen.findByRole('button', { name: detail['sd.extend'] });
     await userEvent.click(b);
-    expect(out.extend).toHaveBeenCalledWith(RID, links.server('n12'));
+    expect(out.extend).toHaveBeenCalledWith(RID, links.server(SID));
   });
   it('a rental on hold offers it too', async () => {
     await mount([row({ status: 'hold', rental_end: '2026-11-20T00:00:00.000Z', remaining_days: 0 })], { status: 'hold' });

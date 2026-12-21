@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Plans & Billing           ! Wallet $42.50  Low · 8 unpaid servers   Add funds
- See what’s due, pay for your servers and track Free AI.
-  Plans   Bare metal   Wallet & usage
+ Manage your servers, check your balance and track AI usage.
+  Plans   Bare metal   Wallet & usage   Documents
  ─────────────────────━━━━━━━━━━━━━━━━─────────────────────────────────────────
  │ ✗ 8 servers on hold · first deleted in 6 days
- │   node-2: On hold — deleted in 6 days (Nov 17, 2026 UTC)
- │   node-5: On hold — deleted in 6 days (Nov 17, 2026 UTC)
- │   node-8: On hold — deleted in 6 days (Nov 17, 2026 UTC)
+ │   Staging 2: On hold — deleted in 6 days (Nov 17, 2026 UTC)
+ │   Staging 5: On hold — deleted in 6 days (Nov 17, 2026 UTC)
+ │   Staging 8: On hold — deleted in 6 days (Nov 17, 2026 UTC)
  │   5 more servers are held
  ┌────────────────────────────────────┐  ┌───────────────────────────────────┐█
- │                                    │  │ Next renewals                     │▀
+ │                                    │  │ Next renewals and end dates       │▀
  │    Available balance               │  │                                   │
- │   $42.50                           │  │ N node-1                          │
- │                                    │  │   Renews Nov 22, 2026             │
+ │   $42.50                           │  │ T Tokyo Workshop                  │
+ │                                    │  │   Rental ends Nov 14, 2026        │
  │                                    │  │                                   │
- │   Use your balance for servers     │  │ N node-4                          │
+ │   Use your balance for servers     │  │ S Staging 1                       │
  │   and renewals.                    │  │   Renews Nov 22, 2026             │
  │   Review AI usage                  │  │                                   │
- │                                    │  │ ▸ More renewal dates (6)          │
- │   Reservation history              │  │                                   │
- └────────────────────────────────────┘  │ Paid servers 24 · Auto-renew on 8 │
-                                         │                                   │
+ │                                    │  │ Manage servers and renewals       │
+ │   Reservation history              │  └───────────────────────────────────┘
+ └────────────────────────────────────┘
+
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -3,38 +3,38 @@
  Computers             │  ■ All realms
  Files                 │
  Bots                  │  ── Enter your invite code ──────────────────────────────────────────────────────────────────█
- Email               3 │  You need an invite code to get your first computer.                                         █
- Domains               │                                                                                              █
- Board                 │  Invite code                                                                                 █
- Demo                  │  │ ___________________________________________  Redeem code                                  █
- Vault                 │                                                                                              █
-                       │  ────────────────────────────────────────────────────────────────────────────────────────────█
-On this computer       │  Your own computers in the cloud, each with an                                       [× Hide]█
- Programs              │  AI agent. Reach them from anywhere.                                                         █
- Schedules             │                                                                                              █
- Scripts               │  ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]                             █
- Logs                  │  https://hub.example.test/auth/home?realm=all#/onboarding                                    █
- Tunnels               │                                                                                              █
- Notes                 │  Open-source SDK and CLI                                                                     █
- AI                    │                                                                                              █
- VMs                   │  [Star on GitHub]                                                                            █
+ Email               3 │  An invite code lets you request the Free plan. You can buy a server                         █
+ Domains               │  without a code.                                                                             █
+ Board                 │                                                                                              █
+ Demo                  │  Invite code                                                                                 █
+ Vault                 │  │ ___________________________________________  Redeem code                                  █
                        │                                                                                              █
-                       │  ────────────────────────────────────────────────────────────────────────────────────────────█
-                       │  HOW HOODY FITS TOGETHER                                                                     █
+On this computer       │  Choose a shared plan to get started, or rent a whole server with bare                       █
+ Programs              │  metal.                                                                                      █
+ Schedules             │  [View shared plans] [Bare metal] [Add funds]                                                █
+ Scripts               │  Adding funds tops up your wallet. Choose a server separately.                               █
+ Logs                  │                                                                                              █
+ Tunnels               │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Notes                 │  Your own computers in the cloud, each with an                                       [× Hide]█
+ AI                    │  AI agent. Reach them from anywhere.                                                         █
+ VMs                   │                                                                                              █
+                       │  ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]                             █
+                       │  https://hub.example.test/auth/home?realm=all#/onboarding                                    █
                        │                                                                                              █
-                       │  1. Realms                                                                                   █
-                       │     Separate spaces for work, a client or a project. The menu at the top picks one.          █
+                       │  Open-source SDK and CLI                                                                     █
+                       │                                                                                              █
+                       │  [Star on GitHub]                                                                            █
 Account                │                                                                                              █
- Plans & Billing       │  2. Computers                                                                                █
- Referrals             │     Real Linux machines that you own, each with its own address.                             █
+ Plans & Billing       │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Referrals             │  HOW HOODY FITS TOGETHER                                                                     █
  Keys and tokens       │                                                                                              █
- API                   │  3. On each computer                                                                         █
- Notifications      26 │     Programs at their own link, a terminal, scripts, schedules and an AI agent that works    █
- Account               │     there.                                                                                   █
-                       │                                                                                              █
- + Rent servers        │  4. Bots                                                                                     █
- Guide                 │     Assistants that work on your computers, reached by link, Telegram, Slack, Discord or the █
- Support             2 │     API. They can ask you before risky steps.                                                █
-                       │                                                                                              █
-hub.example.test       │  Read the 2-minute Guide
+ API                   │  1. Realms                                                                                   █
+ Notifications      26 │     Separate spaces for work, a client or a project. The menu at the top picks one.          █
+ Account               │                                                                                              █
+                       │  2. Computers
+ + Rent servers        │     Real Linux machines that you own, each with its own address.
+ Guide                 │
+ Support             2 │  3. On each computer
+                       │     Programs at their own link, a terminal, scripts, schedules and an AI agent that works
+hub.example.test       │     there.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

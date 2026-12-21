@@ -1,9 +1,9 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Schedules
- ✗ Not allowed in
-   atlas doesn't let the Hub in, so its schedules can't be shown here.
-   [Try again]
-   ▸ Details
+ !  Not allowed in                                           Try again  Details
+    atlas doesn't let the Hub in, so its schedules can't be
+    shown here.
+
 
 
 

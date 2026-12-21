@@ -1,7 +1,8 @@
 // Vitest: the kit overlay surfaces read the overlay tokens. Read as text (a CSS module import gives
-// class names, not rules). Each bar and band that can hold a ring-focused control sets --ring-gap to its own fill; disabled
-// rows dim by colour (--pop-off), never by opacity; rows use the row metrics; group labels share one shape. The computed
-// side (Playwright, both themes) is popsurfaces.spec.ts.
+// class names, not rules). Each bar and band that can hold a ring-focused control sets --ring-gap to its own fill; a disabled
+// row keeps the shared ink and dims its choice once with --ctl-off-opacity (the kit's one disabled recipe), never a reason
+// line under it; rows use the row metrics; group labels share one shape. The computed side (Playwright, both themes) is
+// popsurfaces.spec.ts.
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -57,11 +58,13 @@ describe('bars and bands', () => {
   it('the dialog draws the one popover frame', () => {
     expect(rule('overlays/Dialog.module.css', '.modal')?.get('border')).toBe('var(--bw) solid var(--pop-line)');
   });
-  it('every rule on a bar or band edge and every separator is --pop-sep', () => {
+  it('every rule on a bar or band edge and every separator is --pop-sep; a scrolled dialog head shows the stronger line', () => {
     expect(rule('overlays/Menu.module.css', '.sep')?.get('background')).toBe('var(--pop-sep)');
     expect(rule('data/DataTable.module.css', '.menuSep')?.get('background')).toBe('var(--pop-sep)');
     expect(rule('overlays/Dialog.module.css', '.buttons')?.get('border-block-start')).toBe('var(--bw) solid var(--pop-sep)');
-    expect(rule('overlays/Dialog.module.css', '.head[data-scrolled]')?.get('border-block-end-color')).toBe('var(--pop-sep)');
+    expect(rule('overlays/Dialog.module.css', '.head')?.get('border-block-end')).toBe('var(--bw) solid var(--pop-sep)');
+    // Content scrolling under the head is marked by the stronger line (Dialog.scroll.test.tsx pins the same rule).
+    expect(rule('overlays/Dialog.module.css', '.head[data-scrolled]')?.get('border-block-end-color')).toBe('var(--hx-line-strong)');
     expect(rule('forms/more.module.css', '.search')?.get('border-bottom')).toBe('var(--bw) solid var(--pop-sep)');
   });
 });
@@ -81,28 +84,36 @@ describe('rows', () => {
     expect(rule('overlays/Menu.module.css', '.section')?.get('gap')).toBeUndefined();
     expect(rule('forms/more.module.css', '.listbox')?.get('gap')).toBeUndefined();
   });
-  it('unavailable wins over checked: a chosen box or dot on an off row is --pop-off, no ink fill', () => {
+  it('unavailable wins over checked: an off picker row dims its box, dot and label once, whatever their state', () => {
     const pp = 'pickers/PickerPanel.module.css';
-    const box = rule(pp, '.row[data-off] .box, .row[data-off] .dot, .row[data-off][data-checked] .box');
-    expect(box?.get('border-color')).toBe('var(--pop-off)');
-    expect(box?.get('color')).toBe('var(--pop-off)');
-    expect(box?.get('background')).not.toBe('var(--hx-ink)');
-    expect(rule(pp, '.row[data-off][data-checked] .dot')?.get('border')).toBe('5px solid var(--pop-off)');
-    // Written after the checked rules, which have lower specificity anyway.
+    expect(rule(pp, '.row[data-off] :is(.box, .dot, .label)')?.get('opacity')).toBe('var(--ctl-off-opacity)');
+    // The row itself is not dimmed: a reason drawn in it stays at reading contrast.
+    expect(rule(pp, '.row[data-off]')?.get('opacity')).toBeUndefined();
+    expect(rule(pp, '.row[data-off]')?.get('cursor')).toBe('not-allowed');
+    // Written after the checked rules, so the dim reaches a checked box as well.
     const css = normSel(read(pp));
     const at = (sel: string) => css.indexOf(normSel(sel));
-    expect(at('.row[data-checked] .dot')).toBeGreaterThan(-1);
-    expect(at('.row[data-off][data-checked] .dot')).toBeGreaterThan(at('.row[data-checked] .dot'));
-    expect(rule('forms/more.module.css', '.option[data-disabled], .option[data-disabled] .optionCheck')?.get('color')).toBe('var(--pop-off)');
+    expect(at('.row[data-checked] {')).toBeGreaterThan(-1);
+    expect(at('.row[data-off] :is(.box, .dot, .label)')).toBeGreaterThan(at('.row[data-checked] {'));
   });
-  it('a disabled overlay row (menu item, option, picker row) dims by colour, never by opacity', () => {
+  it('a disabled overlay row (menu item, option, picker row) keeps the shared ink and dims once with --ctl-off-opacity', () => {
+    // Never a raw opacity number, never a second disabled recipe.
     const files = ['overlays/Menu.module.css', 'forms/more.module.css', 'pickers/PickerPanel.module.css', 'data/DataTable.module.css'];
     for (const f of files)
       for (const m of read(f).matchAll(/([^{}]+)\{([^{}]*)\}/g))
-        if (/\.(item|option|row|menuItem)\[[^\]]*(disabled|unavailable|data-off(?![\w-]))/.test(m[1] ?? '')) expect(m[2] ?? '', `${f} ${(m[1] ?? '').trim()}`).not.toMatch(/opacity/);
-    expect(rule('overlays/Menu.module.css', '.item[data-disabled], .item[data-unavailable], .item[data-disabled] .lead, .item[data-unavailable] .lead, .item[data-unavailable] .currentMark, .item[data-unavailable] .box')?.get('color')).toBe('var(--pop-off)');
-    expect(rule('forms/more.module.css', '.option[data-disabled], .option[data-disabled] .optionCheck')?.get('color')).toBe('var(--pop-off)');
-    expect(rule('pickers/PickerPanel.module.css', '.row[data-off]')?.get('color')).toBe('var(--pop-off)');
+        if (/\.(item|option|row|menuItem)(\[|:is\(\[)[^\]]*(disabled|unavailable|data-off(?![\w-]))/.test(m[1] ?? '')) {
+          const o = /opacity:\s*([^;]+)/.exec(m[2] ?? '');
+          if (o) expect(o[1]?.trim(), `${f} ${(m[1] ?? '').trim()}`).toBe('var(--ctl-off-opacity)');
+        }
+    const menu = 'overlays/Menu.module.css';
+    expect(rule(menu, '.item[data-disabled], .item[data-unavailable], .item[data-disabled] .lead, .item[data-unavailable] .lead, .item[data-unavailable] .currentMark, .item[data-unavailable] .box')?.get('color')).toBe('var(--hx-ink)');
+    expect(rule(menu, '.item:is([data-disabled], [data-unavailable]) :is(.lead, .label, .currentMark)')?.get('opacity')).toBe('var(--ctl-off-opacity)');
+    // The menu item itself is not dimmed: its reason line stays readable.
+    expect(rule(menu, '.item[data-disabled], .item[data-unavailable], .item[data-disabled] .lead, .item[data-unavailable] .lead, .item[data-unavailable] .currentMark, .item[data-unavailable] .box')?.get('opacity')).toBeUndefined();
+    expect(rule('forms/more.module.css', '.option[data-disabled], .option[data-disabled] .optionCheck')?.get('color')).toBe('var(--hx-ink)');
+    expect(rule('forms/more.module.css', '.option[data-disabled]')?.get('opacity')).toBe('var(--ctl-off-opacity)');
+    expect(rule('data/DataTable.module.css', '.menuItem[data-disabled], .menuItem[data-disabled] .menuCheck')?.get('color')).toBe('var(--hx-ink)');
+    expect(rule('data/DataTable.module.css', '.menuItem[data-disabled]')?.get('opacity')).toBe('var(--ctl-off-opacity)');
   });
   it('a reason line under an item stays readable (--hx-muted, not faint)', () => {
     expect(rule('overlays/Menu.module.css', '.reason')?.get('color')).toBe('var(--hx-muted)');
@@ -119,19 +130,7 @@ describe('rows', () => {
  *  file, that may name var(--pop-off); a new use is added here on purpose and reviewed. --pop-off is declared only in
  *  tokens.css. */
 export const POP_OFF_ALLOWED: Readonly<Record<string, readonly string[]>> = {
-  'kit/overlays/Menu.module.css': [
-    '.item[data-disabled], .item[data-unavailable], .item[data-disabled] .lead, .item[data-unavailable] .lead, .item[data-unavailable] .currentMark, .item[data-unavailable] .box',
-    '.item[data-unavailable] .box, .item[data-unavailable] .box[data-on]',
-    '.item[data-unavailable] .thumb',
-  ],
-  'kit/forms/more.module.css': ['.option[data-disabled], .option[data-disabled] .optionCheck'],
-  // The table's own view menu draws an unavailable item as the kit Menu does.
-  'kit/data/DataTable.module.css': ['.menuItem[data-disabled], .menuItem[data-disabled] .menuCheck'],
-  'kit/pickers/PickerPanel.module.css': [
-    '.row[data-off]',
-    '.row[data-off] .box, .row[data-off] .dot, .row[data-off][data-checked] .box',
-    '.row[data-off][data-checked] .dot',
-  ],
+  'kit/overlays/Menu.module.css': ['.item[data-unavailable] .thumb'],
   // The file chooser's list is a picker: a row that cannot be chosen reads as the picker's off row does.
   'kit/pickers/FileChooser.module.css': ['.row[data-disabled] .rowName, .row[data-disabled] .rowIcon, .row[data-disabled] .rowCell'],
 };

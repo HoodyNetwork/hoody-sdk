@@ -8,33 +8,33 @@
  Board                 │  ‹ 2   Claude Code   Antigravity   Hoody AI allowance   Spending   Advanced   Questions
  Demo                  │  ─────────────────────────────────━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────
  Vault                 │  ── Hoody AI allowance ───────────────────────────────────────────────────────────────────
-                       │  Each server you own has its own free AI allowance, shared by every
+                       │  Each server you own has its own Hoody AI allowance, shared by every
 On atlas ▾             │  computer on it.
  Programs              │
  Schedules             │  Your servers
  Scripts               │  / Search                                        3 servers  [Usage and plans]  [↻ Refresh]
  Logs                  │
  Tunnels               │    Server                Chat           Quick decisions    Web search     Speech
- Notes                 │    atlas                  30% ███░░░░░…  10% █░░░░░░░░░      0% ░░░░░░░░… Not on this
+ Notes                 │    Vivid Hawk             30% ███░░░░░…  10% █░░░░░░░░░      0% ░░░░░░░░… Not on this
 ▌AI                    │                                                                           server
- VMs                   │    build-box             100% ████████…  80% ████████░░ !   50% █████░░░…   0% ░░░░░░░░…
-                       │    spare
+ VMs                   │    Bright Lynx           100% ████████…  80% ████████░░ !   50% █████░░░…   0% ░░░░░░░░…
+                       │    Swift Otter
                        │    Can't read it now.
                        │    Try again
                        │                                                                                           ▄
                        │  AI credit                                                                                █
-                       │  Not available yet. AI credit is planned; for more AI today, take a bigger server plan.   █
-Account                │  See server plans                                                                         █
- Plans & Billing       │                                                                                           █
+                       │  $4.20 credit left                                                                        █
+Account                │  Paid AI uses your AI credit. Adding funds tops up your wallet separately.                █
+ Plans & Billing       │  See server plans                                                                         █
  Referrals             │                                                                                           █
- Keys and tokens       │  ── Spending ─────────────────────────────────────────────────────────────────────────────█
- API                   │  What each model has cost, as this computer recorded it.                                  █
- Notifications      26 │  (•) 7 days  ( ) 30 days  ( ) All time
- Account               │  Recorded total $4.93. Your provider's own bill is the final word. · $4.20 credit left
-                       │
- + Rent servers        │  / Search                                                            5 models  [↻ Refresh]
- Guide                 │
- Support             2 │      Model                Provider             Calls      Success          Recorded cost
-                       │      Hoody Free           Hoody AI               412          99%       No cost recorded
-hub.example.test       │      GPT-5                OpenAI                  63          97%                  $4.82
+ Keys and tokens       │                                                                                           █
+ API                   │  ── Spending ─────────────────────────────────────────────────────────────────────────────█
+ Notifications      26 │  What each model has cost, as this computer recorded it.
+ Account               │  (•) 7 days  ( ) 30 days  ( ) All time
+                       │  Recorded total $4.93. Your provider's own bill is the final word. · $4.20 credit left
+ + Rent servers        │
+ Guide                 │  / Search                                                            5 models  [↻ Refresh]
+ Support             2 │
+                       │      Model                Provider             Calls      Success          Recorded cost
+hub.example.test       │      Hoody Free           Hoody AI               412          99%       No cost recorded
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

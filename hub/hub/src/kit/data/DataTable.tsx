@@ -1151,7 +1151,7 @@ function TableView<T>(props: DataTableProps<T>) {
     const th = asList ? undefined : box.querySelector<HTMLElement>(':scope > table > thead th');
     const edge = (th ? th.getBoundingClientRect().bottom : box.getBoundingClientRect().top) + 1;
     let head: HTMLElement | undefined;
-    for (const tr of box.querySelectorAll<HTMLElement>('tr[data-group-top]')) if (tr.getBoundingClientRect().top <= edge) head = tr;
+    for (const tr of box.querySelectorAll<HTMLElement>(':scope > table > tbody > tr[data-group-top]')) if (tr.getBoundingClientRect().top <= edge) head = tr;
     const h = head?.getBoundingClientRect().height ?? 0;
     const tableEl = box.querySelector<HTMLElement>(':scope > table');
     if (tableEl && h > 0 && tableEl.style.getPropertyValue('--group-head-h') !== `${h}px`) tableEl.style.setProperty('--group-head-h', `${h}px`);
@@ -1284,9 +1284,18 @@ function TableView<T>(props: DataTableProps<T>) {
   // Inside a locked Form the row checkboxes are disabled, so no path may change the selection: every click, key,
   // select-all, Clear and menu command ends here, and this one guard holds them all.
   const locked = useFieldLock(false);
+  // The COMMITTED lock: a render React has not committed (a transition that unlocks the Form and suspends) never unlocks
+  // a key or click on what is still shown locked (the document Esc listener runs the latest render's handler).
+  const lockedLive = useRef(locked);
+  // The callback too: a switch to another table that waits (suspended) never sends the shown table's change to it.
+  const onSelectionLive = useRef(onSelectionChange);
+  useLayoutEffect(() => {
+    lockedLive.current = locked;
+    onSelectionLive.current = onSelectionChange;
+  });
   const setSelected = (next: Set<string>) => {
-    if (locked) return;
-    onSelectionChange?.(next);
+    if (lockedLive.current) return;
+    onSelectionLive.current?.(next);
   };
   // A selection that empties (a bulk action done, the page clearing its picks, the last pick undone) ends selecting mode
   // too: on a phone the next tap opens a row again instead of checking it.
@@ -1300,11 +1309,14 @@ function TableView<T>(props: DataTableProps<T>) {
   // Select hands its place to that bar, so the focus is lost to the page. As in the terminal. Never a one-of pick, never a
   // key something else took (a row, a detail, an overlay), never in a field, never under an open dialog or menu.
   const selectingNow = !pickOne && (selCount > 0 || listSelecting);
+  // Published at commit (the document listener runs it): Esc ends the selection of the table shown, never one that waits.
   const endSelecting = useRef(() => undefined as void);
-  endSelecting.current = () => {
-    setSelected(new Set());
-    setListSelecting(false);
-  };
+  useLayoutEffect(() => {
+    endSelecting.current = () => {
+      setSelected(new Set());
+      setListSelecting(false);
+    };
+  });
   useEffect(() => {
     if (!selectingNow) return;
     const onKey = (e: globalThis.KeyboardEvent) => {
@@ -1477,7 +1489,8 @@ function TableView<T>(props: DataTableProps<T>) {
         break;
       case 'Escape':
         // A selection (or the selecting mode itself) ends first; the next Esc belongs to the page (closes the detail).
-        if (selected.size === 0 && !listSelecting) return;
+        // A one-of pick is a radio group: Esc never clears it and goes on to the panel or page around (as the terminal).
+        if (pickOne || (selected.size === 0 && !listSelecting)) return;
         setSelected(new Set());
         setListSelecting(false);
         break;
@@ -2189,7 +2202,8 @@ function TableView<T>(props: DataTableProps<T>) {
               {hasActions && <col style={{ width: `${endWidth}px` }} />}
             </colgroup>
           )}
-          <thead className={cx(s.thead, (asList || state !== null) && s.srOnlyHead)} {...role('rowgroup')}>
+          {/* The first read's column placeholders sit under the real header, so it stays drawn then. */}
+          <thead className={cx(s.thead, (asList || (state !== null && !columnSkeleton)) && s.srOnlyHead)} {...role('rowgroup')}>
             {table.getHeaderGroups().map((hg) => (
               <tr key={hg.id} {...role('row')}>
                 {showChecks && !asList && pickOne && (
@@ -2201,6 +2215,8 @@ function TableView<T>(props: DataTableProps<T>) {
                   <th className={s.thCheck} scope="col">
                     <Checkbox
                       aria-label={t('table.selectAll')}
+                      // Nothing to select while the first read draws its loading lines under the header.
+                      isDisabled={columnSkeleton}
                       isSelected={allSelected}
                       isIndeterminate={someSelected}
                       onChange={(v) => {

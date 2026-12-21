@@ -4,6 +4,8 @@
   "off": "リンク無効",
   "gettingReady": "準備中",
   "problem": "問題あり",
+  "working": "オンライン",
+  "notWorking": "動作していません",
   "preview": "提案されたアドレス",
   "copy": "アドレスをコピー",
   "unavailable": "アドレスを利用できません",

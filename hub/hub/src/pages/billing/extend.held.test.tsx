@@ -18,7 +18,7 @@ import extJa from './parts/ExtendDialog.strings.ja.json';
 const T = { timeout: 20000 };
 const PATH = `/billing?view=wallet&extend=${EXT_N12}`;
 const fill = (s: string, v: Record<string, string>) => s.replace(/\{\{(\w+)\}\}/g, (_, k: string) => v[k] ?? '');
-const NAME = fill(ext['ext.titleOf'], { server: 'n12' });
+const NAME = fill(ext['ext.titleOf'], { server: 'Swift Otter' });
 
 const toasts = vi.hoisted(() => ({ shown: [] as Array<{ title: string; tone?: string }> }));
 vi.mock('@kit/states/Toast', async (orig) => ({
@@ -104,7 +104,7 @@ describe('Extend rental: a lost answer and a held send', { timeout: 90_000 }, ()
     // Check again, where it is still offered, reads the same rental.
     const again = within(d).queryByRole('button', { name: /Check again/ });
     if (again) await userEvent.click(again);
-    await within(d).findByText(fill(ext['ext.notYet'], { server: 'n12', date: day(sentEnd) }), undefined, T);
+    await within(d).findByText(fill(ext['ext.notYet'], { server: 'Swift Otter', date: day(sentEnd) }), undefined, T);
     await settle();
     expect(extendedToasts()).toHaveLength(0);
     expect(screen.getByRole('dialog', { name: NAME })).toBeInTheDocument();

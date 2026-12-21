@@ -7,18 +7,18 @@
  / Search               Filters (1) ▾     50 keys  [↻ Refresh]  View options ▾█
  Keys that work in Personal. Show all realms                                  █
    Name ↑                                 Works in   Ends         State       █
- ▌ B backup-2                             All realms No end date  ● Active  ⋯██
-     Full · Can make keys                                                    ██
-   B backup-3                             All realms Dec 11, 2026 ● Active  ⋯█
-     Full · Can make keys                                                    █
-   B backup-5                             All realms No end date  ● Active  ⋯█
-     Full · Can make keys                                                    █
-   B backup-6                             All realms No end date  ● Active  ⋯█
-     Full · Can make keys                                                    █
-   B backup-7                             All realms Jan 8, 2027  ● Active  ⋯█
-     Full · Can make keys                                                    █
-   B backup-8                             All realms No end date  ● Active  ⋯█
-     Full · Can make keys                                                    █
-   C ci-2                                 All realms No end date  ● Active  ⋯█
-     Full · Can make keys                                                    █
+ ▌ B backup-2                             All realms No end date  ● Active   ⋯█
+     Full · Can make keys                                                     ▀
+   B backup-3                             All realms Dec 11, 2026 ● Active   ⋯
+     Full · Can make keys
+   B backup-5                             All realms No end date  ● Active   ⋯
+     Full · Can make keys
+   B backup-6                             All realms No end date  ● Active   ⋯
+     Full · Can make keys
+   B backup-7                             All realms Jan 8, 2027  ● Active   ⋯
+     Full · Can make keys
+   B backup-8                             All realms No end date  ● Active   ⋯
+     Full · Can make keys
+   C ci-2                                 All realms No end date  ● Active   ⋯
+     Full · Can make keys
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

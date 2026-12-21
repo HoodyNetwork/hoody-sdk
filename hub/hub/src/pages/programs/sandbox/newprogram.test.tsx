@@ -28,6 +28,7 @@ const w = vi.hoisted(() => ({
   quick: null as null | ((req: unknown) => Ans | Promise<Ans>),
   toasts: [] as { title: string; tone?: string; body?: string }[],
   /** While set, overview reads wait for it. */
+  refuseRead: false,
   gate: null as null | Promise<void>,
 }));
 
@@ -47,6 +48,7 @@ vi.mock('@core', async (orig) => {
           const { many } = await import('../fixtures');
           w.reads++;
           if (w.gate) await w.gate;
+          if (w.refuseRead) return real.answers.refused(503, 'daemon_paused');
           return real.answers.ok({ ...many, programs: [...many.programs, ...w.extra], temporary: [...(many.temporary ?? []), ...w.temps] });
         }),
       ];
@@ -89,6 +91,7 @@ beforeEach(() => {
   w.add = null;
   w.quick = null;
   w.toasts = [];
+  w.refuseRead = false;
   w.gate = null;
 });
 
@@ -126,6 +129,22 @@ describe('New program: keep it', () => {
     expect(add).toBeEnabled();
     expect(add).toHaveAttribute('data-variant', 'primary');
     expect(screen.queryByRole('button', { name: 'Launch an app' })).toBeNull();
+  });
+
+  it('explains a failed preflight without sending or offering a second submit action', async () => {
+    const { dlg } = await openDrawer();
+    await fill(dlg, { name: 'my-app', command: 'node server.js' });
+    w.refuseRead = true;
+    const add = within(dlg).getByRole('button', { name: 'Add program' });
+    await userEvent.click(add);
+    expect((await within(dlg).findAllByText(/Nothing was sent/)).length).toBeGreaterThan(0);
+    // The rejection's own sentence and its Details say why the check failed (the drawer's outcome line, kit Outcome).
+    expect(within(dlg).getByRole('button', { name: 'Details' })).toBeTruthy();
+    expect(within(dlg).queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(w.adds).toEqual([]);
+    w.refuseRead = false;
+    await userEvent.click(add);
+    await waitFor(() => expect(w.adds).toHaveLength(1));
   });
 
   it('adds once with exactly the form, closes, opens the new program; the answer never reaches the page', async () => {
@@ -422,7 +441,8 @@ describe('New program: another computer meanwhile', () => {
     // The first keep test opens prog:21 once the refresh lands; here the computer changes first.
     act(() => setTarget(otherComputer()));
     await act(async () => {
-      w.gate = null;
+      w.refuseRead = false;
+  w.gate = null;
       open();
       await new Promise((res) => setTimeout(res, 50));
     });
@@ -470,7 +490,8 @@ describe("New program: a late result leaves the new computer's drawer alone", ()
     await userEvent.click(within(band).getByRole('button', { name: 'Check again' }));
     const b = await draftOnOtherComputer();
     await act(async () => {
-      w.gate = null;
+      w.refuseRead = false;
+  w.gate = null;
       open();
     });
     await waitFor(() => expect(w.toasts).toContainEqual({ title: 'A program named my-app is on this computer now. It may be from this send or from somewhere else.', tone: 'info' }));
@@ -492,6 +513,21 @@ describe("New program: a late result leaves the new computer's drawer alone", ()
     await act(async () => { await new Promise((res) => setTimeout(res, 50)); });
     expect(within(b).getByRole('textbox', { name: /^Name/ })).toHaveValue('draft-b');
     expect(onAdded).not.toHaveBeenCalled();
+  });
+
+  it('a send still out on one computer never blocks the next computer\'s Add program; that one goes out once', async () => {
+    w.add = () => new Promise<Ans>(() => undefined);
+    const { dlg } = await mount();
+    await fill(dlg, { name: 'my-app', command: 'node server.js' });
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Add program' }));
+    await waitFor(() => expect(w.adds).toHaveLength(1));
+    const b = await draftOnOtherComputer();
+    const add = within(b).getByRole('button', { name: 'Add program' });
+    // Two presses in one tick: the second is this computer's own second send, and is refused at the press.
+    await act(async () => { add.click(); add.click(); });
+    await waitFor(() => expect(w.adds).toHaveLength(2));
+    await act(async () => { await new Promise((res) => setTimeout(res, 300)); });
+    expect(w.adds.map((a) => (a.body as { name: string }).name)).toEqual(['my-app', 'draft-b']);
   });
 });
 

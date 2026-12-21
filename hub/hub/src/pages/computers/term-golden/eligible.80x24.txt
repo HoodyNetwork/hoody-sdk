@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                   ◆ All realms ▾  No computers yet ▾  [A]  ^K · ?
+ Computers                                                [Use with your agent]
+ Your computers: start them, open a terminal, and manage access.
+  Computers   Servers   Projects
+ ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
+ · Enter your invite code                                                     █
+   An invite code lets you request the Free plan.                             █
+   You can buy a server without a code.                                       █
+                                                                              █
+ Choose a shared plan to get started, or rent a whole server with bare metal. █
+ [View shared plans] [Bare metal] [Add funds]                                 █
+ Adding funds tops up your wallet. Choose a server separately.                █
+                                                                              █
+   Invite code                                                                █
+   │ ______________ [Show what you typed]                                     █
+    Redeem                                                                    █
+                                                                              █
+ Questions                                                                    ▀
+ ▸ What does a new computer come with?
+ ▸ What are realms and projects?
+ ▸ What does First project mean?
+ ▸ How do People and Access rules work together?
+ ▸ What can I do in a project shared with me?
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -143,7 +143,7 @@ test('F6 enters the stack on its first control: Tab to the action, Enter presses
   await t.settle();
   t.mockInput.pressKey(F6);
   let f = await t.settle();
-  expect(f).toContain('Esc / F6 leave');
+  expect(f).toContain('Tab move · Esc or F6 back');
   // entering focuses × (first in reading order; settle let that step run); Tab moves to the action
   t.mockInput.pressTab();
   await t.settle();
@@ -177,11 +177,11 @@ test('Shift+F6 goes back to the previous area while a toast shows; F6 still ente
   t.mockInput.pressKey('F6', { shift: true });
   f = await t.settle();
   expect(f).toContain('[Side*]');
-  expect(f).not.toContain('Esc / F6 leave');
+  expect(f).not.toContain('Tab move · Esc or F6 back');
   // The way in is still F6.
   t.mockInput.pressKey(F6);
   f = await t.settle();
-  expect(f).toContain('Esc / F6 leave');
+  expect(f).toContain('Tab move · Esc or F6 back');
   t.renderer.destroy();
 });
 
@@ -246,6 +246,28 @@ test('the pointer over the stack pauses the timer; moving off runs it again with
   expect(heldTimerCount()).toBe(1);
   expect(releaseHeldTimers()).toBe(1);
   expect(await t.settle()).not.toContain('Saved the schedule.');
+  t.renderer.destroy();
+});
+
+// The last toast closed while the pointer is over it: the stack is gone, so its pointer-leave never comes. The next
+// timed toast, shown with the pointer elsewhere, must still run its time (it was held until the pointer came and went).
+test('a toast closed under the pointer does not hold the next timed toast', async () => {
+  const t = await draw();
+  const key = showToast({ title: 'Saved the schedule.', tone: 'info' }, HELD);
+  const rows = (await t.settle()).split('\n');
+  const y = rows.findIndex((r) => r.includes('Saved the schedule.'));
+  await t.mockMouse.moveTo(rows[y]!.indexOf('Saved'), y);
+  await t.settle();
+  expect(heldTimerCount()).toBe(0);
+  closeToast(key);
+  expect(await t.settle()).not.toContain('Saved the schedule.');
+  await t.mockMouse.moveTo(40, 2); // over nothing on the page
+  await t.settle();
+  showToast({ title: 'Saved the rule.', tone: 'info' }, HELD);
+  expect(await t.settle()).toContain('Saved the rule.');
+  expect(heldTimerCount()).toBe(1);
+  expect(releaseHeldTimers()).toBe(1);
+  expect(await t.settle()).not.toContain('Saved the rule.');
   t.renderer.destroy();
 });
 

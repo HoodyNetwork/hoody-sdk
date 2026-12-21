@@ -3,15 +3,15 @@
  Computers             │  Your computers run on a server. A larger plan lets you run more of them
  Files                 │  or give each one more power.
  Bots                  │
- Email               3 │   Plans   Bare metal   Wallet & usage
+ Email               3 │   Plans   Bare metal   Wallet & usage   Documents
  Domains               │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
  Board                 │  │ ✗ 4 servers on hold · first deleted in 6 days                             [Review servers]
- Demo                  │  │   held-1: On hold — deleted in 6 days (Nov 17, 2026 UTC)
- Vault                 │  │   held-2: On hold — deleted in 6 days (Nov 17, 2026 UTC)
-                       │  │   held-3: On hold — deleted in 6 days (Nov 17, 2026 UTC)
+ Demo                  │  │   Workshop 1: On hold — deleted in 6 days (Nov 17, 2026 UTC)
+ Vault                 │  │   Workshop 2: On hold — deleted in 6 days (Nov 17, 2026 UTC)
+                       │  │   Workshop 3: On hold — deleted in 6 days (Nov 17, 2026 UTC)
 On atlas ▾             │  │   1 more server is held
  Programs              │
- Schedules             │  (•) Buy a new server  ( ) Upgrade a server                                                  █
+ Schedules             │  (•) Buy a new server  ( ) Upgrade a server  Manage servers and renewals                     █
  Scripts               │                                                                                              █
  Logs                  │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
  Tunnels               │  │ ✦ Recommended                                                                            │█
@@ -28,7 +28,7 @@ Account                │  │ Host a site or keep a bot running.              
 ▌Plans & Billing       │  │ Up to 12 computers                                                                       │
  Referrals             │  │ @ 10 mailboxes · 50 emails a day                                                         │
  Keys and tokens       │  │ ✓ Email on your own domain: you@yourdomain.com                                           │
- API                   │  │ ✦ 2× the Free AI allowance                                                               │
+ API                   │  │ ✦ Included Hoody AI                                                                      │
  Notifications      26 │  │ 25 Bot URLs to share your Bots                                                           │
  Account               │  │ 50 custom URLs for sites and domains                                                     │
                        │  │ 25 snapshots per computer                                                                │

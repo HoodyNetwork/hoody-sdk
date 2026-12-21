@@ -6,20 +6,20 @@
  Email               3 │
  Domains               │  / Search servers           Filters ▾                   2 servers  [↻ Refresh]  More actions ▾
  Board                 │
- Demo                  │  ▌ A ash-3 › · Free
- Vault                 │    US Ashburn
-                       │    4 vCPU · 8 GB RAM · 160 GB disk
+ Demo                  │  ▌ S Swift Otter › · Large · Bare metal
+ Vault                 │    SG Singapore
+                       │    16 dedicated cores · 64 GB RAM · 1 TB disk
 On atlas ▾             │    3 computers ›
- Programs              │    Get more room
- Schedules             │    ● Active
- Scripts               │    Nothing to renew
- Logs                  │
- Tunnels               │    N n12 › · Large · Bare metal
- Notes                 │    SG Singapore
- AI                    │    16 dedicated cores · 64 GB RAM · 1 TB disk
- VMs                   │    3 computers ›
+ Programs              │    ● Active
+ Schedules             │    Renews Dec 10, 2026
+ Scripts               │
+ Logs                  │    V Vivid Hawk › · Free
+ Tunnels               │    US Ashburn
+ Notes                 │    4 vCPU · 8 GB RAM · 160 GB disk
+ AI                    │    3 computers ›
+ VMs                   │    Get more room
                        │    ● Active
-                       │    Renews Dec 10, 2026
+                       │    Nothing to renew
                        │
                        │
                        │

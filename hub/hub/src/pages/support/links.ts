@@ -5,6 +5,9 @@
 // after it was put. A reload loses it. Taking it never sends anything.
 import { capture, onBump } from '@core';
 
+/** Only Bare metal loads the drawer, on first open. Other link users need no Support UI or data. */
+export const loadServerRequest = () => import('./parts/ServerRequest');
+
 export const links = {
   list: '/support',
   ticket: (id: string) => `/support?sel=${encodeURIComponent(id)}`,

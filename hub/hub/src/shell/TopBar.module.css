@@ -230,6 +230,19 @@
   }
 }
 
+/* Where the account button shows its caret (TopBar.tsx drops it below 1024), the room after the caret is the look's. */
+@media (width >= 1024px) {
+  .account > button {
+    padding-inline-end: var(--topbar-account-pad-end);
+  }
+}
+
+/* The account button's letter tile (its first child, Switchers' avatar): square in every look but one that draws it
+   round. */
+.account > button > span:first-child {
+  border-radius: var(--topbar-avatar-r);
+}
+
 .fullAI {
   display: grid;
   place-items: center;

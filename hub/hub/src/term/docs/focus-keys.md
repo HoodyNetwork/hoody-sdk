@@ -155,6 +155,20 @@ A control that is disabled but must say why stays focusable and shows its reason
 through `SoftPress` in `src/kit/controls/termPress.tsx`. Use the kit `Button`, not a bare `Pressable`, when you need
 it.
 
+### One press per read
+
+The engine hands every key of one terminal read to its listeners in one loop, before React draws anything. Two Enters
+in one read (a key held a moment too long, a terminal that sends fast) would press the same button twice, the second
+time with what the first press did not yet show.
+
+- A kit dialog's primary action and each kit button of a drawer's primary slot take one press per read
+  (`src/term/prim/paint.ts` `useOncePerRead`; the drawer marks its slot with `PressOnce` in `termPress.tsx`). A second
+  press of the same control in the same read does nothing. The latch ends with the read: any later read presses it.
+- Each control has its own latch: another button, a replaced primary, a form's submit and a control drawn in another
+  layer (a dialog or menu opened from inside the slot) are never refused by it.
+- A form's Enter and a drawer's own `footer` are the page's: they get no latch.
+- Tests: `src/kit/overlays/pressOnce.term.test.tsx`.
+
 ## The mouse press rule
 
 One rule for every `Pressable`, every `Box onPress` and every clickable raw HTML element:
@@ -252,7 +266,7 @@ The bubble phase is a `useKeys` handler of that root.
 | Alt+J | Ask dock: opens it, enters a pane that was left, closes it from inside. The web's Ctrl+J is a line feed in a terminal, so the terminal binds Alt+J (`TERM_CHORDS`). |
 | Alt+R | Realm switcher |
 | Alt+C | Computer switcher |
-| `g` then `h` `c` `b` `a` `p` `s` `l` `n` `t` | Go to Home, Computers, Bots, Apps, Programs, Schedules, Logs, Notifications, Scripts. The second key must follow within 1 second. |
+| `g` then `h` `c` `b` `a` `p` `s` `l` `n` `t` `m` | Go to Home, Computers, Bots, Apps, Programs, Schedules, Logs, Notifications, Scripts, Mail. The second key must follow within 1 second. |
 | Tab, Shift+Tab | Move the focus |
 | F6, Shift+F6 | Jump to the next or previous area (sidebar, top bar, page, and the Ask pane while it is open). Listed on the `?` sheet (`TERMINAL_ROWS`, `keys.region`). |
 | Enter, Space | Press |

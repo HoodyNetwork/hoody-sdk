@@ -1,7 +1,10 @@
 /* The AI tab's layout: the kit's rail (RailFrame, RailPane) beside the main region at PANE_MIN_PAGE
    (890 px, Pane.tsx) of page and wider; one at a time below. The main region keeps the shell's page scroll. */
 
-/* State marks: accent square = needs you, ok dot = running, nothing = idle. */
+/* State marks: accent square = needs you, ok dot = running, nothing = idle. The two differ by shape in every look
+   (--r-live stays round where a look squares --r-round, --r-mark-square stays square where a look rounds --r-0); a
+   look with a pale accent edges the square (--hx-mark-needs-edge, none by default). The square is one box-shadow: the
+   edge over an inset half its size deep, which fills it with the accent (one look declaration, not a fill and an edge). */
 .markNeeds,
 .markRunning,
 .markNone {
@@ -12,12 +15,14 @@
 }
 
 .markNeeds {
-  border-radius: var(--r-0);
-  background: var(--hx-acc);
+  border-radius: var(--r-mark-square);
+  box-shadow:
+    inset 0 0 0 var(--bw) var(--hx-mark-needs-edge),
+    inset 0 0 0 4px var(--hx-acc);
 }
 
 .markRunning {
-  border-radius: var(--r-round);
+  border-radius: var(--r-live);
   background: var(--hx-ok);
   animation: ai-live 1.6s ease-in-out infinite;
 }

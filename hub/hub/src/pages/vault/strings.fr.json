@@ -18,7 +18,6 @@
   "token.body": "Le coffre-fort s’ouvre quand vous vous connectez à votre compte. Une clé d’accès ne permet pas de l’ouvrir.",
   "forbidden.title": "Cette connexion ne permet pas d’ouvrir le coffre-fort",
   "forbidden.body": "Cette connexion ne donne pas accès au coffre-fort de {{name}}. Demandez l’accès au propriétaire du compte ou déconnectez-vous, puis connectez-vous avec un compte qui y a accès.",
-  "access.signOut": "Se déconnecter",
   "stats.label": "Usage du coffre-fort",
   "stats.entries": "Nombre d’entrées",
   "stats.size": "Taille",

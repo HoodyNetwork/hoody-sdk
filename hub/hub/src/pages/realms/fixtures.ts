@@ -1,3 +1,4 @@
+import { buyerFixtures } from '@core';
 // Fake-API states of New realm for hub:dev, hub:shots, tests and specs. Names come from core's fixtureWorld. The
 // vault and the computers keep what was written (a PUT changes the next GET), so a lost answer can be checked.
 // Tests call resetRealmsWorld() first: the states are built once and share one world.
@@ -30,7 +31,7 @@ export function resetRealmsWorld(): void {
 resetRealmsWorld();
 
 const cidOf = (r: FixtureRequest): string => /\/computers\/([^/?]+)/.exec(r.path)?.[1] ?? '';
-const row = (c: (typeof W.computers)[number]) => ({ id: c.id, name: c.name, status: c.status, project_id: c.project_id, project_alias: projectOf(c.project_id), server_name: c.server_name, realm_ids: world.realms[c.id] ?? [] });
+const row = (c: (typeof W.computers)[number]) => ({ id: c.id, name: c.name, status: c.status, project_id: c.project_id, project_alias: projectOf(c.project_id), server_name: c.server_name, server_display_name: c.server_display_name, realm_ids: world.realms[c.id] ?? [] });
 const sent = (r: FixtureRequest) => realmSends.push({ method: r.method, path: r.path, body: r.body });
 /** `applies`: the write lands even when its answer is lost or refused (a lost answer that did go through).
  *  `also`: realms someone else adds to the computer right after it lands (the read-back is not the exact set sent).
@@ -117,6 +118,9 @@ const lost = answers.pending5xx(502);
 export default defineFixtures({
   default: 'default',
   states: {
+    buyer: [...buyerFixtures('buyer'), ...rules({ computers: 'none' })],
+    eligible: [...buyerFixtures('eligible'), ...rules({ computers: 'none' })],
+    availabilityUnread: [...buyerFixtures('availabilityUnread'), ...rules({ computers: 'none' })],
     default: rules(),
     /** No computer yet: the realm can only start empty. */
     empty: rules({ computers: 'none' }),

@@ -36,6 +36,9 @@ const link = (name: string, state: string, rest: readonly ActStep[]) => ({
   act: [MORE, { click: 'role=menuitem[name=/^Download from link/]' }, DIALOG, { fill: 'role=dialog >> role=textbox[name="Link"]', text: 'https://downloads.example/big.iso' }, ...rest],
 });
 export default [
+  { name: 'buyer', state: 'buyer', realm: 'all', computer: false, extra: ['390-dark'] },
+  { name: 'eligible', state: 'eligible', realm: 'all', computer: false, extra: ['390-dark'] },
+  { name: 'availability-unread', state: 'availabilityUnread', realm: 'all', computer: false, extra: ['390-dark'] },
   { name: 'top', path: A },
   { name: 'two-panes', extra: ['1024-light', '1440-dock'], path: `${A}&ap=%2Fsrv%2Fapp&b=atlas.00a1&bp=%2Fsrv` },
   // One pane is the default; the One pane / Two panes toggle with Two panes picked, then pane B kept while one shows.

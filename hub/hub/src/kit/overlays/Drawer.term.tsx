@@ -34,6 +34,7 @@ import { Box, PaneSize, Pressable, Scroll, Text, useFocusable, useKeys, isPressK
 import type { ScrollBoxRenderable } from '../../term/prim/otui';
 import { Layer, useLayer } from '../../term/prim/Overlay';
 import { Measure, PAGE_STRIP_MIN, PressFace, usePaneRect } from '@term/kit';
+import { PressOnce, surfaceOf } from '../controls/termPress';
 import { useTermSize } from '../layouts/termParts';
 import { Dom, RowItem } from '../../term/jsx/dom';
 import { mergeRefs, useSem } from '../../term/prim/semantics';
@@ -172,6 +173,12 @@ const BODY_AIR_ROWS = 30;
 
 type Ask = { kind: 'close' } | { kind: 'nav'; proceed: () => void; reset: () => void };
 
+/** The primary slot (termPress.tsx PressOnce): a kit button drawn in this drawer's own layer takes one press per read.
+ *  Inside the Layer, so it is keyed by this drawer's layer: a dialog or menu opened from inside the slot is not in it. */
+function PrimarySlot({ children }: { children?: ReactNode }) {
+  return <PressOnce.Provider value={surfaceOf(useLayer())}>{children}</PressOnce.Provider>;
+}
+
 /** The scrolling body. It follows the focus (Tab), and PageUp / PageDown / Home / End scroll it when the focused control
  *  does not take the key, as a page's body does (layouts/termScroll): text below the last control was out of reach at
  *  80x24 (a free server panel's "Renewal and billing"). Inside the Layer, so only this drawer's keys. */
@@ -232,13 +239,33 @@ export const Drawer: typeof Web.Drawer = ({
 }) => {
   const t = useStrings(strings);
   const pane = useSheetRect();
-  const [ask, setAsk] = useState<Ask | null>(null);
+  const [ask, setAskState] = useState<Ask | null>(null);
+  // The ask as last set (withdrawAsk reads it outside a render).
+  const askNow = useRef<Ask | null>(null);
+  const setAsk = useCallback((next: Ask | null) => {
+    askNow.current = next;
+    setAskState(next);
+  }, []);
   const [askPulse, setAskPulse] = useState(0);
   const asking = useCallback((next: Ask | null) => {
     if (next) setAskPulse((n) => n + 1);
     setAsk(next);
+  }, [setAsk]);
+  const router = useRouter({ warn: false });
+  const hasRouter = Boolean(router);
+  // Read after a discarded navigation step settles (as the web's): a step that keeps the drawer mounted (a layout's
+  // drawer over a child path) would otherwise leave one held in component state open over a location that moved on.
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
   }, []);
-  const hasRouter = Boolean(useRouter({ warn: false }));
+  const openRef = useRef(isOpen);
+  openRef.current = isOpen;
+  const onOpenChangeRef = useRef(onOpenChange);
+  onOpenChangeRef.current = onOpenChange;
   const { reportOutcome, reported } = useDrawerReports();
   const busy = busyProp || reported.busy;
   const busyRef = useRef(busy);
@@ -247,13 +274,22 @@ export const Drawer: typeof Web.Drawer = ({
   const asksRef = useRef(asks);
   asksRef.current = asks;
   useOverlayStack('drawer', isOpen);
+  // A leave question withdrawn with no answer (the drawer closed, or nothing left to discard) tells the router's guard
+  // so (reset): left untold, the step it holds never settles.
+  const withdrawAsk = useCallback(() => {
+    const current = askNow.current;
+    if (current?.kind === 'nav') current.reset();
+    setAsk(null);
+  }, [setAsk]);
   useCloseOnContextEnd(isOpen, () => {
-    asking(null);
+    withdrawAsk();
     onOpenChange(false);
   });
   useEffect(() => {
-    if (!isOpen || !asks) setAsk(null);
-  }, [isOpen, asks]);
+    if (!isOpen || !asks) withdrawAsk();
+  }, [isOpen, asks, withdrawAsk]);
+  // A drawer the page unmounts (or hides in an Activity) with its question open withdraws it too, as on the web.
+  useEffect(() => () => withdrawAsk(), [withdrawAsk]);
   const [busyRefused, setBusyRefused] = useState(false);
   useEffect(() => {
     if (!busy || !isOpen) setBusyRefused(false);
@@ -264,7 +300,7 @@ export const Drawer: typeof Web.Drawer = ({
       setAsk(null);
       setBusyRefused(true);
     }
-  }, [busy, ask]);
+  }, [busy, ask, setAsk]);
   const onNavBlock = useCallback((proceed: () => void, reset: () => void) => {
     if (busyRef.current) {
       reset();
@@ -292,8 +328,21 @@ export const Drawer: typeof Web.Drawer = ({
     if (busyRef.current) return;
     const current = ask;
     setAsk(null);
-    if (current?.kind === 'nav') current.proceed();
-    else onOpenChange(false);
+    if (current?.kind !== 'nav') {
+      onOpenChange(false);
+      return;
+    }
+    // Once the step has resolved, a drawer still mounted and still open (held in component state, the page kept) is
+    // closed; one the step closed itself (open follows the location) or a page that left gets no call.
+    const after = () => {
+      if (mounted.current && openRef.current) onOpenChangeRef.current(false);
+    };
+    const stop = router?.subscribe('onResolved', () => {
+      stop?.();
+      after();
+    });
+    current.proceed();
+    if (!stop) setTimeout(after, 0);
   };
   const keep = () => {
     if (ask?.kind === 'nav') ask.reset();
@@ -314,6 +363,8 @@ export const Drawer: typeof Web.Drawer = ({
   const cancelLabel = typeof cancel === 'string' ? cancel : undefined;
   const hasFooter = footer !== undefined || structured || showCancel;
   const reasonNode: ReactNode = !reasonAtField && reason !== undefined && reason !== null ? (typeof reason === 'string' ? <Text colour="muted">{reason}</Text> : reason) : null;
+  // What the structured footer says beside its actions: the outcome, else the reason, else nothing.
+  const footNote: ReactNode = drawsSomething(outcome) ? outcome : drawsSomething(reason) ? reasonNode : null;
 
   return (
     <Layer
@@ -366,14 +417,17 @@ export const Drawer: typeof Web.Drawer = ({
                 </Box>
               ) : (
                 // The structured footer wraps the same way: in a narrow drawer the actions that do not fit go to a line of
-                // their own (the primary above), never off the panel. The outcome or reason line takes only the room the
-                // actions leave (basis 0): it never claims width of its own, so it alone never makes the row wrap.
+                // their own (the primary above), never off the panel. The outcome or reason line takes the room the
+                // actions leave (basis 0), but never under NOTE_MIN cells, as a page footer's note: squeezed beside a
+                // summary and two buttons, Keys' "Give the key a name." stood four words on four lines of six cells. Under
+                // that it takes its own line. With nothing to say it claims nothing.
                 <Box border={['top']} borderColour="line" shrink={0}>
                   <Box dir="row" gap={2} raw={FOOT_WRAP}>
-                    <Box grow={1} shrink={1} basis={0} minWidth={0}>{drawsSomething(outcome) ? outcome : reasonNode}</Box>
+                    <Box grow={1} shrink={1} basis={0} minWidth={footNote !== null ? NOTE_MIN : 0}>{footNote}</Box>
                     {secondary}
                     {showCancel && <DrawerCancel {...(cancelLabel ? { label: cancelLabel } : {})} />}
-                    {primary}
+                    {/* Two Enters in one terminal read press the primary once (prim/paint.ts useOncePerRead). */}
+                    <PrimarySlot>{primary}</PrimarySlot>
                   </Box>
                 </Box>
               ))

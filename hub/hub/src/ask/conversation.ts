@@ -80,17 +80,43 @@ function rewriteObserved(pending: Rewrite, next: Transcript): boolean {
   return discarded !== undefined && (discarded !== cuts[keep] || !samePrefix(before, next, discarded));
 }
 
-/** A user_echo the review machinery wrote, never the person: one that says so (`provenance`), or, while a requested review's report
- *  just said its findings were sent to the agent (`fixNext`), one no client sent and no loop, task or auto-reply started. */
-function machineEcho(d: Record<string, unknown>, fixNext: boolean): boolean {
-  if (typeof d.provenance === 'string' && d.provenance !== '') return true;
-  return fixNext && d.echo_tag === undefined && d.loop_id === undefined && d.task_ids === undefined && d.auto_model === undefined;
+/** The part of a turn's state a late frame may change on an ended turn: its text, steps and edits, and every boundary the reducer keeps
+ *  over that text (responses, acceptance, rejection, carried copies, a cancel's check), and the history those are read in (its
+ *  incarnation, the ones left behind, the epoch): a new history's backlog moves to it once, not on every frame. Never the outcome or a
+ *  response's counts. */
+function lateText(r: L.AskState): Partial<L.AskState> {
+  const { segs, replyLen, steps, stepsTotal, edits, editsSeen, editsFailed, editsLost, cut, seq, respAt, lastResp, lastDoneEmpty, doneAt, prevDoneAt,
+    replayedTo, unsureTo, unsureHard, missed, acceptedTo, doneRetired, carried, rejectPending, rejectFrom, rejectWhy, cancelFrom, cancelChecked, gapWithheld, bareFlushes, replayAt, replayAnchor, placed,
+    inc, retired, epoch } = r;
+  return { segs, replyLen, steps, stepsTotal, edits, editsSeen, editsFailed, editsLost, cut, seq, respAt, lastResp, lastDoneEmpty, doneAt, prevDoneAt,
+    replayedTo, unsureTo, unsureHard, missed, acceptedTo, doneRetired, carried, rejectPending, rejectFrom, rejectWhy, cancelFrom, cancelChecked, gapWithheld, bareFlushes, replayAt, replayAnchor, placed,
+    inc, retired, epoch };
+}
+
+/** Who wrote a user_echo. `machine`: it says the review machinery wrote it (`provenance`): never the person's. `maybe`: a requested
+ *  review's report just said its findings went to the agent (`fixNext`), and no client, loop, task or auto-reply sent this one: it may
+ *  be those findings, or a person's message from a client that tags nothing, so it is kept and shown, with a note, never hidden. */
+function echoAuthor(d: Record<string, unknown>, fixNext: boolean, turnId?: unknown, fixTurn?: string | null): 'machine' | 'maybe' | 'person' {
+  // The fix turn the requested review's report named (`fix_turn_id`): its echo is the machinery's, exactly.
+  if (fixTurn && turnId === fixTurn) return 'machine';
+  // The agent's field (`provenance: "auto_review"`, a word as on a transcript message); omitted on a person's message.
+  if (typeof d.provenance === 'string' && /^[a-z][a-z0-9_]{0,63}$/.test(d.provenance)) return 'machine';
+  return fixNext && d.echo_tag === undefined && d.loop_id === undefined && d.task_ids === undefined && d.auto_model === undefined ? 'maybe' : 'person';
 }
 
 export class ConversationStore {
   /** The requested review's report just said its findings were sent to the agent as a new turn: the next agent-started echo is
    *  that turn's message (the review machinery's). Set by the engine; one echo clears it. */
   reviewFixNext = false;
+  /** The fix turn a requested review's report named (fix_turn_id): that turn's opening message is the review machinery's. */
+  reviewFixTurn: string | null = null;
+  /** The newest review a person asked for in this session, as the engine keeps it (its own shape). Kept here, not in an engine, so
+   *  a Stop still out when the engine that sent it ends (the chat was left, the page released it) is still marked by its answer and
+   *  still shown to the engine that opens the chat next. */
+  requested: unknown = null;
+  /** How many review reports this page has seen end in this session (a requested review's, a turn's own, one read back): a list of
+   *  the session's reports reads again when it moves, whether or not the report is still drawn in the conversation. */
+  reviewsDone = 0;
   view: C.Conv;
   readonly identified = new Map<string, C.TurnBlock>();
   readonly commands = new Map<string, Command>();
@@ -269,6 +295,7 @@ export class ConversationStore {
     this.incarnation = inc;
     this.segment = null;
     this.echo = undefined;
+    this.reviewFixNext = false;
     this.sequence = 0;
     this.watermark = null;
   }
@@ -324,7 +351,7 @@ export class ConversationStore {
     if (id && first) this.joinWaiting(id);
   }
   private operation(id: string, now: number, background: boolean, after?: string | null): C.TurnBlock {
-    const t = C.current(C.addTurn(C.emptyConv(this.sid), { turnId: id, now }))!;
+    const t = C.current(C.addTurn({ ...C.emptyConv(this.sid), saved: this.view.saved }, { turnId: id, now }))!;
     this.put({ ...t, background, afterTurn: after });
     return this.identified.get(id)!;
   }
@@ -332,7 +359,8 @@ export class ConversationStore {
     if (!this.identified.has(id)) this.operation(id, now, true);
     this.join(uid, id, 'new_turn');
   }
-  join(uid: string, id: string, how: string): boolean {
+  /** `late`: placed by the request's receipt, not its frame (C.commitIntoTurn). */
+  join(uid: string, id: string, how: string, late = false): boolean {
     const u = this.view.users[uid], t = this.identified.get(id);
     if (!u || !t) return false;
     const c = C.patchUser(this.view, uid, { state: 'sent', turnId: id });
@@ -373,13 +401,42 @@ export class ConversationStore {
     const start = how === 'new_turn' && (t.noPrompt || !c.users[t.users[0]!]?.key);
     const next = start && (u.text || u.files?.length || u.imgs?.length)
       ? { ...t, noPrompt: undefined, users: [uid, ...t.users.slice(t.noPrompt ? 0 : 1)] }
-      : C.current(C.commitIntoTurn({ ...this.view, turns: [t] }, uid))!;
+      : C.current(C.commitIntoTurn({ ...this.view, turns: [t] }, uid, { late }))!;
     this.put(pair ? { ...next, background: false } : next, t);
     return true;
   }
-  private addEcho(t: C.TurnBlock, text: string, follow: boolean): C.TurnBlock {
+  /** A requested review's report named `turnId` as its fix turn (fix_turn_id). From now on that turn's echo is the machinery's; if
+   *  it came first (the agent may queue the fix before it publishes the report), the message it put at the turn's top is taken
+   *  away again and the turn says the review started it. A message this page sent is never taken away. */
+  bindReviewFix(turnId: string): boolean {
+    this.reviewFixTurn = turnId;
+    this.reviewFixNext = false;
+    const t = this.identified.get(turnId);
+    if (!t) return false;
+    const first = t.noPrompt ? undefined : t.users[0];
+    const u = first ? this.view.users[first] : undefined;
+    const drop = !!u && first!.startsWith('echo-') && !u.key;
+    if (t.reviewFix && !drop) return false;
+    this.put({ ...t, reviewFix: true, ...(drop ? { users: t.users.slice(1), noPrompt: true as const } : {}) }, t);
+    return true;
+  }
+  /** A requested review's report said its findings were sent, without naming the fix turn: the opening message of the first turn
+   *  started since that review began (`from`, a turn count), if an echo put it there (not this page's own send), may be those
+   *  findings. It stays shown, with that note (never hidden on a guess). */
+  noteMaybeFix(from: number): boolean {
+    for (const t of this.view.turns.slice(from)) {
+      if (t.reviewFix) return false;
+      const first = t.noPrompt ? undefined : t.users[0];
+      const u = first ? this.view.users[first] : undefined;
+      if (!u || !first!.startsWith('echo-') || u.key || u.reason) return false;
+      this.view = { ...this.view, users: { ...this.view.users, [first!]: { ...u, reason: 'ask.maybeReviewFix' } } };
+      return true;
+    }
+    return false;
+  }
+  private addEcho(t: C.TurnBlock, text: string, follow: boolean, reason = ''): C.TurnBlock {
     const uid = 'echo-' + ++this.ids;
-    const user: C.UserMsg = { id: uid, text, at: 0, key: '', via: 'turn', state: 'sent', reason: '', turnId: t.s.turnId, commandId: null };
+    const user: C.UserMsg = { id: uid, text, at: 0, key: '', via: 'turn', state: 'sent', reason, turnId: t.s.turnId, commandId: null };
     this.view = { ...this.view, users: { ...this.view.users, [uid]: user } };
     const next = follow ? C.current(C.commitIntoTurn({ ...this.view, turns: [t] }, uid))! :
       { ...t, noPrompt: undefined, users: [uid, ...t.users] };
@@ -439,14 +496,15 @@ export class ConversationStore {
         const name = e.event.type, data = e.event.data;
         const commit = C.commandFrame('command_committed', e);
         if (name === 'event.user_echo' && L.seg(e.turn_id) && L.isObj(data) && typeof data.text === 'string' &&
-            (!data.turn_id || data.turn_id === e.turn_id) && !machineEcho(data, this.reviewFixNext)) this.echo = { turn: e.turn_id, text: data.text, seq: this.sequence };
+            (!data.turn_id || data.turn_id === e.turn_id) && echoAuthor(data, this.reviewFixNext, e.turn_id, this.reviewFixTurn) !== 'machine') this.echo = { turn: e.turn_id, text: data.text, seq: this.sequence };
         if (commit?.how === 'new_turn') this.segment = commit.turnId;
         else if (/^event\.(agent_done|turn_discarded|user_echo|clear|replay)$/.test(name) ||
             (e.turn_id && e.turn_id !== this.segment)) this.segment = null;
         if (/^event\.(agent_done|turn_discarded|clear|trim_result|compacted|replay|command_committed|command_settled)$/.test(name)) this.required++;
         const waiting = L.seg(e.turn_id) && this.deferred.get(e.turn_id);
-        if (waiting && o.historical && /^event\.(stream_chunk|stream_done|tool_call|tool_result|agent_done|turn_discarded|error)$/.test(name))
-          waiting.s = L.reduce(waiting.s, { type: 'frame', name: name.slice(6), data: e });
+        if (waiting && o.historical && /^event\.(stream_chunk|stream_done|retry|account_rotated|tool_call|tool_result|agent_done|turn_discarded|error|command_committed)$/.test(name))
+          // (replayed frames: `backlog`, so a replay's text keeps its floor once the command is known)
+          waiting.s = L.reduce(waiting.s, { type: 'frame', name: name.slice(6), data: e, backlog: true });
         if (name === 'event.clear') this.changed('clear', undefined, o.historical);
         if (name === 'event.trim_result' && L.isObj(data)) {
           if (data.outcome === 'done' && Number.isSafeInteger(data.turn_idx) && Number(data.turn_idx) >= 0) {
@@ -514,8 +572,11 @@ export class ConversationStore {
           const echoed = echo && last && !last.commands && !this.view.users[last.user]?.key ? last : undefined;
           const matches = (m: C.Mark) => m.commands?.every(cid => command.ids.includes(cid));
           const prior = turn.marks.find(matches);
-          const s = prior || echoed ? turn.s : L.reduce(turn.s, { type: 'split' });
-          const mark = echoed ?? prior ?? { user: '', step: s.stepsTotal, seg: s.segs.length - 1, dec: turn.decided.length };
+          // A receipt (not the commitment's frame) for a turn that already ended: where it reached the turn is not known, so it cuts
+          // nothing (a split would make the final answer an earlier part); a late mark keeps its commands (C.commitIntoTurn).
+          const late = !!o.receipt && !prior && !echoed && (!!turn.s.terminal || !!turn.s.done);
+          const s = prior || echoed || late ? turn.s : L.reduce(turn.s, { type: 'split' });
+          const mark = echoed ?? prior ?? { user: '', step: s.stepsTotal, seg: s.segs.length - 1, dec: turn.decided.length, ...(late ? { late: true as const } : {}) };
           const full = { ...mark, commands: command.ids };
           const marks = turn.marks.map(m => m === mark ? full : matches(m) ? { ...m, user: '', commands: undefined } : m);
           if (!prior && !echoed) marks.push(full);
@@ -549,6 +610,8 @@ export class ConversationStore {
         if (!t && o.id && a.type === 'frame' && /^(user_echo|stream_chunk|tool_call|tool_result|agent_done|turn_discarded|confirm_request|user_question|error)$/.test(a.name)) {
           const active = C.current(this.view);
           t = this.operation(o.id, a.now ?? 0, C.running(active));
+          // A turn that starts with no echo (the agent need not send the fix turn's): the next untagged echo is nobody's in particular.
+          if (a.name !== 'user_echo') this.reviewFixNext = false;
         }
         if (!t) return false;
         if (a.type === 'receipt' && t.s.terminal && (!L.isObj(a.body) || a.body.state !== t.s.terminal.state)) return false;
@@ -556,11 +619,17 @@ export class ConversationStore {
           if (!o.id) return false;
           const d = a.data.event.data;
           if (a.name === 'user_echo' && L.isObj(d) && typeof d.text === 'string' && (!d.turn_id || d.turn_id === o.id)) {
-            const machine = machineEcho(d, this.reviewFixNext);
+            let who = echoAuthor(d, this.reviewFixNext, o.id, this.reviewFixTurn);
             this.reviewFixNext = false;
-            // The review's findings sent to the agent: the turn says what started it, and the findings are never the person's.
-            if (machine) { if (!t.reviewFix) { const next = { ...t, reviewFix: true as const }; this.put(next, t); t = next; } }
-            else if (t.noPrompt || t.s.replyLen || t.s.stepsTotal) t = this.addEcho(t, d.text, !t.noPrompt);
+            // Only the fix turn's opener is the machinery's by its id: a later message in that turn is a person's follow-up, unless it
+            // says otherwise itself (provenance).
+            if (who === 'machine' && t.reviewFix && !(typeof d.provenance === 'string' && d.provenance !== '')) who = 'person';
+            // A message this page is sending with those very words is the person's (its own echo, untagged).
+            if (who === 'maybe' && Object.values(this.view.users).some((u) => C.unresolved(u) && u.text === d.text)) who = 'person';
+            // The review's findings sent to the agent: the turn says what started it, and the findings are never the person's. The
+            // turn has its opening message (the machinery's, kept out of `users`), so a person's message after it is a follow-up.
+            if (who === 'machine') { if (!t.reviewFix) { const next = { ...t, reviewFix: true as const }; this.put(next, t); t = next; } }
+            else if (t.noPrompt || t.s.replyLen || t.s.stepsTotal) t = this.addEcho(t, d.text, !t.noPrompt || !!t.reviewFix, who === 'maybe' ? 'ask.maybeReviewFix' : '');
             if (t.s.terminal) return true;
           }
           if (t.s.terminal) {
@@ -569,20 +638,20 @@ export class ConversationStore {
             if (a.name === 'auto_review' && a.data.turn_id === o.id) {
               // A report is taken; a step only for where a correction starts (its answer boundary), never to show the review as running.
               const done = L.isObj(a.data.event.data) && a.data.event.data.state === 'done';
-              const { review, reviewSince, seq, segs, fixes } = L.reduce(t.s, a);
-              if (review === t.s.review && fixes === t.s.fixes) return false;
-              this.put({ ...t, s: { ...t.s, segs, fixes, seq, ...(done ? { review, reviewSince } : {}) } }, t);
+              const { review, reviewSince, seq, segs, fixes, reviewSeg } = L.reduce(t.s, a);
+              if (review === t.s.review && fixes === t.s.fixes && reviewSeg === t.s.reviewSeg) return false;
+              // Where the answer under review was is kept too (the first review frame names it), so a correction missed later still
+              // demotes that answer and not a follow-up's.
+              this.put({ ...t, s: { ...t.s, segs, fixes, seq, reviewSeg, ...(done ? { review, reviewSince } : {}) } }, t);
               return true;
             }
-            if (a.data.turn_id !== o.id || !['stream_chunk', 'tool_call', 'tool_result', 'error'].includes(a.name)) return false;
-            if (a.name === 'error') {
-              const { creditFailure } = L.reduce(t.s, a);
-              if (!creditFailure || t.s.terminal.state !== 'failed') return false;
-              this.put({ ...t, s: { ...t.s, creditFailure } }, t);
-              return true;
-            }
-            const { segs, replyLen, steps, stepsTotal, edits, editsSeen, editsFailed, editsLost, cut, seq } = L.reduce(t.s, a);
-            this.put({ ...t, s: { ...t.s, segs, replyLen, steps, stepsTotal, edits, editsSeen, editsFailed, editsLost, cut, seq } }, t);
+            if (a.data.turn_id !== o.id || !['stream_chunk', 'stream_done', 'retry', 'account_rotated', 'tool_call', 'tool_result', 'error', 'agent_done', 'command_committed'].includes(a.name)) return false;
+            // The text and its boundaries (rejection, acceptance, carried copies, a cancel's check), with one rule for every late frame;
+            // never the turn's outcome or a response's counts (the receipt has them). An error frame also brings its payment failure on
+            // a failed turn; the end frame, that the turn was seen to its end (a cancel's check).
+            const r = L.reduce(t.s, a);
+            const credit = a.name === 'error' && r.creditFailure && t.s.terminal.state === 'failed' ? { creditFailure: r.creditFailure } : {};
+            this.put({ ...t, s: { ...t.s, ...lateText(r), ...credit, ...(a.name === 'agent_done' ? { done: r.done } : {}) } }, t);
             return true;
           }
         }

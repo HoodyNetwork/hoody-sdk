@@ -1,7 +1,8 @@
 // The server detail panel on a live page: the real core over a fake fetch, only the places it links to are stubbed.
-// It reads and changes nothing (every request is a GET); a missing or failed read falls back to the Servers row.
+// Reads fall back to the Servers row. Rename is sent only from a freshly verified assignment.
 // eslint-disable-next-line no-restricted-imports -- a test harness for the panel, not page code
 import { QueryClientProvider } from '@tanstack/react-query';
+import userEvent from '@testing-library/user-event';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { queryClient } from '@core/query';
@@ -61,6 +62,7 @@ const rowCap = (used: number, max: number) => {
 const server: Server = {
   id: SID,
   name: 'node-7',
+  displayName: 'Swift Otter',
   place: 'Singapore',
   cc: 'SG',
   cpu: null,
@@ -108,6 +110,115 @@ function kvmCell(): HTMLElement {
   return dd;
 }
 const kvmAnswer = () => kvmCell().textContent;
+
+describe('server display name', () => {
+  const technical = 'paid-2e0a34ab83ef451127a91b0c';
+  const version = '102030405060708090a0b0c0';
+  const next = '102030405060708090a0b0c1';
+  const writes = () => calls.filter((c) => c.method === 'PATCH');
+
+  async function open(mode: 'success' | 'lost' | 'conflict' | 'stale' | 'readonly' | 'slow' | 'policy' | 'unproved', desired = 'Denver Lab') {
+    const user = userEvent.setup();
+    const initial = mode === 'unproved' ? 'O‘zbek Lab' : 'Bright Lynx';
+    let saved = false;
+    onFetch((c) => {
+      if (c.method === 'PATCH') {
+        if (mode === 'slow') return { status: 429, headers: { 'Retry-After': '59' }, body: { statusCode: 429, error: 'WRITE_SLOWDOWN' } };
+        if (mode === 'policy') return { status: 400, body: { statusCode: 400, error: 'NAME_NOT_ALLOWED', data: { field: 'display_name', reason: 'reserved' } } };
+        if (mode === 'unproved') return { status: 502, network: true };
+        if (mode === 'conflict') return { status: 409, body: { statusCode: 409, error: 'SERVER_DISPLAY_NAME_TAKEN' } };
+        saved = true;
+        if (mode === 'stale') return { status: 409, body: { statusCode: 409, error: 'SERVER_DISPLAY_NAME_STALE' } };
+        if (mode === 'lost') return { status: 502, network: true };
+        return { status: 200, body: { statusCode: 200, data: { server_id: SID, display_name: desired, display_name_version: next } } };
+      }
+      const r = row();
+      const current = { ...r, server: { ...r.server, name: technical, display_name: saved ? mode === 'stale' ? 'Denver Studio' : desired : initial,
+        display_name_version: mode === 'readonly' ? null : saved ? next : version } };
+      return { status: 200, body: { data: c.url.endsWith('/servers/' + SID) ? current : [current] } };
+    });
+    await mount(<ServerDetailDrawer server={{ ...server, name: technical, displayName: initial }} computers={computers} subs={[]} isOpen onOpenChange={() => undefined} />);
+    const d = await screen.findByRole('dialog', { name: initial });
+    expect(d.textContent).not.toContain(technical);
+    expect(screen.getByText('paid-2e0a…1b0c')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: detail['sd.copyTechnical'] }));
+    expect(await navigator.clipboard.readText()).toBe(technical);
+    if (mode === 'readonly') return;
+    await user.click(await screen.findByRole('button', { name: detail['sd.rename'] }));
+    const input = await screen.findByRole('textbox', { name: detail['sd.displayName'] });
+    expect(input).toHaveValue(initial);
+    const submit = screen.getByRole('button', { name: detail['sd.saveName'] });
+    expect(submit.matches(':disabled, [aria-disabled="true"]')).toBe(true);
+    await user.clear(input);
+    await user.type(input, desired);
+    await user.click(submit);
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    expect(writes()[0]!.url).toMatch(new RegExp('/servers/' + SID + '/display-name$'));
+    expect(writes()[0]!.body).toEqual({ display_name: desired, expected_version: version });
+  }
+
+  it('requires an editable detail revision', async () => {
+    await open('readonly');
+    expect(screen.queryByRole('button', { name: detail['sd.rename'] })).toBeNull();
+    expect(writes()).toHaveLength(0);
+  });
+
+  it('refreshes the name after one verified response', async () => {
+    await open('success', 'Ha‘ena Lab');
+    expect(await screen.findByRole('dialog', { name: 'Ha‘ena Lab' })).toBeInTheDocument();
+    expect(await screen.findByText(detail['sd.savedName'])).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: detail['sd.rename'] })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Check again' })).toBeNull();
+    expect(writes()).toHaveLength(1);
+  });
+
+  it.each(['stale', 'conflict'] as const)('keeps the draft on %s and never automatically retries', async (mode) => {
+    await open(mode);
+    expect(await screen.findByText(detail[mode === 'stale' ? 'sd.staleName' : 'sd.takenName'])).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: detail['sd.displayName'] })).toHaveValue('Denver Lab');
+    if (mode === 'stale') {
+      const dialog = screen.getByRole('dialog', { name: detail['sd.renameTitle'] });
+      expect(await within(dialog).findByText('Denver Studio')).toBeInTheDocument();
+      expect(within(dialog).getByRole('button', { name: detail['sd.saveName'] })).toBeEnabled();
+    }
+    expect(writes()).toHaveLength(1);
+  });
+
+  it('keeps a policy refusal editable with an explanation', async () => {
+    await open('policy');
+    expect(await screen.findByText(detail['sd.reservedName'])).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: detail['sd.displayName'] })).toHaveValue('Denver Lab');
+  });
+
+  it('respects Retry-After without retrying', async () => {
+    await open('slow');
+    expect(await screen.findByText(/Wait \d+ seconds before saving again/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: detail['sd.saveName'] }).matches(':disabled, [aria-disabled="true"]')).toBe(true);
+    expect(writes()).toHaveLength(1);
+  });
+
+  it('keeps inconclusive reads held until the exact warned stop is confirmed', async () => {
+    await open('unproved');
+    expect(await screen.findByText(/This may have gone through/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Check again' }));
+    expect(await screen.findByText(detail['sd.renameUnproved'])).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Stop tracking' }));
+    expect(await screen.findByText(detail['sd.renameWarning'])).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Stop tracking anyway' }));
+    expect(await screen.findByRole('button', { name: detail['sd.rename'] })).toBeInTheDocument();
+    expect(writes()).toHaveLength(1);
+  });
+
+  it('recovers a lost reply by GET alone', async () => {
+    await open('lost', 'O‘zbek Lab');
+    const check = await screen.findByRole('button', { name: 'Check again' });
+    const before = calls.length;
+    await userEvent.click(check);
+    expect(await screen.findByRole('dialog', { name: 'O‘zbek Lab' })).toBeInTheDocument();
+    expect(calls[before]?.url).toContain('/servers/' + SID);
+    expect(writes()).toHaveLength(1);
+  });
+});
 
 describe('server detail', () => {
   it('shows plan, place, hardware, addresses, time left and whether the server is allowed to run VMs', async () => {
@@ -265,7 +376,7 @@ describe('server detail', () => {
     await mount(<ServerDetailDrawer server={server} computers={computers} subs={[other, sub]} isOpen onOpenChange={() => undefined} />);
     expect((await screen.findAllByText(strings['sub.stPastDue'])).length).toBeGreaterThan(0);
     // The header line and About's Status say what is owed, never the rental's "Active".
-    const d = screen.getByRole('dialog', { name: 'node-7' });
+    const d = screen.getByRole('dialog', { name: 'Swift Otter' });
     await waitFor(() => expect(d).toHaveAccessibleDescription(interpolate(detail['sd.lineStatus'], { place: 'Singapore', status: strings['sub.stPastDue'] })));
     expect(screen.getByText(detail['sd.status']).nextElementSibling?.textContent).toBe(strings['sub.stPastDue']);
     // Nothing renews on the past paid_through date. Since when it is unpaid is said once, beside Pay now in the footer
@@ -274,7 +385,7 @@ describe('server detail', () => {
     expect(screen.queryByText(detail['sub.fact.nextRenewal'])).toBeNull();
     expect(screen.queryByText(interpolate(strings['sub.renews'], { date: 'Oct 20, 2026' }))).toBeNull();
     // Pay now is in the drawer's footer (in view at any scroll), once: the billing row no longer repeats it.
-    const dialog = screen.getByRole('dialog', { name: 'node-7' });
+    const dialog = screen.getByRole('dialog', { name: 'Swift Otter' });
     const foot = dialog.querySelector('footer') as HTMLElement;
     expect(within(foot).getAllByRole('button').map((x) => x.textContent?.trim())).toEqual([strings['sub.payNow']]);
     expect(screen.getAllByRole('button', { name: strings['sub.payNow'] })).toHaveLength(1);
@@ -295,7 +406,7 @@ describe('server detail', () => {
     serve([row()]);
     const sub: Subscription = { id: 's1', state: 'past_due', server_id: SID, server_name: 'node-7', paid_through: '2026-10-20T00:00:00.000Z', auto_renew: true, active_operation_id: 'op1' };
     await mount(<ServerDetailDrawer server={server} computers={computers} subs={[sub]} isOpen onOpenChange={() => undefined} />);
-    const d = await screen.findByRole('dialog', { name: 'node-7' });
+    const d = await screen.findByRole('dialog', { name: 'Swift Otter' });
     await waitFor(() => expect(d).toHaveAccessibleDescription(interpolate(detail['sd.lineStatus'], { place: 'Singapore', status: strings['sub.stPastDue'] })));
     expect(d.querySelector('footer')).toBeNull();
     expect(screen.queryByRole('button', { name: strings['sub.payNow'] })).toBeNull();
@@ -308,7 +419,7 @@ describe('server detail', () => {
     const r = row();
     serve([{ ...r, server: { ...r.server, is_vm: isVm } }]);
     await mount(<ServerDetailDrawer server={server} computers={computers} subs={[]} isOpen onOpenChange={() => undefined} />);
-    const d = await screen.findByRole('dialog', { name: 'node-7' });
+    const d = await screen.findByRole('dialog', { name: 'Swift Otter' });
     await waitFor(() => expect(d).toHaveAccessibleDescription(interpolate(detail['sd.line'], { place: 'Singapore', kind: detail[kindKey], status: detail['sd.status.active'] })));
   });
 
@@ -316,14 +427,14 @@ describe('server detail', () => {
     const r = row();
     serve([{ ...r, server: { ...r.server, city: '', is_vm: false } }]);
     await mount(<ServerDetailDrawer server={{ ...server, place: '' }} computers={computers} subs={[]} isOpen onOpenChange={() => undefined} />);
-    const d = await screen.findByRole('dialog', { name: 'node-7' });
+    const d = await screen.findByRole('dialog', { name: 'Swift Otter' });
     await waitFor(() => expect(d).toHaveAccessibleDescription(interpolate(detail['sd.lineKindStatus'], { kind: detail['sd.kindMetal'], status: detail['sd.status.active'] })));
   });
 
   it('when the server\'s facts cannot be read, the kind comes from the Servers row', async () => {
     onFetch(() => ({ status: 500, body: {} }));
     await mount(<ServerDetailDrawer server={{ ...server, kind: 'metal' }} computers={computers} subs={[]} isOpen onOpenChange={() => undefined} />);
-    const d = await screen.findByRole('dialog', { name: 'node-7' });
+    const d = await screen.findByRole('dialog', { name: 'Swift Otter' });
     await waitFor(() => expect(d).toHaveAccessibleDescription(interpolate(detail['sd.line'], { place: 'Singapore', kind: detail['sd.kindMetal'], status: detail['sd.status.active'] })));
   });
 
@@ -331,7 +442,7 @@ describe('server detail', () => {
     serve([row()]);
     const sub: Subscription = { id: 's1', state: 'active', server_id: SID, server_name: 'node-7', paid_through: '2099-10-20T00:00:00.000Z', auto_renew: true };
     await mount(<ServerDetailDrawer server={server} computers={computers} subs={[sub]} isOpen onOpenChange={() => undefined} />);
-    const dialog = await screen.findByRole('dialog', { name: 'node-7' });
+    const dialog = await screen.findByRole('dialog', { name: 'Swift Otter' });
     // The row says no kind here (a slice or a whole machine is not told), so the line is the place and the state.
     await waitFor(() => expect(dialog).toHaveAccessibleDescription(interpolate(detail['sd.lineStatus'], { place: 'Singapore', status: detail['sd.status.active'] })));
     expect(screen.getByText(detail['sd.status']).nextElementSibling?.textContent).toBe(detail['sd.status.active']);
@@ -387,7 +498,7 @@ describe('server detail', () => {
     serve([row()]);
     const owed: Subscription = { id: 's1', state: 'past_due', server_id: SID, server_name: 'node-7', paid_through: '2026-10-20T00:00:00.000Z', auto_renew: true };
     await mount(<ServerDetailDrawer server={server} computers={computers} subs={[owed]} isOpen onOpenChange={() => undefined} />);
-    const d = await screen.findByRole('dialog', { name: 'node-7' });
+    const d = await screen.findByRole('dialog', { name: 'Swift Otter' });
     await waitFor(() => expect(d).toHaveAccessibleDescription(interpolate(detail['sd.lineStatus'], { place: 'Singapore', status: strings['sub.stPastDue'] })));
     expect(d.querySelector('footer')).toBeNull();
     expect(screen.queryByRole('button', { name: strings['sub.payNow'] })).toBeNull();
@@ -413,7 +524,7 @@ describe('server detail', () => {
     queryClient.clear();
     serve([row()]);
     await mount(<ServerDetailDrawer server={server} computers={computers} subs={[sub]} isOpen onOpenChange={() => undefined} />);
-    const d = await screen.findByRole('dialog', { name: 'node-7' });
+    const d = await screen.findByRole('dialog', { name: 'Swift Otter' });
     await screen.findAllByText(strings['sub.stPastDue']);
     expect(d.querySelector('footer')).toBeNull();
     expect(screen.queryByRole('button', { name: strings['sub.payNow'] })).toBeNull();
@@ -442,7 +553,7 @@ describe('server detail', () => {
     expect(calls).toEqual([]);
     expect(screen.queryByRole('dialog')).toBeNull();
     await mount(<ServerDetailDrawer server={server} computers={computers} subs={[]} isOpen onOpenChange={() => undefined} />);
-    const dialog = await screen.findByRole('dialog', { name: 'node-7' });
+    const dialog = await screen.findByRole('dialog', { name: 'Swift Otter' });
     expect(within(dialog).getByText(strings['srv.paid'])).toBeInTheDocument();
   });
 
@@ -550,7 +661,7 @@ describe('server detail: owed or not, by subscription state', () => {
   const owedSub = (o: Partial<Subscription> = {}): Subscription => ({ id: 's1', state: 'past_due', server_id: SID, server_name: 'node-7', paid_through: '2026-10-20T00:00:00.000Z', auto_renew: true, ...o }) as Subscription;
   const drawer = async (subs: Subscription[] | undefined) => {
     await mount(<ServerDetailDrawer server={server} computers={computers} subs={subs} isOpen onOpenChange={() => undefined} />);
-    return screen.findByRole('dialog', { name: 'node-7' });
+    return screen.findByRole('dialog', { name: 'Swift Otter' });
   };
   const desc = (status: string) => interpolate(detail['sd.lineStatus'], { place: 'Singapore', status });
   const aboutStatus = () => screen.queryByText(detail['sd.status'])?.nextElementSibling?.textContent ?? null;

@@ -92,6 +92,8 @@ describe('Logs > Programs: a read that fails after output was shown', () => {
     cleanup();
     band(s);
     expect(screen.getByText(table['st.failed']!)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Details' })).toBeTruthy();
+    expect(screen.getByText(/server had a problem/)).toBeTruthy();
     l.dispose();
   });
 });

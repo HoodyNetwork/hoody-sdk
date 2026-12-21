@@ -315,7 +315,7 @@ describe("bands() is the drawer's own Band list (source pin)", () => {
     // placed on the three steps whose footer has no Confirm there: quoting, quote error and the review. The live terminal
     // draws its own hand-off in that slot instead (moneyHandoff.term.tsx, no Band; on the web moneyInWebHub() is false),
     // only on the steps that send nothing (noSendStep; the pattern also matches the form without that guard).
-    expect(drawer).toMatch(/const handoffBand = handoff === null && moneyInWebHub\(\) \? (?:noSendStep && )?<MoneyHandoff \/> : handoff !== null && \(\s*<Band\s+tone="info"\s+dataAttr="handoff"/);
+    expect(drawer).toMatch(/const handoffBand = handoff === null && moneyInWebHub\(\) \? (?:noSendStep && )?<MoneyHandoff to=\{moneyRoute\(kind\)\} \/> : handoff !== null && \(\s*<Band\s+tone="info"\s+dataAttr="handoff"/);
     expect(drawer.match(/\{handoffBand\}/g)).toHaveLength(3);
     // Each body that holds Bands is drawn from one place: the body once, UnknownBody once, and
     // SuspendedLine only at its three outcome sites.

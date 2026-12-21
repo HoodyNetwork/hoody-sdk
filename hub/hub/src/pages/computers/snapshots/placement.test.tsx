@@ -24,14 +24,14 @@ import strings from './strings.en.json';
 const routed = (node: ReactElement) => <RouterProvider router={createRouter({ routeTree: createRootRoute({ component: () => node }), history: createMemoryHistory({ initialEntries: ['/'] }) })} />;
 const P = 'p'.repeat(24);
 const S1 = 's'.repeat(24);
-const C: Computer = { id: 'c'.repeat(24), name: 'atlas', status: 'running', project_id: P, server_id: S1, server_name: 'n12' } as Computer;
+const C: Computer = { id: 'c'.repeat(24), name: 'atlas', status: 'running', project_id: P, server_id: S1, server_name: 'node-den-1', subserver_name: 'paid-2e0a34ab83ef451127a91b0c', server_display_name: 'Bright Lynx' } as Computer;
 
 function snapRules(max: number): FixtureRule[] {
   return [
     reply(snapshotRoutes.list, () => answers.ok({ data: { computer_id: C.id, snapshot_count: snapshotRows.length, max_snapshots: max, snapshots: snapshotRows } })),
     reply(containersRoute, () => answers.ok({ data: { computers: [{ id: C.id, name: 'atlas', project_id: P }] } })),
     reply(routes.projects, answers.ok({ data: { projects: [{ id: P, alias: 'Personal' }] } })),
-    reply(routes.servers, answers.ok({ data: [{ server: { id: S1, name: 'n12', city: 'Singapore', specs: {} }, status: 'active' }] })),
+    reply(routes.servers, answers.ok({ data: [{ server: { id: S1, name: C.subserver_name, display_name: C.server_display_name, city: 'Singapore', specs: {} }, status: 'active' }] })),
   ];
 }
 /** A chain of folders /d1/d2/... deeper than the picker reads. */
@@ -65,6 +65,17 @@ describe('the Snapshots section holds its own explanations', () => {
     await screen.findByText('before-upgrade');
     expect(within(section('snapshots')).getByRole('heading', { name: strings['snap.list'] })).toBeInTheDocument();
     expect(within(section('snapshots')).getByText(strings['snap.lede'])).toBeInTheDocument();
+  });
+
+  it('the snapshot copy destination shows the slice display name', async () => {
+    bootFixtureCore({ rules: snapRules(10) });
+    snaps();
+    const row = (await screen.findByText('before-upgrade')).closest('[data-row-id]') as HTMLElement;
+    await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(strings['snap.row.new']) }));
+    const drawer = await screen.findByRole('dialog');
+    await waitFor(() => expect(drawer).toHaveTextContent('Bright Lynx'));
+    expect(drawer).not.toHaveTextContent(/paid-[a-f0-9]{24}|node-den-1/i);
   });
 
   it('the Take drawer carries its title and the name and keep-for rules', async () => {

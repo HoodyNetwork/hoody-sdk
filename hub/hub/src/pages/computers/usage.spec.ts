@@ -68,7 +68,7 @@ async function computerUsage(page: Page, theme: Theme, widenList: boolean, px?: 
 /** The server panel of n12 (the fixtures' rented dedicated server) with its three usage rows drawn, optionally squeezed. */
 async function serverUsage(page: Page, theme: Theme, px?: number): Promise<Locator> {
   await gotoHub(page, '/computers/servers', { theme });
-  await page.getByRole('row', { name: /^n12\b/ }).click();
+  await page.getByRole('row', { name: /^Swift Otter\b/ }).click();
   const head = page.getByRole('dialog').getByRole('heading', { name: sd['sd.usage'], exact: true });
   await expect(head).toBeVisible();
   const section = head.locator('xpath=ancestor::section[1]');

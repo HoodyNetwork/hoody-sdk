@@ -36,7 +36,7 @@ function planDensityProblems(frame: string): string[] {
 // The check itself fails on a loose frame (two blank rows above the card, one between its lines), so it can tell.
 const LOOSE_FRAME = [
   ' Plans for',
-  ' ( ) n12 · Small',
+  ' ( ) Swift Otter · Small',
   ' (•) A new server',
   ' Get buys a new server. Pick one of yours to upgrade it instead.',
   '',
@@ -83,6 +83,6 @@ test('80x24: PageDown reaches every plan with its price, and the first card fact
   }
   const all = frames.join('\n');
   expect(all).toContain(strings['story.free'].replace('{{price}}', '$0'));
-  expect(all).toContain('ash-3');
+  expect(all).toContain('Vivid Hawk');
   expect(all).toContain(strings['story.capacity_other'].replace('{{count}}', '12'));
 }, 120_000);

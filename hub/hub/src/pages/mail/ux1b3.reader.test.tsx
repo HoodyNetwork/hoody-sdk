@@ -8,7 +8,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { answers, api, reply } from '@core';
-import { MB_MAIN, MB_WORK, world } from './fixtures';
+import { MB_MAIN, MB_SHARED, MB_WORK, world } from './fixtures';
 import { dataOf, parseMessage } from './logic';
 import page from './page';
 import { routes } from './routes';
@@ -216,6 +216,18 @@ describe('paused or unplanned sending turns the answers off, with the reason', (
       await waitFor(() => expect(replyBtn).toHaveAccessibleDescription(strings[key]), WAIT);
       expect(await footerButton(strings['reader.replyAll'])).toHaveAccessibleDescription(strings[key]);
       expect(await footerButton(strings['reader.forward'])).toHaveAccessibleDescription(strings[key]);
+    });
+  }
+  // Receive only on the no-server plan: the receive-only words (the free server), on an owned email and on one of a
+  // mailbox shared with the person alike.
+  for (const [what, opts, mb] of [['owned', { noServer: true, ccFirst: true }, MB_MAIN], ['shared', { noServer: true, editor: true, sharedMessage: true, ccFirst: true }, MB_SHARED]] as const) {
+    it(`receive only, ${what} email: Reply, Reply all and Forward are off and say receive only`, async () => {
+      await renderPage(page, { rules: world(opts), path: `/mail?group=0&sel=${mb}/m0001` });
+      const replyBtn = await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
+      await waitFor(() => expect(replyBtn).toHaveAccessibleDescription(strings['freeServer.receiveOnly']), WAIT);
+      expect(replyBtn.getAttribute('aria-disabled')).toBe('true');
+      expect(await footerButton(strings['reader.replyAll'])).toHaveAccessibleDescription(strings['freeServer.receiveOnly']);
+      expect(await footerButton(strings['reader.forward'])).toHaveAccessibleDescription(strings['freeServer.receiveOnly']);
     });
   }
 });

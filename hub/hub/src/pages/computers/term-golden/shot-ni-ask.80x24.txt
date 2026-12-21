@@ -3,7 +3,7 @@
  ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
  ‹ Computers  Esc
  atlas  ● ┌──────────────────────────────────────────────────────────┐al ⇗] [⋯]
- SG n12 · │ Block internet access for atlas?                   Esc × │
+ SG Swift │ Block internet access for atlas?                   Esc × │
           │ ──────────────────────────────────────────────────────── │
  ‹ 4   Des│ atlas can't open new connections to the internet. Once   │
  ─────────│ its open connections end, these stop working: the AI     │─────────
@@ -21,4 +21,4 @@
  Sites see the exit, not you. A change applies to everyone who uses
  atlas's proxy.
                                   Exit
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

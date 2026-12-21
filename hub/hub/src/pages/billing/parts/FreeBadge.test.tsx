@@ -173,12 +173,13 @@ describe('Free badge', () => {
     expect(router.state.location.hash).toBe('plans');
   });
 
-  it('Browse servers goes to the market', async () => {
+  it('Browse servers goes to Bare metal', async () => {
     serve([free]);
     await mount();
     await userEvent.click(await screen.findByRole('button', { name: strings['free.badge'] }));
     await userEvent.click(await screen.findByRole('button', { name: strings['free.market'] }));
-    await waitFor(() => expect(router.state.location.pathname).toBe('/market'));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/billing'));
+    expect(router.state.location.search).toMatchObject({ view: 'servers' });
   });
 
   it('stays off and reads nothing in a token session, which sees only its pinned realm', async () => {

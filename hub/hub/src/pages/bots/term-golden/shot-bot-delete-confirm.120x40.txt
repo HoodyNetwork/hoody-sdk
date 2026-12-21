@@ -37,4 +37,4 @@ Account                │                                                      
  Support             2 │                                                  Write a message first.  [⇗ Talk]  [Send ↵]  █
                        │                                                                                              █
 hub.example.test       │                                                                                              █
- Typing · Esc leaves the field · Ctrl+K commands
+ Typing · page shortcuts paused

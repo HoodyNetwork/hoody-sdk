@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Plans & Billing            ! Wallet $42.50  Low · 1 unpaid server   Add funds
- See what’s due, pay for your servers and track Free AI.
-  Plans   Bare metal   Wallet & usage
+ Manage your servers, check your balance and track AI usage.
+  Plans   Bare metal   Wallet & usage   Documents
  ─────────────────────━━━━━━━━━━━━━━━━─────────────────────────────────────────
- │ ✗ fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)           [Pay now]
+ │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)     [Pay now]
  ┌────────────────────────────────────┐  ┌───────────────────────────────────┐█
- │                                    │  │ Next renewals                     │█
+ │                                    │  │ Next renewals and end dates       │█
  │    Available balance               │  │                                   │█
- │   $42.50                           │  │  production-eu-central-primary-   │
- │                                    │  │  database-and-api-gateway-node-01 │
- │                                    │  │  Renews Nov 22, 2026              │
- │   Use your balance for servers     │  │                                   │
- │   and renewals.                    │  │ P Plus server                     │
- │   Review AI usage                  │  │   Renews Dec 11, 2026             │
+ │   $42.50                           │  │ T Tokyo Workshop                  │
+ │                                    │  │   Rental ends Nov 14, 2026        │
  │                                    │  │                                   │
- │   Reservation history              │  │ Paid servers 4 · Auto-renew on 2  │
- └────────────────────────────────────┘  │                                   │
-                                         │ Manage subscriptions              │
-                                         └───────────────────────────────────┘
+ │   Use your balance for servers     │  │  Central production database and  │
+ │   and renewals.                    │  │  API gateway                      │
+ │   Review AI usage                  │  │  Renews Nov 22, 2026              │
+ │                                    │  │                                   │
+ │   Reservation history              │  │ Manage servers and renewals       │
+ └────────────────────────────────────┘  └───────────────────────────────────┘
 
  ┌───────────────────────────────────────────────────────────────────────────┐
  │  GitHub bonus                                                             │
+ │ Claim $10.00 in wallet credit.                                            │
+ │ [Claim bonus] GitHub account: @octocat                                    │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

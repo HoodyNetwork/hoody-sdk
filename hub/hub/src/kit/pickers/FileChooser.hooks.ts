@@ -240,16 +240,20 @@ export function useFileChooserCore({ mode, reads, computers, current, rootLabel,
   /** Enter in the box: a typed folder becomes the open one; one match (or the name typed in full) is opened or selected. */
   const submitBox = () => {
     if (outside) return;
+    // A folder typed whole (the path ends in "/") is the one opened, never its only entry: what Enter does must not
+    // depend on whether its list has arrived yet.
+    if (typedDir !== null && filter === '') { go(typedDir); return; }
     const exact = rows.find((r) => r.e.name === filter) ?? (rows.length === 1 ? rows[0] : undefined);
     if (exact && !exact.off) {
       if (exact.e.dir) { go(exact.dirIn + exact.e.name + '/'); return; }
       if (typedDir !== null) go(typedDir, exact.key);
       else setCursor(exact.key);
+      // A hidden file named in full stays listed (the box keeps its name) while hidden files are off: it stays chosen.
+      if (typedDir !== null && exact.e.name.startsWith('.') && !view.hidden) setText(exact.e.name);
       return;
     }
-    if (typedDir !== null && filter === '') go(typedDir);
     // A typed path whose last part names nothing listed: that folder is opened, and the list says when it cannot be.
-    else if (typedDir !== null && rows.length === 0 && here !== null) go(`${typedDir}${filter}/`);
+    if (typedDir !== null && rows.length === 0 && here !== null) go(`${typedDir}${filter}/`);
   };
 
   const typeText = (v: string) => { setText(v); setAsk(null); setFull(false); };

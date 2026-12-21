@@ -336,7 +336,7 @@
   "launch.title": "Avvia un'app",
   "launch.close": "Chiudi",
   "launch.also": "Disponibile anche da",
-  "launch.subtitle": "Avvia un programma su {{computer}}. Si apre in una finestra, in un terminale o in una scheda del browser.",
+  "launch.subtitle": "Avvia un programma su {{computer}}.",
   "launch.subtitleHere": "Il programma viene eseguito in {{folder}}.",
   "launch.thisComputer": "questo computer",
   "launch.mode": "Cosa fare",

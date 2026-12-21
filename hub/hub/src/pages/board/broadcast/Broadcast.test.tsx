@@ -847,7 +847,7 @@ describe('the computer to send through is the kit computer picker', () => {
   it('shows the picked computer with its state in words, and lists the others with theirs and their place', async () => {
     const user = userEvent.setup();
     const r = rig();
-    const other = { id: 'c2', name: 'dune', project_id: 'p1', server_name: 'sv2', status: 'stopped' };
+    const other = { id: 'c2', name: 'dune', project_id: 'p1', server_name: 'sv2', placement: { display: 'Swift Otter' }, status: 'stopped' };
     render(<Harness b={r.b} useRemove={idleRemove} computers={[box, other]} />);
     const panel = await openPanel(user);
     const trigger = within(panel).getByRole('button', { name: /^cedar.*Running Send through$/ });
@@ -857,6 +857,7 @@ describe('the computer to send through is the kit computer picker', () => {
     const list = await screen.findByRole('dialog', { name: 'Send through' });
     expect(within(list).getByText('dune')).toBeInTheDocument();
     expect(within(list).getByText('Stopped')).toBeInTheDocument();
-    expect(within(list).getByText('sv2')).toBeInTheDocument();
+    expect(within(list).getByText('Swift Otter')).toBeInTheDocument();
+    expect(list).not.toHaveTextContent('sv2');
   });
 });

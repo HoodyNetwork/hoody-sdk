@@ -7,11 +7,11 @@
 //   Esc closes a menu, then (with onEmptyEscape) leaves an empty draft. PgUp / PgDn scroll the conversation.
 //
 // Files: a terminal has no file dialog and no clipboard images. A file is attached by its path: paste or type it into the
-// "Attach a file" line (+), or drop the file on the terminal (the terminal pastes its path; a paste that is only paths
-// attaches them). Images attach the same way (by path). Pasting an image itself is not possible: a terminal pastes text.
-// Any other paste goes in the box whole, however long, as on the web (the box scrolls past maxLines; the host's counter
-// applies). It is never turned into a file: a host may refuse files (New chat, an agent that takes none, a full list),
-// and the pasted text was lost there.
+// "Attach a file" line (+). Images attach the same way (by path). Pasting an image itself is not possible: a terminal
+// pastes text. Every paste goes in the box whole as text, however long, as on the web (the box scrolls past maxLines; the
+// host's counter applies), a path or a dropped file's path too: a paste never attaches or reads a file. A path pasted to ask
+// about it (~/.ssh/id_ed25519) must never send that file's contents on the next Enter, and a host may refuse files (New
+// chat, an agent that takes none, a full list).
 import { isValidElement, useEffect, useRef, useState, type ReactElement, type RefObject } from 'react';
 import type * as Web from './Composer';
 import type { ComposerProps, ComposerNote } from './Composer';
@@ -267,12 +267,6 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
     setFileNote(refused.length ? refused.join(' ') : null);
     if (files.length) p.onAddFiles(files);
   };
-  const onPaste = (text: string): boolean => {
-    if (!p.onAddFiles) return false;
-    const paths = pastedPaths(text);
-    if (paths) { void attachPaths(paths); return true; }
-    return false;
-  };
   const keys = (k: { name: string; shift?: boolean; ctrl?: boolean; meta?: boolean }): boolean => {
     if (slashShown) {
       if (k.name === 'escape') { setSlashOn(false); return true; }
@@ -327,7 +321,6 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
           minLines={1}
           maxLines={8}
           onKey={keys}
-          onPaste={onPaste}
           onCaret={onCaret}
           handle={ed}
           onFocusChange={(f) => {

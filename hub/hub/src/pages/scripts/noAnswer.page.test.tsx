@@ -4,12 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { renderPage, screen } from '@app/testing';
 import kitStrings from '@kit/strings.en.json';
 import page from './page';
-import strings from './strings.en.json';
 
 describe('scripts: a running computer that did not answer', () => {
   it('names the computer, offers Try again, and does not say no computer is selected', async () => {
     await renderPage(page, { state: 'noAnswer', path: '/scripts' });
-    const title = strings['noAnswer.title'].replace('{{name}}', 'atlas');
+    const title = /atlas: No reply. Check your connection and that the computer is on/;
     expect(await screen.findByText(title, undefined, { timeout: 14000 })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: kitStrings['action.retry'] })).toBeInTheDocument();
     expect(screen.queryByText(/No computer selected/)).toBeNull();

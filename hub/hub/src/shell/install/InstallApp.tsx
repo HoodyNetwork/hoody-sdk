@@ -1,7 +1,9 @@
-// Offer the Hub app on Home and show browser-specific installation steps in Account.
+// Offer the Hub app on Home and show browser-specific installation steps in Account; both also offer the Hub as one
+// file (HubFile.tsx) where this Hoody has it.
 import { BrandMark, Button, IconButton, Popover, Row, RowNote, SettingGroup, SettingRow, StatusPill, StepList, SubSection, Widget, makeT, type SettingsSection } from '@kit';
 import { useState, useSyncExternalStore, type ReactElement } from 'react';
 import { dismissCard, instructions, readInstall, requestInstall, subscribeInstall } from './browser';
+import { HubFileOffer } from './HubFile';
 import type { Guide } from './logic';
 import { DeviceMark } from './marks';
 import strings from './Install.strings.en.json';
@@ -80,20 +82,29 @@ export function InstallApp({ placement }: { placement: 'home' | 'account' }) {
   );
   const message = installed ? t(mobile ? 'openPhone' : 'openDesktop') : status === 'cancelled' ? t('cancelled') : null;
   const done = installed ? <StatusPill tone="ok" icon="check">{t('installed')}</StatusPill> : null;
-  // The popover supplies its trigger context to the single button in the row's action column.
-  const control = home ? done ?? trigger : (
-    <div aria-live="polite">
-      <SettingGroup>
-        <SettingRow label={t('accountLabel')} help={message ?? t('accountHelp')} actions={installed ? undefined : trigger}>
-          {done}
-        </SettingRow>
-      </SettingGroup>
-    </div>
-  );
-  const action = showGuide && !installed ? (
+  // The popover supplies its trigger context to the single button in the control it wraps: on Home the install button,
+  // in Account the install row. The one-file Hub (HubFile.tsx) sits beside it, outside that trigger, so a press on it
+  // never opens the steps.
+  const steps = (control: ReactElement) => showGuide && !installed ? (
     <InstallSteps guide={guide} fallback={status === 'steps'} trigger={control} open={open} setOpen={setOpen} />
   ) : control;
-  if (!home) return action;
+  // Account: one group, the install row and the one-file row under it (the group's row divider between them).
+  if (!home) {
+    const row = (
+      <SettingRow label={t('accountLabel')} help={message ?? t('accountHelp')} actions={installed ? undefined : trigger}>
+        {done}
+      </SettingRow>
+    );
+    return (
+      <div aria-live="polite">
+        <SettingGroup>
+          {steps(row)}
+          <HubFileOffer placement="account" />
+        </SettingGroup>
+      </div>
+    );
+  }
+  const action = steps(done ?? trigger);
 
   return (
     <Widget size="l" fit>
@@ -101,7 +112,7 @@ export function InstallApp({ placement }: { placement: 'home' | 'account' }) {
         <div className={s.offer} aria-live="polite">
           <span aria-hidden="true" className={s.mark}><BrandMark words={false} size="lg" /></span>
           <SubSection title={t('home')} description={message ?? t('homeLead')} />
-          <div className={s.action}><Row>{action}</Row></div>
+          <div className={s.action}><Row wrap>{action}<HubFileOffer placement="home" /></Row></div>
           <Row>
             <IconButton label={t('dismiss')} icon="x" onPress={() => { setClosed(true); dismissCard(); }} />
           </Row>

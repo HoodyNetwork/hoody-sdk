@@ -21,4 +21,4 @@
 
 
 
- Typing · Esc leaves the field · Ctrl+K commands
+ Typing · page shortcuts paused

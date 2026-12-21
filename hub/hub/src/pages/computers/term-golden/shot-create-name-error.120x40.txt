@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Get a computer                                                                       [× Close]
-▌Computers             │ It's ready to go. Press Get computer, or make it yours first.
- Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │                                                                                              █
- Email               3 │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐█
- Domains               │ │ (•) A new computer                         │ │ ( ) A copy of one of yours                 │█
- Board                 │ │     Debian 13, set up below.               │ │     Same files as the computer you pick.   │█
- Demo                  │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘█
- Vault                 │                                                                                              █
-                       │ ┌───────────────────────────────────────────────────────────────────────────────────────────┐█
-On atlas ▾             │ │ You get                                                                                   │█
- Programs              │ │ Debian 13                                                                                 │█
- Schedules             │ │ A                                                                                       █ │█
- Scripts               │ │ a!                                                                                        │█
- Logs                  │ │ SG A new computer on n12, Singapore.                                                      │█
- Tunnels               │ │ dedicated cores 16                                                                        │█
- Notes                 │ │ RAM 64 GB                                                                                 │█
- AI                    │ │ disk 1 TB                                                                                 │█
- VMs                   │ │ The server's size. Your computers on it share its cores, memory and disk.                 │█
-                       │ │ Comes with Terminal Desktop Files Browser AI agent Programs with their own links          │█
-                       │ │ Developer tools Hoody AI                                                                  │█
-                       │ │ Project █ Home base  Realm █   Personal                                                   │█
-                       │ └───────────────────────────────────────────────────────────────────────────────────────────┘█
-                       │                                                                                              █
-                       │ ── Make it yours ────────────────────────────────────────────────────────────────────────────█
-Account                │
- Plans & Billing       │ Name and colour                 ┃ a!                                   [Suggest another name]
- Referrals             │ Both are suggested for you.     ✗ Use 3 to 100 letters, numbers, dashes or underscores.
- Keys and tokens       │ Keep them or choose your own.
- API                   │                                 (•) ██ Coral  ( ) ██ Turquoise  ( ) ██ Sky blue
- Notifications      26 │                                 ( ) ██ Sage  ( ) ██ Cream  ( ) ██ Plum  ( ) ██ Mint
- Account               │                                 ( ) ██ Sunflower
-                       │                                 Hex code
- + Rent servers        │                                 │ #FF6B6B                      ████
- Guide                 │
- Support             2 │ Where it runs                    (•) SG n12 Singapore
+▌Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
+ Email               3 │ │ (•) A new computer                         │ │ ( ) A copy of one of yours                 │
+ Domains               │ │     Start with Debian 13.                  │ │     Same files, on the same server.        │
+ Board                 │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘
+ Demo                  │
+ Vault                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │
+On atlas ▾             │ Name                            ┃ a!                             [Suggest another name]
+ Programs              │ Leave this blank to use the
+ Schedules             │ suggested name.                 ✗ Use 3 to 100 letters, numbers, dashes or underscores.
+ Scripts               │
+ Logs                  │ Colour                          (•) ██ Coral  ( ) ██ Turquoise  ( ) ██ Sky blue  ( ) ██ Sage
+ Tunnels               │                                 ( ) ██ Cream  ( ) ██ Plum  ( ) ██ Mint  ( ) ██ Sunflower
+ Notes                 │                                 Hex code
+ AI                    │                                 │ #FF6B6B                      ████
+ VMs                   │
+                       │ Where it runs                    (•) SG Singapore · 16 dedicated cores · 64 GB RAM · 1 TB disk
+                       │ Your computers on this server        Swift Otter
+                       │ share its cores, memory and      ( ) DE Frankfurt · 4 vCPU · 8 GB RAM · 80 GB disk
+                       │ disk.                                Bright Lynx
+                       │                                  ( ) US Ashburn · 4 vCPU · 8 GB RAM · 160 GB disk
+                       │                                      Vivid Hawk
+Account                │                                 [+ Get a new server]
+ Plans & Billing       │
+ Referrals             │ Project and realm               │ █ Home base ▾
+ Keys and tokens       │ Project access rules apply.     [+ New project in this realm]
+ API                   │                                 Realm  █   Personal
+ Notifications      26 │                                        Added automatically
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │ ▸ More options  Software, startup, SSH key, realms, note and variables
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-hub.example.test       │ ● Unsaved changes                                                      [Cancel]  Get computer
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+hub.example.test       │ Check the computer name                                                [Cancel]  Get computer
+ Typing · page shortcuts paused

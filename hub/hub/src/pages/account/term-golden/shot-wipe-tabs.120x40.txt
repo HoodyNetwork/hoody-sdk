@@ -37,4 +37,4 @@ Account                │  Acco│ │   confirm that it was safe to start. Try
  Support             2 │
                        │  ── Two-step sign-in ─────────────────────────────────────────────────────────────────────
 hub.example.test       │
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

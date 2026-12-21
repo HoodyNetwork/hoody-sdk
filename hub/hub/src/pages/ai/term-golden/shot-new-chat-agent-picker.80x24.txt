@@ -21,4 +21,4 @@
  │   Start with the      │ │   the Just chat       │ │   folder: its         │
  │   General agent on    │ │   agent.              │ │   chats, edits and    │
  │   atlas.              │ │                       │ │   repository in one   │
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

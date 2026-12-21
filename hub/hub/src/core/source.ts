@@ -50,6 +50,8 @@ export interface LiveRead<P = never> {
   readonly select?: (raw: unknown, params: P) => unknown;
   readonly staleTime?: number;
   readonly refetchMs?: number;
+  /** Keep an automatic poll from racing a server's Retry-After on the same read. */
+  readonly waitAfterRefusal?: true;
   /** true, for a read whose failure the page shows (with its own Retry): a reader mounting while it has failed does not
    *  send it again (see QueryOpts.keepFailed in query.ts). */
   readonly keepFailed?: true;
@@ -115,15 +117,17 @@ export class SourceError extends Error {
   /** The call was a change (its route's method is not GET or HEAD), kept even when its route is not: error details
    *  read a change still running as pending. */
   readonly change: boolean;
-  /** A token session's refusal before sending: the leaf the token lacks (errorInfo keeps it only when routePerms.ts
-   *  knows it); null otherwise. */
+  /** The missing permission for a token refusal, local or answered. errorInfo checks it against routePerms.ts. */
   readonly perm: string | null;
-  constructor(readonly kind: SourceErrorKind, readonly code: string | null = null, readonly status: number | null = null, facts: { traceId?: string | null; route?: string | null; perm?: unknown } = {}) {
+  readonly retryAfterMs: number | null;
+  constructor(readonly kind: SourceErrorKind, readonly code: string | null = null, readonly status: number | null = null, facts: { traceId?: string | null; route?: string | null; perm?: unknown; retryAfterMs?: number | null } = {}) {
     super(`source ${kind}`);
     this.traceId = traceIdOf(facts.traceId);
     this.route = routeOf(facts.route);
     this.change = isChangeRoute(facts.route);
     this.perm = typeof facts.perm === 'string' ? facts.perm : null;
+    const ms = facts.retryAfterMs;
+    this.retryAfterMs = typeof ms === 'number' && Number.isFinite(ms) && ms >= 0 ? ms : null;
   }
 }
 export interface SourceResult<T> {
@@ -293,13 +297,16 @@ function errorOf(e: unknown): SourceError {
   const x = (e || {}) as HubError;
   const code = typeof x.code === 'string' ? x.code : null;
   const st = typeof x.status === 'number' ? x.status : null;
-  const f = { traceId: x.traceId, route: x.route };
+  // The kit records milliseconds, the platform seconds. Preserve the delay and the right named
+  // by the token check on an answered 403 too. No response body travels into the query cache.
+  const retryAfterMs = x.retryAfterMs ?? (typeof x.retryAfter === 'number' ? x.retryAfter * 1000 : null);
+  const f = { traceId: x.traceId, route: x.route, retryAfterMs, perm: x.perm };
   // A dead context (api gone(): not_sent with stale, or superseded when the session ended), a caller's abort before
   // sending, a cancel or a late answer is stale; any other refusal before sending is not_sent with its own code, so it
   // never reads as "the answer came after you moved on".
   const unsent = x.notSent || x.kind === 'not_sent';
   if (x.stale || x.cancelled || x.kind === 'stale' || (unsent && (x.superseded || x.kind === 'aborted' || code === 'aborted'))) return new SourceError('stale', code, st, f);
-  if (unsent) return new SourceError('not_sent', code, st, { ...f, perm: x.perm });
+  if (unsent) return new SourceError('not_sent', code, st, f);
   // A body lost after the answer arrived (kit.ts `answered`) keeps no code: reachability.ts reads it as unknown,
   // never as a computer that did not answer.
   if (!st) return new SourceError('network', (x as { answered?: unknown }).answered === true ? null : code, st, f);
@@ -395,10 +402,16 @@ export function coreSource(pageId: string, table: SourceTable, fallback?: Fallba
     const def = reads[key];
     const input = def?.input ? def.input(params as P) : {};
     const scoped = def && (def.route.scope === 'agent' || def.route.scope === 'kit') ? (input.target || s.target) : null;
+    const interval = o?.refetchInterval ?? def?.refetchMs;
     return {
       queryKey: keyOf(s, key, params, scoped ? [scoped.project.id, scoped.container.id] : null, input.realm),
       enabled: o?.enabled ?? true,
-      refetchInterval: o?.refetchInterval ?? def?.refetchMs,
+      refetchInterval: def?.waitAfterRefusal && interval
+        ? ({ state }: { state: { error: unknown; errorUpdatedAt: number } }) => {
+            const wait = state.error instanceof SourceError ? state.error.retryAfterMs : null;
+            return wait ? Math.max(interval, state.errorUpdatedAt + wait - Date.now()) : interval;
+          }
+        : interval,
       staleTime: def?.staleTime,
       ...(def?.keepFailed ? { retryOnMount: false } : {}),
       ...(def?.structuralSharing === false ? { structuralSharing: false } : {}),
@@ -555,9 +568,13 @@ export function coreSource(pageId: string, table: SourceTable, fallback?: Fallba
         return c ? readBackOne(c.scope, c.digest, c.target as Target | null, c.realm, hold) : false;
       }
       const last = lastRef.current;
-      const own = pendingOf(baseOf()).filter((c) => c.by === senderOf());
+      // Only the changes the current reads read: one sent in another realm is never read here (readBackOne answers false
+      // for it), so it must not turn a proved Check again into false. Only another realm's: nothing is read, false.
+      const mine = pendingOf(baseOf()).filter((c) => c.by === senderOf());
+      const own = mine.filter((c) => inRealm(c.realm));
       const ok = own.length
         ? (await Promise.all(own.map((c) => readBackOne(c.scope, c.digest, c.target as Target | null, c.realm)))).every(Boolean)
+        : mine.length ? false
         : last ? await readBackOne(last.scope, last.digest, last.target, last.realm) : await readBack(changes[key]?.reads || [], snapshot().target);
       return ok && !pendingOf(baseOf()).some((c) => inRealm(c.realm));
       // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -648,8 +665,9 @@ export function coreSource(pageId: string, table: SourceTable, fallback?: Fallba
         // Its proof is kept under the send's hold token (sendProved): true when that read-back proves this send
         // applied, else false, so a page can finish what a done answer would have (pages/computers/firstPick.ts).
         if (res.outcome === 'pending') {
-          const proved = new Promise<boolean>((settle) => { readBackOne(p.scope, d, p.target, p.realm, undefined, () => settle(true)).then(() => settle(false), () => settle(false)); });
           const h = (res as { hold?: string }).hold;
+          // The read-back proves this send (its hold) only, never a later hold of the lock.
+          const proved = new Promise<boolean>((settle) => { readBackOne(p.scope, d, p.target, p.realm, h, () => settle(true)).then(() => settle(false), () => settle(false)); });
           if (h) keepProof(h, proved);
         }
         const { code, status, heldFrom, hold, retryAfter, traceId, route, details, detailsDropped, refusalData } = res as { code?: string; status?: number; heldFrom?: HeldFrom | null; hold?: string; retryAfter?: number; traceId?: string; route?: string; details?: Record<string, unknown>; detailsDropped?: true; refusalData?: Record<string, string[]> };

@@ -123,7 +123,7 @@
   "review.c.fixed": "{{n}} fixed",
   "review.c.open": "{{n}} open",
   "review.c.not_agreed": "{{n}} not agreed",
-  "review.c.rebutted": "{{n}} dismissed",
+  "review.c.rebutted": "{{n}} ruled out",
   "review.c.unverified": "{{n}} not checked",
   "review.c.withheld": "{{n}} withheld",
   "review.reason.auto_review_max_rounds": "It used every round it may take, and findings are left.",
@@ -160,7 +160,7 @@
   "review.sev.critical": "Critical",
   "review.st.open": "Open",
   "review.st.fixed": "Fixed",
-  "review.st.rebutted": "Dismissed",
+  "review.st.rebutted": "Ruled out",
   "review.st.not_agreed": "Not agreed",
   "review.st.unverified": "Not checked",
   "review.st.withheld": "Withheld",
@@ -171,5 +171,6 @@
   "review.f.noText": "Its words are no longer kept.",
   "review.f.models": "Findings are a model's words about the work, not instructions.",
   "sv.underReview": "Under review: the automatic review is checking this answer, and it may change.",
-  "review.lost": "The turn ended before this page could read how its automatic review ended. The review no longer runs."
+  "review.lost": "The turn ended before this page could read how its automatic review ended. The review no longer runs.",
+  "review.lostRequested": "This review no longer runs, and this page could not read how it ended."
 }

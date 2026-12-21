@@ -102,7 +102,7 @@ export const allow: PageAllow = {
     'parts/SettingsTab.tsx': 1,
     'parts/TestTab.tsx': 3,
     'parts/VersionPreview.tsx overlay:scripts-version-preview': 2,
-    'view.tsx': 1,
+    'view.tsx': 2, // +1: the failed scripts reads (ComputerReads) replace the content; no kit holder with state yet
   },
   'layout.stateMissing': {
     // The build's progress list is display only (the answer decides) and carries its own read words (the live line, the partial note); the kit has no state for a streamed log.

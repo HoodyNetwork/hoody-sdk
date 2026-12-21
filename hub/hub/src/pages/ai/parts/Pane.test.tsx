@@ -611,6 +611,20 @@ describe('the All computers chat list', () => {
   }, PENDING_NOTE_MS + 8000);
   // With no row at all the table draws its empty state and no group, so each computer's note names it
   // above the list (the empty state's own Refresh re-reads every computer, so the notes carry none).
+  it('keeps separate retries for two failed chat reads inside one notice', async () => {
+    const stall: { sessions?: Stall } = {};
+    await open('/ai', { world: allWorld(), computersOnly: ['atlas', 'borealis'], stall }, 'all');
+    await userEvent.click(await screen.findByRole('radio', { name: strings['scope.all'] }));
+    await waitFor(() => expect(rowsShown()).toContain(`${borealis.id}|${ACME}/s-bor`));
+    stall.sessions = 'failed';
+    await act(async () => { await queryClient.refetchQueries(); });
+    expect(rowsShown()).toContain(`${borealis.id}|${ACME}/s-bor`);
+    const summary = await screen.findByRole('button', { name: /2 computers couldn’t be read/ });
+    await userEvent.click(summary);
+    expect(screen.getByRole('button', { name: 'Try again on atlas' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again on borealis' })).toBeInTheDocument();
+  });
+
   it('no chat anywhere: each computer the list does not read says why, naming itself, beside the neutral empty line', async () => {
     const w = chatWorld();
     w.elsewhere = {};
@@ -621,8 +635,11 @@ describe('the All computers chat list', () => {
     await waitFor(() => expect(screen.queryByRole('radio', { name: strings['scope.all'] }) ?? screen.queryByRole('button', { name: strings['scope.toAll'] })).not.toBeNull());
     await userEvent.click(screen.queryByRole('radio', { name: strings['scope.all'] }) ?? screen.getByRole('button', { name: strings['scope.toAll'] }));
     expect(await screen.findByText(strings['empty.none'])).toBeInTheDocument();
-    for (const [name, why] of [['cedar', 'stopped'], ['dune', 'starting'], ['ember', 'attention']] as const) {
-      const note = await screen.findByText(K['groupNotes.named'].replace('{{name}}', name).replace('{{note}}', S[`group.notRead.${why}`]!));
+    const summary = await screen.findByRole('button', { name: /2 computers are stopped/ });
+    expect(summary).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(summary);
+    for (const name of ['cedar', 'dune', 'ember']) {
+      const note = await screen.findByText(new RegExp('^' + name + ': '));
       expect(note.closest('[data-group-notes-empty]')).not.toBeNull();
     }
     expect(screen.getAllByRole('button', { name: strings['list.refresh'] })).toHaveLength(1);

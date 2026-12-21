@@ -20,8 +20,9 @@ const ANY = ['ACCOUNT_BANNED', 'INSUFFICIENT_PERMISSIONS', 'MAIL_UNAVAILABLE'] a
 const LIMITS = ['MAIL_LIMIT_REACHED', 'MAIL_FEATURE_NOT_INCLUDED'] as const;
 const NAMES = ['MAIL_ADDRESS_UNAVAILABLE', 'MAIL_NAME_ACCOUNT_SCOPE', 'MAIL_PLATFORM_DOMAIN_NOT_AVAILABLE'] as const;
 const IDEM = ['IDEMPOTENCY_KEY_INVALID', 'IDEMPOTENCY_KEY_REUSED', 'IDEMPOTENCY_REQUEST_IN_PROGRESS'] as const;
+// MAIL_FEATURE_NOT_INCLUDED: sending is not in the sender's own plan or the mailbox owner's (both are checked).
 const SEND = [
-  'MAIL_SEND_LIMIT_REACHED', 'MAIL_TOO_MANY_RECIPIENTS', 'MAIL_MESSAGE_TOO_LARGE', 'MAIL_STORAGE_FULL', 'MAIL_SENDING_SUSPENDED',
+  'MAIL_SEND_LIMIT_REACHED', 'MAIL_FEATURE_NOT_INCLUDED', 'MAIL_TOO_MANY_RECIPIENTS','MAIL_MESSAGE_TOO_LARGE', 'MAIL_STORAGE_FULL', 'MAIL_SENDING_SUSPENDED',
   'MAIL_INTERNAL_ONLY', 'MAIL_REPLY_ONLY', 'MAIL_EXTERNAL_SENDING_NOT_AVAILABLE', 'MAIL_ALL_RECIPIENTS_OPTED_OUT', 'MAIL_FROM_NOT_ALLOWED',
   'MAIL_DOMAIN_NOT_VERIFIED', 'MAIL_SETTINGS_SYNCING', ...IDEM,
 ] as const;
@@ -76,7 +77,9 @@ export const routes = {
     body: ['local_part', 'domain', 'platform_domain_id', 'domain_id', 'display_name', 'realm_ids'],
     codes: ['MAIL_DOMAIN_NOT_VERIFIED', 'MAIL_INVALID', ...NAMES, ...LIMITS, ...IDEM, ...ANY],
     // Which field the API could not take (the name, when it breaks the rule for new names): the drawer says the rule.
-    keepDataOn: { MAIL_INVALID: { field: 'key' } },
+    // A count refusal's limit, plan, the plan that unlocks it and the ceiling: a free server's plan with more mailboxes
+    // says to get the free one; only a ceiling of zero says a server is needed for a mailbox at all.
+    keepDataOn: { MAIL_INVALID: { field: 'key' }, MAIL_LIMIT_REACHED: { limit: 'key', tier: 'key', unlocked_by: 'key', max: 'count' } },
   }),
   mailbox: defineRoute({ method: 'GET', path: '/mail/mailboxes/:id', scope: 'realm', codes: [...ANY] }),
   /** realm_ids and project_id go to the base host (core MEMBERSHIP); a non-null project_id or a change of realms may take the second factor. */
@@ -140,7 +143,8 @@ export const routes = {
   /** raw body upload (core uploadApi). */
   upload: defineRoute({
     method: 'POST', path: '/mail/mailboxes/:id/attachments', scope: 'realm', query: ['filename', 'content_type'], rawBody: true, maxBytes: BYTES_MAX, timeoutMs: 300_000,
-    codes: ['MAIL_MESSAGE_TOO_LARGE', 'MAIL_STORAGE_FULL', 'MAIL_SETTINGS_SYNCING', ...ANY],
+    // MAIL_FEATURE_NOT_INCLUDED: the sender's own plan (or the owner's) sends nothing, so it stages no file to send.
+    codes: ['MAIL_MESSAGE_TOO_LARGE', 'MAIL_STORAGE_FULL', 'MAIL_SETTINGS_SYNCING', 'MAIL_FEATURE_NOT_INCLUDED', ...ANY],
     // Answered before anything is stored: the file can go up again.
     refuses: ['MAIL_SETTINGS_SYNCING'],
   }),

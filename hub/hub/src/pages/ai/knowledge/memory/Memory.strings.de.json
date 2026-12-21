@@ -63,6 +63,7 @@
   "col.tool": "Tool",
   "col.strength": "Stärke",
   "col.confidence": "Konfidenz",
+  "confidence.pct": "{{n}} %",
   "col.updated": "Aktualisiert",
   "col.when": "Wann",
   "strength": "Stärke {{n}} von 10",

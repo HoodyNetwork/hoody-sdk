@@ -16,7 +16,7 @@ async function openBuy(state?: string) {
   resetUnknownCheckouts();
   await renderPage(page, { state, path: BUY });
   const dialog = await screen.findByRole('dialog', undefined, { timeout: 20000 });
-  await within(dialog).findByRole('checkbox', undefined, { timeout: 20000 });
+  await within(dialog).findByRole('checkbox', { name: /^I understand/ }, { timeout: 20000 });
   return dialog;
 }
 const confirmOf = (dialog: HTMLElement) => within(dialog).getByRole('button', { name: strings['buy.confirm'] });
@@ -35,7 +35,7 @@ async function expectReasoned(dialog: HTMLElement, why: string) {
   expect(confirm).toHaveAttribute('aria-disabled', 'true');
   expect(confirm).not.toHaveAttribute('disabled');
   expect(described(confirm)).toContain(why);
-  const ticked = (within(dialog).getByRole('checkbox') as HTMLInputElement).checked;
+  const ticked = (within(dialog).getByRole('checkbox', { name: /^I understand/ }) as HTMLInputElement).checked;
   await userEvent.click(confirm);
   confirm.focus();
   await userEvent.keyboard('{Enter}');
@@ -43,7 +43,7 @@ async function expectReasoned(dialog: HTMLElement, why: string) {
   // A send would move the drawer to posting and then to its outcome; a closed gate stays on the review, box untouched.
   await new Promise((r) => setTimeout(r, 50));
   expect(phaseOf(dialog)).toBe('review');
-  expect((within(dialog).getByRole('checkbox') as HTMLInputElement).checked).toBe(ticked);
+  expect((within(dialog).getByRole('checkbox', { name: /^I understand/ }) as HTMLInputElement).checked).toBe(ticked);
   expect(within(dialog).queryByRole('button', { name: strings['action.done'] })).toBeNull();
 }
 
@@ -55,7 +55,7 @@ describe('Buy a plan: a Confirm that cannot act says why and sends nothing', () 
 
   it('ticking the box gives the real Confirm, which sends; the reasoned one is gone', async () => {
     const dialog = await openBuy();
-    await userEvent.click(within(dialog).getByRole('checkbox'));
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: /^I understand/ }));
     const confirm = confirmOf(dialog);
     expect(confirm).toBeEnabled();
     expect(confirm).not.toHaveAttribute('aria-disabled');
@@ -65,19 +65,19 @@ describe('Buy a plan: a Confirm that cannot act says why and sends nothing', () 
 
   it('blocked: described by the blocked words the Band shows, with the box ticked too', async () => {
     const dialog = await openBuy('quote-noroom');
-    await userEvent.click(within(dialog).getByRole('checkbox'));
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: /^I understand/ }));
     await expectReasoned(dialog, strings['buy.noRoom']);
   });
 
   it('short: described by the shortfall sentence, with the box ticked too', async () => {
     const dialog = await openBuy('wallet-short');
-    await userEvent.click(within(dialog).getByRole('checkbox'));
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: /^I understand/ }));
     await expectReasoned(dialog, strings['buy.short'].replace('{{amount}}', cents(120)));
   });
 
   it('an unreadable balance: described by the balance words, with the box ticked too', async () => {
     const dialog = await openBuy('balance-unreadable');
-    await userEvent.click(within(dialog).getByRole('checkbox'));
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: /^I understand/ }));
     await expectReasoned(dialog, strings['mkt.balanceUnavailable']);
   });
 });
@@ -114,7 +114,7 @@ describe('the other checkouts: a Confirm that cannot act says why and sends noth
     resetUnknownCheckouts();
     await renderPage(page, { path });
     const dialog = await screen.findByRole('dialog', undefined, { timeout: 20000 });
-    await within(dialog).findByRole('checkbox', undefined, { timeout: 20000 });
+    await within(dialog).findByRole('checkbox', { name: /^I understand/ }, { timeout: 20000 });
     const confirm = within(dialog).getByRole('button', { name: (strings as Record<string, string>)[label] });
     expect(confirm).toHaveAttribute('aria-disabled', 'true');
     expect(confirm).not.toHaveAttribute('disabled');
@@ -124,9 +124,9 @@ describe('the other checkouts: a Confirm that cannot act says why and sends noth
     await userEvent.keyboard('{Enter}');
     await new Promise((r) => setTimeout(r, 50));
     expect(phaseOf(dialog)).toBe('review');
-    expect((within(dialog).getByRole('checkbox') as HTMLInputElement).checked).toBe(false);
+    expect((within(dialog).getByRole('checkbox', { name: /^I understand/ }) as HTMLInputElement).checked).toBe(false);
     // Ticked, the real Confirm is back.
-    await userEvent.click(within(dialog).getByRole('checkbox'));
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: /^I understand/ }));
     expect(within(dialog).getByRole('button', { name: (strings as Record<string, string>)[label] })).toBeEnabled();
   });
 });

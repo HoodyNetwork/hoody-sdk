@@ -1,4 +1,5 @@
 {
+  "up.inviteOptional": "招待コードは、対象となるFreeプランに適用されます。有料プランには不要です。",
   "doc.title": "{{title}}｜Hoody",
   "choice.other": "組み込みのHoodyとは別の接続先です。このページから{{host}}にログインします。",
   "choice.useDefault": "組み込みのサーバーを使う",
@@ -167,7 +168,6 @@
   "up.title": "アカウントを作成",
   "up.lead": "メールアドレスを確認するリンクを送信します。確認後、ここでログインしてください。",
   "up.invite": "招待コード",
-  "up.inviteLead": "無料のサーバーを使うには招待コードが必要です。あとから追加することもできます。",
   "up.create": "アカウントを作成",
   "up.sending": "アカウントを作成中…",
   "up.passwordPlaceholder": "12文字以上",

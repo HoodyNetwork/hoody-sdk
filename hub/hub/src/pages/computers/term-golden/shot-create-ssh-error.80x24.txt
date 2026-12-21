@@ -1,0 +1,24 @@
+ Get a computer                                                       [× Close]
+ ──────────────────────────────────────────────────────────────────────────────
+
+   RAM disk                        [■ on ]
+   Fast temporary storage in
+   memory.
+
+   Virtual machine                 [□ off]
+   Gives the computer /dev/kvm,
+   so you can run VMs inside it.
+   Only on servers allowed to run
+   VMs: rented bare-metal
+   servers.
+
+                                                                              █
+   ── Access ─────────────────────────────────────────────────────────────────█
+                                                                              █
+   SSH key                         ┃ incomplete                               █
+   Paste a public key to connect
+   from your own SSH client.
+                                   ✗ That is not a public SSH key.
+                                   ▸ How do I get a key?
+ ──────────────────────────────────────────────────────────────────────────────
+ Check the SSH key                                      [Cancel]  Get computer

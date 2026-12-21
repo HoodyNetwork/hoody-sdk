@@ -4,6 +4,8 @@
   "off": "链接已关闭",
   "gettingReady": "准备中",
   "problem": "异常",
+  "working": "在线",
+  "notWorking": "未正常工作",
   "preview": "建议地址",
   "copy": "复制地址",
   "unavailable": "地址不可用",

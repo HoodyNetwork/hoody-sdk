@@ -2,13 +2,28 @@
 // the status words, the limits rows, the error words, the nav count and the port of the server's text cleaning
 // (the API's single cleaning pass). No React, no I/O. Ticket subjects and message bodies are untrusted
 // text written by a person: they stay strings here and are rendered as text nodes only.
-import { cleanedBodySize as bodySize, cleanText } from '@kit/pure';
+import { cleanedBodySize as bodySize, cleanText, hubLocale } from '@kit/pure';
+import type { Translate } from '@kit';
+import type strings from './strings.en.json';
 
 export type TicketStatus = 'open' | 'waiting_user' | 'closed';
 export const STATUSES: readonly TicketStatus[] = ['open', 'waiting_user', 'closed'];
 /** The ticket categories, in the server's order. */
-export const CATEGORIES = ['account', 'billing', 'servers', 'computers', 'files', 'networking', 'ai', 'bots', 'affiliates', 'security', 'bug', 'other'] as const;
+export const CATEGORIES = ['account', 'billing', 'servers', 'sales', 'computers', 'files', 'networking', 'ai', 'bots', 'affiliates', 'security', 'bug', 'other'] as const;
 export type Category = (typeof CATEGORIES)[number];
+/** A category an older API does not take yet, and the one a create sends instead after that API refused it (once, only
+ *  on a definite refusal of the category: data.pure.ts sendCreate). Check again looks for a ticket under either. */
+export const CATEGORY_FALLBACK: Readonly<Partial<Record<Category, Category>>> = Object.freeze(
+  Object.assign(Object.create(null) as Partial<Record<Category, Category>>, { sales: 'servers' as const }),
+);
+/** The fallback of `category`, or null. Own keys only: a name such as `toString` or `__proto__` has none. */
+export const categoryFallback = (category: string): Category | null =>
+  Object.hasOwn(CATEGORY_FALLBACK, category) ? (CATEGORY_FALLBACK[category as Category] ?? null) : null;
+/** The categories a create of `category` may have been saved under: its own, then its fallback. */
+export const savedCategories = (category: string): readonly string[] => {
+  const fallback = categoryFallback(category);
+  return fallback ? [category, fallback] : [category];
+};
 /** The string key of a ticket's category label: a category this page does not know reads as Other. */
 export const categoryKey = (c: string): `category.${Category}` => `category.${(CATEGORIES as readonly string[]).includes(c) ? (c as Category) : 'other'}`;
 export const LIMIT_ROWS = ['open', 'tickets_day', 'tickets_30d', 'messages_day', 'retained'] as const;
@@ -218,13 +233,15 @@ export function possibleMatch(messages: readonly Message[], draft: string, start
   return found;
 }
 
-/** A create's possible match: the tickets with the same category and subject (after cleaning), newest first. */
+/** A create's possible match: the tickets with the same category (or the fallback an older API saved it under) and
+ *  subject (after cleaning), newest first. */
 export function candidateTickets(tickets: readonly Ticket[], category: string, subject: string, startedAt: number): Ticket[] {
   const want = cleanText(subject, true);
   const from = startedAt - MATCH_SLACK_MS;
+  const categories = savedCategories(category);
   return tickets.filter((t) => {
     const at = Date.parse(t.createdAt);
-    return t.category === category && t.subject === want && Number.isFinite(at) && at >= from;
+    return categories.includes(t.category) && t.subject === want && Number.isFinite(at) && at >= from;
   });
 }
 
@@ -240,6 +257,55 @@ export function bodyProblem(size: { chars: number; lines: number; longestLine: n
   if (size.lines > BODY_MAX_LINES) return 'text.tooManyLines';
   if (size.longestLine > BODY_MAX_LINE) return 'text.lineTooLong';
   return null;
+}
+
+// Assigned ISO 3166-1 alpha-2 codes. Stock can be empty, and Intl also names regions such as EU and ZZ.
+const countries = new Set((
+  'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL ' +
+  'BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV ' +
+  'CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD ' +
+  'GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM ' +
+  'IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK ' +
+  'LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW ' +
+  'MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR ' +
+  'PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ' +
+  'ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY ' +
+  'UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'
+).split(' '));
+
+// Support triages these tickets in English, independently of the drawer's language.
+const SERVER_SUBJECT = 'Custom server request';
+const BROWSING = 'Browsing: ';
+
+function regionName(code: string, locale: string): string | undefined {
+  try {
+    return new Intl.DisplayNames([locale], { type: 'region', fallback: 'none' }).of(code);
+  } catch {
+    return undefined;
+  }
+}
+
+/** Freeze the localized label and the English ticket note together on open. */
+export function browsingCountry(t: Translate<typeof strings>, code: string) {
+  if (!countries.has(code)) return null;
+  const english = regionName(code, 'en');
+  const locale = hubLocale();
+  const name = locale === 'en' ? english : regionName(code, locale);
+  return {
+    label: name ? t('server.place', { name, code }) : code,
+    note: BROWSING + (english ? `${english} (${code})` : code),
+  };
+}
+
+/** The counter measures only the buyer's message. The API limits apply to the entire ticket body. */
+export function serverRequest(text: string, place: ReturnType<typeof browsingCountry>) {
+  const message = text.trim().replace(/\r\n?/g, '\n');
+  const size = bodySize(message);
+  const body = size.chars > 0 && place ? message + '\n\n' + place.note : message;
+  const problem = size.chars === 0 ? 'new.need.message'
+    : Array.from(body).length > 16_000 ? 'text.tooLong'
+    : bodyProblem(body === message ? size : bodySize(body));
+  return { draft: { category: 'sales', subject: SERVER_SUBJECT, body } as const, size, problem } as const;
 }
 
 /** The cursors a paged list reads, put right after a refresh: each later page must continue from the cursor its
@@ -305,6 +371,12 @@ export interface TextRefusal {
   index: number | null;
   cleaned: boolean;
 }
+/** The field a SUPPORT_FIELD_INVALID refusal names (its `data.field`), whichever shape core handed (the body or its data). */
+export function refusedField(data: unknown): string | null {
+  const d = dataOf(data);
+  return str((obj(d?.data) ?? d)?.field);
+}
+
 export function textRefusal(data: unknown): TextRefusal | null {
   const d = dataOf(data);
   const inner = obj(d?.data) ?? d;

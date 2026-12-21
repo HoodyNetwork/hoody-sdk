@@ -21,7 +21,7 @@
 //     rows null: no answer yet. complete: one page, so a computer missing from it is in no list. Later pages are not
 //     read: a list of several pages never proves absence (core useComputersAll's rule: offset pages read at different
 //     moments can skip a row), so past 100 rows a computer on no page stays "couldn't check" either way.
-import { commerce, computerByHandle, computerHandle, computersPage, computersPageOf, containersRoute, defineQuery, proxyDomain, realmSetOf, routingNode, stringOrEmpty as str } from '@core';
+import { computerPresentation, type ServerPresentation, commerce, computerByHandle, computerHandle, computersPage, computersPageOf, containersRoute, defineQuery, proxyDomain, realmSetOf, routingNode, stringOrEmpty as str } from '@core';
 import type { PageLink } from '@kit';
 import { useEffect, useMemo, useState } from 'react';
 import type { ComputerRow } from '@core';
@@ -31,6 +31,7 @@ export interface BoardComputer extends ComputerRow {
   readonly name: string;
   readonly project_id: string;
   readonly server_name: string;
+  readonly placement?: ServerPresentation;
   readonly status: string;
   /** The computer's own colour as the API gives it (raw: only core's computerColor turns it into a style). */
   readonly color?: string;
@@ -60,7 +61,7 @@ export function computerOf(raw: unknown): BoardComputer | null {
   if (!id) return null;
   // Core's strict reader (realmSetOf): a list holding anything but realm ids is no membership, never the ids that parse.
   const realms = Array.isArray(c.realm_ids) ? (realmSetOf(c.realm_ids) ?? []) : undefined;
-  return { id, name: str(c.name) || id.slice(-4), project_id: str(c.project_id), server_name: routingNode(c), status: str(c.status), vm: vmSupportOf(raw), ...(realms ? { realm_ids: realms } : {}), ...(typeof c.color === 'string' ? { color: c.color } : {}) };
+  return { id, name: str(c.name) || id.slice(-4), project_id: str(c.project_id), server_name: routingNode(c), placement: computerPresentation(c), status: str(c.status), vm: vmSupportOf(raw), ...(realms ? { realm_ids: realms } : {}), ...(typeof c.color === 'string' ? { color: c.color } : {}) };
 }
 
 const REFETCH_MS = 30_000;

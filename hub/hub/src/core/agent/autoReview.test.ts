@@ -36,7 +36,7 @@ const stale: Settled<unknown> = { ok: false, err: { kind: 'stale', status: 0, co
 
 describe('autoReviewOf: the real shapes', () => {
   it('a chat nothing turns on: off, decided by the default, no layer of its own', () => {
-    expect(autoReviewOf(row(EFFECTIVE))).toEqual({ enabled: false, source: 'default', allowed: true, maxRounds: 2, reviewerModel: '', verifierModel: '', session: null, refusal: null });
+    expect(autoReviewOf(row(EFFECTIVE))).toEqual({ enabled: false, source: 'default', allowed: true, maxRounds: 2, reviewerModel: '', verifierModel: '', session: null, refusal: null, minSeverity: 'medium', verify: true, maxCostUsd: 0, maxWallMs: 600000, revision: null });
   });
   it('a chat whose own layer turns it on, with a reviewer it named', () => {
     const a = { ...EFFECTIVE, enabled: true, reviewer_model: 'openai/gpt-5', source: 'session', session: { enabled: true, reviewer_model: 'openai/gpt-5' } };
@@ -198,7 +198,7 @@ describe('autoReviewSetOf', () => {
 });
 
 describe('autoReviewShows', () => {
-  const read = (session: unknown) => ok({ status: 200, body: { session: { id: 's1', auto_review: { ...EFFECTIVE, enabled: true, source: 'session', ...(session && typeof session === 'object' ? session : {}), ...(session ? { session } : {}) } } } });
+  const read = (session: unknown) => ok({ session: { id: 's1', auto_review: { ...EFFECTIVE, enabled: true, source: 'session', ...(session && typeof session === 'object' ? session : {}), ...(session ? { session } : {}) } } });
   it('the chat holds exactly the layer sent', () => {
     expect(autoReviewShows(read({ enabled: true, max_rounds: 3 }), 's1', { max_rounds: 3, enabled: true })).toBe('shows');
   });
@@ -206,8 +206,8 @@ describe('autoReviewShows', () => {
     expect(autoReviewShows(read({ enabled: true }), 's1', { enabled: true, max_rounds: 3 })).toBe('other');
   });
   it('another chat, a chat with no settings, a failed read and a malformed member prove nothing', () => {
-    expect(autoReviewShows(ok({ status: 200, body: { session: { id: 's2', auto_review: { ...EFFECTIVE } } } }), 's1', { enabled: false })).toBe('unknown');
-    expect(autoReviewShows(ok({ status: 200, body: { session: { id: 's1' } } }), 's1', { enabled: false })).toBe('unknown');
+    expect(autoReviewShows(ok({ session: { id: 's2', auto_review: { ...EFFECTIVE } } }), 's1', { enabled: false })).toBe('unknown');
+    expect(autoReviewShows(ok({ session: { id: 's1' } }), 's1', { enabled: false })).toBe('unknown');
     expect(autoReviewShows(pending(), 's1', { enabled: false })).toBe('unknown');
     expect(autoReviewShows(read({ enabled: 'yes' }), 's1', { enabled: true })).toBe('unknown');
     // A 404 read is also a realm or login this caller cannot see now: the change may still have been saved.
@@ -290,26 +290,47 @@ describe('reviewNowOf: refusals only as documented', () => {
 
 describe('autoReviewReadOf (the one reader of a chat read: opening, Save, Check again)', () => {
   const row = (extra: Record<string, unknown> = {}) => ({ session: { id: 's1', realm: 'global', auto_review: { ...EFFECTIVE }, ...extra } });
-  it('a 200 of this chat in this realm is a read', () => {
-    expect(autoReviewReadOf(ok({ status: 200, body: row() }), 's1', 'global')).toMatchObject({ enabled: false, source: 'default' });
-    expect(autoReviewReadOf(ok({ status: 200, body: row({ realm: undefined }) }), 's1', 'global')).toMatchObject({ source: 'default' });
+  it('an answer of this chat in this realm is a read', () => {
+    expect(autoReviewReadOf(ok(row()), 's1', 'global')).toMatchObject({ enabled: false, source: 'default' });
+    expect(autoReviewReadOf(ok(row({ realm: undefined })), 's1', 'global')).toMatchObject({ source: 'default' });
   });
-  it('another status, another realm, another chat or a bare body is not', () => {
-    expect(autoReviewReadOf(ok({ status: 202, body: row() }), 's1', 'global')).toBeNull();
-    expect(autoReviewReadOf(ok({ status: 200, body: row({ realm: '0123456789abcdef01234567' }) }), 's1', 'global')).toBeNull();
-    expect(autoReviewReadOf(ok({ status: 200, body: row({ realm: 7 }) }), 's1', 'global')).toBeNull();
-    expect(autoReviewReadOf(ok({ status: 200, body: row({ id: 's2' }) }), 's1', 'global')).toBeNull();
-    expect(autoReviewReadOf(ok(row()), 's1', 'global')).toBeNull();
+  it('another realm, another chat or another shape is not', () => {
+    expect(autoReviewReadOf(ok(row({ realm: '0123456789abcdef01234567' })), 's1', 'global')).toBeNull();
+    expect(autoReviewReadOf(ok(row({ realm: 7 })), 's1', 'global')).toBeNull();
+    expect(autoReviewReadOf(ok(row({ id: 's2' })), 's1', 'global')).toBeNull();
+    expect(autoReviewReadOf(ok({ status: 200, body: row() }), 's1', 'global')).toBeNull();
     expect(autoReviewReadOf(failed(404, 'not_found'), 's1')).toBeNull();
   });
 });
 
 describe('autoReviewApi.read', () => {
-  it('GET /sessions/<id> in the chat\'s realm, its status read', async () => {
+  it('GET /sessions/<id> in the chat\'s realm, through core\'s one route for the chat', async () => {
     page();
     reply = () => ({ status: 200, body: { session: { id: 's1', realm: 'global', auto_review: { ...EFFECTIVE } } } });
     const r = await autoReviewApi(TARGET).read('s1', R1);
     expect(reqs.map((x) => [x.init.method, path(x)])).toEqual([['GET', '/api/v1/agent/sessions/s1']]);
-    expect(r).toMatchObject({ ok: true, body: { status: 200 } });
+    expect(r).toMatchObject({ ok: true, body: { session: { id: 's1' } } });
+  });
+});
+
+describe('the settings revision (an agent that reports session_revision)', () => {
+  const REV = '3f2a9c01d4e5b6a7';
+  it('autoReviewOf reads it; absent is null; a malformed one is no read', () => {
+    expect(autoReviewOf(row({ ...EFFECTIVE, session_revision: REV }))).toMatchObject({ revision: REV });
+    expect(autoReviewOf(row(EFFECTIVE))).toMatchObject({ revision: null });
+    expect(autoReviewOf(row({ ...EFFECTIVE, session_revision: 'abc' }))).toBeNull();
+    expect(autoReviewOf(row({ ...EFFECTIVE, session_revision: 7 }))).toBeNull();
+  });
+  it('set sends a revision as If-Match on the one route; without one, no If-Match (an agent that reports none)', async () => {
+    page();
+    await autoReviewApi(TARGET).set('s1', { enabled: true }, R1, REV);
+    await autoReviewApi(TARGET).set('s1', { enabled: true }, R1);
+    expect(reqs.map((r) => [r.init.method, path(r), header(r, 'If-Match')])).toEqual([
+      ['PUT', '/api/v1/agent/sessions/s1/auto-review', `"${REV}"`],
+      ['PUT', '/api/v1/agent/sessions/s1/auto-review', null],
+    ]);
+  });
+  it('412 precondition_failed: changed since the read, nothing changed (a definite refusal)', () => {
+    expect(autoReviewSetOf(failed(412, 'precondition_failed'), 's1')).toEqual({ k: 'refused', status: 412, code: 'precondition_failed' });
   });
 });

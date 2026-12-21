@@ -17,7 +17,7 @@
  ─────────────────────────────────────────────────────────────────────────────█
  Service                                                               Browser█
  ─────────────────────────────────────────────────────────────────────────────█
- Docs                  https://docs.hoody.com/api/browser/instance-management/█
+ Docs                https://docs.hoody.com/api/browser/instance-management/ ⇗█
  ─────────────────────────────────────────────────────────────────────────────█
 
  Authorisation  A program on your computer. Its proxy permissions decide

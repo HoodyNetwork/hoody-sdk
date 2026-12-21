@@ -2,7 +2,7 @@
 // sends on its own. One press holds a create attempt in core and sends it once with that attempt's client_key; while a
 // create may have gone through the drawer shows the pending state and keeps the draft locked. On the web, categories
 // render as a compact icon button grid and Send ticket stays live to validate on press.
-import { Button, Drawer, Fieldset, LinkButton, OutcomeBanner, RowNote, Select, Stack, TextField, formatNumber, useMedia, useStrings } from '@kit';
+import { Button, Drawer, Fieldset, LinkButton, OutcomeBanner, RowNote, Select, Stack, TextField, formatNumber, unisolateShown, useMedia, useStrings } from '@kit';
 import { hostEnv } from '@core';
 import { useEffect, useRef, useState } from 'react';
 import { CREATE_LOCK, draftOf, keepAnswer, sendCreate, useHeld, useLimits, useReleasedDraft, useUnclaimed, type Draft, type SendResult } from '../data';
@@ -22,7 +22,11 @@ export function NewTicket({ onClose, onCreated, followUp }: { onClose: () => voi
   const t = useStrings(strings);
   const isBrowser = hostEnv().browserPage === true;
   // Taken once, at the drawer's first render: a follow-up from the message cap, or another page's prefill.
-  const [initial] = useState<Prefill>(() => (followUp ? { category: followUp.category, subject: t('thread.followUp', { subject: followUp.subject }) } : (takePrefill() ?? {})));
+  // Its words are the person's to send: the isolates an RTL page drew a Latin run with (`t()`) are taken out first.
+  const [initial] = useState<Prefill>(() => {
+    const p: Prefill = followUp ? { category: followUp.category, subject: t('thread.followUp', { subject: followUp.subject }) } : (takePrefill() ?? {});
+    return { ...p, ...(p.subject !== undefined ? { subject: unisolateShown(p.subject) } : {}), ...(p.body !== undefined ? { body: unisolateShown(p.body) } : {}) };
+  });
   const [category, setCategory] = useState<Category | undefined>(asCategory(initial.category));
   const [subject, setSubject] = useState(Array.from(initial.subject ?? '').slice(0, SUBJECT_MAX).join(''));
   const [body, setBody] = useState(initial.body ?? '');
@@ -41,7 +45,7 @@ export function NewTicket({ onClose, onCreated, followUp }: { onClose: () => voi
   const first = held[0];
   // Stop tracking unlocks the text on screen: the released draft becomes this drawer's own text, also when the drawer
   // that pressed it was left and this one opened while storage confirmed.
-  const { draft: releasedDraft, take: takeReleased } = useReleasedDraft(CREATE_LOCK);
+  const { draft: releasedDraft, take: takeReleased } = useReleasedDraft(CREATE_LOCK, 'support');
   const ownStart = initial.category !== undefined || initial.subject !== undefined || initial.body !== undefined;
   const seenHolds = useRef(new Set<string>());
   useEffect(() => {
@@ -60,11 +64,12 @@ export function NewTicket({ onClose, onCreated, followUp }: { onClose: () => voi
       open.current = false;
     };
   }, []);
-  const answer = useUnclaimed(CREATE_LOCK);
+  const answer = useUnclaimed(CREATE_LOCK, 'support');
   if (first) seenHolds.current.add(first.id);
   const owed = held.filter(answerOwed);
   const sendOut = sending || owed.length < held.length;
-  const draft = first ? draftOf(first.id) : undefined;
+  const heldDraft = first ? draftOf(first.id) : undefined;
+  const draft = heldDraft?.serverRequest ? undefined : heldDraft;
   const shownCategory = first ? (asCategory(draft?.category) ?? category) : category;
   const shownSubject = first ? (draft?.subject ?? subject) : subject;
   const shownBody = first ? (draft?.body ?? body) : body;

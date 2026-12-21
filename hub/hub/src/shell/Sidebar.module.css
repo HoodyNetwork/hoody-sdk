@@ -160,7 +160,9 @@
 
 .machine {
   --frame-width: var(--bw);
-  --nav-ground: color-mix(in srgb, var(--hx-card) 50%, var(--hx-sidebar));
+
+  /* Halfway from the sidebar to the card; a sidebar palette whose card is not its own (charcoal) names its plate. */
+  --nav-ground: var(--nav-machine-ground, color-mix(in srgb, var(--hx-card) 50%, var(--hx-sidebar)));
 
   border: var(--bw) solid var(--nav-rule);
   background: var(--nav-ground);
@@ -209,7 +211,9 @@ button.groupSwitch {
   position: absolute;
   inset-block-end: 0;
   inset-inline-end: calc(-1 * var(--sp-half));
-  background: var(--hx-ok);
+
+  /* The page's running green, or the sidebar palette's own where the page's is not made for its ground (charcoal). */
+  background: var(--nav-live, var(--hx-ok));
   border-radius: var(--r-round);
   inline-size: var(--gap-dot);
   block-size: var(--gap-dot);

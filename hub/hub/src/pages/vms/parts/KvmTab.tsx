@@ -26,7 +26,7 @@ const wordOf = (f: KvmFacts, a: KvmAction): KvmWord => (f.kvm === true ? 'on' : 
 const WORD_TONE: Record<Exclude<KvmWord, null>, Tone> = { on: 'ok', off: 'neutral', no: 'neutral' };
 /** The state word of a computer (its status; paused apart from stopped, since only stopped lets KVM change). */
 const stateOf = (status: string): 'running' | 'stopped' | 'paused' | 'starting' | 'other' =>
-  status === 'running' || status === 'stopped' || status === 'paused' ? status : /^(starting|creating|provisioning|restarting|pending)$/.test(status) ? 'starting' : 'other';
+  status === 'running' || status === 'stopped' || status === 'paused' ? status : /^(creating|copying|claiming|starting|provisioning|restarting|pending)$/.test(status) ? 'starting' : 'other';
 
 const STATE_TONE: Record<'running' | 'stopped' | 'paused' | 'starting' | 'other', Tone> = {
   running: 'ok',

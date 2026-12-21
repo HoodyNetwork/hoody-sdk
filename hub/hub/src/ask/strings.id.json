@@ -1,11 +1,12 @@
 {
+  "ask.computerNeeded": "Pilih komputer untuk memulai chat.",
   "ask.retrySuperseded": "Ada pekerjaan lain yang sudah berjalan setelah pesan ini. Periksa pesan terbaru.",
   "ask.retryBusy": "Chat ini sedang sibuk. Periksa pesan terbaru.",
   "ask.retryUnavailable": "Tidak dapat memeriksa apakah pesan ini aman untuk dikirim ulang. Periksa pesan terbaru.",
   "ask.providerCreditNeeded": "Model ini membutuhkan lebih banyak kredit. Tambahkan kredit di penyedia atau ganti model.",
   "ask.retryChecking": "Memeriksa…",
   "ask.historyUpdated": "Diperbarui dari komputer.",
-  "ask.creditNeeded": "Model ini memerlukan lebih banyak kredit AI. Kamu bisa mengganti model atau meningkatkan paket.",
+  "ask.creditNeeded": "Model ini memerlukan lebih banyak kredit AI. Anda dapat mengganti model atau melakukan upgrade.",
   "ask.visitRunning": "Pesan di sini juga bisa muncul dalam riwayat tersimpan.",
   "ask.shorter": "Riwayat tersimpan berubah. Memeriksa lagi…",
   "ask.visit": "Kunjungan ini",
@@ -125,7 +126,6 @@
   "ask.noComputers": "Belum ada komputer di {{realm}}",
   "ask.computersNotLoaded": "Gagal memuat komputer di {{realm}}",
   "ask.computersNotLoadedBody": "Tunggu sebentar, lalu coba lagi.",
-  "ask.noComputersBody": "Komputer pertama gratis.",
   "ask.getComputer": "Buat komputer",
   "ask.thisRealm": "Ranah ini",
   "ask.provisioning": "{{computer}} sedang disiapkan · biasanya 1-2 menit",
@@ -434,5 +434,15 @@
   "ask.skipQuestion": "Jika Anda mengirim pesan, pertanyaan ini akan dilewati.",
   "ask.skipTurnEnd": "Jika Anda mengirim pesan, pertanyaan ini akan dilewati. Claude Code akan membaca pesan Anda setelah balasan ini selesai.",
   "ask.queuedTurnEnd": "Pesan Anda menunggu hingga balasan ini selesai.",
-  "ask.questionChanged": "Pertanyaan berubah sebelum jawaban Anda terkirim."
+  "ask.questionChanged": "Pertanyaan berubah sebelum jawaban Anda terkirim.",
+  "ask.reviewCorrected": "Tinjauan otomatis mengirim temuannya ke agen. Jawaban di bawah adalah jawaban agen setelah temuan itu; jawaban pertamanya ada bersama langkah-langkah.",
+  "ask.reviewFix": "Tinjauan yang Anda minta mengirim temuannya ke agen untuk diperbaiki.",
+  "ask.reviewChecked": "Agen diminta memeriksa pekerjaannya di sini. Jawaban di bawah adalah jawabannya setelah itu; jawaban sebelumnya ada bersama langkah-langkah.",
+  "ask.reviewRefused": "Tinjauan otomatis tidak dapat berjalan dengan pengaturan yang akan dipakainya di komputer ini. Nonaktifkan di Opsi untuk memulai tanpa tinjauan.",
+  "ask.maybeReviewFix": "Ini mungkin temuan dari tinjauan yang Anda minta, yang dikirim ke agen untuk diperbaiki, bukan pesan dari Anda.",
+  "ask.reviewSentFindings": "Tinjauan otomatis mengirim temuannya ke agen di sini. Jawabannya sebelum itu ada bersama langkah-langkah.",
+  "ask.reviewNoAnswer": "Tinjauan otomatis mengirim temuannya ke agen, dan giliran berakhir sebelum agen menjawab lagi. Jawaban sebelumnya ada bersama langkah-langkah.",
+  "ask.reviewAnswerMissing": "Tinjauan otomatis menggantikan jawaban ini, dan jawaban yang sudah diperbaiki tidak sampai ke halaman ini. Yang ditulis agen ada bersama langkah-langkah.",
+  "ask.rejectedWithheld": "Penyedia menolak atau menyaring sebuah respons di giliran ini, dan halaman ini tidak dapat mengetahui teks yang mana. Respons terakhir yang diterima ada bersama langkah-langkah, tidak ditampilkan sebagai jawaban.",
+  "ask.uncheckedWithheld": "Halaman ini melewatkan sebagian giliran ini, jadi tidak dapat memeriksa respons terakhirnya. Respons itu ada bersama langkah-langkah, tidak ditampilkan sebagai jawaban."
 }

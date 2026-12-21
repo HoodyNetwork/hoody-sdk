@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Plans & Billing                           ! Wallet $42.50  Low · 1 unpaid server   Add funds
- Computers             │  See what’s due, pay for your servers and track Free AI.
+ Computers             │  Manage your servers, check your balance and track AI usage.
  Files                 │
- Bots                  │   Plans   Bare metal   Wallet & usage
+ Bots                  │   Plans   Bare metal   Wallet & usage   Documents
  Email               3 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
  Domains               │  │ ✗ Your account is suspended.                                                [Check status]
  Board                 │  │   Purchases and payments are off until it is reinstated.
  Demo                  │
  Vault                 │  ┌───────────────────────────────────────────┐  ┌───────────────────────────────────────────┐█
-                       │  │                                           │  │ Next renewals                             │█
+                       │  │                                           │  │ Next renewals and end dates               │█
 On atlas ▾             │  │    Available balance                      │  │                                           │█
- Programs              │  │   $42.50                                  │  │ N n12                                     │█
- Schedules             │  │                                           │  │   Renews Nov 22, 2026                     │█
+ Programs              │  │   $42.50                                  │  │ T Tokyo Workshop                          │█
+ Schedules             │  │                                           │  │   Rental ends Nov 14, 2026                │█
  Scripts               │  │                                           │  │                                           │█
- Logs                  │  │   Use your balance for servers and        │  │ P Plus server                             │█
- Tunnels               │  │   renewals.                               │  │   Renews Dec 11, 2026                     │█
- Notes                 │  │   Review AI usage Reservation history     │  │                                           │█
- AI                    │  └───────────────────────────────────────────┘  │ Paid servers 4 · Auto-renew on 2          │█
- VMs                   │                                                 │                                           │
-                       │                                                 │ Manage subscriptions                      │
-                       │                                                 └───────────────────────────────────────────┘
+ Logs                  │  │   Use your balance for servers and        │  │ S Swift Otter                             │█
+ Tunnels               │  │   renewals.                               │  │   Renews Nov 22, 2026                     │█
+ Notes                 │  │   Review AI usage Reservation history     │  │                                           │
+ AI                    │  └───────────────────────────────────────────┘  │ Manage servers and renewals               │
+ VMs                   │                                                 └───────────────────────────────────────────┘
                        │
                        │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
                        │  │  GitHub bonus                                                                            │
                        │  │ Claim $10.00 in wallet credit.                                                           │
-Account                │  │ [Claim bonus] GitHub account: @octocat                                                   │
-▌Plans & Billing       │  │ One bonus per Hoody account and per GitHub account.                                      │
- Referrals             │  └──────────────────────────────────────────────────────────────────────────────────────────┘
- Keys and tokens       │
- API                   │
- Notifications      26 │  Server subscriptions
- Account               │  Pay, upgrade or change when a server renews. What happens when auto-renew is off
-                       │
- + Rent servers        │  / Search                   State ▾                                    4 servers  [↻ Refresh]
- Guide                 │
- Support             2 │    Server             State                       Price Auto-renew
-                       │    Plus server        ● Setting up            $10.00/mo [■ on ] On                          ⋯
-hub.example.test       │                                                                 Your account i…
+                       │  │ [Claim bonus] GitHub account: @octocat                                                   │
+                       │  │ One bonus per Hoody account and per GitHub account.                                      │
+Account                │  └──────────────────────────────────────────────────────────────────────────────────────────┘
+▌Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │  Your servers
+ API                   │  Dedicated servers don’t auto-renew. Adding funds alone won’t extend a rental. Turning on
+ Notifications      26 │  plan auto-renew is free. At renewal we use referral credit, then your wallet balance. If
+ Account               │  it’s off or funds run short, the server stops.
+                       │  What happens when auto-renew is off
+ + Rent servers        │
+ Guide                 │  / Search                   Filters ▾                                  6 servers  [↻ Refresh]
+ Support             2 │
+                       │    DE Bright Lynx                                          ✗ On hold                [Pay now]
+hub.example.test       │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

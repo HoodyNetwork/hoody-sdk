@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                               ◆ Lab ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+▌Home                  │  Good morning, Ada                                                          [i What is Hoody?]
+ Computers             │  ■ Lab
+ Files                 │
+ Bots                  │  │ ! Could not check your account's setup                                Check again  Details
+ Email                 │
+ Domains               │  · Lab has no computers yet
+ Board                 │    Each realm has its own computers. Get one for
+ Demo                  │    this realm, or show all your realms.
+ Vault                 │     Get a computer   [Show all realms]
+                       │
+On this computer       │  ── Bots ───────────────────────── View all › ─ ── Billing ────────────────────── View all › ─
+ Programs              │  · No Bots yet · New Bot                        $0.00
+ Schedules             │                                                 Wallet balance
+ Scripts               │                                                 · No plan subscriptions. · [Add funds]
+ Logs                  │
+ Tunnels               │  ── Notifications ──────────────── View all › ─ ── Email ──────────────────────── View all › ─
+ Notes                 │  ✗ Computer atlas stopped           19 days ago · No mailbox yet · Create mailbox
+ AI                    │  ✓ Payment received for borealis    19 days ago
+ VMs                   │  ! Server cedar rental ends in 3 days
+                       │    19 days ago
+                       │  ✓ Computer dune is running         19 days ago
+                       │  Mark all read
+                       │
+                       │  ── Your realms ─────────────────────────────── ── Shortcuts ───────────────── All shortcuts ─
+                       │  Each realm is a separate space. Pick one to    Ctrl+K  Search or jump to anything
+Account                │  see only its computers.                        ?       Show this list
+ Plans & Billing       │   □ All realms                                  [       Expand or collapse the sidebar
+ Referrals             │   ■ Personal                       3 computers  g c     Computers
+ Keys and tokens       │   ■ Acme client                    3 computers  c       Customize this page
+ API                   │   ■ Lab                  Showing · 2 computers
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

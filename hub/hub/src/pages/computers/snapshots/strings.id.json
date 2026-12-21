@@ -125,7 +125,7 @@
   "row.busy": "Tunggu sampai perubahan di atas selesai.",
   "take.heldReason": "Periksa dahulu snapshot yang mungkin sudah diambil.",
   "take.fullReason": "Komputer ini sudah mencapai batas snapshot. Hapus satu dulu.",
-  "glance.title": "Sekilas",
+  "glance.title": "Ringkasan cadangan",
   "glance.kept": "Snapshot tersimpan",
   "glance.kept.max": "{{count}} dari {{max}}",
   "glance.kept.noMax": "{{count}}",

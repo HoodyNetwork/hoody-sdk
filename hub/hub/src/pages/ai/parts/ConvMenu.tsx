@@ -11,6 +11,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { agent, hostEnv, type Target } from '@core';
 import { ActionMenu, isActive, showToast, useStrings, useWhy, type ConversationSource, type FaqItem, type TurnItems } from '@kit';
+import { liveTarget } from '../liveTarget';
 import { AutoReviewDialog } from './AutoReviewDialog';
 import { attemptKey, closeAttempts, type CloseAttempts } from './closeAttempts';
 import { CloseDialog } from './CloseDialog';
@@ -81,8 +82,13 @@ export function ConvMenu({ source, target, onRenamed, onClosed, onDeleted, forkW
   const fork = useForkWhole();
   const snap = useSyncExternalStore(source.subscribe, source.snapshot, source.snapshot);
   const ref = 'sid' in source.ref ? source.ref : null;
-  const calls = useMemo<agent.SessionApi | null>(() => api ?? (target ? agent.sessionApi(target) : null), [api, target]);
-  const reviewCalls = useMemo<agent.AutoReviewApi | null>(() => reviewApi ?? (target ? agent.autoReviewApi(target) : null), [reviewApi, target]);
+  // One set of calls per computer (its ids), on its live target: core rebuilds the Target when the computer moves to another
+  // routing node, and the calls then reach it there instead of being rebuilt under an open dialog.
+  const pid = target?.project.id, cid = target?.container.id;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- one set of calls per computer (the target object may be rebuilt)
+  const calls = useMemo<agent.SessionApi | null>(() => api ?? (target ? agent.sessionApi(liveTarget(target)) : null), [api, pid, cid]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- one set of calls per computer (the target object may be rebuilt)
+  const reviewCalls = useMemo<agent.AutoReviewApi | null>(() => reviewApi ?? (target ? agent.autoReviewApi(liveTarget(target)) : null), [reviewApi, pid, cid]);
   // The chat and computer this menu acts on now: an attempt, and the dialog, belong to the key they were made for.
   const targetId = target?.container.id ?? (api ? 'api' : '');
   const key = ref ? attemptKey({ computer: ref.computer, realm: ref.realm, sid: ref.sid, target: targetId }) : null;

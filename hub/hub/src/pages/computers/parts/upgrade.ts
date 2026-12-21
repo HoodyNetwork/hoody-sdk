@@ -3,7 +3,7 @@
 // a whole machine never (nothing bigger is sold for it). The kit UpgradeLink still decides who may see it.
 import { upgradeProminence, type UpgradeAvailable, type UpgradeProminence } from '@kit';
 import type { LaneReading } from '@core';
-import { serverFull, serverKey, serverLabel } from '../logic';
+import { serverFull, serverKey } from '../logic';
 import type { Computer, Server } from '../types';
 
 export interface Upgrade {
@@ -36,8 +36,11 @@ export function aiUpgrade(lanes: LaneReading[]): Upgrade {
 export function serverOf(c: Computer, servers: readonly Server[] | undefined): Server | undefined {
   if (!servers) return undefined;
   const key = serverKey(c);
-  const name = serverLabel(c).name;
-  return servers.find((x) => x.id === key) ?? (name ? servers.find((x) => x.name === name) : undefined);
+  if (!key || c.server_expired) return undefined;
+  const live = servers.filter((s) => !['terminated', 'expired'].includes(s.status));
+  if (c.server_id || c.server?.id) return live.find((x) => x.id === key);
+  const matches = live.filter((x) => x.name === key);
+  return matches.length === 1 ? matches[0] : undefined;
 }
 
 /** A computer's size upgrade is its server's: the server's room rule, turned near by the computer's own

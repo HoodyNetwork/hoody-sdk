@@ -29,7 +29,7 @@ for (const width of [1440, 390]) {
     test('Servers: grouped cards, whole titles, no sideways scroll; Computers follows the choice', async ({ page }) => {
       await gotoHub(page, '/computers/servers', { state: 'serversKinds' });
       const servers = page.getByRole('table', { name: 'Servers' });
-      await expect(servers.getByText('n12', { exact: true })).toBeVisible();
+      await expect(servers.getByText('Swift Otter', { exact: true })).toBeVisible();
       await choosePresentation(page.locator('#hub-main'), 'cards');
       await expect(servers).toHaveAttribute('role', 'table');
       await toolbarFits(servers);

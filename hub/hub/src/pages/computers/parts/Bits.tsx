@@ -9,19 +9,18 @@ export { RealmDot } from './RealmDot';
 import { Button, ComputerMark, IconButton, Tag, TextButton, Tooltip, Popover, StatusPill, StatusToggle, useStrings, openOutside, type IconName, type Tone } from '@kit';
 import type { ReactNode } from 'react';
 import { useCan } from '@core';
-import { access, bucket, serverLabel } from '../logic';
+import { access, bucket, serverLabel, sizeText } from '../logic';
+import { FactSep } from './FactSep';
 import strings from '../strings.en.json';
 import type { Computer, Realm } from '../types';
 import s from './parts.module.css';
 import { useServerName } from './useServerName';
 
-/** The computer's server: `name` (its own name, which the caller resolves: serverShown, useServerName), else the row's
- *  server name; its flag and, with `place`, its city. With `cityOnly`, prefers the city and keeps the node code for
- *  a tooltip when present. Display only: it reads nothing. */
+/** The resolved display label and flag. Keep a city out of the secondary text if the fallback already includes it. */
 export function ServerLabel({ computer, place = true, cityOnly = false, name }: { computer: Computer; place?: boolean; cityOnly?: boolean; name?: string }) {
   const sv = { ...serverLabel(computer), ...(name !== undefined ? { name } : {}) };
   const city = sv.place ? sv.place.split(',')[0]?.trim() : '';
-  if (cityOnly && city) {
+  if (cityOnly && city && !sv.name) {
     const label = (
       <span className={s.serverLabel}>
         <Flag cc={sv.cc}>
@@ -29,7 +28,7 @@ export function ServerLabel({ computer, place = true, cityOnly = false, name }: 
         </Flag>
       </span>
     );
-    return sv.name ? <Tooltip content={sv.name}>{label}</Tooltip> : label;
+    return label;
   }
   // No name known (a paid plan's server before its own name is read): its place alone, when shown and known.
   if (!sv.name && !(place && sv.place)) return null;
@@ -37,8 +36,8 @@ export function ServerLabel({ computer, place = true, cityOnly = false, name }: 
     <span className={s.serverLabel}>
       <Flag cc={sv.cc}>
         <span>
-          {sv.name}
-          {place && sv.place ? <span className={s.faint}>{sv.name ? ` · ${sv.place}` : sv.place}</span> : null}
+          <bdi>{sv.name}</bdi>
+          {place && sv.place && !sv.name.split(' · ').includes(sv.place) ? <span className={s.faint}>{sv.name ? ` · ${sv.place}` : sv.place}</span> : null}
         </span>
       </Flag>
     </span>
@@ -47,8 +46,14 @@ export function ServerLabel({ computer, place = true, cityOnly = false, name }: 
 
 /** ServerLabel for one computer shown alone (the widget): it resolves the server's own name itself (useServerName). A
  *  list resolves the names once for all its rows and passes `name`. */
-export function OwnServerLabel({ computer, place = true, cityOnly = false }: { computer: Computer; place?: boolean; cityOnly?: boolean }) {
-  return <ServerLabel computer={computer} place={place} cityOnly={cityOnly} name={useServerName(computer)} />;
+export function OwnServerLabel({ computer, place = true, cityOnly = false, withSize = false }: { computer: Computer; place?: boolean; cityOnly?: boolean; withSize?: boolean }) {
+  const t = useStrings(strings);
+  const { name, size } = useServerName(computer);
+  const specs = withSize && sizeText(size, t);
+  return <>
+    <ServerLabel computer={computer} place={place} cityOnly={cityOnly} name={name} />
+    {specs && <><FactSep /><span className={s.faint}>{specs}</span></>}
+  </>;
 }
 
 /** A realm's dot and name as one press (RealmChips with `open`, RealmsLine with Manage): it opens the computer's Realms

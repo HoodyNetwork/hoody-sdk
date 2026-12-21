@@ -96,7 +96,8 @@ export function settleEvent(kind: CheckoutKind, r: Change<SendData>, phase: 'sen
           ? (upgradeWords(refusalFromCode(r.code)) ?? { word: { k: 'up.refused' } as Word })
           : (attemptWords(refusalFromCode(r.code), kind === 'pay') ?? { word: { k: 'buy.refused' } as Word });
       // A refused location or billing term goes back to the review too: its picker is where the person chooses another.
-      if (refusal.requote || refusal.funds || refusal.gone || refusal.region || refusal.term) {
+      // So does a reservation's renewal price to confirm: its auto-renew box shows the price.
+      if (refusal.requote || refusal.funds || refusal.gone || refusal.region || refusal.term || refusal.renew) {
         return {
           type: 'refused',
           word: refusal.word,

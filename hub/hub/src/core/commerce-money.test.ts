@@ -1164,7 +1164,7 @@ describe('parity: the buy / Pay now top-up continuation (legacy writeResume / wr
     const snap = { local: Object.fromEntries(Object.entries(localStorage)), session: { hub_buy_resume: sessionStorage.getItem('hub_buy_resume')! } };
     tabFor({ local: snap.local, session: snap.session });
     const m = readBuyResume() as { pay: string };
-    expect(m).toMatchObject({ user: UA, pay: 'x1', title: 'Starter', name: 'paid-aaaaaaaaaaaaaaaaaaaaaaaa', paid_through: sub.paid_through, holdDays: 7 });
+    expect(m).toMatchObject({ user: UA, pay: 'x1', title: 'Starter', name: 'Starter', paid_through: sub.paid_through, holdDays: 7 });
     const a = createAttempt('pay', { sub: { id: m.pay } }, { resumed: true });
     await a.quote();
     expect(sessionStorage.getItem('hub_buy_resume')).toBeNull();

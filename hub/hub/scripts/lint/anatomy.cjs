@@ -248,6 +248,12 @@ const DEFAULT_REGISTRY = {
     // kit component -> { list prop: the option key drawn in the section while that option is picked } (kit/forms/more.tsx
     // RadioGroup Option.reveal): its Bands count in the section holding the group, the reveals of one group as the larger one
     optionReveals: { RadioGroup: { options: 'reveal' } },
+    // kit component -> its list prop of notes, each drawn as a flush Band (kit/data/GroupNotes.tsx) unless it is a plain note:
+    // no action, tone, icon or `of`, on a component without `named` (then a muted line, not a Band). Read through an inline
+    // array, a const, spreads, a condition (the larger side), a `.map` (one note: the larger of its returns) and a `.flatMap`
+    // (the notes of its larger returned list);
+    // an entry or a list the rule cannot read counts as one Band
+    noteBands: { GroupNotes: 'notes' },
     stepLists: ['StepList', 'Steps'],
   },
   // layout.explain / layout.explainGap: which pages are measured and what counts as a region of explanation text
@@ -317,7 +323,26 @@ const DEFAULT_REGISTRY = {
     listText: ['description', 'content', 'children', 'body', 'help', 'hint'],
     // shown by kind, never counted: notices (they have their own later rule), data leaves, labels and links (a SectionMenuItem's words
     // are a menu row's label, like a button's)
-    exempt: ['Band', 'OutcomeBanner', 'Outcome', 'HeldBand', 'PauseBand', 'ErrorState', 'ErrorDetails', 'DataTable', 'ItemList', 'ProblemList', 'Facts', 'StatStrip', 'Heading', 'PageHeader', 'Tabs', 'FaqLink', 'Faq', 'SectionMenuItem'],
+    // ReviewReports: the session's review reports (kit/agent/ReviewReports.tsx), a list the kit draws from the agent's data in the kit's
+    // own words, like the data leaves beside it
+    // ComputerReads: the kit's one notice of computer reads that failed (kit/data/ComputerReads.tsx; a notices slot type, and the
+    // readFailed pane state): its sentences are the kit's own per reason. What a page writes into it is not sunk with it: its
+    // `words` (the page's own sentence for a reason, exemptWords) are measured where the notice shows; a failure's `context`
+    // and `name` are its label and the computer's name, its action labels. GroupNotes (a list's notes about its computers) is
+    // NOT exempt: each note's `text` is read (noteLists)
+    exempt: ['Band', 'OutcomeBanner', 'Outcome', 'HeldBand', 'PauseBand', 'ComputerReads', 'ErrorState', 'ErrorDetails', 'DataTable', 'ItemList', 'ProblemList', 'Facts', 'StatStrip', 'Heading', 'PageHeader', 'Tabs', 'FaqLink', 'Faq', 'SectionMenuItem', 'ReviewReports'],
+    // an exempt kit component -> its props that hold the page's own sentences, a record of exclusive ones keyed by reason (one
+    // shows at a time, so the longest counts in the region the component shows in). Read like any text through a const, a prop,
+    // an argument, a condition or a local function's returns; the first object literal on that path is the record, a spread
+    // or computed key in it a gap, and any other form is text as usual (one the rule cannot read is a gap, never a silent zero)
+    exemptWords: { ComputerReads: ['words'] },
+    // the same record as a key of a pane's inline state (paneState): `{ kind: 'readFailed', failures, words }`
+    stateWords: ['words'],
+    // kit component -> { list prop: the entry keys that are explanation }: the list is read entry by entry, as a MenuList is
+    // (an inline array, a never-changed const, spreads and conditional spreads), every entry shown together; the other keys
+    // are labels, names or data (a note's action, its tone, the computer it is about). A list or entry the rule cannot read is
+    // a gap. GroupNotes `notes` (kit/data/GroupNotes.tsx): each note's sentence
+    noteLists: { GroupNotes: { notes: ['text'] } },
     exemptTags: ['a', 'button', 'label', 'summary', 'option', 'th', 'td', 'code', 'kbd', 'svg', 'title', 'script', 'style', 'input', 'select', 'textarea', 'pre'],
     // banner: the page-level notices of DetailPage and ListDetailPage, read like children (a Band in it stays exempt)
     // next: Verdict's muted next-action line, read like its sentence
@@ -1031,6 +1056,8 @@ const HEADING = /^h[1-6]$/;
 const LANDMARKS = new Set(['section', 'header', 'footer', 'aside', 'nav', 'article', 'hr']);
 const TEXT_PARENTS = new Set(['p', 'div', 'span', 'li', 'strong', 'em', 'small', 'label']);
 const STATE_COMPONENTS = new Set(['EmptyState', 'ErrorState', 'Skeleton']);
+// the read-failure notice (kit/data/ComputerReads.tsx): a notice above rows that still work, a state when it is a section's whole body
+const READ_NOTICES = new Set(['ComputerReads']);
 const TRANSPARENT = new Set(['Suspense', 'Fragment', 'StrictMode', 'Activity', 'ErrorBoundary']);
 const INTERACTIVE = new Set(['a', 'button', 'input', 'select', 'textarea', 'summary', 'details', 'iframe', 'object', 'embed', 'foreignObject']);
 const SPACING_PROP = /^(?:margin|padding|gap|rowGap|columnGap)/;
@@ -1444,7 +1471,7 @@ function scanUncached(files, opts = {}) {
           return 0;
         }
         if (isKitDef(a, D.bandHosts)) return 0;
-        return (ts.isJsxElement(u) ? kids(u, depth) : 0) + revealBands(a, depth);
+        return (ts.isJsxElement(u) ? kids(u, depth) : 0) + revealBands(a, depth) + noteBands(a, depth);
       }
       if (ts.isJsxFragment(u)) return kids(u, depth);
       if (ts.isJsxExpression(u)) return u.expression ? ofNode(u.expression, depth + 1) : 0;
@@ -1521,6 +1548,56 @@ function scanUncached(files, opts = {}) {
         if (at) n += optList(attrExpr(at), key, depth + 1, 0);
       }
       return n;
+    };
+    // a kit note list (D.noteBands: GroupNotes `notes`): each note is a flush Band, but a plain one (no action, tone, icon or `of`)
+    // on a component without `named`. Every note shows at once, so a list counts the sum; a condition the larger side; a `.map`
+    // one note (the larger of its returns), a `.flatMap` the notes of its larger returned list (its real length where readable).
+    // An entry or a list the rule cannot read counts as one Band
+    const BAND_KEYS = ['action', 'tone', 'icon', 'of'];
+    const noteEntry = (e, named, depth, hops) => {
+      if (spent(depth)) return 0;
+      const u = unparen(e);
+      if (u && ts.isIdentifier(u) && hops < 2) {
+        const init = constInit(u);
+        return init ? noteEntry(init, named, depth + 1, hops + 1) : 1;
+      }
+      if (u && ts.isConditionalExpression(u)) return Math.max(noteEntry(u.whenTrue, named, depth + 1, hops), noteEntry(u.whenFalse, named, depth + 1, hops));
+      if (!u || !ts.isObjectLiteralExpression(u)) return 1;
+      if (named) return 1;
+      const keyed = u.properties.some((pr) => !(ts.isPropertyAssignment(pr) || ts.isShorthandPropertyAssignment(pr)) || BAND_KEYS.includes(ts.isShorthandPropertyAssignment(pr) ? pr.name.text : propKey(pr.name)));
+      return keyed ? 1 : 0;
+    };
+    const noteList = (e, named, depth, hops) => {
+      if (spent(depth)) return 0;
+      const u = unparen(e);
+      if (!u || (ts.isIdentifier(u) && u.text === 'undefined') || ts.isVoidExpression(u) || u.kind === ts.SyntaxKind.NullKeyword) return 0;
+      if (ts.isIdentifier(u)) {
+        const init = hops < 2 ? constInit(u) : undefined;
+        return init ? noteList(init, named, depth + 1, hops + 1) : 1;
+      }
+      if (ts.isConditionalExpression(u)) return Math.max(noteList(u.whenTrue, named, depth + 1, hops), noteList(u.whenFalse, named, depth + 1, hops));
+      if (ts.isArrayLiteralExpression(u)) return u.elements.reduce((n, x) => n + (ts.isSpreadElement(x) ? noteList(x.expression, named, depth + 1, hops) : noteEntry(x, named, depth + 1, hops)), 0);
+      if (ts.isCallExpression(u) && ts.isPropertyAccessExpression(u.expression) && /^(map|flatMap)$/.test(u.expression.name.text)) {
+        const cb = u.arguments[0] && unparen(u.arguments[0]);
+        if (!cb || !(ts.isArrowFunction(cb) || ts.isFunctionExpression(cb))) return 1;
+        const flat = u.expression.name.text === 'flatMap';
+        const rets = ts.isExpression(cb.body) ? [cb.body] : returnsOf(cb);
+        return Math.max(0, ...rets.map((r) => (flat ? noteList(r, named, depth + 1, hops) : noteEntry(r, named, depth + 1, hops))));
+      }
+      return 1;
+    };
+    const noteBands = (a, depth) => {
+      const nb = D.noteBands || {};
+      const comp = Object.keys(nb).find((c) => isKitDef(a, [c]));
+      if (!comp) return 0;
+      const props = a.op.attributes.properties;
+      // a spread may set the list or `named`: one Band at least
+      if (props.some((p) => ts.isJsxSpreadAttribute(p))) return 1;
+      const namedAt = props.find((p) => ts.isJsxAttribute(p) && attrName(p) === 'named');
+      const nv = namedAt && attrExpr(namedAt);
+      const named = !!namedAt && !(nv && unparen(nv) && unparen(nv).kind === ts.SyntaxKind.FalseKeyword);
+      const at = props.find((p) => ts.isJsxAttribute(p) && attrName(p) === nb[comp]);
+      return at ? noteList(attrExpr(at), named, depth + 1, 0) : 0;
     };
     const n = ts.isJsxElement(el) ? kids(el, 0) : 0;
     return { n, cut };
@@ -1871,6 +1948,117 @@ function scanUncached(files, opts = {}) {
       const fn = fnOfDef(b.file, b.def);
       if (fn) out.push(...rootsOfFn(b.file, fn, depth + 1, seen));
     }
+  }
+  /** A strict anatomy section of the kit (AnatomySection, SubSection, the strict Section). */
+  const isStrictSection = (g) => !!(g && g.binding && g.binding.kit && g.binding.file && g.binding.file.startsWith(reg.strictDir) && reg.strictSections.includes(g.binding.def));
+  /** A local component that hands its own `children` (destructured, or `props.children`) to a strict section as that section's
+   *  children. */
+  function passesChildrenToSection(file, name) {
+    const fn = fnOfDef(file, name);
+    if (!fn || !fn.body) return false;
+    let yes = false;
+    const isChildren = (e) => {
+      const u = e && unparen(e);
+      return !!u && ((ts.isIdentifier(u) && u.text === 'children') || (ts.isPropertyAccessExpression(u) && u.name.text === 'children'));
+    };
+    const visit = (x) => {
+      if (yes) return;
+      if (ts.isJsxElement(x) && isStrictSection(facts(file, x)) && x.children.some((c) => ts.isJsxExpression(c) && isChildren(c.expression))) yes = true;
+      else ts.forEachChild(x, visit);
+    };
+    visit(fn.body);
+    return yes;
+  }
+  /** The anatomy section whose whole body element `n` is: the only child of a strict section, reached through a JSX
+   *  expression, a condition's branch, the right side of `&&` or parentheses, or the only child of a local component that hands
+   *  its children to one. Its tag as text, else null. */
+  function soleBodyHost(file, n) {
+    let x = n;
+    for (let guard = 0; guard < 16; guard++) {
+      const p = x.parent;
+      if (!p) return null;
+      if (ts.isParenthesizedExpression(p) || ts.isJsxExpression(p)) {
+        x = p;
+        continue;
+      }
+      if (ts.isConditionalExpression(p) && (p.whenTrue === x || p.whenFalse === x)) {
+        x = p;
+        continue;
+      }
+      if (ts.isBinaryExpression(p) && p.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken && p.right === x) {
+        x = p;
+        continue;
+      }
+      if (!ts.isJsxElement(p)) return null;
+      const kids = p.children.filter((c) => !(ts.isJsxText(c) && !/\S/.test(c.text)) && !(ts.isJsxExpression(c) && !c.expression));
+      if (kids.length !== 1 || kids[0] !== x) return null;
+      const g = facts(file, p);
+      if (isStrictSection(g)) return `<${g.binding.def}>`;
+      if (g.binding && !g.binding.kit && g.binding.origin === 'local' && g.binding.file && passesChildrenToSection(g.binding.file, g.binding.def)) return `<${g.binding.def}> (an anatomy section)`;
+      return null;
+    }
+    return null;
+  }
+  /** Inside a Widget, or inside a `state` attribute: where the kit holds a part's states itself. */
+  function inWidget(file, n) {
+    for (let p = n.parent; p; p = p.parent) {
+      if (ts.isJsxAttribute(p) && attrName(p) === 'state') return true;
+      if (isJsxEl(p) && isKitDef(facts(file, p), ['Widget'])) return true;
+    }
+    return false;
+  }
+  /** Whether an expression renders a kit state component (EmptyState, ErrorState, Skeleton) the rule counts anywhere in it, not
+   *  counting a function inside it, nor a state a Widget holds (a Widget's states are its own). */
+  function rendersState(file, e) {
+    let yes = false;
+    const visit = (x) => {
+      if (yes || ts.isFunctionLike(x)) return;
+      if (isJsxEl(x) && isKitDef(facts(file, x), ['Widget'])) return;
+      if (isJsxEl(x) && inKitNamed(facts(file, x), STATE_COMPONENTS)) yes = true;
+      else ts.forEachChild(x, visit);
+    };
+    visit(e);
+    return yes;
+  }
+  /** Element `n` is one alternative of what a part shows, and another alternative is a kit state: the other branch of a
+   *  condition `n` is a branch of renders a kit state, or `n` (through parentheses, a condition's branch, the right side of `&&`
+   *  and a fragment that draws no other element beside it) is a return of a function another of whose returns renders a kit
+   *  state, or the value assigned to a name (`body = <…/>`) that another assignment in the same function sets to a kit state. */
+  function besideStates(file, n) {
+    let x = n;
+    for (let guard = 0; guard < 16; guard++) {
+      const p = x.parent;
+      if (!p) return false;
+      if (ts.isParenthesizedExpression(p) || ts.isJsxExpression(p)) x = p;
+      // a fragment that also draws another element shows the notice above that content: a notice, not a state
+      else if (ts.isJsxFragment(p)) {
+        if (p.children.some((c) => c !== x && isJsxEl(c))) return false;
+        x = p;
+      } else if (ts.isConditionalExpression(p) && (p.whenTrue === x || p.whenFalse === x)) {
+        if (rendersState(file, p.whenTrue === x ? p.whenFalse : p.whenTrue)) return true;
+        x = p;
+      } else if (ts.isBinaryExpression(p) && p.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken && p.right === x) x = p;
+      else break;
+    }
+    const p = x.parent;
+    if (!p) return false;
+    let fn = p;
+    while (fn && !ts.isFunctionLike(fn)) fn = fn.parent;
+    if (!fn) return false;
+    if (ts.isReturnStatement(p) && p.expression === x) return returnsOf(fn).some((r) => r !== x && rendersState(file, r));
+    if (ts.isBinaryExpression(p) && p.operatorToken.kind === ts.SyntaxKind.EqualsToken && p.right === x && ts.isIdentifier(unparen(p.left))) {
+      const name = unparen(p.left).text;
+      let yes = false;
+      const visit = (y) => {
+        if (yes || (y !== fn && ts.isFunctionLike(y))) return;
+        if (y !== p && ts.isBinaryExpression(y) && y.operatorToken.kind === ts.SyntaxKind.EqualsToken && ts.isIdentifier(unparen(y.left)) && unparen(y.left).text === name && rendersState(file, y.right)) yes = true;
+        else if (ts.isVariableDeclaration(y) && ts.isIdentifier(y.name) && y.name.text === name && y.initializer && rendersState(file, y.initializer)) yes = true;
+        else ts.forEachChild(y, visit);
+      };
+      visit(fn.body || fn);
+      return yes;
+    }
+    return false;
   }
   function fnOfDef(file, name) {
     const info = P.infoOf(file);
@@ -2942,6 +3130,17 @@ function scanUncached(files, opts = {}) {
         if (!ok) ok = tableEmptyHome(file, n);
         if (!ok) hit(file, n, 'layout.state', `${f.binding.def} outside a Widget or a Section's state: data states come from the Section state renderer`);
       }
+      // the read-failure notice as a whole section body: the notice is the section's failed state, not its content. Above rows
+      // that still work it is a notice (anywhere); as the only content of an anatomy Section or SubSection (through a condition,
+      // `&&` or parentheses, or a local wrapper that hands its children to one) it is the section's `readFailed` state
+      if (consumer && inKitNamed(f, READ_NOTICES)) {
+        const host = soleBodyHost(file, n);
+        if (host) hit(file, n, 'layout.state', `${f.binding.def} as the whole body of ${host}: give the section state={{ kind: 'readFailed', failures, words }} (the kit draws the same notice)`);
+        // the same state where no section holds it: one of the alternatives of what a part shows (its returns, or the values one
+        // variable takes), beside a kit state the rule already counts (EmptyState, ErrorState, Skeleton). It replaces the content
+        // like them, and is debt like them until a kit holder with a `state` takes it (a Widget holds its own states)
+        else if (!inWidget(file, n) && besideStates(file, n)) hit(file, n, 'layout.state', `${f.binding.def} replaces the content beside kit states (EmptyState, ErrorState, Skeleton): no kit holder with a state yet`);
+      }
 
       // strict section without a state
       if (consumer && f.binding && f.binding.kit && f.binding.file && f.binding.file.startsWith(reg.strictDir) && reg.strictSections.includes(f.binding.def) && !hasStateAttr(f)) {
@@ -3367,7 +3566,8 @@ function scanUncached(files, opts = {}) {
       }
     };
     const gap = (m, node, why, file, kind) => m.gaps.push({ node, why, file, kind });
-    const branch = (m) => ({ len: 0, lead: false, trail: false, extra: 0, auth: false, gaps: m.gaps, isRoot: m.isRoot });
+    // `words`: the branch still reads a words record (walkWords): the first object literal it meets is the record
+    const branch = (m) => ({ len: 0, lead: false, trail: false, extra: 0, auth: false, gaps: m.gaps, isRoot: m.isRoot, words: m.words });
     /** content that is exempt by kind (a button, a Band, an action prop) is walked into a sink: the regions it holds still count, its own text does not */
     const sink = (m) => ({ len: 0, lead: false, trail: false, extra: 0, auth: false, gaps: [], isRoot: m.isRoot, sink: true });
     /** exclusive alternatives: the longest one is what shows; regions created in a branch are alternatives of each other */
@@ -4053,6 +4253,16 @@ function scanUncached(files, opts = {}) {
     const toSink = (ex, env, m) => {
       if (ex) walkExpr(ex, env, sink(m));
     };
+    /** a words record (X.exemptWords, X.stateWords) as text of region `m`: followed like any text, the first object literal on the
+     *  way is the record (its values exclusive), every gap on the way kept */
+    const walkWords = (ex, env, m) => {
+      if (!ex) return;
+      const b = { ...branch(m), words: true };
+      walkExpr(ex, env, b);
+      append(m, b);
+      m.auth = m.auth || b.auth;
+      m.extra += b.extra;
+    };
 
     /** the lookup of keys in a table as shown text (a FAQ answer read outside faq.ts is one hit per site; it replaces the answer's own text, other alternatives still count), missing keys are gaps */
     function emitKeys(m, table, names, node, env) {
@@ -4382,6 +4592,26 @@ function scanUncached(files, opts = {}) {
       if (ts.isCallExpression(e)) return walkCall(e, env, m, depth);
       if (ts.isSpreadElement(e)) return walkExpr(e.expression, env, m, depth + 1);
       if (ts.isPrefixUnaryExpression(e) || ts.isTypeOfExpression(e) || ts.isVoidExpression(e) || ts.isDeleteExpression(e)) return;
+      if (ts.isObjectLiteralExpression(e) && m.words) {
+        // a words record (walkWords): one sentence per reason, one reason shows at a time, so its values are alternatives (the
+        // longest counts); what a value holds is read as text again (no second record)
+        const vals = [];
+        for (const pr of e.properties) {
+          if (ts.isPropertyAssignment(pr)) {
+            if (ts.isComputedPropertyName(pr.name) && propKey(pr.name) === undefined) gap(m, pr, 'a computed key in a words record', env.file);
+            vals.push(pr.initializer);
+          } else if (ts.isShorthandPropertyAssignment(pr)) vals.push(pr.name);
+          else if (ts.isSpreadAssignment(pr)) gap(m, pr, 'a spread in a words record the rule cannot read', env.file);
+          else gap(m, pr, 'a method or accessor in a words record', env.file);
+        }
+        return alt(
+          m,
+          vals.map((v) => (b) => {
+            b.words = false;
+            walkExpr(v, env, b, depth + 1);
+          }),
+        );
+      }
       if (ts.isObjectLiteralExpression(e)) {
         // a record is data, not shown text; authored text it holds is still flagged, so a prop that is handed one is judged by what it carries
         // what the record cannot show (a gap in a member, a spread, a computed key) is kept: it is the record's gap
@@ -4881,7 +5111,14 @@ function scanUncached(files, opts = {}) {
       if (b.kit) {
         const name = b.def;
         if (exemptKit.has(name)) {
-          for (const entry of exprs.values()) for (const n of nodesOf(entry)) toSink(n.node, envFor(n, env), m);
+          // shown by kind, except the page's own sentences it is handed (X.exemptWords): those count where it shows
+          const own = (Object.hasOwn(X.exemptWords || {}, name) ? X.exemptWords[name] : X.exemptWords?.[b.pub]) || [];
+          // a spread the rule cannot read may hand it those sentences: a gap, never a silent zero
+          if (unknown && own.length) gap(m, el, 'a spread the rule cannot read', env.file);
+          for (const [an, entry] of exprs) {
+            if (own.includes(an)) eachAlt(entry, m, (en, mm) => (en.node ? walkWords(en.node, envFor(en, env), mm) : en.children ? walkChildren(en.children, envFor(en, env), mm) : undefined));
+            else for (const n of nodesOf(entry)) toSink(n.node, envFor(n, env), m);
+          }
           return walkChildren(childrenOf(el), env, sink(m));
         }
         // the region table's name: the declared one when the table knows it, else the exported one (a part exported under another
@@ -5009,7 +5246,11 @@ function scanUncached(files, opts = {}) {
               return;
             }
             // a MenuList prop: each entry's description / disabledReason is explanation, its other fields labels or data (a group's items read alike)
-            if (X.menus[name]?.includes(an)) {
+            // a note list (X.noteLists: GroupNotes `notes`) reads the same way, with its own text keys and no nested `items`
+            const isMenu = !!X.menus[name]?.includes(an);
+            const noteText = isMenu ? null : (Object.hasOwn(X.noteLists || {}, name) ? X.noteLists[name] : X.noteLists?.[rname])?.[an];
+            if (isMenu || noteText) {
+              const listText = isMenu ? X.menuText : noteText;
               const readList = (list, m, depth) => {
                 for (const bad of list.bad) gap(m, bad, `a ${an} entry the rule cannot read`, env.file);
                 for (const o of list.items) {
@@ -5020,8 +5261,8 @@ function scanUncached(files, opts = {}) {
                   const { map, unknown: unk } = objectMap(o, eenv);
                   if (unk) gap(m, o, `a spread or computed key in a ${an} entry the rule cannot read`, env.file);
                   for (const [key, val] of map) {
-                    if (key === 'items' && depth < 2) readMenu(val, m, depth + 1);
-                    else if (X.menuText.includes(key)) walkExpr(val, eenv, m);
+                    if (isMenu && key === 'items' && depth < 2) readMenu(val, m, depth + 1);
+                    else if (listText.includes(key)) walkExpr(val, eenv, m);
                     else toSink(val, eenv, m);
                   }
                 }
@@ -5199,18 +5440,35 @@ function scanUncached(files, opts = {}) {
             if (an === 'faq' && X.rootFaq.includes(name) && ownAttr(ex, f.op, an) && pageFaqOf(ex, eenv.file)) return toSink(ex, eenv, tgtm);
             // a pane's data state: the kit draws it as an EmptyState, so an inline object is a region of its own: its text props count as that
             // state's body does, its title and action are labels. A state the rule cannot see into (a variable, a call) is still unknown
-            if (an === 'state' && X.paneState.includes(name) && unparen(ex) && ts.isObjectLiteralExpression(unparen(ex))) {
-              const o = unparen(ex);
-              const tgt = newAcc(env.file, o, undefined, env);
-              const oenv = { ...eenv, depth: 0 };
-              const { map, unknown: unk } = objectMap(o, oenv);
-              // any spread is a gap, even one objectMap can follow: it reads the initializer, not a later write to a property of the object
-              if (unk || o.properties.some(ts.isSpreadAssignment)) gap(tgt, o, 'a spread or computed key in a state the rule cannot read', env.file);
-              for (const [key, val] of map) {
-                if (textProps.has(key)) walkExpr(val, oenv, tgt);
-                else toSink(val, oenv, tgt);
-              }
-              return;
+            // A condition between an inline state and nothing (`failed ? { kind: 'readFailed', … } : undefined`, either order) reads the
+            // same way, the empty side showing nothing. A state's `words` (X.stateWords: the readFailed state's own sentences per reason) count there too
+            const noState = (x) => !x || isUndefinedExpr(x) || x.kind === ts.SyntaxKind.NullKeyword;
+            const inlineState = (x, d = 0) => {
+              const u = unparen(x);
+              if (!u || d > 4) return false;
+              if (ts.isObjectLiteralExpression(u)) return true;
+              // one side nothing, the other an inline state (or such a condition again); two states side by side stay as before
+              if (!ts.isConditionalExpression(u) || hasJsx(u.condition)) return false;
+              const t1 = noState(unparen(u.whenTrue)), f1 = noState(unparen(u.whenFalse));
+              return t1 !== f1 && inlineState(t1 ? u.whenFalse : u.whenTrue, d + 1);
+            };
+            if (an === 'state' && X.paneState.includes(name) && inlineState(ex)) {
+              const readState = (x, mm) => {
+                const o = unparen(x);
+                if (noState(o)) return;
+                if (ts.isConditionalExpression(o)) return alt(mm, [(b) => readState(o.whenTrue, b), (b) => readState(o.whenFalse, b)]);
+                const tgt = newAcc(env.file, o, undefined, env);
+                const oenv = { ...eenv, depth: 0 };
+                const { map, unknown: unk } = objectMap(o, oenv);
+                // any spread is a gap, even one objectMap can follow: it reads the initializer, not a later write to a property of the object
+                if (unk || o.properties.some(ts.isSpreadAssignment)) gap(tgt, o, 'a spread or computed key in a state the rule cannot read', env.file);
+                for (const [key, val] of map) {
+                  if (textProps.has(key)) walkExpr(val, oenv, tgt);
+                  else if ((X.stateWords || []).includes(key)) walkWords(val, oenv, tgt);
+                  else toSink(val, oenv, tgt);
+                }
+              };
+              return readState(ex, tgtm);
             }
             // a prop the rule does not know: any authored text it carries is a gap (regions inside it still count where they are)
             const u = unparen(ex);

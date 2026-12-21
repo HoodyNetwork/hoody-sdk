@@ -50,6 +50,6 @@ describe('plan sizes', () => {
     expect(rows.find((r) => r.id === 'io')?.value).toBe('400 MiB/s');
     expect(rows.find((r) => r.id === 'net')?.value).toBe('500 Mbps');
     expect(rows.find((r) => r.id === 'cores')?.value).toBe('2');
-    expect(rows.find((r) => r.id === 'ai')?.value).toEqual({ k: 'plans.aiMult', v: { n: 4 } });
+    expect(rows.find((r) => r.id === 'ai')?.value).toEqual({ k: 'plans.aiMultStandard', v: { n: 4 } });
   });
 });

@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Plans & Billing            ! Wallet $42.50  Low · 1 unpaid server   Add funds
+ Your billing details, invoices and receipts.
+  Plans   Bare metal   Wallet & usage   Documents
+ ──────────────────────────────────────━━━━━━━━━━━─────────────────────────────
+ │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)     [Pay now]
+ ⇗ Billing details, document details and PDFs, new invoices and replacements
+ are in the web Hub: open Plans & Billing there and select Documents.
+ [c Copy link] [r QR code]
+ https://hub.example.test/auth/home#/billing
+
+
+ Documents
+ Invoices for purchases, receipts for top-ups and credit notes.
+
+ · No documents yet
+   Invoices and receipts appear here after a purchase or a top-up.
+
+
+
+
+
+
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

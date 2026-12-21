@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Plans & Billing                           ! Wallet $42.50  Low · 1 unpaid server  [Add funds]
+ Computers             │  Your computers run on a server. A larger plan lets you run more of them
+ Files                 │  or give each one more power.
+ Bots                  │
+ Email               3 │   Plans   Bare metal   Wallet & usage   Documents
+ Domains               │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
+ Board                 │  │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)                    [Pay now]
+ Demo                  │
+ Vault                 │  (•) Buy a new server  ( ) Upgrade a server 2  Manage servers and renewals                   █
+                       │                                                                                              █
+On atlas ▾             │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+ Programs              │  │ ✦ Recommended · 2 on this plan                                                           │█
+ Schedules             │  │ Plus                                                                                     │█
+ Scripts               │  │ $10 / month                                                                              │█
+ Logs                  │  │ Paid monthly from your wallet                                                            │
+ Tunnels               │  │                                                                                          │
+ Notes                 │  │                      │                      │                     │                      │
+ AI                    │  │ 3                    │ 6 GB                 │ 75 GB               │ up to 50 Mbps        │
+ VMs                   │  │ vCPU                 │ Memory               │ Disk                │ Network              │
+                       │  │                      │                      │                     │                      │
+                       │  │                                                                                          │
+                       │  │ Host a site or keep a bot running.                                                       │
+                       │  │ Up to 12 computers                                                                       │
+                       │  │ @ 10 mailboxes · 50 emails a day                                                         │
+                       │  │ ✓ Email on your own domain: you@yourdomain.com                                           │
+Account                │  │ ✦ Included Hoody AI                                                                      │
+▌Plans & Billing       │  │ 25 Bot URLs to share your Bots                                                           │
+ Referrals             │  │ 50 custom URLs for sites and domains                                                     │
+ Keys and tokens       │  │ 25 snapshots per computer                                                                │
+ API                   │  │ DE FI SG 3 locations                                                                     │
+ Notifications      26 │  │                                                                                          │
+ Account               │  │ The lowest monthly rate among these plans.                                               │
+                       │  │                                                                                          │
+ + Rent servers        │  │                                                                           Choose Plus →  │
+ Guide                 │  └──────────────────────────────────────────────────────────────────────────────────────────┘
+ Support             2 │
+                       │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
+hub.example.test       │  │ Shared server · 2 on this plan                                                           │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

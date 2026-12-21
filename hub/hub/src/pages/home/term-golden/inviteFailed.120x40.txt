@@ -9,32 +9,32 @@
  Demo                  │  ┃                                                                                           █
  Vault                 │  ✗ That code didn’t work. Check it and try again.  Redeem code                               █
                        │                                                                                              █
-On this computer       │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Programs              │  Your own computers in the cloud, each with an                                       [× Hide]█
- Schedules             │  AI agent. Reach them from anywhere.                                                         █
- Scripts               │                                                                                              █
- Logs                  │  ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]                             █
- Tunnels               │  https://hub.example.test/auth/home?realm=all#/onboarding                                    █
- Notes                 │                                                                                              █
- AI                    │  Open-source SDK and CLI                                                                     █
+On this computer       │  Choose a shared plan to get started, or rent a whole server with bare                       █
+ Programs              │  metal.                                                                                      █
+ Schedules             │  [View shared plans] [Bare metal] [Add funds]                                                █
+ Scripts               │  Adding funds tops up your wallet. Choose a server separately.                               █
+ Logs                  │                                                                                              █
+ Tunnels               │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Notes                 │  Your own computers in the cloud, each with an                                       [× Hide]█
+ AI                    │  AI agent. Reach them from anywhere.                                                         █
  VMs                   │                                                                                              █
+                       │  ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]                             █
+                       │  https://hub.example.test/auth/home?realm=all#/onboarding                                    █
+                       │                                                                                              █
+                       │  Open-source SDK and CLI                                                                     █
+                       │                                                                                              █
                        │  [Star on GitHub]                                                                            █
-                       │                                                                                              █
-                       │  ────────────────────────────────────────────────────────────────────────────────────────────█
-                       │  HOW HOODY FITS TOGETHER                                                                     █
-                       │                                                                                              █
-                       │  1. Realms                                                                                   █
-Account                │     Separate spaces for work, a client or a project. The menu at the top picks one.          █
- Plans & Billing       │                                                                                              █
- Referrals             │  2. Computers                                                                                █
- Keys and tokens       │     Real Linux machines that you own, each with its own address.                             █
- API                   │                                                                                              █
- Notifications      26 │  3. On each computer                                                                         █
- Account               │     Programs at their own link, a terminal, scripts, schedules and an AI agent that works    █
-                       │     there.                                                                                   █
- + Rent servers        │                                                                                              █
- Guide                 │  4. Bots                                                                                     █
- Support             2 │     Assistants that work on your computers, reached by link, Telegram, Slack, Discord or the █
-                       │     API. They can ask you before risky steps.
-hub.example.test       │
+Account                │                                                                                              █
+ Plans & Billing       │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Referrals             │  HOW HOODY FITS TOGETHER                                                                     █
+ Keys and tokens       │                                                                                              █
+ API                   │  1. Realms                                                                                   █
+ Notifications      26 │     Separate spaces for work, a client or a project. The menu at the top picks one.          █
+ Account               │                                                                                              █
+                       │  2. Computers
+ + Rent servers        │     Real Linux machines that you own, each with its own address.
+ Guide                 │
+ Support             2 │  3. On each computer
+                       │     Programs at their own link, a terminal, scripts, schedules and an AI agent that works
+hub.example.test       │     there.
  Typing · Esc leaves the field · Ctrl+K commands

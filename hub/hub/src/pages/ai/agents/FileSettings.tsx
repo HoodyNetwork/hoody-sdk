@@ -115,12 +115,14 @@ export function AgentFileSettings({ name, productOwned, blocked = false, onSaved
   const t = useStrings(strings);
   const computer = useCurrentComputer();
   // The place the rows opened in. With no computer there is no place to keep an attempt for: the rows keep their own.
-  const [scope] = useState(() => {
-    const c = capture(computer);
-    const p = c.target?.project?.id, k = c.target?.container?.id, r = realm ?? c.realm;
-    return p && k && r ? [c.account ?? '', p, k, r, name].join('\u0000') : null;
-  });
-  const api = useMemo(() => given ?? agentSourceApi(name, realm ? { realm } : {}), [given, name, realm]);
+  const [opened] = useState(() => capture(computer));
+  const scope = useMemo(() => {
+    const p = opened.target?.project?.id, k = opened.target?.container?.id, r = realm ?? opened.realm;
+    return p && k && r ? [opened.account ?? '', p, k, r, name].join('\u0000') : null;
+  }, [opened, realm, name]);
+  // Every call goes to that place, never to the computer shown at the call: a Check again after a switch reads the file the save went to.
+  // (The realm stays the given one, or the context's at the call, as before: only the computer was ever taken from the wrong place.)
+  const api = useMemo(() => given ?? agentSourceApi(name, { ...(opened.target ? { target: opened.target } : {}), ...(realm ? { realm } : {}) }), [given, name, realm, opened]);
   const attempt = useMemo<Attempt>(() => {
     const own = (): Attempt => ({ store: createSourceStore({ api }), row: null, host: null });
     // Requests a test gives belong to that test's rows alone.

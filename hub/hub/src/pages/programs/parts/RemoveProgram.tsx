@@ -174,11 +174,14 @@ export function useRemoveProgram({ part, target, rows, refetch, blocked: blocked
 }
 
 /** The confirm (a plain danger confirm: a program is not a computer, so no name is typed). */
-export function RemoveDialog({ api, computer }: { api: RemoveApi; computer: string }) {
+/** `rowKey`: the program whose inspector draws the dialog. An ask made for another program is never drawn here, not
+ *  even for the one render before the page cancels it (Back to another program). */
+export function RemoveDialog({ api, computer, rowKey }: { api: RemoveApi; computer: string; rowKey: string }) {
   const t = useStrings(strings);
+  const asked = api.asked && api.asked.key === rowKey ? api.asked : null;
   // The words stay those of the last ask while the dialog closes (it is never drawn without its title).
-  const last = useRef(api.asked);
-  if (api.asked) last.current = api.asked;
+  const last = useRef(asked);
+  if (asked) last.current = asked;
   const a = last.current;
   const v = { name: a?.name || t('unnamed'), computer };
   return (
@@ -186,7 +189,7 @@ export function RemoveDialog({ api, computer }: { api: RemoveApi; computer: stri
       overlayId="programs-remove"
       confirmIcon="trash"
       consequenceIcons={a?.running ? ['stop', 'trash'] : ['trash']}
-      isOpen={api.asked !== null}
+      isOpen={asked !== null}
       onOpenChange={(open) => !open && api.cancel()}
       title={a ? t('rm.title', v) : ''}
       body={a ? (computer ? t('rm.body', v) : t('rm.bodyHere', v)) : ''}

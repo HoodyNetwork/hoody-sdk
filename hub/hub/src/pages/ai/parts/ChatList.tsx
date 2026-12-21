@@ -11,7 +11,9 @@
 // The Hub never claims a definite "No chats". No row shows one neutral line ("No chats shown")
 // and Refresh; with rows, one generic notice ("Some chats may not be shown") and Refresh whenever coverage.logic
 // coverage() does not prove the list complete. Load more stays on the list.
-import { Band, Button, DataTable, EmptyState, GroupNotes, Icon, SegmentedControl, Tag, TextButton, agentSignedOut, formatRelative, useDataView, useGo, useListPane, useStrings, type DataViewOptions, type GroupNote, type TableGroup, type Translate, type ViewFilter } from '@kit';
+import { computerHandle } from '@core';
+import { links as computerLinks } from '../../computers/links';
+import { followPageLink, usePageLink, Band, Button, ComputerReads, DataTable, EmptyState, GroupNotes, Icon, SegmentedControl, Tag, TextButton, agentSignedOut, formatRelative, useDataView, useGo, useListPane, useStrings, type DataViewOptions, type ComputerReadFailure, type GroupNote, type TableGroup, type Translate, type ViewFilter } from '@kit';
 import { AgentSignIn, useAgentSignIn, type AgentSignInState, type SignInComp } from '@app/AgentSignIn';
 // eslint-disable-next-line no-restricted-imports -- column definitions for the kit DataTable, as every list page does
 import { createColumnHelper } from '@tanstack/react-table';
@@ -379,20 +381,39 @@ function AllList({ at, openKey, note: extra, scope, setScope }: ChatListProps & 
   const go = useGo();
   const columns = useChatColumns(t);
   const all = useAllChats(at);
+  const computerPage = usePageLink('computers');
   // One group per followed computer, the top-bar one first, every one shown, empty ones included.
   // Why a computer's chats may be missing is its own group's
   // first row (the kit's GroupNotes), with a Refresh for that computer where one can help. A read still out says so
   // only once that computer's own grace has run; a shown note stays while its Refresh reads again.
   const followed = all.followed ?? [];
   const shown = useGroupGapsShown(followed.map((c) => ({ id: c.id, gap: all.gapOf(c.id) })), at.realm);
+  // Actual rejections get one notice. A cap or a partial page is still a coverage note.
+  const empty = all.rows?.length === 0;
+  const failures: ComputerReadFailure[] = [];
+  const remaining = followed.filter((c) => {
+    const error = all.errorOf?.(c.id);
+    const gap = shown.get(c.id);
+    if (error) failures.push({ id: c.id, name: c.name, error, busy: all.busyOf?.(c.id), retry: () => all.refreshOf(c.id) });
+    else if (empty && gap?.kind === 'notRead' && gap.why !== 'cap') {
+      failures.push({
+        id: c.id, name: c.name, reason: gap.why,
+        action: computerPage && gap.why !== 'starting' ? {
+          label: t('group.openComputer'),
+          onPress: () => computerPage.kind === 'hub' ? go(computerLinks.item(computerHandle(c))) : followPageLink(computerPage, go),
+        } : undefined,
+      });
+    } else return true;
+    return false;
+  });
   const groups: TableGroup[] = followed.map((c) => {
-    const note = groupNote(t, c.name, shown.get(c.id), () => all.refreshOf(c.id));
-    return { id: c.id, label: c.name, showEmpty: true, ...(note ? { note } : {}) };
+    const note = all.errorOf?.(c.id) ? null : groupNote(t, c.name, shown.get(c.id), () => all.refreshOf(c.id));
+    return { id: c.id, label: c.name, showEmpty: !all.errorOf?.(c.id), ...(note ? { note } : {}) };
   });
   // No row at all: the table draws its empty state, no group, so each computer's note names it above the list.
   // Each names its computer; none carries a Refresh: the empty state's own Refresh re-reads every computer.
   const emptyNotes: GroupNote[] = all.rows !== undefined && all.rows.length === 0
-    ? followed.flatMap((c) => { const g = shown.get(c.id); return g ? [{ id: c.id, of: c.name, text: gapText(t, g) }] : []; })
+    ? remaining.flatMap((c) => { const g = shown.get(c.id); return g ? [{ id: c.id, of: c.name, text: gapText(t, g) }] : []; })
     : [];
   // Rename, Close and Delete: each row goes to ITS OWN computer (its group's), never the top bar's; a finished one reloads for that identity.
   // The AI FAQ's settle answer: a row's Rename, Close and Delete link it while their change waits.
@@ -427,7 +448,7 @@ function AllList({ at, openKey, note: extra, scope, setScope }: ChatListProps & 
   return (
     <>
       {all.readers}
-      {emptyNotes.length > 0 ? <div data-group-notes-empty=""><GroupNotes notes={emptyNotes} /></div> : null}
+      {emptyNotes.length || failures.length ? <div data-group-notes-empty=""><ComputerReads failures={failures} /><GroupNotes notes={emptyNotes} /></div> : null}
       <DataTable<ChatRow>
         label={t('list.label')}
         columns={columns}

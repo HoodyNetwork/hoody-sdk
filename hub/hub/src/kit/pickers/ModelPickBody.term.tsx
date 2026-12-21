@@ -99,25 +99,35 @@ export const ModelPickBody: typeof Web.ModelPickBody = (p) => {
   // Rows and their index: once per evidence. After a settled failure the caller's fallback rows stand in (can't tell,
   // usable with consent).
   const claudeEfforts = ev?.claude?.state === 'ok' ? ev.claude.value.efforts : undefined;
-  const ix = useMemo(() => {
-    if (!ev) return null;
-    if (ev.catalogue.state === 'ok') return indexPick(pickRows(pickBaseOf(ev, o, words), cat, { claudeEfforts }), fold);
-    if (ev.catalogue.state === 'failed')
-      return indexPick(
-        pickRows(
-          fallbackRows(o, null).map((r) => ({ spec: r.spec, label: r.label, providerId: r.provider, providerLabel: word, ready: 'unknown' as const, source: 'provider' as const, recommended: r.recommended })),
-          null,
-        ),
-        fold,
-      );
-    return null;
-  }, [ev, cat, o, words, claudeEfforts, fold, word]);
+  // A good read's rows take only the rules and the words (pickBaseOf), as on the web: the caller's value, offer, default
+  // and fallback never rebuild them.
+  const rowOptions: ViewOptions = useMemo(() => ({ rules: p.rules, purpose: p.purpose, value: '', providerWord: word, modelWord }), [p.rules, p.purpose, word, modelWord]);
+  const okIx = useMemo(
+    () => (ev && ev.catalogue.state === 'ok' ? indexPick(pickRows(pickBaseOf(ev, rowOptions, words), cat, { claudeEfforts }), fold) : null),
+    [ev, cat, rowOptions, words, claudeEfforts, fold],
+  );
+  const failedIx = useMemo(
+    () =>
+      failed
+        ? indexPick(
+            pickRows(
+              fallbackRows(o, null).map((r) => ({ spec: r.spec, label: r.label, providerId: r.provider, providerLabel: word, ready: 'unknown' as const, source: 'provider' as const, recommended: r.recommended })),
+              null,
+            ),
+            fold,
+          )
+        : null,
+    [failed, o, fold, word],
+  );
+  const ix = okIx ?? failedIx;
 
   const [filters, setFiltersState] = useState<PickFilters | null>(null);
   // The search typed while a read is failed (null: none): only the search applies then; the person's filters come back
   // with the next good read.
   const [failQuery, setFailQuery] = useState<string | null>(null);
-  const kept: PickFilters = filters ?? (ix && !failed ? openingFilters(ix, prefs) : NO_FILTERS);
+  // Kept between renders, as on the web (a fresh opening made every render a new view).
+  const opening = useMemo(() => (ix && !failed ? openingFilters(ix, prefs) : null), [ix, failed, prefs]);
+  const kept: PickFilters = filters ?? opening ?? NO_FILTERS;
   const f: PickFilters = failed ? { ...NO_FILTERS, query: failQuery ?? filters?.query ?? '' } : failQuery !== null ? { ...kept, query: failQuery } : kept;
   const query = f.query;
   const deferredQuery = useDeferredValue(query);
@@ -419,7 +429,7 @@ export const ModelPickBody: typeof Web.ModelPickBody = (p) => {
     </>
   );
   const failedBand = failed && (
-    <Band tone="warn" size="table" actions={retry}>
+    <Band tone="warn" size="table" error={ev?.catalogue.state === 'failed' ? ev.catalogue.err : undefined} actions={retry}>
       {kt('read.failed')}
     </Band>
   );

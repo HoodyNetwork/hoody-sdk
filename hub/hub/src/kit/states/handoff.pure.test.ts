@@ -4,6 +4,15 @@ import { declaredPaths, declaredRoute, handoffRoute, hasRepeatedKey, isHubRoute,
 const PAGES = ['/', '/schedules', '/vault', '/files', '/keys', '/ai', '/ai/f'];
 
 describe('handoff.pure', () => {
+  test('Billing carries just one fixed destination, never checkout context', () => {
+    const computer = { id: 'c0a7150000000000000000a1', name: 'atlas' };
+    const realm = '0123456789abcdef01234567';
+    const place = { realm, realms: [{ id: realm }], computer: computer.id };
+    const url = (s: string) => hubWebAddress('/billing?' + s, 'https://hub.example.com', place, ['/billing'], [computer]);
+    const safe = 'https://hub.example.com/auth/home#/billing';
+    for (const s of ['view=plans', 'view=servers', 'view=wallet', 'sheet=funds']) expect(url(s)).toBe(safe + '?' + s);
+    for (const s of ['view=plans&view=plans', 'sheet=funds#plans', 'view=servers&code=x', 'view=plans&sheet=funds', 'view=%70lans', 'plan=fam-plus']) expect(url(s)).toBe(safe);
+  });
   test('Get notified and its sections travel by their fixed names; nothing else below /notifications does', () => {
     const pages = [...PAGES, '/notifications'];
     const at = (to: string) => hubWebAddress(to, 'https://hub.example.com', undefined, pages);

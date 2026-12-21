@@ -2,13 +2,14 @@
 // the account menu's Leave and q do; it never signs the CLI out (term/shell/Menus.tsx).
 // The page never draws the web's "Sign out" (which would end the mount signed out and purge the kept keys from disk).
 // TermShell gives the page area its Leave
-// (term/shell/TermShell.tsx pageData) and termWords.json names the button with the account menu's word.
+// (term/shell/TermShell.tsx pageData); the button is the kit NoAccessState's `signOut`, whose terminal twin names it
+// with the account menu's word.
 //
 // | # | Behaviour | Test |
 // |---|---|---|
-// | 1 | Every page button that called sign-out reads the account menu's Leave word in the terminal | 'the words' |
+// | 1 | The kit's sign-out way out says Sign out on the web and the account menu's Leave word in the terminal | 'the words' |
 // | 2 | Notifications in an access-key session: the button reads Leave the Hub (no Sign out); its press quits the shell (or asks first), no sign-out runs | 'the press leaves' |
-// | 3 | The Notices view in an access-key session offers the same Leave (one SignOutAction, one mapping), never Sign out | 'notices leaves too' |
+// | 3 | The Notices view in an access-key session offers the same Leave (the same kit state), never Sign out | 'notices leaves too' |
 import { afterAll, beforeAll, expect, setDefaultTimeout, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -32,15 +33,10 @@ const SRC = path.resolve(import.meta.dir, '../..');
 // The web words, from the files: the imported tables carry the terminal's words once an app applied them.
 const disk = (name: string) => JSON.parse(readFileSync(path.join(SRC, name), 'utf8')) as Record<string, string>;
 const NOTIFICATIONS = 'pages/notifications/strings.en.json';
-const WEB_WORD = disk(NOTIFICATIONS)['token.signOut']!;
+// The kit state's words (kit/states/Recipes.tsx and Recipes.term.tsx): every page's access-key way out is that state.
+const KIT_STATES = 'kit/states/strings.en.json';
+const WEB_WORD = disk(KIT_STATES)['recipe.noAccess.signOut']!;
 const LEAVE = termShell['account.leave'];
-// The page keys whose button calls the shell data's signOut (SignOutAction in notifications/parts/SignOutAction.tsx,
-// vault/view.tsx and account/view.tsx).
-const SIGN_OUT_KEYS = [
-  [NOTIFICATIONS, 'token.signOut'],
-  ['pages/vault/strings.en.json', 'access.signOut'],
-  ['pages/account/strings.en.json', 'token.signOut'],
-] as const;
 
 let pages: readonly PageManifest[] = [];
 let session: TermSession | null = null;
@@ -71,10 +67,10 @@ async function until(ok: (f: string) => boolean, ms = 6000): Promise<string> {
 const flat = (f: string): string => f.replace(/\s+/g, ' ');
 
 test('the words', () => {
-  for (const [name, key] of SIGN_OUT_KEYS) {
-    expect({ name, key, web: disk(name)[key] }).toEqual({ name, key, web: 'Sign out' });
-    expect({ name, key, text: TERM_WORDS[name]?.[key] }).toEqual({ name, key, text: LEAVE });
-  }
+  expect(WEB_WORD).toBe('Sign out');
+  expect(disk(KIT_STATES)['recipe.noAccess.leave']).toBe(LEAVE);
+  // The terminal twin draws its own key, so no terminal word renames the web's.
+  expect(TERM_WORDS[KIT_STATES]?.['recipe.noAccess.signOut']).toBeUndefined();
 });
 
 test('the press leaves', async () => {

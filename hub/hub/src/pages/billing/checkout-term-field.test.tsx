@@ -101,8 +101,8 @@ describe('Upgrade: what to know before paying sits inside the summary card', () 
     const dialog = await screen.findByRole('dialog');
     await within(dialog).findByRole('button', { name: strings['up.confirm'] }, { timeout: 20000 });
     const card = within(dialog).getByRole('group', { name: strings['up.to'] });
-    expect(card.textContent).toContain(strings['up.downtime'].replace('{{server}}', 'n12'));
-    expect(card.textContent).toContain(strings['up.oneWay'].replace('{{server}}', 'n12'));
+    expect(card.textContent).toContain(strings['up.downtime'].replace('{{server}}', 'Swift Otter'));
+    expect(card.textContent).toContain(strings['up.oneWay'].replace('{{server}}', 'Swift Otter'));
     expect(card.textContent).toMatch(/monthly/i);
     expect(dialog.querySelectorAll('[data-notice="warn"]')).toHaveLength(0);
   });

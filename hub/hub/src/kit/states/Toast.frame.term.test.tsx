@@ -1,6 +1,6 @@
 // The toast's own frame: the frame's cells keep the
 // ground under them and only the inside is card colour, so the frame is one line, not a line on a band of card colour
-// (a second edge). The stack's key hint ("F6", "Esc / F6 leave") sits ON the top edge, right-aligned, whole and opaque.
+// (a second edge). The stack's key hint ("F6", "Tab move · Esc or F6 back") sits ON the top edge, right-aligned, whole and opaque.
 import { afterEach, expect, test } from 'bun:test';
 import { drawTest } from '../../term/prim/testing';
 import { FocusRoot, Text } from '../../term/prim';

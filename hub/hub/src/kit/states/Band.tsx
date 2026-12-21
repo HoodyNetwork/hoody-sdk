@@ -147,7 +147,7 @@ export function Band({ tone: given = 'neutral', size: givenSize = 'page', icon, 
   const actions = pending ? pendingActions : givenActions;
   // A lead (the announcement pill) replaces the tone's icon; flush and attach keep their icon column.
   const led = lead != null && !flush && !attach;
-  const mark = led && !pending ? <span className={s.lead}>{lead}</span> : <Icon name={pending ? OUTCOME_ICON.pending : (icon ?? ICON[tone])} size="sm" className={s.icon} />;
+  const mark = led && !pending ? <span className={s.lead}>{lead}</span> : <Icon name={pending || held ? OUTCOME_ICON.pending : (icon ?? ICON[tone])} size="sm" className={s.icon} />;
   const close = onDismiss && !pending ? <IconButton size="sm" icon="x" onPress={onDismiss} label={closeLabel ?? t('action.close')} className={s.close} /> : null;
   const band = (
     <div

@@ -21,4 +21,4 @@
  ▸ Can I mount from the command line or from my code?
  ▸ What do I need to use a computer's files from my PC?
  ▸ How do I put a folder from my PC into a computer?
- Typing · Esc leaves the field · Ctrl+K commands
+ Typing · page shortcuts paused

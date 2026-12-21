@@ -20,7 +20,7 @@ const FULL: Catalogue = {
 };
 const opens = (perms: Tree | undefined) => minimumHeld(capsOf({ perms: perms ?? {}, eventAccess: false, vaultAccess: false }));
 
-// The API's sign-in page, the one api.hoody.* serves, read from a local copy when one is available (HOODY_TOKEN_LOGIN_JS names another copy).
+// The API's sign-in page, the one the API host serves, read from a local copy when one is available (HOODY_TOKEN_LOGIN_JS names another copy).
 // Without that copy the two tests that read it are skipped; with it a missing file is a failure.
 const SIGNIN_AT = siblingPath(process.env.HOODY_TOKEN_LOGIN_JS, "api-token-login");
 const SIGNIN = SIGNIN_AT ?? "";

@@ -1,4 +1,5 @@
 {
+  "up.inviteOptional": "Los códigos de invitación se aplican al plan Free si cumples los requisitos. Los planes de pago no lo necesitan.",
   "doc.title": "{{title}} · Hoody",
   "choice.other": "Esta página no usa el servidor integrado de Hoody. Iniciarás sesión en {{host}}.",
   "choice.useDefault": "Usar el servidor integrado",
@@ -167,7 +168,6 @@
   "up.title": "Crea tu cuenta",
   "up.lead": "Te enviamos un enlace por correo para confirmar tu dirección. Después, inicia sesión aquí.",
   "up.invite": "Código de invitación",
-  "up.inviteLead": "Hoody te pide un código de invitación para obtener un servidor gratis. También puedes agregarlo más adelante.",
   "up.create": "Crea una cuenta",
   "up.sending": "Creando tu cuenta…",
   "up.passwordPlaceholder": "Al menos 12 caracteres",

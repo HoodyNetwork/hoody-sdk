@@ -351,7 +351,7 @@
   "launch.title": "شغّل تطبيقا",
   "launch.close": "إغلاق",
   "launch.also": "متاح أيضا من",
-  "launch.subtitle": "شغّل برنامجا على {{computer}}. يفتح في نافذة أو في الطرفية أو في علامة تبويب في المتصفح.",
+  "launch.subtitle": "شغّل برنامجًا على {{computer}}.",
   "launch.subtitleHere": "يعمل في {{folder}}.",
   "launch.thisComputer": "هذا الجهاز",
   "launch.mode": "الإجراء",

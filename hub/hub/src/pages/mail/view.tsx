@@ -6,9 +6,9 @@ import {
   useDrawerParam, useGo, usePaneWidth, useSearchParam, useSubPath, useStrings, Button, type PaneRange, type RailNavItem,
 } from '@kit';
 import { use, useEffect, useMemo, useRef, type FulfilledReactPromise, type PendingReactPromise, type RejectedReactPromise } from 'react';
-import { sendingMode } from './logic';
+import { heldEverywhere, sendingMode } from './logic';
 import { ONE_PANE_MAX_PX } from './onePane';
-import { DomainsFailed, NotYetState, composeWait, domainsDown, mailNotYet, sectionStrip, sendsFromShared, useMailCtx } from './parts/common';
+import { DomainsFailed, NotYetState, composeWait, domainsDown, mailNotYet, receiveOnlyText, sectionStrip, sharedToSendFrom, useFreeServerWay, useMailCtx } from './parts/common';
 import { sendOff } from './parts/access.pure';
 import { ComposeHost } from './parts/Compose';
 import { MailIdentity } from './parts/MailIdentity';
@@ -200,10 +200,11 @@ export default function MailPage() {
   const noBox = ctx.mailboxesComplete && ctx.mailboxes?.length === 0;
   // Compose waits for the mailboxes: off (and not the accent) while they load or when they did not load.
   const notReady = composeWait(t, ctx);
-  // A mailbox shared with the person that they may send from goes by its owner's plan: the person's own plan never
-  // turns Compose off then (the key and the account's state still do).
-  const viaShared = sendsFromShared(ctx.mailboxes);
-  const composeOff = notReady ?? (noBox ? t('compose.noBoxYet') : viaShared ? sendOff(t, ctx) : mode === 'none' ? t('compose.offPlan') : mode === 'reply_only' ? t('compose.replyOnly') : ctx.usage?.sending.held ? t('compose.offHeld') : sendOff(t, ctx));
+  // The person's own sending mode and holds count on every mailbox, one shared with them included (the API checks the
+  // sender's own plan as well as the owner's): receive only turns Compose off whatever mailbox it would go from.
+  const freeGo = useFreeServerWay();
+  // The account stopped and the key come before the plan's words (no plan or free server would lift them).
+  const composeOff = notReady ?? (noBox ? t('compose.noBoxYet') : sendOff(t, ctx) ?? (mode === 'none' ? receiveOnlyText(t, ctx.usage, freeGo) : mode === 'reply_only' ? t('compose.replyOnly') : heldEverywhere(ctx.usage, sharedToSendFrom(ctx.mailboxes)) ? t('compose.offHeld') : undefined));
   const go = useGo();
   const compose = () => (screen.id === 'mail' ? openNew('1') : go('/mail?new=1'));
 

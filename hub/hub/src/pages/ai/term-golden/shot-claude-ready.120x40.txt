@@ -12,14 +12,14 @@
 On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────
  Programs              │
  Schedules             │  Claude Code on this computer
- Scripts               │  Signed in to Claude Code and
+ Scripts               │  Signed in to Claude Code and                                                             ▄
  Logs                  │  verified                                                                                 █
  Tunnels               │                                                                                           █
  Notes                 │  Use Claude Code                 [Go back to my models]                                   █
 ▌AI                    │  New chats use Claude Code                                                                █
  VMs                   │                                                                                           █
                        │  ─────────────────────────────────────────────────────────────────────────────────────────█
-                       │                                                                                           █
+                       │                                                                                           ▀
                        │  Sign-in on other computers      [Copy sign-in…]
                        │  Copy Claude Code's sign-in
                        │  from a computer where it works

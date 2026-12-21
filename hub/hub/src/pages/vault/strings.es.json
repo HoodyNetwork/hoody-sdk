@@ -18,7 +18,6 @@
   "token.body": "La bóveda se abre al iniciar sesión con tu cuenta. No está disponible con una clave de acceso.",
   "forbidden.title": "Esta sesión no permite abrir la bóveda",
   "forbidden.body": "Esta sesión no tiene acceso a la bóveda de {{name}}. Pídele acceso al propietario de la cuenta o cierra sesión y vuelve a iniciarla con una cuenta que tenga acceso.",
-  "access.signOut": "Cerrar sesión",
   "stats.label": "Uso de la bóveda",
   "stats.entries": "Entradas de esta bóveda",
   "stats.size": "Tamaño de esta bóveda",

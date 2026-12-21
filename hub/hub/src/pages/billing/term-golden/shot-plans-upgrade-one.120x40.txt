@@ -3,38 +3,38 @@
  Computers             │  Your computers run on a server. A larger plan lets you run more of them
  Files                 │  or give each one more power.
  Bots                  │
- Email               3 │   Plans   Bare metal   Wallet & usage
+ Email               3 │   Plans   Bare metal   Wallet & usage   Documents
  Domains               │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
- Board                 │  │ ✗ fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)                          [Pay now]
+ Board                 │  │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)                    [Pay now]
  Demo                  │
- Vault                 │  ( ) Buy a new server  (•) Upgrade a server 1  n12 · Plus                                    █
+ Vault                 │  ( ) Buy a new server  (•) Upgrade a server 1  Swift Otter · Plus                            █
                        │                                                                                              █
-On atlas ▾             │  Keeps yearly billing · brief restart in place · Monthly list prices. Checkout shows the     █
- Programs              │  exact upgrade charge.                                                                       █
- Schedules             │                                                                                              █
- Scripts               │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
- Logs                  │  │ ✦ Recommended · 1 on this plan                                                           │
- Tunnels               │  │ Pro                                                                                      │
- Notes                 │  │ $25.00 / month                                                                           │
- AI                    │  │ Changes n12 in place                                                                     │
- VMs                   │  │                                                                                          │
+On atlas ▾             │  Manage servers and renewals                                                                 █
+ Programs              │                                                                                              █
+ Schedules             │  Keeps yearly billing · brief restart in place · Monthly list prices. Checkout shows the     █
+ Scripts               │  exact upgrade charge.                                                                       █
+ Logs                  │
+ Tunnels               │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐
+ Notes                 │  │ ✦ Recommended · 1 on this plan                                                           │
+ AI                    │  │ Pro                                                                                      │
+ VMs                   │  │ $25.00 / month                                                                           │
+                       │  │ Changes Swift Otter in place                                                             │
+                       │  │                                                                                          │
                        │  │                      │                      │                     │                      │
                        │  │ 6                    │ 16 GB                │ 200 GB              │ up to 200 Mbps       │
                        │  │ vCPU                 │ Memory               │ Disk                │ Network              │
                        │  │                      │                      │                     │                      │
-                       │  │                                                                                          │
-                       │  │ Increase capacity from 12 to 30 on n12.                                                  │
-Account                │  │ Up to 30 computers                                                                       │
-▌Plans & Billing       │  │ @ 10 mailboxes · 250 emails a day                                                        │
- Referrals             │  │ ✓ Email on your own domain: you@yourdomain.com                                           │
- Keys and tokens       │  │ ✦ 5× the Free AI allowance                                                               │
- API                   │  │ 250 Bot URLs to share your Bots                                                          │
- Notifications      26 │  │ 250 custom URLs for sites and domains                                                    │
- Account               │  │ 100 snapshots per computer                                                               │
-                       │  │                                                                                          │
- + Rent servers        │  │ n12 has used 80% of its Transcription allowance. This upgrade includes more Free AI.     │
+Account                │  │                                                                                          │
+▌Plans & Billing       │  │ Increase capacity from 12 to 30 on Swift Otter.                                          │
+ Referrals             │  │ Up to 30 computers                                                                       │
+ Keys and tokens       │  │ @ 10 mailboxes · 250 emails a day                                                        │
+ API                   │  │ ✓ Email on your own domain: you@yourdomain.com                                           │
+ Notifications      26 │  │ ✦ Included Hoody AI                                                                      │
+ Account               │  │ 250 Bot URLs to share your Bots                                                          │
+                       │  │ 250 custom URLs for sites and domains                                                    │
+ + Rent servers        │  │ 100 snapshots per computer                                                               │
  Guide                 │  │                                                                                          │
- Support             2 │  │                                                                        Upgrade to Pro ↑  │
-                       │  └──────────────────────────────────────────────────────────────────────────────────────────┘
-hub.example.test       │
+ Support             2 │  │ Swift Otter has used 80% of its Transcription allowance. This upgrade increases it.      │
+                       │  │                                                                                          │
+hub.example.test       │  │                                                                        Upgrade to Pro ↑  │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

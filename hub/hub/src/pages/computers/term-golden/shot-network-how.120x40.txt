@@ -37,4 +37,4 @@ Account                │     Then press Settings… next to Network Settings.
  Support             2 │   atlas's proxy.
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │ To check a setup, open this site through the proxy.               [Close]  [Open ip.hoody.com]
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

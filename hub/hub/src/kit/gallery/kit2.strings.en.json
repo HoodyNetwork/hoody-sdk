@@ -1,4 +1,6 @@
 {
+  "tag.hoody": "Hoody AI",
+  "empty.computer": "A computer runs your apps, agents and Bots.",
   "tab.text": "Text and keys",
   "tab.feedback": "Compact states and toasts",
   "sec.keys": "Keyboard hints",
@@ -80,7 +82,6 @@
   "stats.alertsDetail": "need you",
   "sec.tags": "Tags, marks and list rows",
   "sec.tagsDesc": "A tag labels a row and never changes on its own; a live state is a status pill. A monogram stands in for a provider logo. A list row is one button: a mark in a fixed box, the name as written, muted facts at the end, one hover and focus fill (the model chooser's provider lists).",
-  "tag.provider": "OpenRouter",
   "tag.included": "Included",
   "tag.current": "Current",
   "tag.needsKey": "Needs a key",
@@ -130,7 +131,6 @@
   "compact.errorDefault": "Default wording",
   "sec.emptyPage": "Page empty state",
   "empty.title": "Your computers live here",
-  "empty.body": "A computer runs your apps, agents and Bots. The first one is free.",
   "empty.action": "Get a computer",
   "empty.guide": "How computers work",
   "empty.hint": "to get one",

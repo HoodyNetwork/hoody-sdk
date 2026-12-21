@@ -9,7 +9,7 @@
  Demo                  │   You’re adding a separate server.
  Vault                 │
                        │   Your free server
-On atlas ▾             │   ash-3
+On atlas ▾             │   Vivid Hawk
  Programs              │    stays as it is.
  Schedules             │
  Scripts               │
@@ -37,4 +37,4 @@ Account                │ Renews on Dec 11, 2026 at $10.00 a month from your wa
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                   [Cancel]   Confirm purchase
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

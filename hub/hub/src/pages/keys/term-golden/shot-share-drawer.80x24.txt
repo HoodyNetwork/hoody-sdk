@@ -5,9 +5,9 @@
  Computers they can reach                                                     █
  3 computers in this realm now                                                █
                                                                               █
-  █ atlas               SG Singapore · n12 · Home base               ● Running█
-    cedar               SG Singapore · n12 · Home base               ● Stopped█
-  █ fjord               US Ashburn · ash-3 · Home base                ● Paused█
+  █ atlas               SG Singapore · Swift Otter · Home base       ● Running█
+    cedar               SG Singapore · Swift Otter · Home base       ● Stopped█
+  █ fjord               US Ashburn · Vivid Hawk · Home base           ● Paused█
                                                                               ▀
  Any computer added to this realm later is included too.
  ─────────────────────────────────────────────────────────────────────────────

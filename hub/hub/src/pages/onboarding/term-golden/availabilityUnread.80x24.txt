@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY  Welcome to Hoody  ◆ All realms ▾  No computers y… ▾  [A]  ^K · ?
+ Welcome to Hoody
+
+ ┌────────────────────────────────────────────────────────────────────────────┐
+ │ ⇗ Open the web Hub to take the tour.                                       │
+ │ Open the tour on the web:                                                  │
+ │ https://hub.example.test/auth/home?realm=all#/onboarding                   │
+ │ [c Copy link] [r QR code]                                                  │
+ └────────────────────────────────────────────────────────────────────────────┘
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

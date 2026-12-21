@@ -8,7 +8,7 @@
  Board                 │                                                                                              █
  Demo                  │    ── Access by link ──────────────────────────────────────────────────────────────────────  █
  Vault                 │                                                                                              █
-                       │      Bot address ● Problem                                                 ⧉ Copy address    █
+                       │      Bot address ● Not working                                             ⧉ Copy address    █
 On atlas ▾             │      https://chief-shop-bot.hoody.bot                                                        █
  Programs              │                                                                                              █
  Schedules             │                                                                                              █

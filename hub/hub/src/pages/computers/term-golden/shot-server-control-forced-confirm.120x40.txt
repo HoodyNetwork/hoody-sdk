@@ -1,5 +1,5 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │ n12                                                                                  [× Close]
+ Home                  │ Swift Otter                                                                          [× Close]
 ▌Computers             │ Singapore · Bare metal · Active
  Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
  Bots                  │ Place                                                                            SG Singapore
@@ -7,10 +7,10 @@
  Domains               │ Status                                                                               ● Active
  Board                 │ ─────────────────────────────────────────────────────────────────────────────────────────────
  Demo                  │ Kind ┌──────────────────────────────────────────────────────────┐                  Bare metal
- Vault                 │ ─────│ ! Force reboot n12?                                Esc × │────────────────────────────█
-                       │ Hardw│ ──────────────────────────────────────────────────────── │ores · 64 GB RAM · 1 TB disk█
-On atlas ▾             │ ─────│ n12 restarts immediately. Running computers are not      │────────────────────────────█
- Programs              │      │ stopped first, so unsaved work in them is lost.          │                            █
+ Vault                 │ ─────│ ! Force reboot Swift Otter?                        Esc × │────────────────────────────
+                       │ Hardw│ ──────────────────────────────────────────────────────── │ores · 64 GB RAM · 1 TB disk
+On atlas ▾             │ ─────│ Swift Otter restarts immediately. Running computers are  │────────────────────────────█
+ Programs              │      │ not stopped first, so unsaved work in them is lost.      │                            █
  Schedules             │      │ Computers set to start automatically (the default) start │                            █
  Scripts               │ ── Us│ again after the reboot; computers with automatic start   │────────────────────────────█
  Logs                  │ This │ turned off stay stopped. Nothing is sent until you       │mputers                     █
@@ -27,7 +27,7 @@ On atlas ▾             │ ─────│ n12 restarts immediately. Runnin
 Account                │                                                                                              █
  Plans & Billing       │ ── Computers on this server ─────────────────────────────────────────────────────────────────█
  Referrals             │ atlas ›                                                                                      █
- Keys and tokens       │ cedar ›
+ Keys and tokens       │ cedar ›                                                                                      ▀
  API                   │ granite ›
  Notifications      26 │
  Account               │
@@ -37,4 +37,4 @@ Account                │                                                      
  Support             2 │ Graceful reboot · Asks before running                                               [Reboot…]
                        │   Stops your running computers cleanly, then restarts the server. · After this reboot, the n…
 hub.example.test       │ Forced reboot · Asks before running                                           [Force reboot…]
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

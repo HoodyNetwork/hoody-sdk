@@ -57,11 +57,18 @@ describe('rail pages keep the seam', () => {
     expect(read('kit/layouts/PaneSeparator.tsx')).toMatch(/role="separator"/);
   });
 
-  it("puts each Bots computer's notes in its own group's note row; the group row holds no `extra`: its paused count joins its count words", () => {
+  it("puts each Bots computer's notes in its own group's note row and its failed reads in one notice; the group row holds no `extra`: its paused count joins its count words", () => {
     const v = read('pages/bots/view.tsx');
-    expect(v.match(/\bextra\s*[:=]/g)).toBeNull();
+    // The one `extra` is the Paused group's line for a computer: its Resume, right after the line (pages/bots/groupnotes.test.tsx).
+    // A computer's own group row never carries one.
+    expect(v.match(/\bextra\s*[:=]/g)).toEqual(['extra:']);
+    expect(v).toMatch(/id: PAUSED \+ c\.id,[\s\S]{0,240}\bextra: <Button size="sm" busy=\{resume\.running\} onPress=\{\(\) => resumeOn\(c\.id\)\}/);
     expect(v).toMatch(/c && c\.suspended > 0 \? t\('group\.paused', \{ count: c\.suspended \}\) : ''\]\.filter\(Boolean\)\.join\(' · '\)/);
-    expect(v).toMatch(/note: <ComputerNotes computer=\{c\} named=\{false\}/);
+    // A computer's own note (it lists more than shown) stays in its group's note row. Failed reads are not group notes:
+    // the strip above the table draws them as ONE grouped notice across computers (the kit's ComputerReads), so ten
+    // failing computers never stack ten bands.
+    expect(v).toMatch(/note: <GroupNotes name=\{c\.name\} notes=\{\[\{ id: 'more', text: t\('notice\.more'\) \}\]\} \/>/);
+    expect(v.match(/<ComputerReads failures=\{failures\} \/>/g)).toHaveLength(1);
     // The stack above the table keeps only what has no group: a single computer's notes, or a list with no Bots.
     // ...unless the table shows no rows (a search or filter matched no Bot): then the notes stay above it, named.
     expect(v).toMatch(/computers=\{grouped && bots\.length > 0 && view\.matched > 0 \? \[\] : computers\}/);

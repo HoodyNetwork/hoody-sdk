@@ -10,6 +10,9 @@ const pickOne = { click: 'css=tbody tr:first-child label' };
 const create = [name, { click: 'Next' }, pickOne, { click: 'Next' }, { click: 'Create realm' }];
 
 export default [
+  { name: 'buyer', state: 'buyer', realm: 'all', computer: false, act: [name, { click: 'Next' }], extra: ['390-dark'] },
+  { name: 'eligible', state: 'eligible', realm: 'all', computer: false, act: [name, { click: 'Next' }], extra: ['390-dark'] },
+  { name: 'availability-unread', state: 'availabilityUnread', realm: 'all', computer: false, act: [name, { click: 'Next' }], extra: ['390-dark'] },
   { name: 'default', extra: ['390-dark'] },
   { name: 'taken', act: [{ ...name, text: 'Personal' }, { click: 'Next' }, { waitFor: 'Another realm already has this name. Pick another.' }] },
   { name: 'computers', act: [name, { click: 'Next' }, pickOne], extra: ['390-dark'] },

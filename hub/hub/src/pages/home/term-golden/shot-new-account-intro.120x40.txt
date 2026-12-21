@@ -1,6 +1,6 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
 ▌Home                  │  Good morning, Ada                                                                 [Customize]
- Computers             │  ■ Personal · ✓ atlas (Running) · SG n12
+ Computers             │  ■ Personal · ✓ atlas (Running) · SG Swift Otter
  Files                 │
  Bots                  │  ────────────────────────────────────────────────────────────────────────────────────────────█
  Email               3 │  Your own computers in the cloud, each with an                                       [× Hide]█
@@ -14,7 +14,7 @@ On atlas ▾             │  Open-source SDK and CLI                           
  Schedules             │  [Star on GitHub]                                                                            █
  Scripts               │                                                                                              █
  Logs                  │  ── Your computer ────────────────────────────────────────────────────────────── View all › ─█
- Tunnels               │  atlas ● Running · SG Singapore · Up 5d 0h                                                   █
+ Tunnels               │  atlas ● Running · SG Swift Otter · Up 5d 0h                                                 █
  Notes                 │                                                                                              █
  AI                    │  Terminal ⇗  ⧉ copy [QR] [Put Terminal on Board]                                             █
  VMs                   │  Desktop ⇗   ⧉ copy [QR] [Put Desktop on Board]                                              █

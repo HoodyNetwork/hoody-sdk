@@ -125,7 +125,7 @@
   "row.busy": "Warte, bis die oben angezeigte Änderung geklärt ist.",
   "take.heldReason": "Prüfe zuerst, ob der Snapshot bereits erstellt wurde.",
   "take.fullReason": "Dieser Computer hat die maximale Anzahl an Snapshots. Lösche zuerst einen.",
-  "glance.title": "Auf einen Blick",
+  "glance.title": "Backups auf einen Blick",
   "glance.kept": "Gespeicherte Snapshots",
   "glance.kept.max": "{{count}} von {{max}}",
   "glance.kept.noMax": "{{count}}",

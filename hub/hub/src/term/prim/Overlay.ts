@@ -284,7 +284,12 @@ function stackOf(renderer: CliRenderer): Stack {
     if (!top) return;
     top.keys.paste(ev);
     const fr = renderer.currentFocusedRenderable;
-    if (!ev.defaultPrevented && fr && inside(fr, top.panel.current)) (fr as { handlePaste?: (e: unknown) => void }).handlePaste?.(ev);
+    // The editor's own paste hook runs first, as the engine runs it (a field inserts the paste as editorText makes it).
+    if (!ev.defaultPrevented && fr && !fr.isDestroyed && inside(fr, top.panel.current)) {
+      const ed = fr as { onPaste?: (e: unknown) => void; handlePaste?: (e: unknown) => void; isDestroyed: boolean };
+      ed.onPaste?.call(fr, ev);
+      if (!ev.defaultPrevented && !ed.isDestroyed) ed.handlePaste?.(ev);
+    }
     ev.stopPropagation();
   });
   return stack;
@@ -309,6 +314,19 @@ function useEntry(open: boolean, trap: boolean, onEscape: (() => void) | undefin
   useLayoutEffect(() => {
     if (!open || !stack) return;
     e.saved = stack.renderer.currentFocusedRenderable;
+    // A tip (no focus of its own; the page's focus root stays active under it): who took the engine focus from the saved
+    // renderable while it was open. A renderable in the tip: the engine already holds it when the saved one hears
+    // "blurred". The page: its field lost the focus (Tab moved on, the field's `focused` went false), so the engine holds
+    // nothing or a renderable outside the tip; then the close gives it no focus back (a button the focus moved to would
+    // read Enter as typed in that field). A trapping layer is left as it was: the page field's blur there is its root
+    // going inactive under the layer, and the close gives it back.
+    let dropped = false;
+    const onBlurred = (): void => {
+      const now = stack.renderer.currentFocusedRenderable;
+      dropped = now === null || !inside(now, e.panel.current);
+    };
+    const watched = !e.trap && e.saved?.focused ? e.saved : null;
+    watched?.once('blurred', onBlurred);
     stack.entries.push(e);
     emitChange(stack);
     return () => {
@@ -318,8 +336,11 @@ function useEntry(open: boolean, trap: boolean, onEscape: (() => void) | undefin
       const saved = e.saved;
       e.saved = null;
       // After the layer's own renderables are gone (their blur leaves nothing focused), the field the page had focused
-      // gets the engine's focus back.
+      // gets the engine's focus back, unless the page took it from that field while the layer was open. The blur can come
+      // in the same commit as this close, after it: the listener stays until the timer, which removes it on every path.
       setTimeout(() => {
+        watched?.off('blurred', onBlurred);
+        if (dropped) return;
         const now = stack.renderer.currentFocusedRenderable;
         if (saved && !saved.isDestroyed && (now === null || now.isDestroyed || inside(now, e.panel.current))) saved.focus();
       }, 0);

@@ -2,12 +2,14 @@
 // automation, forwarding, plan rules). A count the server did not send is "unknown", never 0. While the usage read is
 // out, every card shows the kit's loading state in its place; when it failed, the page shows one failed state with one
 // Try again (never one per card).
-import { DashboardPage, DetailPage, Facts, Link, Meter, Notice, PageLinkTo, Row, RowNote, Skeleton, Stack, StatusPill, SubSection, Tag, Widget, formatBinaryBytes, formatNumber, useShellData, useStrings, type Fact } from '@kit';
-import { LIMIT_KEYS, limitState, sendingMode, type LimitKey, type Usage, type UsageItem } from '../logic';
+import { useFreePlanStatus } from '@core';
+import { DashboardPage, DetailPage, Facts, Link, Meter, Notice, PageLinkTo, Row, RowNote, Skeleton, Stack, StatusPill, SubSection, Tag, Widget, formatBinaryBytes, formatNumber, usePageLink, useShellData, useStrings, type Fact } from '@kit';
+import { LIMIT_KEYS, freeServerMailboxes, freeServerSends, limitState, needsServer, sendingMode, type LimitKey, type Usage, type UsageItem } from '../logic';
 import type { ReactNode } from 'react';
+import { links as homeLinks } from '../../home/links';
 import { links as billingLinks } from '../../billing/links';
 import strings from '../strings.en.json';
-import { ShowAllRealms, StoppedBand, useMailCtx, when } from './common';
+import { MailServerChoice, ShowAllRealms, StoppedBand, useMailCtx, when } from './common';
 import { useCanUpgradePlan } from './upgrade';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
@@ -58,7 +60,7 @@ function counted(pctOf: number, amount: string, label: string, tags?: ReactNode,
 /** One limit with a known count, as a row: its name at the start; at the end a Custom limit tag when an admin set it
  *  for this account, a tag when it is near or at the limit, "used of max" and its bar. Every card draws its counts this
  *  one way (same bar, same edges). No known ceiling: the count alone, said as having no limit. */
-function limitFact(t: T, k: LimitKey, it: UsageItem & { used: number }): Fact {
+function limitFact(t: T, k: LimitKey, it: UsageItem & { used: number }, noServer = false): Fact {
   const max = it.effectiveMax ?? it.max ?? 0;
   const unit = (n: number) => (it.kind === 'bytes' ? formatBinaryBytes(n * 1024 * 1024) : formatNumber(n));
   const label = t(`usage.label.${k}` as 'usage.label.max_mailboxes');
@@ -67,7 +69,8 @@ function limitFact(t: T, k: LimitKey, it: UsageItem & { used: number }): Fact {
   const cache = k === 'mail_cache_mb';
   if (cache && !(max > 0)) return { label, value: it.custom ? <Row justify="end" gap={1} wrap><Tag tone="neutral">{t('usage.custom')}</Tag>{t('usage.mb', { max: '0' })}</Row> : t('usage.mb', { max: '0' }) };
   // A limit of 0 is a part the plan leaves out ("Not included"); only a ceiling the server did not set reads as no limit.
-  if (max === 0) return { label, value: t('usage.notIncluded') };
+  // No mailbox without a server (needsServer): said as that, never as a part of the plan.
+  if (max === 0) return { label, value: t(noServer && k === 'max_mailboxes' ? 'usage.needsServer' : 'usage.notIncluded') };
   if (!(max > 0)) return { label, value: t('usage.noLimit', { used: unit(it.used) }) };
   const amount = t('usage.of', { used: unit(it.used), max: unit(max) });
   const st = cache ? 'room' : limitState(it);
@@ -113,7 +116,7 @@ function unknownFact(t: T, k: LimitKey, u: Usage, partial: boolean): Fact | unde
   // No fast-reading space for this account reads "0 MB" here too, never "Unknown".
   if (k === 'mail_cache_mb' && !(max > 0)) return { label: t('usage.label.mail_cache_mb'), value: t('usage.mb', { max: '0' }) };
   // A limit of 0 is a part the plan leaves out, count or no count (as limitFact says it).
-  if ((it.effectiveMax ?? it.max) === 0) return { label: t(`usage.label.${k}` as 'usage.label.max_mailboxes'), value: t('usage.notIncluded') };
+  if ((it.effectiveMax ?? it.max) === 0) return { label: t(`usage.label.${k}` as 'usage.label.max_mailboxes'), value: t(k === 'max_mailboxes' && needsServer(u) ? 'usage.needsServer' : 'usage.notIncluded') };
   return { label: t(`usage.label.${k}` as 'usage.label.max_mailboxes'), value: max > 0 ? t(partial ? 'usage.upTo' : 'usage.unknownOf', { max: unit(max) }) : t('usage.unknown') };
 }
 
@@ -144,21 +147,41 @@ function featuresOf(t: T, u: Usage): Fact[] {
 function CardBody({ id, keys, u, partial, sumElsewhere }: { id: (typeof CARDS)[number]['id']; keys: readonly LimitKey[]; u: Usage; partial: boolean; sumElsewhere: boolean }) {
   const t = useStrings(strings);
   const canUpgrade = useCanUpgradePlan();
-  // A plan without sending: the Sending card says so with the way to a plan that has it, never counts or a growing
-  // limit that could not be used (Plan rules says "Not included" too).
-  if (id === 'sending' && sendingMode(u) === 'none')
+  // A free server would give more mailboxes (a configured zero, or the no-server plan's mailboxes full or near with a
+  // free server's plan naming more), or would unlock sending. That plan fact is the API's; whether THIS account can get
+  // a free server is the owner read (status.offer): only then the card leads to the free server
+  // (Home's free-server panel, or in words where this load serves no Home). Otherwise no free promise: a no-server
+  // account gets the paid choices, a full or receive-only one the plan's words and Get more.
+  const noServer = needsServer(u);
+  const freeMailboxes = id === 'addresses' && freeServerMailboxes(u);
+  const freeSend = id === 'sending' && sendingMode(u) === 'none' && freeServerSends(u);
+  const freeWay = id === 'addresses' && noServer;
+  const availability = useFreePlanStatus(freeMailboxes || freeWay || freeSend);
+  const offer = availability.status?.offer === true;
+  const home = usePageLink('home');
+  // A plan without sending: the Sending card says so with the way on, never counts or a growing limit that could not be
+  // used (Plan rules says "Not included" too). Receive only with a free server the account can get as what unlocks
+  // sending: that way (in words where this load serves no Home); any other plan without sending: the plan's words and Get more.
+  if (id === 'sending' && sendingMode(u) === 'none') {
+    const freeSendOffered = freeSend && offer;
+    // The free server would unlock sending but this account can't get one: receive only, with the paid choices.
+    if (freeSend && !offer && !availability.pending) return <MailServerChoice receiveOnly />;
     return (
       <Stack gap={3}>
-        <Notice level="calm">{t('compose.offPlan')}</Notice>
-        {canUpgrade ? <Row><PageLinkTo href={billingLinks.plans} variant="nav">{t('usage.upgrade')}</PageLinkTo></Row> : null}
+        <Notice level="calm">{freeSendOffered ? t(home !== null ? 'freeServer.receiveOnly' : 'freeServer.receiveOnlyNoHome') : t('compose.offPlan')}</Notice>
+        {freeSendOffered ? (home !== null ? <Row><PageLinkTo href={homeLinks.setup} variant="nav">{t('freeServer.get')}</PageLinkTo></Row> : null)
+          : canUpgrade ? <Row><PageLinkTo href={billingLinks.plans} variant="nav">{t('usage.upgrade')}</PageLinkTo></Row> : null}
       </Stack>
     );
+  }
   // Every limit in the card's own order, with a count or without one (a limit with no count never moves below the
   // others: Account storage stays above the fast-reading space).
   let unknown = 0;
   const items: Fact[] = keys.flatMap((k) => {
     const it = itemOf(u, k, partial);
-    if (it && it.used !== undefined) return [limitFact(t, k, it as UsageItem & { used: number })];
+    // Present the requirement and the next step together. The catalogue stays usable during the read.
+    if (freeWay && k === 'max_mailboxes' && availability.pending) return [];
+    if (it && it.used !== undefined) return [limitFact(t, k, it as UsageItem & { used: number }, noServer)];
     const f = unknownFact(t, k, u, partial);
     if (f) unknown++;
     return f ? [f] : [];
@@ -200,8 +223,13 @@ function CardBody({ id, keys, u, partial, sumElsewhere }: { id: (typeof CARDS)[n
   const cardNote = id === 'storage'
     ? (cacheNote && sumNote ? `${t('usage.cacheHelp')} ${t('usage.sumInAll')}` : cacheNote ? t('usage.cacheHelp') : sumNote ? t('usage.sumInAll') : undefined)
     : id === 'automation' ? t('aifilter.credit')
+    // More mailboxes come with a free server this account can get, and this load serves no Home: said in words, no link.
+    : freeMailboxes && offer && home === null ? t('freeServer.mailboxesNoHome')
     : ramp?.max !== undefined ? t('usage.ramp', { max: formatNumber(ramp.max) }) : undefined;
   const needsUpgrade = boxNear || keys.some((k) => k !== 'mail_cache_mb' && (limitState(itemOf(u, k, partial)) === 'full' || limitState(itemOf(u, k, partial)) === 'near'));
+  // Never Get more (paid plans) beside a free server's mailboxes the account can get, nor beside the no-server choices.
+  const upLink = needsUpgrade && canUpgrade && !freeWay && !(freeMailboxes && offer);
+  const freeLink = (freeWay || freeMailboxes) && offer && home !== null;
   return (
     <Stack gap={3}>
       {items.length > 0 ? <Facts items={items} layout="spec" columns={1} /> : null}
@@ -210,13 +238,15 @@ function CardBody({ id, keys, u, partial, sumElsewhere }: { id: (typeof CARDS)[n
           <Facts items={perBox} layout="spec" columns={1} label={t(id === 'sending' ? 'usage.perBoxSends' : 'usage.perBoxStorage')} />
         </SubSection>
       ) : null}
-      {cardNote || (needsUpgrade && canUpgrade) ? (
+      {cardNote || upLink || freeLink ? (
         <Row gap={2} wrap align="center">
           {cardNote ? <RowNote>{cardNote}</RowNote> : null}
           {id === 'storage' && sumNote ? <ShowAllRealms /> : null}
-          {needsUpgrade && canUpgrade ? <PageLinkTo href={billingLinks.plans} variant="nav">{t('usage.upgrade')}</PageLinkTo> : null}
+          {upLink ? <PageLinkTo href={billingLinks.plans} variant="nav">{t('usage.upgrade')}</PageLinkTo> : null}
+          {freeLink && <PageLinkTo href={homeLinks.setup} variant="nav">{t('freeServer.get')}</PageLinkTo>}
         </Row>
       ) : null}
+      {freeWay && !freeLink && <MailServerChoice />}
     </Stack>
   );
 }

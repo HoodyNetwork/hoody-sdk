@@ -27,7 +27,7 @@
 //     leaving the page) stops at once and what is left stays as it was, except a name write already started: core
 //     runs it to its answer, so it may land after the context died.
 
-import { REALM_LIMIT_CODE, realmSetOf, stringOrEmpty as str } from '@core';
+import { computerPlace, REALM_LIMIT_CODE, realmSetOf, stringOrEmpty as str } from '@core';
 import { maskId } from '@kit/pure';
 
 export const REALM_ID = /^[0-9a-f]{24}$/;
@@ -109,7 +109,7 @@ export function rowsOf(list: readonly unknown[]): PickRow[] {
     const realms = realmSetOf(c.realm_ids);
     if (!realms) continue;
     seen.add(c.id);
-    out.push({ id: c.id, name: str(c.name) || maskId(c.id), project: str(c.project_alias) || str(c.project_name), server: str(c.server_name), status: str(c.status), realms, ...(typeof c.color === 'string' ? { color: c.color } : {}) });
+    out.push({ id: c.id, name: str(c.name) || maskId(c.id), project: str(c.project_alias) || str(c.project_name), server: computerPlace(c), status: str(c.status), realms, ...(typeof c.color === 'string' ? { color: c.color } : {}) });
   }
   return out.sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()) || (a.id < b.id ? -1 : 1));
 }

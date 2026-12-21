@@ -1,7 +1,7 @@
  ≡  ▐━┓ HOODY                 ◆ Personal ▾  Computers not loaded ▾  [A]  ^K · ?
  Plans & Billing                                                     Add funds
- See what’s due, pay for your servers and track Free AI.
-  Plans   Bare metal   Wallet & usage
+ Manage your servers, check your balance and track AI usage.
+  Plans   Bare metal   Wallet & usage   Documents
  ─────────────────────━━━━━━━━━━━━━━━━─────────────────────────────────────────
  ┌────────────────────────────────────┐  ┌───────────────────────────────────┐█
  │                                    │  │  GitHub bonus                     │█
@@ -20,5 +20,5 @@
  └────────────────────────────────────┘
 
 
- Server subscriptions
+ Your servers
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

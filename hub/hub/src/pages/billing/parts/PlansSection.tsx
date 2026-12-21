@@ -1,7 +1,10 @@
+import { FreePlanAvailability } from '@kit';
+import { useFreePlanStatus } from '@core';
+import { availabilityLinks } from '../links';
 // One account selection and a catalogue of paid servers. A review is always a separate step.
 import { Band, Button, Disclosure, EmptyState, ErrorState, Facts, Link, Icon, type PlanCardProps, Row, RowNote, SegmentedControl, Select, Skeleton, SrOnly, Stack, StatusLine, useContainerNarrow, useGo } from '@kit';
 import { type ReactNode, useMemo, useRef, useState } from 'react';
-import { useFreeServer, useMailPlans, usePlans, usePlansRegions, useServerKinds, useSubs, useUsage } from '../data';
+import { useFreeServer, useMailPlans, usePaysForServer, usePlans, usePlansRegions, useServerKinds, useSubs, useUsage } from '../data';
 import {
   aiUsage,
   cardTerm,
@@ -140,8 +143,12 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
   const paid = useMemo(() => paidServers(subs.data?.subs), [subs.data]);
   // A ?sub= that names no server able to upgrade now: no column buys anything, and the line says why.
   const blocked = asked !== null && !target;
-  const freeData = free.data ?? null;
-  const freeServer = freeData ? freeName(usage.data, kinds.data ?? {}) : null;
+  const availability = useFreePlanStatus();
+  const pays = usePaysForServer();
+  const status = availability.status;
+  const freeData = status && (status.holding || status.policy === 'legacy') ? free.data ?? null : null;
+  const showFree = !!status && (status.holding || status.offer);
+  const freeServer = freeData ? freeName(usage.data, kinds.data ?? {}, kinds.placements) : null;
   const serverName = target ? hostLabel(target) : '';
   // A card's price for the active term: the term's per-month figure (the API's effective_cents_per_month) with the
   // catalogue's monthly price struck beside it when the term's is lower, how it is billed, then the offer ribbon (the
@@ -256,7 +263,7 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
   const serverLabel = (x: RawSub, name: string): string => {
     const own = ownCatalogue(x, cmp?.plans ?? [], raw)?.title;
     const recorded = typeof x.plan?.title === 'string' ? x.plan.title.slice(0, 120) : '';
-    const plan = own || recorded;
+    const plan = [own, recorded].find((p) => p && !name.split(' · ').includes(p));
     return plan ? t(atTop(x) ? 'plans.forSubTop' : 'plans.forSub', { server: name, plan }) : t('fit.single', { name });
   };
   // By whole id only, as the target: a short link names no server, so the line never says one it may not mean can't upgrade.
@@ -443,7 +450,7 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
   // The recommendation uses only current, fully read subscriptions and the same eligible versions
   // as the actions. A hand-off's suggestion takes precedence. Never recommend a known full location.
   const usageView = target && !usage.isError && usage.data && !subs.isError && subs.data && !subs.data.partial
-    ? aiUsage(usage.data, subs.data.subs, raw, kinds.data ?? {}) : undefined;
+    ? aiUsage(usage.data, subs.data.subs, raw, kinds.data ?? {}, kinds.placements) : undefined;
   const readings = usageView && !usageView.truncated ? usageView.servers : [];
   const eligible = onSale.filter((c) => {
     const locations = regionsBy[c.id];
@@ -454,24 +461,24 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
   const complete = !subs.isError && subs.data && !subs.data.partial ? paid : undefined;
   const suggested = !blocked && !banned ? eligible.find((c) => isSuggested(c, want)) : undefined;
   const fit = !want && !blocked && !banned && onSale.length
-    ? planFit(t, eligible, readings, target, activeTerm, free.data, free.used, complete) : null;
+    ? planFit(t, eligible, readings, target, activeTerm, freeData, free.used, complete) : null;
   const pickId = suggested?.id ?? fit?.id;
   const narrow = useContainerNarrow(812);
   const offers = [...onSale];
   const at = offers.findIndex((c) => c.id === pickId);
   // Put the recommendation within reach on a phone. Preserve the catalogue scale on a wide screen.
   if (narrow && at > 0) offers.unshift(...offers.splice(at, 1));
-  const next = [null, ...onSale].flatMap((c, i) => {
-    const value = hintOf(i);
+  const next = (showFree ? [null, ...onSale] : onSale).flatMap((c, i) => {
+    const value = hintOf(showFree ? i : i + 1);
     return value ? [{ label: c?.title ?? t('plans.free'), value }] : [];
   });
   const freeText = freeData && free.used !== undefined && freeData.max
     ? t('story.inUse', { used: free.used, max: freeData.max })
     : freeData?.max ? t('story.capacity', { count: freeData.max }) : null;
-  const freeKept = freeData ? (freeServer ? t('story.kept', { server: freeServer }) : t('story.keep')) : free.data === null ? t('fit.noFree') : null;
+  const freeKept = freeData ? (freeServer ? t('story.kept', { server: freeServer }) : t('story.keep')) : (status?.policy === 'legacy' || !status?.holding) && free.data === null ? t('fit.noFree') : null;
   const freeMeta = freeText && freeKept ? t('story.freeMeta', { a: freeText, b: freeKept }) : (freeText ?? freeKept);
   const freeFirst = !!freeData && !upgradeView && complete?.length === 0;
-  const freeRow = (
+  const freeRow = showFree && (
     <div className={s.free} role="group" aria-label={t('plans.free')}>
       <div className={s.freeSummary}>
         <Row gap={2} wrap align="center">
@@ -495,11 +502,18 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
       <div className={s.showroom}>
         <Section id="plans" title={t('plans')} titleHidden titleRef={titleRef}>
           <Stack gap={4}>
+            {/* Only a settled answer from the new API (or a read that failed with no answer) speaks here, and never to an
+                account that already pays for a server (a plan or a rental): while the read runs the page is today's. */}
+            {!banned && !upgradeOn && !showFree && availability.active && !paid.length && pays === false &&
+              (status ? status.policy !== 'legacy' : availability.failed) &&
+              <FreePlanAvailability compact here="plans" destinations={availabilityLinks} onRefresh={availability.refresh}
+                mode={status?.next?.kind === 'replacing' ? 'replacing' : status?.policy === 'unavailable' ? 'unavailable' : status ? 'choices' : 'unknown'} />}
             {freeFirst && freeRow}
             <div className={s.controls}>
               <Row gap={4} wrap>
                 <div className={s.selector}>{modeSwitch}</div>
                 {serverNote}
+                <Link href={links.subscriptions} variant="nav">{t('overview.manage')}</Link>
               </Row>
               {!upgradeOn && termControl && <div className={s.selector}>{termControl}</div>}
             </div>
@@ -552,14 +566,15 @@ export function PlansSection({ t, banned, want, target, asked, term = null, titl
             ) : null}
             {market && <BandOverRead t={t} open={market.open} cell={bare} email={emailOf('server_rental')} quiet />}
             {!freeFirst && freeRow}
-            {/* With no server at all, in the same words as an offer's email line (said only once the read answered). */}
-            {noServerMail && <RowNote>{t('plans.emailNoServer', { value: emailValue(noServerMail, t) })}</RowNote>}
+            {/* With no server at all, in the same words as an offer's email line (said only once the read answered); a plan
+                with no mailbox says there is no email without a server. */}
+            {noServerMail && <RowNote>{noServerMail.max_mailboxes === 0 ? t('plans.emailNoServerNone') : t('plans.emailNoServer', { value: emailValue(noServerMail, t) })}</RowNote>}
             {!banned && <OpenNotice t={t} />}
           </Stack>
         </Section>
         <PlansMore t={t} />
         <CompareOverRead t={t} cell={bare} regions={regionsBy} term={upgradeView ? null : activeTerm} next={next} />
-        <PlansLinks t={t} manage={complete?.length ? links.subscriptions : undefined} />
+        <PlansLinks t={t} />
       </div>
     </>
   );

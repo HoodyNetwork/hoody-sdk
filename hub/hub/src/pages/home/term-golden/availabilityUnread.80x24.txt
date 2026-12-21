@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                   ◆ All realms ▾  No computers yet ▾  [A]  ^K · ?
+ Welcome, Ada
+ ■ All realms
+
+                                                                              █
+ ✗ Could not check your account's setup                                       █
+   Home could not read whether your first computer is being set up.           █
+   [Try again]                                                                █
+   ▸ Details                                                                  █
+                                                                              █
+         We couldn’t check Free plan availability.                            █
+         [View shared plans] [Bare metal] [Add funds]                         █
+         Adding funds tops up your wallet. Choose a server separately.        █
+                                                                              █
+ ─────────────────────────────────────────────────────────────────────────────█
+ HOW HOODY FITS TOGETHER                                                      █
+
+ 1. Realms
+    Separate spaces for work, a client or a project. The menu at the top picks
+    one.
+
+ 2. Computers
+    Real Linux machines that you own, each with its own address.
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

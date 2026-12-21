@@ -34,8 +34,8 @@ import { AnatomySection, Band, ConfirmDialog, createColumnHelper, DataTable, Dra
 import { useCan } from '@core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { pressBefore, pressRealm, useComputers, useHostRealm, useProjects, usePlaceServers, useShownRealm } from '../data';
-import { copyRoom, copyWait, validName } from '../logic';
-import { usePaidWaitWords } from '../parts/create/Summary';
+import { copyRoom, copyWait, serverWords, validName } from '../logic';
+import { usePaidWaitWords } from '../parts/create/Paid';
 import { ProjectPick, RealmRefusedNote, realmProject, realmRefused } from '../parts/ProjectPick';
 import { refusal, useRunner } from '../parts/runner';
 import type { Computer } from '../types';
@@ -705,7 +705,7 @@ export function SnapshotsTab({ computer: c, canWrite }: { computer: Computer; ca
         ) : (
           <Stack>
             <TextField label={t('field.name')} value={copyName} onChange={(v) => { setEdited(true); setCopyName(v); }} description={t('field.nameRule')} errorMessage={copyName && !validName(copyName) ? t('field.nameRule') : undefined} />
-            <Select label={t('field.server')} value={server || undefined} onChange={(v) => { setEdited(true); setServer(v); }} options={room.map((x) => ({ value: x.id, label: flagged(x.cc, x.name), description: x.place }))} description={room.length || servers === undefined ? undefined : waitWords ? waitWords : t('field.noRoom')} />
+            <Select label={t('field.server')} value={server || undefined} onChange={(v) => { setEdited(true); setServer(v); }} options={room.map((x) => ({ value: x.id, label: flagged(x.cc, serverWords(x).label), description: serverWords(x).includesCity ? '' : x.place }))} description={room.length || servers === undefined ? undefined : waitWords ? waitWords : t('field.noRoom')} />
             <ProjectPick pick={pick} onChange={(v) => { setEdited(true); setProject(v); }} onRetry={() => void projects.refetch()} error={projects.error} outsideText={t('from.projectOutside')} noneText={t('from.noProject')} sameText={t('from.sameProject', { name: c.name })} />
             {copyRealm ? <RealmRefusedNote text={t('from.realmRefused')} /> : null}
             {stopBand('from')}

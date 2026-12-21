@@ -62,6 +62,7 @@
   "col.tool": "ツール",
   "col.strength": "強さ",
   "col.confidence": "確信度",
+  "confidence.pct": "{{n}}%",
   "col.updated": "更新日時",
   "col.when": "日時",
   "strength": "強さ：{{n}}/10",

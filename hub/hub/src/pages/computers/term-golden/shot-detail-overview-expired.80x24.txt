@@ -2,8 +2,8 @@
   Computers   Servers   Projects
  ━━━━━━━━━━━───────────────────────────────────────────────────────────────────
  ‹ Computers  Esc
- atlas  ● Stopped  Current computer                             [Go to n12] [⋯]
- SG n12 · Singapore · Home base · █  Personal
+ atlas  ● Stopped  Current computer                     [Go to Swift Otter] [⋯]
+ SG Swift Otter · Singapore · Home base · █  Personal
 
   Overview   Connect   Permissions   Ports & addresses   Desktop    5 ›
  ━━━━━━━━━━────────────────────────────────────────────────────────────────────
@@ -19,6 +19,6 @@
  │ Disk 200 GB                                                               │
  │ Turn on Show usage to read CPU, memory and disk.                          │
  │ SSH address  atlas.ssh.cloud.example  ⧉ copy                              │
- │ CPU and memory are shared with the other computers on n12; none is        │
- │ reserved for this one. Disk space comes from the same server, and a       │
+ │ CPU and memory are shared with the other computers on Swift Otter; none   │
+ │ is reserved for this one. Disk space comes from the same server, and a    │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

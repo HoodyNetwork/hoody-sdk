@@ -37,4 +37,4 @@ Account                │      Daily digest  Read-only                  —    
  Support             2 │
                        │  ▸ Advanced
 hub.example.test       │
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

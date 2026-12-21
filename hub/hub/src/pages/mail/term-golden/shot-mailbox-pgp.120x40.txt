@@ -8,7 +8,7 @@
  Board                 │     Senders             │
  Demo                  │     Usage               │
  Vault                 │                         │ ── Storage and data ────────────────────────────── [↓ Export] [⋯] ─
-                       │   Inboxes               │ Storage                                              174 MB of 2 GB
+                       │   Inboxes               │ Storage                                   █░░░░░░░░░ 174 MB of 2 GB
 On atlas ▾             │   Aada@hoody.email2     │ ───────────────────────────────────────────────────────────────────
  Programs              │   Awork@ada.hoody.ema…  │ Keep email for
  Schedules             │   Oorders@hoodymail.t…  │ │ No limit ▾

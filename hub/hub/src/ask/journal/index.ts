@@ -232,8 +232,8 @@ export class Journal {
     const mine = L.own(base.a, account) ? base.a[account] ?? [] : [];
     const have = new Set(mine.map((r) => C.idKey(r)));
     // A fork waiting for its session is not the dock's conversation: it has no first message, and is shown by its own row.
-    const extra = this.records.list()
-      .filter((r) => r.s === null && !r.fk && !have.has(C.idKey(r)) && !this.drops.dropPending(account, jdropKey(r.h, r.r, r.s, r.k1)))
+    // Chosen before the evidence is read: only the rows kept here read their computer's entries.
+    const extra = this.records.list((r) => r.s === null && !r.fk && !have.has(C.idKey(r)) && !this.drops.dropPending(account, jdropKey(r.h, r.r, r.s, r.k1)))
       .map(({ h: _h, ...r }) => r as AskRecord);
     const ops = this.dockPend.get(account) ?? [];
     if (!extra.length && !ops.length) return base;

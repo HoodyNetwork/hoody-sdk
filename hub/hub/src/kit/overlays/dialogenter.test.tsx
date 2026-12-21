@@ -246,6 +246,18 @@ describe('Enter that is not a confirm', () => {
     expect(onPrimary).toHaveBeenCalledTimes(1);
   });
 
+  it('fieldEnter="field": the field keeps its Enter, the primary is not pressed (the FileChooser path box)', async () => {
+    const onPrimary = vi.fn();
+    render(
+      <Dialog isOpen onOpenChange={() => undefined} title="Rename" primaryLabel="Rename" onPrimary={onPrimary} fieldEnter="field">
+        <input aria-label="Name" defaultValue="atlas" />
+      </Dialog>,
+    );
+    await frames();
+    await enter(screen.getByRole('textbox', { name: 'Name' }));
+    expect(onPrimary).not.toHaveBeenCalled();
+  });
+
   it('a field inside its own form submits that form, never the dialog primary', async () => {
     const onPrimary = vi.fn();
     const onSubmit = vi.fn((e: { preventDefault: () => void }) => e.preventDefault());

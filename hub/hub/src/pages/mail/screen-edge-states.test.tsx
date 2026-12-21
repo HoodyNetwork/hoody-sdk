@@ -6,14 +6,17 @@
 //   - Forwarding's rules say when the forwarding addresses did not load, with Try again;
 //   - on a phone, Forwarding, Webhooks and Senders keep their create in the header (no floating button);
 //   - a frozen account's mail list offers no selecting (every bulk action would be off);
-//   - Email not offered yet: no rail and no section strip with Mail alone.
+//   - Email not offered yet: no rail and no section strip with Mail alone;
+//   - the receiving plan: its first mailbox is offered (New mailbox in Jump to) and Compose is left out, a mailbox
+//     shared with the person included; a paid plan's editor keeps Compose.
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, renderPage, screen, waitFor } from '@app/testing';
 import { answers, reply } from '@core';
 import tableStrings from '@kit/data/DataTable.strings.en.json';
-import { usageItems } from './fixtures';
+import { usageItems, world } from './fixtures';
 import page from './page';
 import { routes } from './routes';
+import useMailSearchHide from './searchHide';
 import strings from './strings.en.json';
 import { railGivesWay } from './view';
 
@@ -55,6 +58,54 @@ describe('the rail gives way to an open email only where both panes then fit', (
     expect(railGivesWay({ emailOpen: false, narrow: false, layoutW: 1000, railW: 200 })).toBe(false);
     expect(railGivesWay({ emailOpen: true, narrow: true, layoutW: 1000, railW: 200 })).toBe(false);
     expect(railGivesWay({ emailOpen: true, narrow: false, layoutW: undefined, railW: 200 })).toBe(false);
+  });
+});
+
+describe('the receiving plan and shared mailboxes: Compose and New mailbox in Jump to', () => {
+  const Probe = () => <output>{JSON.stringify(useMailSearchHide() ?? null)}</output>;
+  const probe = { ...page, load: async () => ({ default: Probe }) };
+  const now = (): { commands?: string[] } | null => JSON.parse(document.querySelector('output')?.textContent ?? 'null') as { commands?: string[] } | null;
+  const settled = async () => waitFor(() => expect(now()?.commands).toBeDefined(), WAIT);
+
+  it('the receiving plan, no mailbox yet: New mailbox is offered (its first one), Compose is not', async () => {
+    await renderPage(probe, { state: 'noServer' });
+    await settled();
+    await waitFor(() => expect(now()?.commands).toContain('compose'), WAIT);
+    expect(now()?.commands).not.toContain('newMailbox');
+  });
+  it('the receiving plan, its one mailbox in use: neither Compose nor New mailbox', async () => {
+    await renderPage(probe, { rules: world({ solo: true, noServer: true }) });
+    await settled();
+    await waitFor(() => expect(now()?.commands).toEqual(expect.arrayContaining(['compose', 'newMailbox'])), WAIT);
+  });
+  it('receive only with a mailbox shared with the person: Compose is still left out (no shared-mailbox way round)', async () => {
+    await renderPage(probe, { rules: world({ editor: true, noServer: true }) });
+    await settled();
+    await waitFor(() => expect(now()?.commands).toContain('compose'), WAIT);
+  });
+  it('receive only with only a shared mailbox (none of their own): Compose is left out', async () => {
+    await renderPage(probe, { rules: world({ editor: true, sharedOnly: true, noServer: true }) });
+    await settled();
+    await waitFor(() => expect(now()?.commands).toContain('compose'), WAIT);
+  });
+  it('a paid plan\'s editor with only a shared mailbox (the summary lists none of their own) keeps Compose', async () => {
+    await renderPage(probe, { rules: world({ editor: true, sharedOnly: true }) });
+    await settled();
+    await new Promise((r) => setTimeout(r, 500));
+    expect(now()?.commands).not.toContain('compose');
+  });
+  it('a paid plan\'s editor keeps Compose', async () => {
+    await renderPage(probe, { rules: world({ editor: true }) });
+    await settled();
+    await new Promise((r) => setTimeout(r, 300));
+    expect(now()?.commands).not.toContain('compose');
+  });
+  it('the receiving plan, no mailbox yet: the page offers the first mailbox and says receive only', async () => {
+    await renderPage(page, { state: 'noServer', path: '/mail' });
+    await waitFor(() => expect(screen.getAllByText(strings['freeServer.receiveOnly']).length).toBeGreaterThan(0), WAIT);
+    const create = screen.getAllByRole('button', { name: strings['empty.mail.action'] })[0]!;
+    expect(create.getAttribute('aria-disabled')).not.toBe('true');
+    expect(screen.queryByText(strings['limit.serverNeeded'])).toBeNull();
   });
 });
 

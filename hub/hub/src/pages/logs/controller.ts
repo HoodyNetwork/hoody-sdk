@@ -570,7 +570,8 @@ export function createLogs(d: Deps): Logs {
     held = !!r.held;
     const at = now();
     if (!r.held) for (const row of rows) { const k = keyOf(row); fresh.set(k, at); }
-    if (fresh.size && freshTimer === null) freshTimer = later(FRESH_MS + 50, () => { freshTimer = null; const cut = now() - FRESH_MS; for (const [k, t] of fresh) if (t <= cut) fresh.delete(k); itemsMemo = null; emit(); });
+    // Rows that came while the timer ran are newer than its cut: it runs again for them, so every "new" tint fades.
+    if (fresh.size && freshTimer === null) freshTimer = later(FRESH_MS + 50, function fade() { freshTimer = null; const cut = now() - FRESH_MS; for (const [k, t] of fresh) if (t <= cut) fresh.delete(k); if (fresh.size) freshTimer = later(FRESH_MS + 50, fade); itemsMemo = null; emit(); });
     itemsMemo = null;
   }
   function onLiveRows(rows: R.Row[]): void {

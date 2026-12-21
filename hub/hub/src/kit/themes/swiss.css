@@ -1,0 +1,260 @@
+/* Swiss | load after kit/tokens.css. Shared roles follow the current ink and paper. */
+:root[data-hx-look="swiss"] {
+  --hx-bg: #ffffff;
+  --hx-ink: #000000;
+  --hx-on-ink: var(--hx-bg);
+  --hx-card: var(--hx-bg);
+  --hx-raised: var(--hx-bg);
+  --hx-fill: #eeeeee;
+  --hx-sec-bg: var(--hx-fill);
+  --hx-grey: var(--hx-fill);
+  --hx-input-bg: var(--hx-bg);
+  --hx-table-head-bg: #f5f5f5;
+  --hx-ledger-head-bg: var(--hx-table-head-bg);
+  --hx-heading: var(--hx-ink);
+  --hx-muted-text: #424242;
+  --hx-faint: #555555;
+  --hx-muted-fill: #707070;
+  --hx-hover: rgb(0 0 0 / 6%);
+  --hx-selected: rgb(0 0 0 / 10%);
+  --hx-press: rgb(0 0 0 / 14%);
+  --hx-scrim: rgb(0 0 0 / 50%);
+  --hx-code-blue: var(--hx-ink);
+  --hx-code-purple: var(--hx-muted);
+  --hx-code-pink: #990075;
+
+  /* Solid rules. The selected bar and warning stripe keep their own widths. Buttons keep the kit's cut corner and
+     sizes: only kit/tokens.css sets a --btn-* token (kit/controls/Button.glyph.css.test.ts). The AI list's Running dot
+     stays round through --r-live. */
+  --bw: 2px;
+  --r-0: 0;
+  --r-1: 0;
+  --r-2: 0;
+  --r-pill: 0;
+  --r-round: 0;
+  --r-swatch: 0;
+  --hx-bubble-cut: 0px;
+  --hx-line: var(--hx-ink);
+  --hx-line-2: var(--hx-ink);
+  --hx-line-strong: var(--hx-ink);
+  --hx-panel-line: var(--hx-ink);
+  --hx-rule: var(--hx-ink);
+  --hx-frame: var(--hx-ink);
+  --hx-nav-line: var(--hx-ink);
+  --hx-nav-line-item: var(--hx-ink);
+  --hx-card-rail: var(--hx-fill);
+  --hx-start-cell-line: var(--hx-ink);
+  --hx-field-line: var(--hx-ink);
+  --hx-tag-edge-soft: var(--hx-ink);
+  --hx-ticket-line: var(--hx-ink);
+  --hx-plan-frame: var(--hx-ink);
+  --hx-bubble-plate: var(--hx-fill);
+  --hx-tile-fill: var(--hx-card);
+  --hx-rail-tile-text: var(--hx-ink);
+  --hx-plate-pick-text: var(--hx-ink);
+  --hx-faq-answer: var(--hx-ink);
+  --hx-faq-border: var(--hx-ink);
+  --hx-faq-bar-bg: var(--hx-table-head-bg);
+  --hx-do-text: var(--hx-ink);
+  --hx-do-line: var(--hx-ink);
+  --hx-section-bar: var(--hx-selected-bar);
+
+  /* Index */
+  --hx-sidebar: var(--hx-bg);
+  --bottom-nav-bg: var(--hx-sidebar);
+  --nav-ink: var(--hx-ink);
+  --nav-text: var(--hx-ink);
+  --nav-muted: var(--hx-muted);
+  --nav-rule: var(--hx-ink);
+  --nav-hover: var(--hx-hover);
+  --nav-pick: var(--hx-ink);
+  --nav-pick-ink: var(--hx-on-ink);
+  --nav-pick-line: var(--hx-ink);
+  --nav-pick-bar: var(--hx-selected-bar);
+  --nav-count-bg: var(--hx-fill);
+  --nav-pick-count-bg: var(--nav-pick);
+  --topbar-h: 64px;
+
+  /* Fluorescent magenta is fixed, including with a saved highlight. */
+  --hx-acc: #ff46d6;
+  --hx-acc-hover: #f52ac7;
+  --hx-acc-press: #e113b3;
+  --hx-acc-soft-lt: #ffd8f6;
+  --hx-acc-soft: var(--hx-acc-soft-lt);
+  --hx-acc-edge: #850067;
+  --hx-count-line: var(--hx-acc-ink);
+  --hx-acc-ink: #000000;
+  --hx-acc-text-on: var(--hx-acc-ink);
+  --hx-tag-mark-edge: var(--hx-acc-ink);
+  --hx-tour-run-alt: var(--hx-acc-press);
+
+  /* Magenta on white is 2.96:1: the AI list's Needs you square takes a black edge to read at 3:1. */
+  --hx-mark-needs-edge: var(--hx-acc-ink);
+
+  /* Swiss's lines are solid ink, so Home's Ask card dots are too: a card-coloured plate keeps them in the card's edge,
+     off the heading and status text (both themes: the plate reads --hx-card). */
+  --hx-ask-plate: var(--hx-card);
+  --hx-btn-plate: var(--hx-bg);
+  --hx-btn-plate-hover: #e5e5e5;
+  --hx-btn-plate-press: #cccccc;
+  --hx-btn-pager-hover: var(--hx-fill);
+  --hx-btn-line: var(--hx-ink);
+  --hx-btn-line-hover: var(--hx-ink);
+  --hx-btn-text: var(--hx-ink);
+  --hx-btn-icon: var(--hx-ink);
+  --hx-btn-primary-line: var(--hx-ink);
+  --hx-tog-track: var(--hx-fill);
+  --hx-tog-thumb: var(--hx-bg);
+  --hx-tog-on-line: var(--hx-line-strong);
+  --tog-pad: 2px; /* Retain the thumb height inside the thicker track. */
+  --hx-switch-off: var(--hx-fill);
+  --hx-switch-line: var(--hx-ink);
+  --hx-switch-thumb: var(--hx-ink);
+  --switch-h: 22px;
+  --switch-w: 36px;
+  --hx-meter-track: #d3d3d3;
+
+  /* Status words and printed marks. Keep the kit's danger tint and dot. */
+  --hx-danger-text: #b20f13;
+  --hx-danger-solid: #bc1014;
+  --hx-danger-deep: #940609;
+  --hx-on-danger: #000000;
+  --hx-warn-fill: #ff8212;
+  --hx-warn-text: #923d00;
+  --hx-warn-t: #fff0de;
+  --hx-on-warn: #000000;
+  --hx-ok: #006437;
+  --hx-ok-t: #ddf9e9;
+  --hx-notice-line: var(--hx-ink);
+  --hx-notice-calm-bar: var(--hx-ink);
+  --hx-notice-warn: var(--hx-warn-t);
+  --hx-notice-warn-line: var(--hx-warn);
+  --hx-stripe-gap: #000000;
+  --hx-notice-ok: var(--hx-ok-t);
+  --hx-notice-ok-line: var(--hx-ok);
+  --hx-notice-ok-bar: var(--hx-ok);
+  --hx-tag-bad-ink: var(--hx-danger);
+  --hx-tag-bad-edge: var(--hx-danger);
+  --hx-tag-warn-bg: var(--hx-warn-t);
+  --hx-tag-warn-ink: var(--hx-warn);
+  --hx-tag-warn-edge: var(--hx-warn);
+  --hx-tag-ok-bg: var(--hx-ok-t);
+  --hx-tag-ok-ink: var(--hx-ok);
+  --hx-tag-ok-edge: var(--hx-ok);
+  --hx-tag-ok-dot: #00984b;
+  --hx-tag-neutral-bg: var(--hx-fill);
+  --hx-tag-neutral-edge: var(--hx-muted);
+  --hx-tag-neutral-ink: var(--hx-muted);
+  --hx-tag-neutral-dot: #777777;
+  --auth-meter-3: var(--hx-muted-fill);
+  --auth-meter-4: var(--hx-ok);
+
+  /* The small Verdict mark always sits on dark ink. */
+  --hx-verdict-bg: #121212;
+  --hx-verdict-ink: #f8f8f8;
+  --hx-verdict-warn: #ffac56;
+  --hx-verdict-good: #66ef9d;
+  --hx-feature-frame: var(--hx-verdict-bg);
+  --hx-feature-good: var(--hx-ok);
+
+  /* Transparent zero shadows compose with the kit's keyboard rings. */
+  --sh-control: 0 0 #0000;
+  --sh-surface: 0 0 #0000;
+  --sh-2: 0 0 #0000;
+  --sh-pop: 0 0 #0000;
+  --sh-drawer: 0 0 #0000;
+  --sh-tog: 0 0 #0000;
+  --sh-feature-top: 0 0 #0000;
+  --sh-feature-plate: 0 0 #0000;
+  --dur-press: 0ms;
+  --dur-hover: 0ms;
+  --dur-enter: 0ms;
+  --dur-exit: 0ms;
+
+  /* The full display scales down for phones. Density and pointer floors stay live. */
+  --font-head: var(--font-text);
+  --fw-head: 850;
+  --fw-bold: 750;
+  --fw-semibold: 650;
+  --fs-md: 14px;
+  --fs-bubble: 15px;
+  --fs-xl: 20px;
+  --fs-2xl: 26px;
+  --lh-box-heading: 26px;
+  --tracking-head: -0.04em;
+  --tracking-title: -0.035em;
+
+  /* Home's greeting: big, but the name always shows ("Good evening, Alexandria" whole from 768 px up; the phone rule
+     sets its own size). */
+  --t-display: 850 clamp(28px, 3.4vw, 48px)/1.05 var(--font-head);
+  --t-title: 850 clamp(28px, 3.3vw, 52px)/1.05 var(--font-head);
+  --t-heading: 800 22px/var(--lh-box-heading) var(--font-head);
+  --t-section: 750 19px/24px var(--font-head);
+
+  /* The default 14 px: the sidebar's nav labels read --t-group, and the Arabic AI label only fits at 14 px. */
+  --t-group: 700 14px/20px var(--font-text);
+  --t-body: 400 14px/var(--lh-box-body) var(--font-text);
+  --t-body-strong: 650 14px/var(--lh-box-body) var(--font-text);
+  --t-label: 600 12px/16px var(--font-mono);
+  --t-stat: 800 26px/28px var(--font-head);
+  --t-readout: 850 32px/36px var(--font-head);
+  --th-h: 40px;
+}
+
+:root[data-hx-look="swiss"][data-hx-theme="dark"] {
+  /* A hair above true black, so the Verdict plate (#000) stays the deepest surface (kit/verdict-dark.tokens.test.ts). */
+  --hx-bg: #040404;
+  --hx-ink: #ffffff;
+  --hx-card: #080808;
+  --hx-raised: #111111;
+  --hx-fill: #1c1c1c;
+  --hx-table-head-bg: #141414;
+  --hx-muted-text: #cccccc;
+  --hx-faint: #b3b3b3;
+  --hx-muted-fill: #999999;
+  --hx-hover: rgb(255 255 255 / 7%);
+  --hx-selected: rgb(255 255 255 / 12%);
+  --hx-press: rgb(255 255 255 / 16%);
+  --hx-scrim: rgb(0 0 0 / 70%);
+  --hx-code-pink: #ff99ea;
+  --hx-acc-soft: #39112f;
+  --hx-count-line: var(--hx-acc-ink);
+  --hx-btn-plate-hover: #232323;
+  --hx-btn-plate-press: #353535;
+  --hx-btn-primary-line: var(--hx-acc);
+  --hx-plan-frame: var(--hx-acc);
+  --hx-meter-track: #393939;
+  --hx-faq-well: #060606;
+  --hx-topbar-zone-line: #555555;
+
+  --hx-danger-text: #ff8980;
+  --hx-danger-solid: #cd171e;
+  --hx-danger-deep: #a6090e;
+  --hx-danger-on: #fff8f8;
+  --hx-on-danger: #120000;
+  --hx-warn-fill: #ff9936;
+  --hx-warn-text: #ffac56;
+  --hx-warn-t: #341c05;
+  --hx-ok: #66ef9d;
+  --hx-ok-t: #082916;
+  --hx-stripe-gap: #111111;
+  --hx-tag-warn-dot: var(--hx-warn-fill);
+  --hx-tag-neutral-bg: #272727;
+  --hx-verdict-bg: #000000;
+  --hx-verdict-edge: var(--hx-ink);
+  --hx-verdict-ink: var(--hx-ink);
+  --hx-verdict-warn: var(--hx-warn);
+  --hx-verdict-danger: var(--hx-danger);
+  --hx-feature-good: var(--hx-verdict-good);
+
+  /* No shadows at night either (a light-only value would win over tokens.css's dark ones); no edge on the square. */
+  --sh-control: 0 0 #0000;
+  --sh-surface: 0 0 #0000;
+  --sh-2: 0 0 #0000;
+  --sh-pop: 0 0 #0000;
+  --sh-drawer: 0 0 #0000;
+  --sh-tog: 0 0 #0000;
+  --sh-feature-top: 0 0 #0000;
+  --sh-feature-plate: 0 0 #0000;
+  --hx-mark-needs-edge: transparent;
+}

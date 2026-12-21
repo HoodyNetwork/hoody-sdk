@@ -32,7 +32,7 @@ Account                │                         │ ────────�
  Notifications      26 │                         │                                                                    █
  Account               │                         │                                                                    █
                        │                         │ ── Storage and data ────────────────────────────── [↓ Export] [⋯] ─▀
- + Rent servers        │                         │ Storage                                              174 MB of 2 GB
+ + Rent servers        │                         │ Storage                                   █░░░░░░░░░ 174 MB of 2 GB
  Guide                 │                         │ ───────────────────────────────────────────────────────────────────
  Support             2 │                         │ Keep email for
                        │                         │ │ No limit ▾

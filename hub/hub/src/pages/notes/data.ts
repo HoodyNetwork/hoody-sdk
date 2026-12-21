@@ -126,10 +126,15 @@ export function useNotes(shown: readonly Computer[], api: Api): Notes {
       const g = gen.current;
       const n = (newest.current.get(c.id) ?? 0) + 1;
       newest.current.set(c.id, n);
+      const same = readAs.current.get(c.id) === readKey(c);
       readAs.current.set(c.id, readKey(c));
-      // A list already shown stays while it is read again: the open note and its frame stay with it. Only a computer
-      // with no list yet (or one whose last read failed) shows as being read.
-      setLoads((p) => (p[c.id]?.state === 'ok' ? p : { ...p, [c.id]: { state: 'loading' } }));
+      // Keep a settled list or rejection while the same computer is being read again.
+      setLoads((p) => {
+        const last = p[c.id];
+        if (last?.state === 'ok') return p;
+        if (same && last && last.state !== 'loading' && last.readError) return { ...p, [c.id]: { ...last, waiting: true } };
+        return { ...p, [c.id]: { state: 'loading' } };
+      });
       void api.load(c).then((r) => {
         if (g !== gen.current || newest.current.get(c.id) !== n) return;
         set(c.id, r ?? { state: 'cantTell' });

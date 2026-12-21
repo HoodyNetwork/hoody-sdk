@@ -14,7 +14,7 @@ On this computer       │  ─────────────────�
  Schedules             │  AI helper and tasks             Hoody Free  Included                             [Change]█
  Scripts               │  The model for chat and                                                                   █
  Logs                  │  everyday work on this                                                                    █
- Tunnels               │  computer.                                                                                ▀
+ Tunnels               │  computer.
  Notes                 │  ✗ Didn't go through
 ▌AI                    │  OpenAI needs a key before this model can answer.
  VMs                   │

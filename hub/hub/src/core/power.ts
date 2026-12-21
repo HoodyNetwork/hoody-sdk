@@ -187,8 +187,8 @@ function watchFences(): void {
   });
 }
 
-/** Reads the computer list shared across the current selection. */
-export function useComputersAll(o?: { enabled?: boolean }): ComputersAll {
+/** A reader following one computer can stop requesting pages after the one holding throughId. */
+export function useComputersAll(o?: { enabled?: boolean; throughId?: string }): ComputersAll {
   const s = useCore();
   const on = o?.enabled ?? true;
   const pages = Array.from({ length: ALL_PAGES_MAX }, (_, i) => i + 1);
@@ -203,7 +203,7 @@ export function useComputersAll(o?: { enabled?: boolean }): ComputersAll {
     if (!on) return false;
     if (n === 1) return true;
     const prev = cachedPage(n - 1);
-    return !!prev && !prev.complete && needed(n - 1);
+    return !!prev && !prev.complete && !(o?.throughId && prev.rows.some((row) => row.id === o.throughId)) && needed(n - 1);
   };
   const enabled = pages.map(needed);
   const results = useQueries({

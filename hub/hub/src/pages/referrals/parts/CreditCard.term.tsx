@@ -22,7 +22,8 @@ export const CreditCard: typeof Web.CreditCard = ({ t, me }) => {
   const { byId } = pageFaq(t);
   const [withdraw, setWithdraw] = useState(false);
   const canAsk = stateOf(me) !== 'removed';
-  const day = canAsk ? releaseDay(me.nextReleaseAt) : null;
+  // As the web's: no due day while nothing is on hold (an amount that is not above zero, or unknown).
+  const day = canAsk && above0(c.pending) ? releaseDay(me.nextReleaseAt) : null;
   const creator = me.level === 'creator';
   const earning = stateOf(me) === 'member';
   const holdNote =

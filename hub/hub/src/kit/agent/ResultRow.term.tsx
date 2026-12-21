@@ -3,6 +3,7 @@
 // Review` when the turn's edit tools changed files (Review where the chat has Details). Open hands the address outside the
 // Hub (openOutside: the device's browser, else copied and shown with its ids masked); ⋯ holds Copy address and, where the
 // host allows, Put on Board. The address holds the computer's ids, so it is never drawn: only the mark's words are.
+import { useMemo } from 'react';
 import type * as Web from './ResultRow';
 import { Box, Text } from '@term/prim';
 import { Button } from '../controls/Button';
@@ -22,7 +23,8 @@ export const ResultRow: typeof Web.ResultRow = ({ text, files, onReview }) => {
   const t = useStrings(strings);
   const mt = useStrings(markStrings);
   const host = useLinkHost();
-  const site = siteMark(text, host);
+  // Read once per reply: the transcript draws every finished reply again while a new one streams.
+  const site = useMemo(() => siteMark(text, host), [text, host]);
   const n = files && files > 0 ? files : 0;
   if (!site && !n) return null;
   const label = site ? markLabel(site, mt) : '';

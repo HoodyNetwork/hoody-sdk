@@ -390,6 +390,7 @@ const QUIET: Record<string, string> = {
   'pages/board/parts/BoardView.tsx|closed.closedEmpty': `${NO_PLACE} The empty Board is gone and no Closed Boards entry is kept for it, so there is no Undo.`,
   'pages/board/parts/BoardView.tsx|closed.busy': `${NO_PLACE} Nothing started: an Undo pressed while another change of Closed Boards is on its way does nothing.`,
   'pages/board/parts/ClosedBoardsDialog.tsx|closed.busy': `${NO_PLACE} Nothing started: Remove's Undo pressed while another change of Closed Boards is on its way does nothing.`,
+  'pages/board/parts/ClosedBoardsDialog.tsx|closed.notPutBack': `${NO_PLACE} Nothing was put back: Remove's Undo was pressed in a toast after the realm or the account changed or this browser was forgotten, and the Closed Boards it would have written into belong to the other one (recentUndo.ts).`,
   'pages/board/parts/BoardView.tsx|rename.lost': `${NO_PLACE} The Rename dialog and its draft went with the value that stopped opening; nothing was renamed, so there is nothing to undo.`,
   'pages/board/parts/SshForm.tsx|ssh.startedNotAdded': `${NO_PLACE} The form that would add the tile is gone; the session runs on its computer and the text says how to add it.`,
   'pages/board/parts/ClosedBoardsDialog.tsx|closedRefusalText(t, r)': `${NO_PLACE} A refused Remove: the row stays shown, and a row has no place for the reason; a NOT_STORED one may still land (its text says not confirmed, reload and check the list).`,

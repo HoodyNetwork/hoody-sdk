@@ -125,7 +125,7 @@
   "row.busy": "انتظر حتى تتضح نتيجة التغيير المعروض أعلاه.",
   "take.heldReason": "تحقق أولا من اللقطة التي ربما أخذت بالفعل.",
   "take.fullReason": "بلغ هذا الجهاز الحد الأقصى للقطات. احذف لقطة أولا.",
-  "glance.title": "لمحة",
+  "glance.title": "لمحة عن النسخ الاحتياطية",
   "glance.kept": "اللقطات المحفوظة",
   "glance.kept.max": "{{count}} من {{max}}",
   "glance.kept.noMax": "{{count}}",

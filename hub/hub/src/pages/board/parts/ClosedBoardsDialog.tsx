@@ -4,7 +4,8 @@
 //   - The list is what core shows for the realm now (closed.ts entries): a Board closed in another tab appears here too.
 //   - Restore makes the Board again as a new Board and opens it; the dialog then closes. While the realm holds nine
 //     Boards it stays focusable with the reason (the model checks the cap again on the Boards as stored).
-//   - Remove takes one entry out; its toast's Undo puts it back (closed.ts putBack: a fresh cid, closed now).
+//   - Remove takes one entry out; its toast's Undo puts it back (closed.ts putBack: a fresh cid, closed now), only while
+//     the realm, account and Forget count shown at the Remove are still the ones shown (recentUndo.ts); else it says so.
 //   - Clear all asks first, and removes only the entries it listed when it asked: one closed meanwhile stays.
 //   - One change of Closed Boards at a time, page-wide (useOneAtATime, shared by the dialog's rows, Clear all, Remove's
 //     Undo and Close's Undo): while one is on its way every row action waits (focusable, with the reason) and a second
@@ -22,6 +23,7 @@ import { useCallback, useRef, useState } from 'react';
 import { BOARD_CHANGED, BOARD_NOT_STORED, HISTORY_FULL, NOT_STORED, type ClosedBoardsApi, type ClosedRefusal } from '../closed';
 import { filledCount } from '../model/boards';
 import type { ClosedBoard } from '../model/history';
+import { recentScope } from './recentUndo';
 import { useT, type T } from './text';
 
 /** What a refused change of the history alone says (Remove, its Undo, Clear all): the entry or the list stayed. */
@@ -105,12 +107,17 @@ export function ClosedBoardsDialog(p: {
     if (!('refused' in r)) p.onClose();
   };
   const remove = async (e: ClosedBoard) => {
+    // The entry is this realm's and this account's: its Undo puts it back only there. putBack writes under whatever the
+    // page shows when it runs, and the toast outlives a realm switch or a Forget, so the scope is taken now and asked at
+    // the press (recentUndo.ts).
+    const still = recentScope();
     const r = await run(() => closed.remove(e.cid));
     if (r === null) return;
     if ('refused' in r) { showToast({ title: closedRefusalText(t, r), tone: 'info' }); return; }
     showToast({
       title: t('closed.removed', { name: p.nameOf(r) }),
       action: { label: t('undo.label'), onAction: () => {
+        if (!still()) { showToast({ title: t('closed.notPutBack', { name: p.nameOf(r) }), tone: 'info' }); return; }
         void run(() => closed.putBack(r)).then((b) => {
           if (b === null) showToast({ title: t('closed.busy'), tone: 'info' });
           else if ('refused' in b) showToast({ title: closedRefusalText(t, b), tone: 'info' });

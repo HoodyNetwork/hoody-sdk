@@ -209,6 +209,16 @@ const tf = scenarios('TextField', TextField, {
       expect: { calls: { onSubmit: 1 } },
     },
     {
+      name: 'onEnter takes the Enter: it runs once and the form around the field is not submitted',
+      props: (s) => ({ label: 'Address', onEnter: s.fn('onEnter') }),
+      mount: ((C: unknown, p: Record<string, unknown>, s: { fn(n: string): (...a: unknown[]) => void }, html: (t: unknown, p: Record<string, unknown> | null, ...c: unknown[]) => unknown) => {
+        const sent = s.fn('onSubmit');
+        return html('form', { onSubmit: (e: { preventDefault?: () => void }) => { e.preventDefault?.(); sent(); } }, html(C, p));
+      }) as never,
+      steps: [{ type: [{ role: 'textbox', name: 'Address' }, 'ada'] }, { key: 'enter' }],
+      expect: { calls: { onEnter: 1, onSubmit: 0 } },
+    },
+    {
       name: 'typing reports each new value and shows it',
       props: (s) => ({ label: 'Server name', onChange: s.fn('onChange') }),
       steps: [{ type: [{ role: 'textbox', name: 'Server name' }, 'web'] }],

@@ -6,8 +6,8 @@
 // the dialog was open is kept (the PUT takes no revision: a change made between that read and the PUT can still be replaced).
 // Nothing is recorded or sent until that read is back and the press still holds (the dialog open on the same chat, the same
 // requests, the change still allowed); a read that fails is the opening read's failure (Try again), and one that shows this
-// computer turning review off is shown as it is. Every read of the chat goes through agent.autoReviewReadOf (a 200 of this
-// chat in its realm). While this computer turns review off, the switch can still clear the chat's own On.
+// computer turning review off is shown as it is. Every read of the chat goes through agent.autoReviewReadOf (this chat, in
+// its realm). While this computer turns review off, the switch can still clear the chat's own On.
 // 200 {status:'ok'} is saved (the agent saves before it answers). A lost answer is "may have gone through": the record
 // (reviewAttempts.ts) outlives the dialog; reopening restores it locked, and only Check again settles it, by reading the CAPTURED
 // chat through the Api that sent it (true only when the chat's own layer is exactly the one sent; any other read, a 404 too,
@@ -16,10 +16,9 @@
 // or a lost computer closes it and refuses Save.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { agent } from '@core';
-import type { Settled } from '@core/providers/types';
 import { Band, ConfirmDialog, StatusLine, Switch, TextButton, useStrings, type FaqItem, type OutcomeLike } from '@kit';
 import type { ChatId } from './closeAttempts';
-import { reviewRefusalKey, type AutoReviewAttempt, type AutoReviewAttempts } from './reviewAttempts';
+import { checkAutoReview, reviewRefusalKey, sendAutoReview, type AutoReviewAttempt, type AutoReviewAttempts } from './reviewAttempts';
 import strings from './ConvMenu.strings.en.json';
 
 export interface AutoReviewDialogProps {
@@ -85,8 +84,9 @@ export function AutoReviewDialog({ isOpen, onClose, chat, calls, allowed, unavai
 
   // Bound to the chat that opened it; the end of the change it shows closes it too.
   useEffect(() => {
-    if (isOpen && (boundKey !== key || unavailable !== '' || shown?.phase === 'done')) onClose();
-  }, [isOpen, boundKey, key, unavailable, shown?.phase, onClose]);
+    // A change Check again settled from a read applies, but its save is unconfirmed: the dialog stays to say so.
+    if (isOpen && (boundKey !== key || unavailable !== '' || (shown?.phase === 'done' && !shown.unconfirmed))) onClose();
+  }, [isOpen, boundKey, key, unavailable, shown?.phase, shown?.unconfirmed, onClose]);
 
   const held = key ? attempts.get(key) : undefined;
   const busy = shown?.phase === 'sending' || prep;
@@ -120,32 +120,26 @@ export function AutoReviewDialog({ isOpen, onClose, chat, calls, allowed, unavai
     if (on === baseOf(now) || (!now.allowed && on)) { setDraft(baseOf(now)); return; }
     const a: AutoReviewAttempt = {
       key: c.key, chat: { computer: c.computer, realm: c.realm, sid: c.sid, target: c.target }, sid: c.sid, realm: c.realm, calls: api,
-      layer: agent.autoReviewWithEnabled(now.session, on), phase: 'sending',
+      layer: agent.autoReviewWithEnabled(now.session, on), revision: now.revision, phase: 'sending',
     };
     attempts.set(a);
     setShown(a);
-    void a.calls.set(a.sid, a.layer, a.realm).then((r2) => {
-      const res = agent.autoReviewSetOf(r2, a.sid);
-      if (attempts.get(a.key) !== a) return;
-      if (res.k === 'done') { attempts.end(a, 'done'); return; }
-      if (res.k === 'unknown') { attempts.lost(a); return; } // stays recorded and locked: Check again, never sent again
-      a.code = res.k === 'refused' ? res.code : 'not_found';
-      attempts.end(a, 'failed', res.k === 'gone' ? 'gone' : 'refused');
-    });
+    sendAutoReview(attempts, a); // a lost answer stays recorded and locked: Check again, never sent again
   };
-  // Check again for ONE attempt: a read of the CAPTURED chat through the Api that sent it; true only when the chat's own layer is
-  // exactly the one sent. A read that shows another layer proves nothing either way (another client may have changed it since).
-  const checkOf = (a: AutoReviewAttempt) => async (): Promise<boolean> => {
-    if (a.phase !== 'unknown' || attempts.get(a.key) !== a) return false;
-    const r = agent.autoReviewShows(await a.calls.read(a.sid, a.realm), a.sid, a.layer, a.realm);
-    if (attempts.get(a.key) !== a || r !== 'shows') return false;
-    attempts.end(a, 'done');
-    return true;
+  // A Check again that settles the change reads the chat again: the switch starts from what it holds now, and its line says the
+  // save was not confirmed (a refusal the read reports comes first) until the switch changes again.
+  const checkOf = (a: AutoReviewAttempt) => async () => {
+    const ok = await checkAutoReview(attempts, a);
+    if (ok) { setDraft(null); setRead({ k: 'reading' }); setTries((n) => n + 1); }
+    return ok;
   };
   const stopTracking = (a: AutoReviewAttempt) => () => {
     if (attempts.drop(a)) { setShown(null); setDraft(null); setRead({ k: 'reading' }); setTries((n) => n + 1); }
   };
   const unsure = shown?.phase === 'unknown' ? shown : null;
+  // "Applies now" only while the latest read still holds exactly the change: a read that shows another layer (another client, a
+  // restart that lost it) or none says nothing of it, and the line says what decides the setting instead.
+  const applies = shown?.phase === 'done' && shown.unconfirmed === true && read.k === 'ok' && agent.sameAutoReviewLayer(read.s.session, shown.layer);
 
   // The refusal an enabled review meets (a refused_* code the chat's read reports), in the page's own words.
   const refusalLine = (code: string): string => {
@@ -181,9 +175,9 @@ export function AutoReviewDialog({ isOpen, onClose, chat, calls, allowed, unavai
     >
       <Switch
         label={t('autoReview.switch')}
-        description={s?.refusal ? refusalLine(s.refusal) : line}
+        description={s?.refusal ? refusalLine(s.refusal) : applies ? t('review.appliesUnconfirmed') : line}
         isSelected={want}
-        onChange={(v) => setDraft(v)}
+        onChange={(v) => { if (shown?.phase === 'done') setShown(null); setDraft(v); }}
         isDisabled={!s || (!s.allowed && !baseOf(s)) || busy || held !== undefined || unavailable !== ''}
       />
       <StatusLine>{read.k === 'reading' ? t('autoReview.reading') : null}</StatusLine>
@@ -194,6 +188,7 @@ export function AutoReviewDialog({ isOpen, onClose, chat, calls, allowed, unavai
       ) : read.k === 'none' ? (
         <Band tone="neutral" size="table" /* noDetails: a chat that is not live reports no settings */>{t('autoReview.notLive')}</Band>
       ) : null}
+
     </ConfirmDialog>
   );
 }
@@ -204,13 +199,12 @@ function baseOf(s: agent.AutoReviewSettings): boolean {
   return s.allowed ? s.enabled : s.session?.enabled === true;
 }
 
-/** A read of chat `sid` (the `read` route): its settings; `none` for a 200 of this chat that reports none (a chat that is not
+/** A read of chat `sid` (the `read` route): its settings; `none` for a read of this chat that reports none (a chat that is not
  *  live); `failed` for anything else. */
-function readOf(r: Settled<unknown>, sid: string, realm: string): Read {
+function readOf(r: Awaited<ReturnType<agent.AutoReviewApi['read']>>, sid: string, realm: string): Read {
   const s = agent.autoReviewReadOf(r, sid, realm);
   if (s) return { k: 'ok', s };
-  const b = r.ok && r.body && typeof r.body === 'object' ? (r.body as { status?: unknown; body?: unknown }) : null;
-  const row = b?.status === 200 && b.body && typeof b.body === 'object' ? (b.body as { session?: unknown }).session : null;
+  const row = r.ok && r.body && typeof r.body === 'object' ? (r.body as { session?: unknown }).session : null;
   const whole = !!row && typeof row === 'object' && (row as { id?: unknown }).id === sid;
   return whole && !('auto_review' in (row as object)) ? { k: 'none' } : { k: 'failed' };
 }

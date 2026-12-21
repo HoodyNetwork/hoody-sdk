@@ -1,6 +1,5 @@
 // Models & keys → Hoody AI allowance: each server's lanes in core's words (a lane without a reading or an unreadable
-// server is never a 0), the account's empty and failed reads in the kit's states, and Add AI credit shown as planned,
-// disabled with its reason, sending nothing.
+// server is never a 0), the account's empty and failed reads, and the separate AI credit balance.
 import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,7 +9,7 @@ import strings from './Allowance.strings.en.json';
 import { mount } from './agents/routed';
 
 const R = vi.hoisted(() => ({ q: null as unknown as { data?: Allowance; error: unknown; isPending: boolean; refetch: () => Promise<unknown> } }));
-vi.mock('./data', () => ({ useAllowance: () => R.q }));
+vi.mock('./data', async (original) => ({ ...await original<Record<string, unknown>>(), useAllowance: () => R.q, useCredit: () => ({ data: { aiLive: true, aiRemaining: 8.5 }, isPending: false }) }));
 
 const refetch = vi.fn(() => Promise.resolve());
 const read = (o: Partial<typeof R.q>) => { R.q = { data: undefined, error: null, isPending: false, refetch, ...o }; };
@@ -28,6 +27,21 @@ beforeEach(() => refetch.mockClear());
 afterEach(cleanup);
 
 describe('the allowance of each server', () => {
+  it('uses the saved name for readable and unavailable servers, never their technical host', async () => {
+    const { allowanceOf } = await import('./data');
+    const host = 'paid-2e0a34ab83ef451127a91b0c';
+    const data = allowanceOf({ data: { servers: [
+      { status: 'ok', server: { id: 'one', name: host, display_name: 'Bright Lynx' }, lanes: {} },
+      { status: 'error', server: { id: 'two', name: host, display_name: 'Calm Falcon' } },
+    ] } });
+    read({ data });
+    await mount(<AllowanceSection />, '/ai/models');
+    expect(row('Bright Lynx')).toBeTruthy();
+    expect(row('Calm Falcon')).toBeTruthy();
+    expect(screen.queryByRole('row', { name: /paid-[a-f0-9]+/i })).toBeNull();
+    expect(screen.queryByText(host)).toBeNull();
+  });
+
   it('says each lane in words, never a 0 for what was not read', async () => {
     read({ data: ALLOW });
     await mount(<AllowanceSection />, '/ai/models');
@@ -54,7 +68,7 @@ describe('the allowance of each server', () => {
     read({ data: { servers: [], truncated: false } });
     const { router } = await mount(<AllowanceSection />, '/ai/models');
     const servers = screen.getByRole('region', { name: strings.servers });
-    expect(within(servers).getByText(strings['empty.title'])).toBeTruthy();
+    expect(within(servers).getByText(strings['empty.reading'])).toBeTruthy();
     // The way to a server sits beside the words (the empty table draws no toolbar): it opens the plans.
     await userEvent.click(within(servers).getByRole('button', { name: strings['empty.plans'] }));
     expect(router.state.location.href).toContain('/billing');
@@ -71,11 +85,12 @@ describe('the allowance of each server', () => {
 });
 
 describe('Add AI credit', () => {
-  it('explains why credit is not on sale yet and links to server plans instead of offering a buy button', async () => {
+  it('distinguishes AI credit from the wallet and links to server plans instead of offering a buy button', async () => {
     read({ data: ALLOW });
     const { router } = await mount(<AllowanceSection />, '/ai/models');
     const credit = screen.getByRole('region', { name: strings['credit.title'] });
-    expect(within(credit).getByText(strings['credit.why'], { exact: false })).toBeTruthy();
+    expect(within(credit).getByText('$8.50 credit left')).toBeTruthy();
+    expect(within(credit).getByText(strings['credit.separate'], { exact: false })).toBeTruthy();
     expect(within(credit).queryByRole('button', { name: new RegExp(strings['credit.button'], 'i') })).toBeNull();
     await userEvent.click(within(credit).getByRole('button', { name: strings['empty.plans'] }));
     expect(router.state.location.href).toContain('/billing');

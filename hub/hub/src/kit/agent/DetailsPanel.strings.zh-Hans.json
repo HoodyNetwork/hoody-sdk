@@ -44,5 +44,13 @@
   "det.helper": "由辅助智能体“{{name}}”发起",
   "det.helperAnon": "由辅助智能体发起",
   "det.show": "显示",
-  "det.files": "文件更改"
+  "det.files": "文件更改",
+  "det.tab.reviews": "审查",
+  "det.reviews.reading": "正在读取此聊天的审查记录……",
+  "det.reviews.failed": "无法读取此聊天的审查记录",
+  "det.reviews.none": "暂无审查记录",
+  "det.reviews.kept": "电脑会保留此聊天最近 16 次审查的报告。",
+  "det.reviews.asked": "你请求的审查 · 结束于 {{when}}",
+  "det.reviews.auto": "自动审查 · 结束于 {{when}}",
+  "det.reviews.again": "重新读取"
 }

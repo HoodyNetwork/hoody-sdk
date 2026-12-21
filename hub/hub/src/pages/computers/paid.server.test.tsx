@@ -5,7 +5,7 @@
 import { definePage } from '@kit';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { localSetting } from '@core';
+import { answers, containersRoute, localSetting, reply, type FixtureRule } from '@core';
 // eslint-disable-next-line no-restricted-imports -- a test harness for the list's queries, not page code
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 // eslint-disable-next-line no-restricted-imports -- a router for a part rendered without its page, not page code
@@ -15,6 +15,7 @@ import { kvmAction, kvmFactsOfRow } from '../vms/links';
 import { DEFAULT_FORM, check, kvmShared, type CreateForm } from './create-logic';
 import { computers } from './fixtures';
 import page from './page';
+import YourComputer from './widget';
 import { OwnServerLabel, ServerLabel } from './parts/Bits';
 import { ComputerCard } from './parts/ComputerCard';
 import { ComputersList } from './parts/ComputersList';
@@ -54,7 +55,7 @@ const PAID_ID = 'aaaaaaaaaaaaaaaaaaaaaa07';
 const HOST = 'host-sg-3';
 const srv = (x: Partial<Server>): Server => ({ id: 's1', name: 'node-1', place: '', cpu: 4, ram: 8, disk: 100, free: false, days: 30, status: 'active', cap: null, kind: 'metal', ...x });
 /** A paid plan's server as usePlaceServers gives it (logic.ts subServer, with its own read's room). */
-const PAID = srv({ id: PAID_ID, name: 'fra-7', days: null, kind: 'subserver', cap: { used: 3, max: 4 } });
+const PAID = srv({ id: PAID_ID, name: 'fra-7', displayName: 'Bright Lynx', days: null, kind: 'subserver', cap: { used: 3, max: 4 } });
 const base = computers.find((x) => x.status === 'running') ?? computers[0]!;
 /** A computer on that paid server: the row's server name is the machine's, and the slice's own name comes apart. */
 const onPaid = (p: Partial<Computer> = {}): Computer => ({
@@ -62,15 +63,33 @@ const onPaid = (p: Partial<Computer> = {}): Computer => ({
   server_id: PAID_ID,
   server_name: HOST,
   subserver_name: 'fra-7',
-  server: { ...(base.server ?? {}), id: PAID_ID, name: HOST, paid_subserver: true, is_free: false },
+  server_display_name: 'Bright Lynx',
+  server: { ...(base.server ?? {}), id: PAID_ID, name: HOST, display_name: 'Bright Lynx', specs: {}, paid_subserver: true, is_free: false },
   ...p,
 });
 
-async function mount(node: ReactNode) {
+async function mount(node: ReactNode, rules: FixtureRule[] = []) {
   const Harness = () => <>{node}</>;
   const p = definePage({ id: 'computers', path: '/computers', title: 'title', description: 'harness', nav: { group: 'main', order: 20, icon: 'computer', label: 'nav' }, layout: 'list-detail', load: async () => ({ default: Harness }), status: 'preview', sensitive: false, strings });
-  await renderPage(p, { path: '/computers' });
+  await renderPage(p, { path: '/computers', rules });
 }
+
+describe('Your computer on Home', () => {
+  it.each([
+    [[], 'Paid · Denver · 6 vCPU · 16 GB'],
+    [[{ ...PAID, displayName: '', place: 'Denver', cpu: 6, ram: 16 }], 'Paid · Denver · 6 vCPU · 16 GB'],
+    [[{ ...PAID, displayName: '', place: 'Denver', cpu: 6, ram: null }], 'Paid · Denver · 6 vCPU'],
+    [[PAID], 'Bright Lynx'],
+  ] as const)('shows each size fact once with %s', async (placement, expected) => {
+    world.place = [...placement];
+    const server = { id: PAID_ID, city: 'Denver', paid_subserver: true, is_free: false, specs: { cpu_cores: 6, ram_gb: 16 } };
+    const computer = onPaid({ server_display_name: undefined, server, status: 'stopped' });
+    await mount(<YourComputer />, [reply(containersRoute, answers.ok({ data: { computers: [computer] } }))]);
+    expect(await screen.findByText(expected)).toBeVisible();
+    expect(document.body.textContent?.match(/6 vCPU/g)).toHaveLength(1);
+    expect(document.body.textContent?.match(/16 GB/g)).toHaveLength(1);
+  });
+});
 
 describe('Get a computer: KVM needs a bare-metal server', () => {
   const form = (server: string, p: Partial<CreateForm> = {}): CreateForm => ({ ...DEFAULT_FORM, name: 'my-box', server, color: '#4ECDC4', colorStart: '#4ECDC4', kvm: true, ...p });
@@ -138,7 +157,7 @@ describe('the Overview of a computer on a paid plan\'s server', () => {
     world.list = [];
     world.place = [PAID];
     await mount(overview(onPaid()));
-    const a = await screen.findByRole('link', { name: /fra-7/ }, { timeout: T });
+    const a = await screen.findByRole('link', { name: /Bright Lynx/ }, { timeout: T });
     expect(a.getAttribute('href')).toContain(`server=${PAID_ID}`);
     expect(screen.queryByRole('link', { name: new RegExp(HOST) })).toBeNull();
   });
@@ -146,14 +165,14 @@ describe('the Overview of a computer on a paid plan\'s server', () => {
   it('before the paid server is known: the slice\'s own name from the row, linked by the id', async () => {
     world.list = [];
     await mount(overview(onPaid()));
-    const a = await screen.findByRole('link', { name: /fra-7/ }, { timeout: T });
+    const a = await screen.findByRole('link', { name: /Bright Lynx/ }, { timeout: T });
     expect(a.getAttribute('href')).toContain(`server=${PAID_ID}`);
   });
 
   it('a whole machine listed under the host\'s name is not taken for the paid server (found by id only)', async () => {
     world.list = [srv({ id: 'dddddddddddddddddddddd01', name: HOST })];
     await mount(overview(onPaid()));
-    const a = await screen.findByRole('link', { name: /fra-7/ }, { timeout: T });
+    const a = await screen.findByRole('link', { name: /Bright Lynx/ }, { timeout: T });
     expect(a.getAttribute('href')).toContain(`server=${PAID_ID}`);
     expect(screen.queryByRole('link', { name: new RegExp(HOST) })).toBeNull();
   });
@@ -161,15 +180,15 @@ describe('the Overview of a computer on a paid plan\'s server', () => {
 
 describe('serverShown (the Overview and the computer\'s head)', () => {
   it('the found server\'s name (same id only), else the slice\'s own name, else the row\'s; the link by id, by name without one', () => {
-    expect(serverShown(onPaid(), { ...PAID, name: 'fra-7b' })).toEqual({ name: 'fra-7b', href: expect.stringContaining(`server=${PAID_ID}`) });
-    expect(serverShown(onPaid(), srv({ id: 'dddddddddddddddddddddd01', name: HOST })).name).toBe('fra-7');
-    expect(serverShown(onPaid(), undefined)).toEqual({ name: 'fra-7', href: expect.stringContaining(`server=${PAID_ID}`) });
-    expect(serverShown(onPaid({ subserver_name: null }), undefined).name).toBe('');
-    expect(serverShown(onPaid({ subserver_name: null, server: { name: HOST } }), undefined).name).toBe(HOST);
-    const noId: Computer = { ...onPaid({ subserver_name: null, server_id: undefined }), server: { name: HOST } };
-    expect(serverShown(noId, srv({ id: 'x1', name: HOST }))).toEqual({ name: HOST, href: expect.stringContaining(`server=${HOST}`) });
+    expect(serverShown(onPaid(), { ...PAID, displayName: 'Denver Lab' })).toEqual({ name: 'Denver Lab', href: expect.stringContaining(`server=${PAID_ID}`) });
+    expect(serverShown(onPaid(), srv({ id: 'dddddddddddddddddddddd01', name: HOST })).name).toBe('Bright Lynx');
+    expect(serverShown(onPaid(), undefined)).toEqual({ name: 'Bright Lynx', href: expect.stringContaining(`server=${PAID_ID}`) });
+    expect(serverShown(onPaid({ subserver_name: null }), undefined).name).toBe('Bright Lynx');
+    expect(serverShown(onPaid({ subserver_name: null, server: { name: HOST } }), undefined).name).toBe('Bright Lynx');
+    const noId: Computer = { ...onPaid({ subserver_name: null, server_id: undefined, server_display_name: null }), server: { name: HOST, paid_subserver: true } };
+    expect(serverShown(noId, srv({ id: 'x1', name: HOST }))).toEqual({ name: 'Paid', href: null });
     const none: Computer = { ...noId, server: undefined, server_name: undefined };
-    expect(serverShown(none, undefined)).toEqual({ name: '', href: null });
+    expect(serverShown(none, undefined)).toEqual({ name: 'Server', href: null });
   });
 });
 
@@ -177,7 +196,7 @@ describe('Get a computer on a paid plan\'s server: the KVM switch', () => {
   it('cannot be turned on, and says it needs a bare-metal server', async () => {
     await renderPage(page, { path: '/computers?get=1', state: 'paidOnly' });
     const d = await screen.findByRole('dialog', { name: strings['create.title'] }, { timeout: 20000 });
-    await within(within(d).getByRole('group', { name: strings['create.sum.label'] })).findByText(/fra-7/, {}, { timeout: 20000 });
+    await within(d).findByRole('radio', { name: /Bright Lynx/, checked: true }, { timeout: 20000 });
     await userEvent.click(within(d).getByRole('button', { name: new RegExp(`^${strings['create.more']}`) }));
     const sw = within(d).getByRole('switch', { name: strings['create.kvm'] });
     expect(sw.matches(':disabled, [aria-disabled="true"]')).toBe(true);
@@ -191,14 +210,14 @@ describe('a paid plan\'s server is named by its own name in the list and on the 
     world.list = [srv({ id: 'dddddddddddddddddddddd01', name: HOST })];
     world.place = [PAID];
     await mount(<OwnServerLabel computer={onPaid({ subserver_name: null })} />);
-    expect(await screen.findByText('fra-7', undefined, { timeout: T })).toBeInTheDocument();
+    expect(await screen.findByText('Bright Lynx', undefined, { timeout: T })).toBeInTheDocument();
     expect(screen.queryByText(HOST)).toBeNull();
   });
 
   it('before the paid server is known: the slice\'s own name the row gives', async () => {
     world.list = [];
     await mount(<OwnServerLabel computer={onPaid()} />);
-    expect(await screen.findByText('fra-7', undefined, { timeout: T })).toBeInTheDocument();
+    expect(await screen.findByText('Bright Lynx', undefined, { timeout: T })).toBeInTheDocument();
     expect(screen.queryByText(HOST)).toBeNull();
   });
 
@@ -206,8 +225,8 @@ describe('a paid plan\'s server is named by its own name in the list and on the 
     world.list = [];
     world.place = [PAID];
     await mount(<ComputerCard computer={onPaid({ subserver_name: null, server: { ...onPaid().server, city: '' , country_name: '' } })} projects={undefined} realms={undefined} caps="all" current={false} op={undefined} usage={undefined} showUsage={false} server={PAID} onAction={() => {}} check={null} menu={null} />);
-    const where = await screen.findByTitle(new RegExp('fra-7'), undefined, { timeout: T });
-    expect(where).toHaveTextContent('fra-7');
+    const where = await screen.findByTitle(new RegExp('Bright Lynx'), undefined, { timeout: T });
+    expect(where).toHaveTextContent('Bright Lynx');
     expect(screen.queryByText(HOST)).toBeNull();
   });
 });
@@ -232,9 +251,9 @@ describe('the computers list on a paid plan\'s server', () => {
       );
       await router.load();
     });
-    expect(await screen.findByText('fra-7', undefined, { timeout: T })).toBeInTheDocument();
+    expect(await screen.findByText('Bright Lynx', undefined, { timeout: T })).toBeInTheDocument();
     expect(screen.queryByText(HOST)).toBeNull();
-    await userEvent.type(screen.getByRole('searchbox'), 'fra-7');
+    await userEvent.type(screen.getByRole('searchbox'), 'Bright Lynx');
     expect(await screen.findByText('paid-box', undefined, { timeout: T })).toBeInTheDocument();
     expect(screen.queryByText('metal-box')).toBeNull();
   });
@@ -248,14 +267,14 @@ describe('the computers list on a paid plan\'s server', () => {
 });
 
 describe('a paid plan\'s server whose own name is not known yet', () => {
-  const unnamed = (): Computer => onPaid({ subserver_name: null, server: { ...onPaid().server, city: 'Singapore', country_name: 'Singapore' } });
+  const unnamed = (): Computer => onPaid({ subserver_name: null, server_display_name: null, server: { ...onPaid().server, display_name: null, city: 'Singapore', country_name: 'Singapore' } });
 
   it('the card still shows where it is, with no server name', async () => {
     world.list = [];
     world.place = [];
     await mount(<ComputerCard computer={unnamed()} projects={undefined} realms={undefined} caps="all" current={false} op={undefined} usage={undefined} showUsage={false} onAction={() => {}} check={null} menu={null} />);
     expect(await screen.findByText(strings['card.location'], undefined, { timeout: T })).toBeInTheDocument();
-    expect(screen.getAllByText('Singapore').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Singapore/).length).toBeGreaterThan(0);
     expect(screen.queryByText(HOST)).toBeNull();
   });
 
@@ -263,30 +282,30 @@ describe('a paid plan\'s server whose own name is not known yet', () => {
     world.list = [];
     world.place = [];
     await mount(<Overview c={unnamed()} projects={undefined} realms={undefined} usageOn={false} onUsageOn={() => {}} canStart={false} onStart={() => {}} />);
-    const a = await screen.findByRole('link', { name: strings['fact.server'] }, { timeout: T });
+    const a = await screen.findByRole('link', { name: /Paid · Singapore/ }, { timeout: T });
     expect(a.getAttribute('href')).toContain(`server=${PAID_ID}`);
     expect(screen.queryByText(HOST)).toBeNull();
   });
 
   it('with no id at all, a server found by the machine\'s name is not taken for it', () => {
     const noIds: Computer = { ...unnamed(), server_id: undefined, server: { ...unnamed().server, id: undefined } };
-    expect(serverShown(noIds, srv({ id: 'm9', name: HOST })).name).toBe('');
+    expect(serverShown(noIds, srv({ id: 'm9', name: HOST })).name).toBe('Paid · Singapore');
   });
 });
 
 describe('the list\'s Server filter and the copy pickers name a paid plan\'s server by its own name', () => {
-  const unnamed = (): Computer => onPaid({ subserver_name: null, server: { ...onPaid().server, city: 'Singapore' } });
+  const unnamed = (): Computer => onPaid({ subserver_name: null, server_display_name: null, server: { ...onPaid().server, display_name: null, city: 'Singapore' } });
 
   it('the filter option: the placement server\'s name by id, else the place, never the machine\'s', () => {
     const metal: Computer = { ...base, id: 'eeeeeeeeeeeeeeeeeeeeee03', server_id: 'ffffffffffffffffffffff01', server: { ...(base.server ?? {}), id: 'ffffffffffffffffffffff01', name: 'g-1' } };
-    expect(serverFilterOptions([onPaid({ subserver_name: null }), metal], [PAID], 'Server')).toEqual([{ key: PAID_ID, name: 'fra-7' }, { key: 'ffffffffffffffffffffff01', name: 'g-1' }]);
-    expect(serverFilterOptions([unnamed()], [], 'Server')).toEqual([{ key: PAID_ID, name: 'Singapore' }]);
-    expect(serverFilterOptions([onPaid({ subserver_name: null, server: { ...onPaid().server, city: '', country_name: '' } })], [], 'Server')).toEqual([{ key: PAID_ID, name: 'Server' }]);
+    expect(serverFilterOptions([onPaid({ subserver_name: null }), metal], [PAID], 'Server')).toEqual([{ key: PAID_ID, name: 'Bright Lynx' }, { key: 'ffffffffffffffffffffff01', name: base.server_display_name }]);
+    expect(serverFilterOptions([unnamed()], [], 'Server')).toEqual([{ key: PAID_ID, name: 'Paid · Singapore' }]);
+    expect(serverFilterOptions([onPaid({ subserver_name: null, server: { ...onPaid().server, city: '', country_name: '' } })], [], 'Server')).toEqual([{ key: PAID_ID, name: 'Bright Lynx' }]);
   });
 
   it('the copy pickers\' server words: own name, else the place', () => {
-    expect(serverWordsOf(onPaid(), undefined)).toBe('fra-7');
-    expect(serverWordsOf(unnamed(), undefined)).toBe('Singapore');
-    expect(serverWordsOf(onPaid({ subserver_name: null }), PAID)).toBe('fra-7');
+    expect(serverWordsOf(onPaid(), undefined)).toBe('Bright Lynx');
+    expect(serverWordsOf(unnamed(), undefined)).toBe('Paid · Singapore');
+    expect(serverWordsOf(onPaid({ subserver_name: null }), PAID)).toBe('Bright Lynx');
   });
 });

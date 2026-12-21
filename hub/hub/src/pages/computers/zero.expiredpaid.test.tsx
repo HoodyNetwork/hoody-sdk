@@ -18,7 +18,7 @@ describe('computers zero state: an expired old server and a live paid plan', () 
     expect(screen.queryByRole('button', { name: strings['zero.expired.renew'] })).toBeNull();
     await userEvent.click(get);
     const d = await screen.findByRole('dialog', { name: strings['create.title'] }, { timeout: T });
-    await within(d).findAllByText(/fra-7/, {}, { timeout: T });
+    await within(d).findAllByText(/Bright Lynx/, {}, { timeout: T });
     expect(within(d).queryByText(strings['create.noServers'])).toBeNull();
   }, 60000);
 

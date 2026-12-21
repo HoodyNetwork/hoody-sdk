@@ -33,7 +33,7 @@ const button = (name: string) => screen.queryByRole('button', { name });
 const upgrade = () => screen.queryByRole('link', { name: new RegExp(strings['srv.upgrade']) });
 const R1 = 'aaaaaaaaaaaaaaaaaaaaaaa1';
 const SID = 'bbbbbbbbbbbbbbbbbbbbbbbb';
-const full: Server = { id: SID, name: 'node-7', place: 'Singapore', cc: 'SG', cpu: null, ram: null, disk: null, free: false, days: 38, status: 'active', cap: { used: 3, max: 3 } };
+const full: Server = { id: SID, name: 'node-7', displayName: 'Swift Otter', place: 'Singapore', cc: 'SG', cpu: null, ram: null, disk: null, free: false, days: 38, status: 'active', cap: { used: 3, max: 3 } };
 const owed: Subscription = { id: 's1', state: 'past_due', server_name: 'node-7', paid_through: '2026-10-20T00:00:00.000Z', auto_renew: true };
 
 async function servers() {
@@ -53,7 +53,7 @@ async function servers() {
     );
     await router.load();
   });
-  await screen.findAllByText('node-7');
+  await screen.findAllByText('Swift Otter');
 }
 
 describe('Computers offers a purchase only to a session that may buy', () => {

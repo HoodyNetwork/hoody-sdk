@@ -558,7 +558,7 @@ export const SecretInput: typeof Web.SecretInput = ({ label, description: text, 
   const handle = useRef<FieldHandle | null>(null);
   const [focused, setFocused] = useState(false);
   const atFocus = useRef(value);
-  const v = useValidation({ name: rest.name, value, empty: value === '', isRequired: rest.isRequired, errorMessage, focus: () => handle.current?.focus() });
+  const v = useValidation({ name: rest.name, value, empty: value === '', isRequired: rest.isRequired, errorMessage, isDisabled: disabled, focus: () => handle.current?.focus() });
   const hadError = useRef(false);
   // An error that arrives while the field is locked (a send's busy lifts one render later) waits for the unlock: a
   // disabled field takes no focus. At the unlock it takes the focus back unless the person moved it during the lock

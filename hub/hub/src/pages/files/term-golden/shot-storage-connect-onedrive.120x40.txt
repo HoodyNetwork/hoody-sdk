@@ -37,4 +37,4 @@ Account                │  rclone config show                                  
  Support             2 │ Use the same client ID and secret you gave rclone.
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                             [Cancel]  Connect
- Typing · Esc leaves the field · Ctrl+K commands
+ Typing · page shortcuts paused

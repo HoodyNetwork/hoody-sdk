@@ -3,7 +3,7 @@
 // changed (the layer read again at Save, so another client's change is kept); a lost answer locks it until a read shows exactly
 // that layer. Review now sends {report_only} once under a key of its own (review and fix by default); a lost answer is "may have
 // gone through": no read proves it and it is never sent again, so the warned Stop tracking is the one way out; a refusal is
-// said in plain words. Every read of the chat is a 200 of that chat in its realm; Save sends only while its press still holds.
+// said in plain words. Every read of the chat is a read of that chat in its realm; Save sends only while its press still holds.
 import { boot } from '@core/test/env';
 import { can, type Capability, type CapFacts, type ConversationSource, type ConvSnapshot } from '@kit';
 import type { Settled } from '@core/providers/types';
@@ -40,7 +40,7 @@ const ok = (body: unknown): Settled<unknown> => ({ ok: true, body });
 const err = (kind: 'pending' | 'failed', status: number, code = ''): Settled<unknown> => ({ ok: false, err: { kind, code, status, retryAfter: null, details: {} } });
 
 const EFFECTIVE = { enabled: false, reviewer_model: '', verifier_model: '', max_rounds: 2, min_severity: 'medium', verify: true, max_cost_usd: 0, max_wall_ms: 600000, source: 'default', allowed: true };
-const chatRead = (auto: Record<string, unknown> | null, extra: Record<string, unknown> = {}) => ok({ status: 200, body: { session: { id: 's-1', realm: 'global', ...(auto ? { auto_review: auto } : {}), ...extra } } });
+const chatRead = (auto: Record<string, unknown> | null, extra: Record<string, unknown> = {}) => ok({ session: { id: 's-1', realm: 'global', ...(auto ? { auto_review: auto } : {}), ...extra } });
 
 const sessions = (read: () => Promise<Settled<unknown>>) => ({ read: vi.fn(read), rename: vi.fn() }) as unknown as agent.SessionApi & { read: ReturnType<typeof vi.fn> };
 type ReviewFake = agent.AutoReviewApi & { set: ReturnType<typeof vi.fn>; review: ReturnType<typeof vi.fn>; tasks: ReturnType<typeof vi.fn>; read: ReturnType<typeof vi.fn> };
@@ -110,7 +110,7 @@ describe('Automatic review: the switch', () => {
     await userEvent.click(save(d));
     await flush();
     expect(r.set).toHaveBeenCalledTimes(1);
-    expect(r.set).toHaveBeenCalledWith('s-1', { max_rounds: 3, reviewer_model: 'openai/gpt-5', enabled: true }, 'global');
+    expect(r.set).toHaveBeenCalledWith('s-1', { max_rounds: 3, reviewer_model: 'openai/gpt-5', enabled: true }, 'global', null);
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   });
   it("Save reads the chat again: a member another client set while the dialog was open is kept", async () => {
@@ -125,7 +125,7 @@ describe('Automatic review: the switch', () => {
     await userEvent.click(save(d));
     await flush();
     expect(api.read).toHaveBeenCalledTimes(2);
-    expect(r.set).toHaveBeenCalledWith('s-1', { max_rounds: 4, reviewer_model: 'openai/gpt-5', enabled: true }, 'global');
+    expect(r.set).toHaveBeenCalledWith('s-1', { max_rounds: 4, reviewer_model: 'openai/gpt-5', enabled: true }, 'global', null);
   });
   it('a read at Save it cannot use sends nothing and offers Try again', async () => {
     const r = reviews();
@@ -198,7 +198,59 @@ describe('Automatic review: the switch', () => {
     await userEvent.click(within(d).getByRole('switch'));
     await userEvent.click(save(d));
     await flush();
-    expect(r.set).toHaveBeenCalledWith('s-1', { enabled: false, max_rounds: 3 }, 'global');
+    expect(r.set).toHaveBeenCalledWith('s-1', { enabled: false, max_rounds: 3 }, 'global', null);
+  });
+  it('after Check again settles a lost save, the switch starts from what the chat holds now, and changing it again can be saved', async () => {
+    const r = reviews({ set: () => Promise.resolve(err('pending', 503, 'admission_unconfirmed')) });
+    const api = sessions(() => Promise.resolve(chatRead(EFFECTIVE)));
+    menu(source(), api, r);
+    const d = await openAuto();
+    await flush();
+    await userEvent.click(within(d).getByRole('switch'));
+    await userEvent.click(save(d));
+    await flush();
+    const on = chatRead({ ...EFFECTIVE, enabled: true, source: 'session', session: { enabled: true } });
+    api.read.mockResolvedValueOnce(on).mockResolvedValueOnce(on);
+    await userEvent.click(within(d).getByRole('button', { name: /check again/i }));
+    await flush();
+    await flush();
+    expect(within(d).getByText(strings['review.appliesUnconfirmed'])).toBeInTheDocument();
+    expect(within(d).getByRole('switch')).toBeChecked();
+    await userEvent.click(within(d).getByRole('switch'));
+    expect(isOff(save(d))).toBe(false);
+    // Changing it again clears the earlier outcome: the line says what decides it again.
+    expect(within(d).queryByText(strings['review.appliesUnconfirmed'])).toBeNull();
+    expect(within(d).getByText(strings['autoReview.src.session.on'])).toBeInTheDocument();
+  });
+  it('"applies now" is said only while the latest read still shows the change', async () => {
+    const r = reviews({ set: () => Promise.resolve(err('pending', 503, 'admission_unconfirmed')) });
+    const api = sessions(() => Promise.resolve(chatRead(EFFECTIVE)));
+    menu(source(), api, r);
+    const d = await openAuto();
+    await flush();
+    await userEvent.click(within(d).getByRole('switch'));
+    await userEvent.click(save(d));
+    await flush();
+    // Check again sees it; another client turns it off before the dialog reads the chat again.
+    api.read.mockResolvedValueOnce(chatRead({ ...EFFECTIVE, enabled: true, source: 'session', session: { enabled: true } }))
+      .mockResolvedValueOnce(chatRead({ ...EFFECTIVE, enabled: false, source: 'session', session: { enabled: false } }));
+    await userEvent.click(within(d).getByRole('button', { name: /check again/i }));
+    await flush();
+    await flush();
+    expect(within(d).queryByText(strings['review.appliesUnconfirmed'])).toBeNull();
+    expect(within(d).getByText(strings['autoReview.src.session.off'])).toBeInTheDocument();
+  });
+  it('Save sends the revision its fresh read reported (If-Match); a 412 says the settings changed elsewhere', async () => {
+    const REV = '3f2a9c01d4e5b6a7';
+    const r = reviews({ set: () => Promise.resolve(err('failed', 412, 'precondition_failed')) });
+    menu(source(), sessions(() => Promise.resolve(chatRead({ ...EFFECTIVE, session_revision: REV }))), r);
+    const d = await openAuto();
+    await flush();
+    await userEvent.click(within(d).getByRole('switch'));
+    await userEvent.click(save(d));
+    await flush();
+    expect(r.set).toHaveBeenCalledWith('s-1', { enabled: true }, 'global', REV);
+    expect(within(d).getByText(strings['review.err.changed'])).toBeInTheDocument();
   });
   it('a computer that turns review off: the switch is off and locked, and says so', async () => {
     menu(source(), sessions(() => Promise.resolve(chatRead({ ...EFFECTIVE, source: 'settings', allowed: false }))), reviews());
@@ -258,11 +310,13 @@ describe('Automatic review: the switch', () => {
       await flush();
       expect(within(d).getByRole('button', { name: /check again/i })).toBeInTheDocument();
       expect(within(d).queryByText(strings['review.err.gone'])).toBeNull();
-      // A read that shows the layer sent proves it.
-      api.read.mockResolvedValueOnce(chatRead({ ...EFFECTIVE, enabled: true, source: 'session', session: { enabled: true } }));
+      // A read that shows the layer sent proves it applies now, not that its save was confirmed: the dialog says so and stays
+      // (the dialog's own read of the chat, just after, still shows it).
+      api.read.mockResolvedValue(chatRead({ ...EFFECTIVE, enabled: true, source: 'session', session: { enabled: true } }));
       await userEvent.click(within(d).getByRole('button', { name: /check again/i }));
       await flush();
-      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+      expect(within(d).getByText(strings['review.appliesUnconfirmed'])).toBeInTheDocument();
+      expect(within(d).queryByRole('button', { name: /check again/i })).toBeNull();
       expect(r.set).toHaveBeenCalledTimes(1);
     });
     it('reopening the dialog restores it locked; Stop tracking (warned) ends only the record and sends nothing', async () => {

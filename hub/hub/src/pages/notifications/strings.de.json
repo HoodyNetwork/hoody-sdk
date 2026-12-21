@@ -1,7 +1,6 @@
 {
   "token.title": "Benachrichtigungen sind im Konto gespeichert",
   "token.body": "Melde dich mit deinem Konto an, um deine Benachrichtigungen zu öffnen. Mit einem Zugriffsschlüssel sind sie nicht verfügbar.",
-  "token.signOut": "Abmelden",
   "lead": "Meldungen zu deinem Konto über Computer, Servermieten, Anmeldungen und Schlüssel.",
   "which": "Welche Benachrichtigungen",
   "unread": "Ungelesen",
@@ -283,7 +282,7 @@
   "action.computers": "Computer öffnen",
   "action.projects": "Projekte öffnen",
   "action.servers": "Server öffnen",
-  "action.setup": "Einrichtung fortsetzen",
+  "action.viewStatus": "Status ansehen",
   "action.reservations": "Reservierungen ansehen",
   "action.subscriptions": "Abrechnung öffnen",
   "action.wallet": "Wallet öffnen",

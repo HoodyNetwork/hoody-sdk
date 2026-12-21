@@ -11,7 +11,41 @@ const browserPick = (label: string) => [
   { click: either(`role=option[name="${label}"]`, `role=dialog >> role=radio[name="${label}"]`) },
 ] as const;
 
+const get = { click: 'Get a computer' };
+const copyMode = { click: 'role=dialog >> role=radiogroup[name="Start from"] >> text="A copy of one of yours"' };
+const submitCopy = [get, copyMode, { click: 'role=dialog >> role=radio[name=/^cedar/]' }, { click: 'role=dialog >> role=button[name="Make copy"]' }];
+const review = { hover: 'role=dialog >> role=group[name="You get"]' };
+const serverRow = { hover: 'role=dialog >> [data-create-row="server"]' };
+const projectRow = { hover: 'role=dialog >> [data-create-row="project"]' };
+const addProject = [get, { click: 'role=button[name="New project in this realm"]' }, { fill: 'role=textbox[name="New project\'s name"]', text: 'Night jobs' }, { click: 'role=button[name="Make project"]' }];
+
+const denver = '/servers?server=0112233445566778899aabbc';
+const editName = [{ click: 'role=button[name="Rename"]' }, { fill: 'role=textbox[name="Display name"]', text: 'Denver Lab' }];
+const saveName = [...editName, { click: 'role=button[name="Save name"]' }];
+
 export default [
+  { name: 'named-placements', state: 'names', path: '?get=1', act: [serverRow] },
+  { name: 'unnamed-twins', state: 'namesOld', path: '?get=1', act: [serverRow] },
+  { name: 'named-full', state: 'namesLimited', path: '?get=1', act: [serverRow] },
+  { name: 'named-rtl', state: 'namesRtl', path: denver, act: [{ waitFor: 'role=button[name="Rename"]' }] },
+  { name: 'rename-server', state: 'names', path: denver, act: editName },
+  { name: 'rename-saved', state: 'names', path: denver, act: [...saveName, { waitFor: 'role=dialog[name="Denver Lab"]' }] },
+  { name: 'rename-conflict', state: 'namesTaken', path: denver, act: [...saveName, { waitFor: 'text=You already use that name' }] },
+  { name: 'rename-stale', state: 'namesStale', path: denver, act: [...saveName, { waitFor: 'role=dialog[name="Rename server"] >> text=Denver Studio' }] },
+  { name: 'rename-lost', state: 'namesLost', path: denver, act: [...saveName, { click: 'role=button[name="Check again"]' }, { waitFor: 'text=The server has not confirmed' }] },
+  { name: 'rename-recovered', state: 'namesRecover', path: denver, act: [...saveName, { click: 'role=button[name="Check again"]' }, { waitFor: 'role=dialog[name="Denver Lab"]' }] },
+  { name: 'buyer', state: 'buyer', realm: 'all', computer: false, extra: ['390-dark'] },
+  { name: 'buyer-get', state: 'buyer', realm: 'all', computer: false, path: '?get=1' },
+  { name: 'eligible-get', state: 'eligible', realm: 'all', computer: false, path: '?get=1' },
+  { name: 'availability-unread-get', state: 'availabilityUnread', realm: 'all', computer: false, path: '?get=1' },
+  { name: 'buyer-servers', state: 'buyer', realm: 'all', computer: false, path: '/servers' },
+  { name: 'eligible-servers', state: 'eligible', realm: 'all', computer: false, path: '/servers' },
+  { name: 'availability-unread-servers', state: 'availabilityUnread', realm: 'all', computer: false, path: '/servers' },
+  { name: 'buyer-projects', state: 'buyer', realm: 'all', computer: false, path: '/projects' },
+  { name: 'eligible-projects', state: 'eligible', realm: 'all', computer: false, path: '/projects' },
+  { name: 'availability-unread-projects', state: 'availabilityUnread', realm: 'all', computer: false, path: '/projects' },
+  { name: 'eligible', state: 'eligible', realm: 'all', computer: false },
+  { name: 'availability-unread', state: 'availabilityUnread', realm: 'all', computer: false },
   { name: 'many', extra: ['390-dark'] },
   // A sign-in that may not restart: the failed computer (ember) shows Restart off, its reason on hover.
   { name: 'no-restart', state: 'noRestart', act: [{ hover: 'role=button[name="Restart"]' }, { waitFor: 'css=[data-hub-reason]' }], extra: ['390-dark'] },
@@ -61,8 +95,10 @@ export default [
   { name: 'list-access-unchecked', state: 'scopeUnknown' },
   { name: 'access-unchecked', state: 'scopeUnknown', path: sel, click: 'role=button[name=/^Access of atlas/]' },
   { name: 'detail-access-unchecked', state: 'scopeUnknown', path: sel, act: [{ hover: 'role=heading[name="Details"]' }] },
-  // Get a computer: the plate saying what you get, the computer, where it runs, More options. Then each state of it.
+  // Get a computer in decision order. Scroll down to the review and each recovery on short screens.
   { name: 'create-drawer', click: 'Get a computer', extra: ['1350-dark'] },
+  { name: 'create-ready-review', act: [get, review] },
+  { name: 'create-included', act: [get, { click: 'role=dialog >> role=button[name="Comes with"]' }, review] },
   { name: 'create-all-realms', realm: 'all', click: 'Get a computer' },
   { name: 'create-more', act: [{ click: 'Get a computer' }, { click: 'role=button[name=/^More options/]' }, { hover: 'role=radiogroup[name="Colour"]' }] },
   { name: 'create-more-access', act: [{ click: 'Get a computer' }, { click: 'role=button[name=/^More options/]' }, { click: 'role=button[name="Add variable"]' }, { hover: 'role=button[name="Add variable"]' }] },
@@ -73,16 +109,52 @@ export default [
   { name: 'create-kit-off', act: [{ click: 'Get a computer' }, { click: 'role=button[name=/^More options/]' }, { click: 'role=dialog >> [data-sg-row]:has(input[role="switch"]) >> span[aria-hidden="true"]' }, { waitFor: 'role=alertdialog' }] },
   { name: 'create-copy-pick', act: [{ click: 'Get a computer' }, { click: 'role=dialog >> role=radiogroup[name="Start from"] >> text="A copy of one of yours"' }] },
   { name: 'create-copy', act: [{ click: 'Get a computer' }, { click: 'role=dialog >> role=radiogroup[name="Start from"] >> text="A copy of one of yours"' }, { click: 'role=radio[name=/^cedar/] >> nth=-1' }, { waitFor: 'role=button[name="Make copy"]' }] },
+  { name: 'create-copy-sending', state: 'copySlow', act: submitCopy },
+  { name: 'create-copy-refused', state: 'copyRealmRefused', act: submitCopy },
+  { name: 'create-copy-held', state: 'pendingOps', act: submitCopy },
+  { name: 'create-copy-review', act: [get, copyMode, { click: 'role=dialog >> role=radio[name=/^cedar/]' }, review] },
+  { name: 'create-copy-servers-error', state: 'serversError', act: [get, copyMode, { click: 'role=dialog >> role=radio[name=/^cedar/]' }, serverRow] },
+  { name: 'create-copy-name-error', act: [get, copyMode, { click: 'role=dialog >> role=radio[name=/^cedar/]' }, { fill: 'role=dialog >> role=textbox[name="Name"]', text: 'a!' }] },
+  { name: 'create-copy-no-room', state: 'createNoRoom', act: [get, copyMode, { click: 'role=dialog >> role=radio[name=/^cedar/]' }, serverRow] },
+  { name: 'create-copy-paid', state: 'paidSlice', act: [get, copyMode, { click: 'role=dialog >> role=radio[name=/^borealis/]' }, serverRow] },
+  { name: 'create-copy-no-project', state: 'projectOutsideOnly', act: [get, copyMode, { click: 'role=dialog >> role=radio[name=/^cedar/]' }, projectRow] },
   { name: 'create-new-project', act: [{ click: 'Get a computer' }, { click: 'role=button[name="New project in this realm"]' }, { fill: 'role=textbox[name="New project\'s name"]', text: 'Night jobs' }, { hover: 'role=button[name="Make project"]' }] },
   { name: 'create-no-project', state: 'projectOutsideOnly', click: 'Get a computer' },
+  { name: 'create-project-fix', state: 'projectOutsideOnly', act: [get, { click: 'role=button[name="Project needed"]' }] },
+  { name: 'create-projects-loading', state: 'createProjectsLoading', path: '?get=1', act: [projectRow] },
+  { name: 'create-projects-error', state: 'createProjectsError', path: '?get=1', act: [projectRow] },
+  { name: 'create-project-making', state: 'projectCreateSlow', act: [...addProject, projectRow] },
+  { name: 'create-project-added', state: 'projectOutsideOnlyCreates', act: [...addProject, review] },
+  { name: 'create-project-gone', state: 'projectCreateUnlisted', act: [...addProject, { waitFor: 'The project you picked is no longer listed here. Pick a project.' }, projectRow] },
+  { name: 'create-project-refused', state: 'projectCreateRefused', act: [...addProject, projectRow] },
+  { name: 'create-project-held', state: 'projectCreateLostHeld', act: [...addProject, projectRow] },
+  { name: 'create-project-reread', state: 'projectCreateReadFails', act: [...addProject, projectRow] },
   // No computer yet: nothing to copy, so no Start from. Then an account with no server left.
   { name: 'create-first', state: 'emptyCapacity', path: '?get=1' },
   { name: 'create-no-server', state: 'emptyReinstalled', path: '?get=1' },
   // One server full (the form picks another and offers more room), then every server full (nothing can be sent).
   { name: 'create-server-full', state: 'slotsFull', click: 'Get a computer' },
   { name: 'create-no-room', state: 'createNoRoom', click: 'Get a computer' },
+  { name: 'create-paused', state: 'createPaused', act: [get, serverRow] },
+  { name: 'create-many-servers', state: 'serversMany', act: [get, serverRow] },
+  { name: 'create-at-risk', state: 'slotsNear', realm: 'all', act: [get, serverRow] },
+  { name: 'create-servers-loading', state: 'createServersLoading', path: '?get=1', act: [serverRow] },
   { name: 'create-servers-error', state: 'serversError', click: 'Get a computer' },
-  { name: 'create-name-error', act: [{ click: 'Get a computer' }, { fill: 'role=dialog >> role=textbox[name="Name"]', text: 'a!' }, { click: 'role=button[name="Get computer"]' }] },
+  { name: 'create-paid-ready', state: 'paidAndFree', path: '?get=1', act: [serverRow] },
+  { name: 'create-paid-size-unavailable', state: 'paidOnlyOneDown', path: '?get=1', act: [serverRow] },
+  { name: 'create-paid-setup', state: 'paidOnlySettingUp', path: '?get=1', act: [serverRow] },
+  { name: 'create-paid-busy', state: 'createPaidBusy', path: '?get=1', act: [serverRow] },
+  { name: 'create-paid-stuck', state: 'createPaidStuck', path: '?get=1', act: [serverRow] },
+  { name: 'create-paid-ended', state: 'createPaidEnded', path: '?get=1', act: [serverRow] },
+  { name: 'create-paid-held', state: 'paidOnlyHeld', path: '?get=1', act: [serverRow] },
+  { name: 'create-paid-due', state: 'paidOnlyPastDue', path: '?get=1', act: [serverRow] },
+  { name: 'create-colour-error', act: [get, { fill: 'role=dialog >> role=textbox[name="Hex code"]', text: '#xyz' }, { press: 'Tab' }] },
+  { name: 'create-kvm-unavailable', state: 'paidOnly', path: '?get=1', act: [{ click: 'role=button[name=/^More options/]' }, { hover: 'role=dialog >> [data-create-row="kvm"]' }] },
+  { name: 'create-note-error', act: [get, { click: 'role=button[name=/^More options/]' }, { fill: 'role=dialog >> role=textbox[name="Note"]', text: 'Test note. '.repeat(1500) }, { hover: 'role=dialog >> [data-create-row="comment"]' }] },
+  { name: 'create-more-blocked', act: [get, { click: 'role=button[name=/^More options/]' }, { fill: 'role=dialog >> role=textbox[name="SSH key"]', text: 'incomplete' }, { click: 'role=button[name=/^More options/]' }] },
+  { name: 'create-ssh-error', act: [get, { click: 'role=button[name=/^More options/]' }, { fill: 'role=dialog >> role=textbox[name="SSH key"]', text: 'incomplete' }] },
+  { name: 'create-variable-error', act: [get, { click: 'role=button[name=/^More options/]' }, { click: 'role=button[name="Add variable"]' }, { fill: 'role=dialog >> role=textbox[name="Variable 1 name"]', text: 'a!' }] },
+  { name: 'create-name-error', act: [{ click: 'Get a computer' }, { fill: 'role=dialog >> role=textbox[name="Name"]', text: 'a!' }, { waitFor: 'Use 3 to 100 letters, numbers, dashes or underscores.' }] },
   { name: 'create-failed', state: 'failedOps', act: [{ click: 'Get a computer' }, { click: 'role=button[name="Get computer"]' }, { waitFor: 'You already have a computer with that name. Pick another name.' }] },
   { name: 'create-held', state: 'pendingOps', act: [{ click: 'Get a computer' }, { click: 'role=button[name="Get computer"]' }] },
   { name: 'row-menu', path: sel, click: 'Actions for atlas' },

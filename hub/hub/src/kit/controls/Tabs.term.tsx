@@ -35,7 +35,7 @@ const badgeWords = (x: Item): string | null => {
   return typeof b === 'string' || typeof b === 'number' ? String(b) : null;
 };
 /** Cells one tab takes, open or not: its sides, label and badge. */
-const tabCells = (x: Item): number => tabFaceCells(x.label, badgeWords(x), x.badge !== undefined);
+const tabCells = (x: Item): number => tabFaceCells(x.label, badgeWords(x), x.badge !== undefined, Boolean(x.warn));
 
 /** A tab picked by key whose view is drawn by another layout: the strip the person is on goes away with the old view and
  *  the same strip is drawn again in the new one. The new strip takes the focus, so Left and Right go on from it. Kept by
@@ -91,13 +91,16 @@ function TabsView({ items, label, value, onChange, children, before, after, end,
   }, [current]); // eslint-disable-line react-hooks/exhaustive-deps
   const [size, onSize] = useBoxSize();
   const [beforeSize, onBeforeSize] = useBoxSize();
+  // `after` shares the tabs' measured row (the board's strip): its cells are not the tabs' room.
+  const [afterSize, onAfterSize] = useBoxSize();
   // A sticky strip in a detail that scrolls whole sticks under the detail's sticky header (the web's --tabs-sticky-top).
   const stick = useContext(DetailStickCtx);
   const self = useRef<BoxRenderable | null>(null);
   useSticky(self, sticky && stick?.on ? { top: stick.head } : undefined);
   const widths = items.map(tabCells);
   const at = Math.max(0, items.findIndex((x) => x.id === current));
-  const win = size ? tabWindow(widths, at, Math.max(0, size.width - TAB_LEAD_CELLS)) : { from: 0, to: items.length };
+  const afterCells = after !== undefined ? (afterSize?.width ?? 0) : 0;
+  const win = size ? tabWindow(widths, at, Math.max(0, size.width - TAB_LEAD_CELLS - afterCells)) : { from: 0, to: items.length };
   const hiddenBefore = win.from;
   const hiddenAfter = items.length - win.to;
   const panels = items.some((x) => x.content !== undefined);
@@ -132,7 +135,7 @@ function TabsView({ items, label, value, onChange, children, before, after, end,
             })}
             {hiddenAfter > 0 ? <Text colour="muted">{` ${hiddenAfter} ›`.padStart(TAB_MORE_CELLS)}</Text> : null}
           </Box>
-          {after !== undefined ? <Box dir="row" shrink={0}>{after}</Box> : null}
+          {after !== undefined ? <Box dir="row" shrink={0} onSize={onAfterSize}>{after}</Box> : null}
         </Box>
         {end !== undefined ? <Box dir="row" shrink={0}>{end}</Box> : null}
       </Box>
@@ -149,11 +152,13 @@ function TabsView({ items, label, value, onChange, children, before, after, end,
 function TabCell({ item, on, off, badge, strip, onPress }: { item: Item; on: boolean; off: boolean; badge: string | null; strip: Focusable; onPress: () => void }) {
   // A closed tab's focus is the strip's, moved onto it: focusing a tab selects it (automatic activation).
   const focus: Focusable = on ? strip : { focused: false, ref: strip.ref, focus: onPress, blur: () => strip.blur() };
-  const semRef = useSem({ role: 'tab', name: badge !== null ? `${item.label} ${badge}` : item.label, selected: on, disabled: off || undefined }, { role: 'tab', focus, disabled: off });
+  // A warned tab (the web's TabItem.warn): the warn mark after its label, and the sentence as its description (the web's
+  // aria-describedby; its tooltip has no terminal form).
+  const semRef = useSem({ role: 'tab', name: badge !== null ? `${item.label} ${badge}` : item.label, selected: on, disabled: off || undefined, ...(item.warn ? { description: item.warn } : {}) }, { role: 'tab', focus, disabled: off });
   const hover = useHoverFill(off, on && strip.focused);
   return (
     <Box boxRef={semRef} dir="row" shrink={0} {...hover} onPress={off ? undefined : onPress}>
-      <TabFace label={item.label} badge={badge} dot={item.badge !== undefined} open={on} focused={on && strip.focused} off={off} />
+      <TabFace label={item.label} badge={badge} dot={item.badge !== undefined} open={on} focused={on && strip.focused} off={off} warn={Boolean(item.warn)} />
     </Box>
   );
 }

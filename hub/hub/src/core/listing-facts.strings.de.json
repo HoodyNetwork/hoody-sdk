@@ -1,4 +1,13 @@
 {
+  "server.paid": "Kostenpflichtig",
+  "server.free": "Free",
+  "server.dedicated": "Dediziert",
+  "server.server": "Server",
+  "server.vcpu": "{{count}} vCPU",
+  "server.cores_one": "{{count}} Kern",
+  "server.cores_other": "{{count}} Kerne",
+  "server.dedicatedCores_one": "{{count}} dedizierter Kern",
+  "server.dedicatedCores_other": "{{count}} dedizierte Kerne",
   "fact.cpu": "Prozessor",
   "fact.cores": "Kerne",
   "fact.score": "CPU-Punktzahl",

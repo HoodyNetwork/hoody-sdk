@@ -183,6 +183,14 @@ has them. It is never opened by the Hub.
 
 Rules and the key order are in [focus-keys.md](focus-keys.md).
 
+## Presses: `paint.ts`
+
+Kit code imports it from `@term/kit`.
+
+| Export | Purpose |
+|---|---|
+| `useOncePerRead` | `useOncePerRead()`: `run(fn)` runs a press and returns true; a second run of the same control in the same terminal read returns false and runs nothing. The latch ends with the read (a microtask). The kit dialog's primary and the kit buttons of a drawer's primary slot use it. |
+
 ## Text entry: `TextInput.ts`, `FieldInput.ts`, `SecretInput.ts`, `Compose.ts`, `FieldPaste.ts`, `FieldSwatch.ts`, `Caret.ts`
 
 | Export | Purpose |

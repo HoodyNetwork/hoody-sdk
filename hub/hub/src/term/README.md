@@ -148,3 +148,7 @@ More commands, every flag and how to read each failure: [docs/gates.md](docs/gat
 
 Put new facts in the topic page they belong to, not at the end of this file. After any edit run
 `bun scripts/term/docs-check.ts`: it fails on a path, script flag, error code or prim export that does not exist.
+
+## Server setup fixtures
+
+The Home, Computers, Email, AI and Billing page shots include a new buyer with no current computer. Use the `buyer`, `eligible` and `availabilityUnread` fixture names for the three availability cases. Review Home at 80×24 and 120×40. Check that the buyer can tab to all three destinations, that no browser check is offered and that checkout and Add funds use the hosted Hub.

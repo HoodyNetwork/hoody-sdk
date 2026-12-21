@@ -17,8 +17,8 @@ On atlas ▾             │  │ Bots                    ▌SDK
  Tunnels               │  │ Keyboard                                  import { HoodyClient } from 'hoody-    ⧉ copy
  Notes                 │  │ Look                                      sdk';
  AI                    │                                              const hoody = new HoodyClient({
- VMs                   │                                              baseURL: 'https://api.hoody.com',
-                       │                                              token: process.env.HOODY_TOKEN });
+ VMs                   │   [j] [k] move between                       baseURL: 'https://api.hoody.com',
+                       │   sections                                   token: process.env.HOODY_TOKEN });
                        │                                              const box = await
                        │                                              hoody.withComputer('c0a7…00a1');
                        │                                             sdk.hoody.com  SDK quick start  Make a key

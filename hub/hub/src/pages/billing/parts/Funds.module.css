@@ -96,14 +96,15 @@
 }
 
 /* The funds sheet and a receipt: feature plates in a CutFrame. Its edge is --hx-feature-frame (the olive line in light,
-   the plate itself in dark); the frame mirrors with the cut in right to left. */
+   the plate itself in dark); the frame mirrors with the cut in right to left. The plate clips at the frame's own cut
+   (--cut, which the CutFrame sets and its line is drawn with), so plate and line always share one corner. */
 .plateFrame { --cut-edge: var(--hx-feature-frame); }
 .plateFrame:dir(rtl) > svg { transform: scaleX(-1); }
 .plateFrame > .sheet { display: grid; }
 .sheet, .receipt {
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--card-cut)), calc(100% - var(--card-cut)) 100%, 0 100%);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%);
 }
-.sheet:dir(rtl), .receipt:dir(rtl) { clip-path: polygon(0 0, 100% 0, 100% 100%, var(--card-cut) 100%, 0 calc(100% - var(--card-cut))); }
+.sheet:dir(rtl), .receipt:dir(rtl) { clip-path: polygon(0 0, 100% 0, 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut))); }
 .sheet {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(min-content, 38%);

@@ -26,14 +26,16 @@ export interface WorldAccount { readonly id: string; readonly username: string; 
 export interface WorldRealm { readonly id: string; readonly name: string; readonly tint: WorldColor }
 export interface WorldProject { readonly id: string; readonly name: string; readonly is_default?: boolean; readonly realm: string }
 export interface WorldServer {
+  readonly display_name: string;
   readonly id: string; readonly name: string; readonly city: string; readonly country: string; readonly country_name: string;
   readonly cpu: number; readonly ram: number; readonly disk: number; readonly free: boolean; readonly status: string; readonly days: number | null;
 }
 export interface WorldComputer {
   readonly id: string; readonly name: string; readonly status: string; readonly project_id: string; readonly server_id: string;
+  readonly server_display_name: string;
   readonly server_name: string; readonly realm_ids: readonly string[]; readonly created_at: string; readonly computer_image: string;
   readonly size: { readonly cpu: number; readonly ram: number; readonly disk: number }; readonly comment?: string;
-  readonly server: { readonly id: string; readonly name: string; readonly city: string; readonly country: string; readonly country_name: string };
+  readonly server: { readonly display_name: string; readonly id: string; readonly name: string; readonly city: string; readonly country: string; readonly country_name: string };
 }
 export interface WorldProgram { readonly computer: string; readonly program: 'terminal' | 'files' | 'screen' | 'browser' | 'agent'; readonly name: string; readonly port?: number }
 export interface WorldBot { readonly name: string; readonly computer: string; readonly realm: string; readonly model: string; readonly status: 'running' | 'idle' | 'paused'; readonly last: string }
@@ -63,18 +65,18 @@ const projects: readonly WorldProject[] = [
 const [P_HOME, P_ACME, P_LAB] = projects.map((p) => p.id) as [string, string, string];
 
 const servers: readonly WorldServer[] = [
-  { id: '5e0000000000000000000012', name: 'n12', city: 'Singapore', country: 'SG', country_name: 'Singapore', cpu: 16, ram: 64, disk: 1000, free: false, status: 'active', days: 18 },
-  { id: '5e0000000000000000000007', name: 'fra-7', city: 'Frankfurt', country: 'DE', country_name: 'Germany', cpu: 8, ram: 32, disk: 500, free: false, status: 'active', days: 3 },
-  { id: '5e0000000000000000000003', name: 'ash-3', city: 'Ashburn', country: 'US', country_name: 'United States', cpu: 4, ram: 8, disk: 160, free: true, status: 'active', days: null },
+  { id: '5e0000000000000000000012', name: 'n12', display_name: 'Swift Otter', city: 'Singapore', country: 'SG', country_name: 'Singapore', cpu: 16, ram: 64, disk: 1000, free: false, status: 'active', days: 18 },
+  { id: '5e0000000000000000000007', name: 'fra-7', display_name: 'Bright Lynx', city: 'Frankfurt', country: 'DE', country_name: 'Germany', cpu: 8, ram: 32, disk: 500, free: false, status: 'active', days: 3 },
+  { id: '5e0000000000000000000003', name: 'ash-3', display_name: 'Vivid Hawk', city: 'Ashburn', country: 'US', country_name: 'United States', cpu: 4, ram: 8, disk: 160, free: true, status: 'active', days: null },
 ];
 const srv = (name: string) => servers.find((s) => s.name === name) as WorldServer;
 
 function computer(id: string, name: string, status: string, project: string, server: string, realm: string, minutesOld: number, size: [number, number, number], comment?: string): WorldComputer {
   const s = srv(server);
   return {
-    id, name, status, project_id: project, server_id: s.id, server_name: s.name, realm_ids: [realm], created_at: ago(minutesOld), computer_image: 'debian/13',
+    id, name, status, project_id: project, server_id: s.id, server_name: s.name, server_display_name: s.display_name, realm_ids: [realm], created_at: ago(minutesOld), computer_image: 'debian/13',
     size: { cpu: size[0], ram: size[1], disk: size[2] }, ...(comment ? { comment } : {}),
-    server: { id: s.id, name: s.name, city: s.city, country: s.country, country_name: s.country_name },
+    server: { id: s.id, name: s.name, display_name: s.display_name, city: s.city, country: s.country, country_name: s.country_name },
   };
 }
 
@@ -169,6 +171,13 @@ function deepFreeze<T>(o: T): T {
 
 export const fixtureWorld = /*#__PURE__*/ deepFreeze({
   now: WORLD_NOW,
+  // The same placements as the API's display-name examples. The routing parent of design is a different machine.
+  serverNames: {
+    denver: { id: '0112233445566778899aabbc', name: 'paid-2e0a34ab83ef451127a91b0c', displayName: 'Bright Lynx', place: 'Denver', cc: 'US', cpu: 6, ram: 16 },
+    detroit: { id: '8112233445566778899aabbc', name: 'paid-112233445566778899aabbcc', displayName: 'Calm Falcon', place: 'Detroit', cc: 'US', cpu: 3, ram: 6 },
+    helsinki: { id: '2112233445566778899aabbc', name: 'free-amber-hawk-abc-fi-001', displayName: 'Vivid Hawk', place: 'Helsinki', cc: 'FI', cpu: 2, ram: 6 },
+    falkenstein: { id: '3112233445566778899aabbc', name: 'node-fsn-3', displayName: 'Swift Otter', place: 'Falkenstein', cc: 'DE', cpu: 6, ram: 16 },
+  },
   account,
   realms,
   projects,

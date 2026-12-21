@@ -28,9 +28,9 @@ const row = (isVm: boolean) => ({
   remaining_days: 38,
   server_id: SID,
   is_free_tier: false,
-  server: { id: SID, name: 'node-7', country: 'SG', city: 'Singapore', kvm_supported: false, is_vm: isVm, specs: { cpu: { cores: 4 }, ram: { capacity_gb: 8 }, disks: { total_gb: 80 } } },
+  server: { id: SID, name: 'node-7', display_name: 'Swift Otter', country: 'SG', city: 'Singapore', kvm_supported: false, is_vm: isVm, specs: { cpu: { cores: 4 }, ram: { capacity_gb: 8 }, disks: { total_gb: 80 } } },
 });
-const server: Server = { id: SID, name: 'node-7', place: 'Singapore', cc: 'SG', cpu: null, ram: null, disk: null, free: false, days: 38, status: 'active', cap: null };
+const server: Server = { id: SID, name: 'node-7', displayName: 'Swift Otter', place: 'Singapore', cc: 'SG', cpu: null, ram: null, disk: null, free: false, days: 38, status: 'active', cap: null };
 const computers = [{ id: '0123456789abcdef0000a1b2', name: 'atlas', status: 'running', project_id: 'p', server_id: SID } as Computer];
 const sub = (o: Partial<Subscription> = {}): Subscription => ({ id: 's1', state: 'active', server_id: SID, server_name: 'node-7', paid_through: '2026-12-19T00:00:00.000Z', auto_renew: true, ...o }) as Subscription;
 
@@ -74,7 +74,7 @@ describe('one wording for what a server runs on', () => {
   ] as const)('the panel of %s says so in its header line and its Kind row', async (_n, isVm, words) => {
     serve(isVm);
     await mount(<ServerDetailDrawer server={server} computers={computers} subs={[]} isOpen onOpenChange={() => undefined} />);
-    const d = await screen.findByRole('dialog', { name: 'node-7' });
+    const d = await screen.findByRole('dialog', { name: 'Swift Otter' });
     await waitFor(() => expect(d).toHaveAccessibleDescription(`Singapore · ${words} · Active`));
     expect(valueOf(detail['sd.kind'])).toBe(words);
   });
@@ -83,7 +83,7 @@ describe('one wording for what a server runs on', () => {
     const { is_vm: _drop, ...bare } = row(true).server;
     onFetch((c) => (c.url.includes('/runtime') ? { status: 404, body: {} } : { status: 200, body: { data: [{ ...row(true), is_free_tier: true, server: isVm === undefined ? bare : { ...bare, is_vm: isVm } }] } }));
     await mount(<ServerDetailDrawer server={{ ...server, free: true, days: null }} computers={computers} subs={[]} isOpen onOpenChange={() => undefined} />);
-    const d = await screen.findByRole('dialog', { name: 'node-7' });
+    const d = await screen.findByRole('dialog', { name: 'Swift Otter' });
     await waitFor(() => expect(d.getAttribute('aria-describedby') ? d : null).not.toBeNull());
     await waitFor(() => expect(valueOf(detail['sd.kind'])).toBe('Shared hardware'));
     expect(screen.queryByText('Bare metal')).toBeNull();
@@ -136,7 +136,7 @@ describe('server panel: a payment that is due is said once', () => {
   it('with Pay now in the footer, since when it is unpaid stands beside it and the billing facts do not repeat it', async () => {
     serve();
     await mount(<ServerDetailDrawer server={server} computers={computers} subs={[owed]} isOpen onOpenChange={() => undefined} />);
-    const d = await screen.findByRole('dialog', { name: 'node-7' });
+    const d = await screen.findByRole('dialog', { name: 'Swift Otter' });
     await waitFor(() => expect(d.querySelector('footer [data-drawer-reason]')?.textContent).toBe('Unpaid since Oct 20, 2026 · $12.00/mo'));
     expect((d.textContent ?? '').match(/Unpaid since/g)).toHaveLength(1);
     expect(screen.queryByText(detail['sub.fact.unpaidSince'], { selector: 'dt' })).toBeNull();
@@ -146,7 +146,7 @@ describe('server panel: a payment that is due is said once', () => {
     out.has.buy = false;
     serve();
     await mount(<ServerDetailDrawer server={server} computers={computers} subs={[owed]} isOpen onOpenChange={() => undefined} />);
-    const d = await screen.findByRole('dialog', { name: 'node-7' });
+    const d = await screen.findByRole('dialog', { name: 'Swift Otter' });
     await screen.findByText(detail['sub.fact.unpaidSince'], { selector: 'dt' });
     expect(d.querySelector('footer')).toBeNull();
     expect(valueOf(detail['sub.fact.unpaidSince'])).toBe('Oct 20, 2026 · $12.00/mo');

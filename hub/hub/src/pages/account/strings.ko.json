@@ -10,7 +10,6 @@
   "token.title": "계정 설정은 해당 계정에 유지돼요",
   "token.body": "로그인 및 보안 설정을 보거나 바꾸려면 해당 계정으로 직접 로그인하세요.",
   "token.section": "공유 액세스 세션",
-  "token.signOut": "로그아웃",
   "loadFailed": "불러오지 못했어요",
   "p.title": "프로필",
   "p.email": "이메일",

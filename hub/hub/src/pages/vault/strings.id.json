@@ -18,7 +18,6 @@
   "token.body": "Brankas terbuka saat Anda masuk dengan akun. Brankas tidak dapat dibuka dengan kunci akses.",
   "forbidden.title": "Anda tidak dapat membuka brankas dengan login ini",
   "forbidden.body": "Anda tidak dapat mengakses brankas {{name}} dengan login ini. Minta akses kepada pemilik akun, atau keluar lalu masuk dengan akun yang memiliki akses.",
-  "access.signOut": "Keluar",
   "stats.label": "Penggunaan brankas",
   "stats.entries": "Entri di sini",
   "stats.size": "Ukuran di sini",

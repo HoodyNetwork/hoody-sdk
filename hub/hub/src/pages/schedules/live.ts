@@ -47,7 +47,8 @@ function progState(programs: Prog[] | null, name: string): ProgState {
   return p.status === 'running' ? 'running' : p.states_known === true && p.status !== 'starting' ? 'stopped' : 'unknown';
 }
 
-async function cronSource(call: Call): Promise<Source<RawCronEntry> & { hand: RawHandLine[]; caps: Caps }> {
+/** `info`: the cron kit's info read, sent at most once per load (loadSchedules shares it for the computer's UTC offset). */
+async function cronSource(call: Call, info: () => Promise<unknown>): Promise<Source<RawCronEntry> & { hand: RawHandLine[]; caps: Caps }> {
   const out = { ...empty<RawCronEntry>('ok'), hand: [] as RawHandLine[], caps: {} as Caps };
   try {
     await call('health');
@@ -55,8 +56,8 @@ async function cronSource(call: Call): Promise<Source<RawCronEntry> & { hand: Ra
     if (stale(e)) throw e;
     return { ...out, state: priv(e) ? 'private' : status(e) === 404 ? 'old' : 'down' };
   }
-  const info = recordOrEmpty(await call('info').catch(soft(null)));
-  const feat = flags(info.features, 'entries_all next_runs history_persisted run_now entry_revision describe raw_parse');
+  const infoRec = recordOrEmpty(await info().catch(soft(null)));
+  const feat = flags(infoRec.features, 'entries_all next_runs history_persisted run_now entry_revision describe raw_parse');
   const caps: Caps = { runs: false, run_now: feat.run_now };
   const runsP = call('runs', { query: { limit: PAGE } }).then(
     (r) => {
@@ -230,12 +231,16 @@ export async function loadSchedules(call: Call, version: () => Promise<{ support
   } catch (e) {
     if (stale(e)) throw e;
   }
+  // One info read per load: the cron source's (after its health read) also gives the offset; asked here only when the cron
+  // source never got that far.
+  let infoRead: Promise<unknown> | null = null;
+  const info = (): Promise<unknown> => (infoRead ??= call('info'));
   const [cron, exec, curl, loop] = await Promise.all([
-    cronSource(call),
+    cronSource(call, info),
     execSource(call),
     curlSource(call, progState(programs, 'hoody-curl')),
     loopSource(call, version, progState(programs, 'hoody-agent')),
   ]);
-  const off = await call('info').then((i) => recordOrEmpty(i).utc_offset_seconds, soft(null));
+  const off = await info().then((i) => recordOrEmpty(i).utc_offset_seconds, soft(null));
   return { now: now(), utcOffset: typeof off === 'number' ? off : null, cron, exec, curl, loop, programsRunning: running };
 }

@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  [✎ Compose]            │ Usage
+ Computers             │     Mail                │ Daily counts start again at Oct 24, 2026, 12:00 AM.
+ Files                 │   @ Addresses           │
+ Bots                  │     Domains             │ ── Sending today ──────────────────────────────────────────────────█
+▌Email                 │     Forwarding          │ │ i Receive only. Sending email needs a server. We couldn’t check  █
+ Domains               │     Webhooks            │ │   Free plan availability. Adding funds tops up your wallet.      █
+ Board                 │     Senders             │ │   Choose a server separately.                                    █
+ Demo                  │  ▌  Usage               │ │   View shared plans  Bare metal  Add funds  Try again            █
+ Vault                 │                         │                                                                    █
+                       │                         │ ── Storage ────────────────────────────────────────────────────────█
+On this computer       │                         │ Account storage                                    unknown of 10 GB█
+ Programs              │                         │ ───────────────────────────────────────────────────────────────────█
+ Schedules             │                         │ Fast-reading space                      500 MB of 500 MB ███████████
+ Scripts               │                         │ ───────────────────────────────────────────────────────────────────█
+ Logs                  │                         │                                                                    █
+ Tunnels               │                         │ Recent mail kept ready to open. Being full is normal.              █
+ Notes                 │                         │                                                                    █
+ AI                    │                         │ ── Addresses ──────────────────────────────────────────────────────█
+ VMs                   │                         │ Mailboxes                                         0 of 1 ░░░░░░░░░░█
+                       │                         │ ───────────────────────────────────────────────────────────────────
+                       │                         │ Names on Hoody domains                            0 of 1 ░░░░░░░░░░
+                       │                         │ ───────────────────────────────────────────────────────────────────
+                       │                         │ Aliases                                                     Custom
+                       │                         │                                                 4 of 100 █░░░░░░░░░
+                       │                         │ ───────────────────────────────────────────────────────────────────
+Account                │                         │ Throwaways                                     61 of 300 ██░░░░░░░░
+ Plans & Billing       │                         │ ───────────────────────────────────────────────────────────────────
+ Referrals             │                         │ Throwaways today                                2 of 100 █░░░░░░░░░
+ Keys and tokens       │                         │ ───────────────────────────────────────────────────────────────────
+ API                   │                         │ Custom domains                                         Not included
+ Notifications      26 │                         │ ───────────────────────────────────────────────────────────────────
+ Account               │                         │
+                       │                         │ ── Automation ─────────────────────────────────────────────────────
+ + Rent servers        │                         │ Webhooks                                         2 of 20 █░░░░░░░░░
+ Guide                 │                         │ ───────────────────────────────────────────────────────────────────
+ Support             2 │                         │ Webhook calls today                         37 of 10,000 █░░░░░░░░░
+                       │                         │ ───────────────────────────────────────────────────────────────────
+hub.example.test       │                         │ AI filter runs today                          5 of 1,000 █░░░░░░░░░
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

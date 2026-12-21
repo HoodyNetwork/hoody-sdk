@@ -240,6 +240,7 @@ describe('Exit address', () => {
     const v = mount();
     expect(await screen.findByText(N('exit.readFailed'))).toBeInTheDocument();
     expect(details()).toHaveLength(1);
+    expect(screen.getByText(kitStates['err.server'])).toBeInTheDocument();
     await userEvent.click(details()[0]!);
     expect(await screen.findByRole('dialog', { name: kitStates['err.detailsTitle'] })).toHaveTextContent('egress/upstream');
     await userEvent.keyboard('{Escape}');

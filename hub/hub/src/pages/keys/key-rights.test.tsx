@@ -3,7 +3,8 @@
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { renderPage, screen, within } from "@app/testing";
-import { heldGroups, rightKind } from "./logic";
+import { templates } from "./fixtures";
+import { access, catalogue, fullRights, heldGroups, rightKind } from "./logic";
 import { links } from "./links";
 import page from "./page";
 import strings from "./strings.en.json";
@@ -21,6 +22,29 @@ describe("keys: rights by area", () => {
     // projects.read also answers pool invitations; download_invoices also generates an invoice.
     for (const p of ["projects.read", "financial.billing.download_invoices", "computers.create", "computers.update", "computers.actions.exec", "financial.wallet.withdraw", "resources.vault"])
       expect(rightKind(p)).toBe("write");
+  });
+
+  it("billing details: discoverable from the template's explicit false, marked Read, never granted by Full", () => {
+    const D = "financial.billing.read_details";
+    const cat = catalogue(templates);
+    // in the catalogue (a key can be given it), with its own plain name
+    expect(cat.rights).toContain(D);
+    expect(strings[`right.${D}` as keyof typeof strings]).toMatch(/billing details/);
+    expect(strings[`right.${D}` as keyof typeof strings]).toMatch(/name, address and tax ID/);
+    expect(rightKind(D)).toBe("read");
+    // Full never counts it: a key minted from Full does not hold it, and a key holding Full is still Full without it
+    expect(fullRights(cat)).not.toContain(D);
+    const fullTree = templates.find((t) => t.name === "full_access")!.permissions;
+    expect(access(fullTree, cat)).toMatchObject({ full: true });
+    expect(access(fullTree, cat)?.beyond).toBeUndefined();
+    // a key given it on top of Full holds one right beyond Full
+    const plus = structuredClone(fullTree) as { financial: { billing: Record<string, boolean> } };
+    plus.financial.billing.read_details = true;
+    expect(access(plus as never, cat)).toMatchObject({ full: true, beyond: 1 });
+    // no named template grants it
+    for (const t of cat.templates) expect(t.rights).not.toContain(D);
+    // Full's help says it stays out
+    expect(strings["nk.fullBilling"]).toMatch(/billing details stay hidden/);
   });
 
   it("heldGroups keeps catalogue order, leaves out areas held not at all, and counts each area's size", () => {

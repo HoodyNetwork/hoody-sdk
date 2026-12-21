@@ -1,9 +1,9 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Plans & Billing            ! Wallet $42.50  Low · 1 unpaid server   Add funds
- See what’s due, pay for your servers and track Free AI.
-  Plans   Bare metal   Wallet & usage
+ Manage your servers, check your balance and track AI usage.
+  Plans   Bare metal   Wallet & usage   Documents
  ────┌────────────────────────────────────────────────────────────────────┐────
- │ ✗ │ Extend n12                                                   Esc × │ow]
+ │ ✗ │ Extend Swift Otter                                           Esc × │ow]
  ┌───│ ────────────────────────────────────────────────────────────────── │──┐█
  │   │ (•) 30 days                                                        │  │█
  │   │     $35.00 · until Dec 12, 2026                                    │  │█
@@ -14,11 +14,11 @@
  │   │ Charged now, at most                                     $35.00 ⓘ█ │  │
  │   │ Wallet balance                                             $42.50█ │  │
  │   │                                                                  █ │  │
- │   │ ✗ This didn't go through                                         █ │  │
- └───│ The price changed since you opened this. Nothing was charged.    █ │  │
-     │ Check the new price, then extend again.                          █ │──┘
-     │                                                                  █ │
- ┌───│                                                                    │──┐
- │  G│                                           [Close]   Extend rental  │  │
- │ Cl└────────────────────────────────────────────────────────────────────┘  │
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ │   │ ✗ This didn't go through                                         █ │──┘
+ └───│ The price changed since you opened this. Nothing was charged.    █ │
+     │ Check the new price, then extend again.                          █ │
+ ┌───│                                                                  █ │──┐
+ │  G│                                                                    │  │
+ │ Cl│                                           [Close]   Extend rental  │  │
+ │ [C└────────────────────────────────────────────────────────────────────┘  │
+ Page shortcuts paused

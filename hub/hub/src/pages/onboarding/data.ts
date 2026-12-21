@@ -2,7 +2,7 @@
 // entry), while that list is empty the account's setup state, and while the person waits in line for a free server
 // the plans on sale (core's plans route, the one Billing reads). The page sends nothing: every action that changes
 // something lives on Home, Computers or Billing (the purchase is Billing's checkout).
-import { commerce, commerceRules, computerHandle, computersPage, coreSource, pickComputer, realmSetOf, useCan, useCurrentComputer, useRealms, useSetupState } from '@core';
+import { computerPresentation, serverDisplay, commerce, commerceRules, computerHandle, computersPage, coreSource, pickComputer, realmSetOf, useCan, useCurrentComputer, useRealms, useSetupState } from '@core';
 import { routes } from './routes';
 import { maskId } from '@kit';
 import { useShellData } from '@kit/hooks';
@@ -24,14 +24,14 @@ const text = (v: unknown): string | undefined => (typeof v === 'string' && v.tri
 /** Where a list row runs: its server's city, country (a two-letter code only) and name, each when the row says it. */
 export function placeOf(x: RawComputer): Row['place'] {
   const server = x.server && typeof x.server === 'object' && !Array.isArray(x.server) ? (x.server as Record<string, unknown>) : undefined;
-  const city = text(server?.city);
+  const facts = computerPresentation(x);
+  const city = facts.city;
   const country = text(server?.country);
   const flag = country && /^[A-Za-z]{2}$/.test(country) ? country.toUpperCase() : undefined;
-  const name = text(server?.name) ?? text(x.server_name);
-  // A name that is a whole id never shows: it is masked as every id is.
-  const shown = name && /^[0-9a-f]{24}$/i.test(name) ? maskId(name) : name;
-  if (!city && !flag && !shown) return undefined;
-  return { ...(city ? { city } : {}), ...(flag ? { flag } : {}), ...(shown ? { server: shown } : {}) };
+  if (!city && !flag && !facts.display && !facts.id && !server?.name && !x.server_name && !facts.cpu && !facts.ram) return undefined;
+  const label = serverDisplay(facts);
+  const shown = label.label;
+  return { ...(city && !label.includesCity ? { city } : {}), ...(flag ? { flag } : {}), ...(shown ? { server: shown } : {}) };
 }
 
 /** A list row this page can show: an object with a non-empty string id. Anything else proves no computer. */
@@ -105,7 +105,8 @@ export function useOnboarding(): Onboarding {
     // A failed refetch keeps the last rows (core restores them): only a first read that fails has none.
     rows: rows ?? (list.isError ? null : undefined),
     whole,
-    setup: !empty || !account ? undefined : (setup.data ?? (setup.isError ? null : undefined)),
+    // The last answer first: a failed background read keeps it; only a read with no answer at all is unread (null).
+    setup: !empty || !account ? undefined : setup.data ?? (setup.isError ? null : undefined),
     account,
     currentId: current?.container.id,
   };

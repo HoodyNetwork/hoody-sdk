@@ -35,6 +35,25 @@ async function withSession() {
 }
 const conv = (eng: AskEngine): C.Conv => (eng as any).conv;
 
+describe("a follow-up's commit learned from its request's receipt after the turn ended", () => {
+  it('through the store: the final answer stays the last part, finished; the follow-up is shown before it', async () => {
+    const { eng, flush } = await withSession();
+    await flush(2000);
+    const a = C.current(conv(eng))!.s.turnId!;
+    const finals = () => C.blocks(conv(eng), 1).filter((b): b is Extract<C.Block, { k: 'reply' }> => b.k === 'reply' && !b.key.startsWith('saved-'));
+    const before = finals().map((b) => [b.text, b.final]);
+    expect(before.at(-1)?.[1], 'the turn ended with a finished answer').toBe(true);
+    // A queued follow-up with its command id: its commit frame was missed; the request's receipt says it went into this turn.
+    const u: C.UserMsg = { id: 'u-q', text: 'and a chart', at: 0, key: 'hx-' + '9a'.repeat(16), via: 'command', state: 'queued', turnId: null, commandId: 'cmd-q', reason: '' };
+    (eng as any).conv = C.addUser(conv(eng), u);
+    (eng as any).commandCommitted('u-q', 'next_step', a);
+    expect(conv(eng).users['u-q']).toMatchObject({ state: 'sent', turnId: a });
+    expect(finals().map((b) => [b.text, b.final])).toEqual(before);
+    expect(C.current(conv(eng))!.s.segs.at(-1)).not.toBe('');
+    expect(C.blocks(conv(eng), 1).some((b) => b.k === 'user' && b.msg.id === 'u-q')).toBe(true);
+  });
+});
+
 describe('a late commit for an earlier turn', () => {
   it('names turn A after turn B started: the row is sent under A, never into B', async () => {
     const { eng } = await withSession();

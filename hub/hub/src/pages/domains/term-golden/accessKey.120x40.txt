@@ -7,7 +7,7 @@
 ▌Domains               │    Domains belong to your account, so they open when you sign in with your
  Board                 │    account rather than an access key.
  Demo                  │
- Vault                 │    [Sign out]
+ Vault                 │    [Leave the Hub]
                        │
 On atlas ▾             │
  Programs              │

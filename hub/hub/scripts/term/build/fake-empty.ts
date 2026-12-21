@@ -29,8 +29,10 @@ export const EMPTY_ACCOUNT: readonly EmptyAnswer[] = Object.freeze([
   { path: '/offers', match: /^\/offers$/, body: ok([]) },
   { path: '/rentals', match: /^\/rentals$/, body: ok([]) },
   { path: '/users/me/free-ai-usage', match: /^\/users\/me\/free-ai-usage$/, body: ok({ servers: [], truncated: false }) },
-  // No free server and none to claim (pool_empty): the page offers nothing that would send a claim.
-  { path: '/users/me/free-tier-status', match: /^\/users\/me\/free-tier-status$/, body: ok({ gate_enabled: false, unlocked: true, has_free_server: false, can_claim: false, claim_blocked_reason: 'pool_empty', signup_code_failed: false, hold: null }) },
+  { path: '/pools', match: /^\/pools$/, body: ok([]) },
+  { path: '/reservations', match: /^\/reservations$/, body: ok([]) },
+  // A new buyer can browse both catalogues without starting a claim.
+  { path: '/users/me/free-tier-status', match: /^\/users\/me\/free-tier-status$/, body: ok({ free_eligible: false, free_ineligibility_reason: 'not_available', gate_enabled: false, unlocked: false, has_free_server: false, can_claim: false, claim_blocked_reason: 'not_available', signup_code_failed: false, hold: null, free_server_waiting: false, claim_check: null }, 'Free-tier status retrieved') },
   { path: '/auth/tokens', match: /^\/auth\/tokens$/, body: ok([]) },
   { path: '/auth/tokens/templates', match: /^\/auth\/tokens\/templates$/, body: ok([]) },
 ]);

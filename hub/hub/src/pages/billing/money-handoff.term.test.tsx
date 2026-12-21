@@ -19,10 +19,10 @@ const REASON = 'Payments and plan changes are made in the web Hub. The terminal 
 const PAY_ACTIONS = /Confirm purchase|Confirm and pay|Confirm payment|Upgrade and pay|Continue to payment/;
 
 const CASES = [
-  { what: 'buy a plan', path: '/billing?checkout=buy&plan=fam-plus', action: 'Confirm purchase' },
-  { what: 'rent', path: '/billing?checkout=rent&item=mkt_sin_m&days=30', action: 'Confirm and pay' },
-  { what: 'reserve', path: '/billing?checkout=reserve&item=mkt_sin_m&days=30', action: 'Confirm and pay' },
-  { what: 'add funds', path: '/billing?sheet=funds', action: 'Continue to payment' },
+  { what: 'buy a plan', target: 'view=plans', path: '/billing?checkout=buy&plan=fam-plus', action: 'Confirm purchase' },
+  { what: 'rent', target: 'view=servers', path: '/billing?checkout=rent&item=mkt_sin_m&days=30', action: 'Confirm and pay' },
+  { what: 'reserve', target: 'view=servers', path: '/billing?checkout=reserve&item=mkt_sin_m&days=30', action: 'Confirm and pay' },
+  { what: 'add funds', target: 'sheet=funds', path: '/billing?sheet=funds', action: 'Continue to payment' },
 ] as const;
 
 const flat = (frame: string): string => frame.replace(/\s+/g, ' ');
@@ -41,8 +41,7 @@ for (const c of CASES) {
     const frame = flat(raw);
     const box = boxRows(raw);
     expect(box.join(' ')).toContain(REASON);
-    // https://<web Hub origin>/auth/home?<realm, computer>#/billing: the billing page of the served Hub.
-    expect(box.join('')).toMatch(/https:\/\/[^\s/]+\/auth\/home\?\S*#\/billing/);
+    expect(box.join('')).toContain('https://hub.example.test/auth/home#/billing?' + c.target);
     expect(frame).toContain('[c Copy link]');
     expect(frame.match(PAY_ACTIONS)?.[0] ?? null).toBeNull();
     expect(frame).not.toContain('browser storage');

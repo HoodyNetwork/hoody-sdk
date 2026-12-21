@@ -50,7 +50,7 @@
 //     computer once the plan is ready, without a reload.
 //   - useSetupState({ awayPoll: true }) (Home only) reads again by itself where the page cannot hear a return to it
 //     (a terminal): every setupAwayPoll.ms while the state is one that ends away from the page (SETUP_AWAY), slower as the wait goes on,
-//     and not after a failed read. A web page reads again on its window focus and never polls.
+//     and not after a failed read. Visible availability also refreshes when its 30-second window expires.
 //   - A token session never reads it (can('account') is false): it is refused unsent; useSetupState stays idle.
 //   - The setup sends (redeem an invite code, set the computer up again) are made only by pages, through locked
 //     changes with setupLocks (redeemRoute, retrySetupRoute), so an unknown answer holds every page. The server allows
@@ -62,8 +62,9 @@ import { useRef } from 'react';
 import { api, type HubError } from './api';
 import { alive, capture, onBump, snapshot, type Ctx } from './ctx';
 import { keepsChanges } from './changes';
-import { prefix, useCore } from './query';
-import { commerceRoutes } from './commerce';
+import { resetClaimCheck } from './claim-check';
+import { prefix, queryClient, useCore } from './query';
+import { commerceRoutes, walkReservations, pollReservations, resPendingCount, type ResWalk } from './commerce';
 import { containersRoute } from './computer';
 import { hostEnv } from './host-env';
 import { pageOf } from './power';
@@ -72,7 +73,7 @@ import { can } from './token';
 import { reply, type FixtureRule } from './transport';
 
 export type SetupKind = 'expired' | 'reinstalled' | 'invite' | 'waiting' | 'capacity' | 'mailbox' | 'review' | 'held' | 'emailChange' | 'provisioning' | 'paidSetup' | 'empty'
-  | CheckKind;
+  | 'unavailable' | 'replacing' | 'paidReserved' | 'owned' | CheckKind;
 /** The free-server check states (claim reasons check_*): not invited yet (checkWaiting); invited, the check to do
  *  (checkRequired, with `ahead` when the invitation came ahead of stock); the check asked on a phone (checkPhone); a
  *  pass, in line (checkPassed: hold and ready read the same, so a release is never shown); in review (checkReview);
@@ -82,13 +83,18 @@ export type CheckKind = 'checkWaiting' | 'checkRequired' | 'checkPhone' | 'check
 export type SetupRoom = 'room' | 'maybe' | 'none';
 export interface SetupState {
   readonly kind: SetupKind;
+  readonly replacement?: boolean;
+  readonly reserved?: boolean;
+  readonly inviteAllowed?: boolean;
+  readonly canStart?: boolean;
   /** invite only: the code given at sign-up did not work. */
   readonly signupCodeFailed?: boolean;
   /** empty only: the account can still get its free computer (the setup retry claims it; it lands in no realm). */
   readonly freeSetup?: boolean;
   /** empty in a realm only: the account has a computer in any realm (true/false), or null (unknown). */
   readonly accountComputers?: boolean | null;
-  /** empty only: true when the answer says the account already owns its free server (claim reason already_claimed),
+  readonly preparing?: boolean;
+  /** empty or owned: true when the answer says the account already owns its free server (claim reason already_claimed),
    *  in every view; absent otherwise (reason none is no claim). */
   readonly claimed?: boolean;
   /** reinstalled only: the server list shows a server or slice a new computer can be made on (true/false), or null (unknown). */
@@ -110,7 +116,7 @@ export interface SetupState {
   readonly refusedMessage?: string;
 }
 
-type GateAnswer = { data?: { claim_blocked_reason?: unknown; gate_enabled?: unknown; signup_code_failed?: unknown; free_server_waiting?: unknown; hold?: unknown; claim_check?: unknown } | null };
+type GateAnswer = { statusCode?: unknown; message?: unknown; data?: { free_eligible?: unknown; free_ineligibility_reason?: unknown; unlocked?: unknown; has_free_server?: unknown; can_claim?: unknown; claim_blocked_reason?: unknown; gate_enabled?: unknown; signup_code_failed?: unknown; free_server_waiting?: unknown; hold?: unknown; claim_check?: unknown } | null };
 // The check reasons and the claim state each one stands for (claim_check.state when the answer holds the object).
 const CHECK_REASONS: Readonly<Record<string, { kind: CheckKind; states: readonly string[] }>> = {
   check_waiting: { kind: 'checkWaiting', states: ['not_invited'] },
@@ -174,9 +180,13 @@ export const accountContainersRoute = defineRoute<{ data?: { computers?: unknown
 /** The account's servers (rentals and the free slice) on the page's host: reinstalled's room reads it, and the
  *  computers page's servers list and server detail read the same route (one fixture answer for all three). */
 export const serversRoute = defineRoute<{ data?: unknown }>({ method: 'GET', path: '/servers', scope: 'realm' });
-export const freeTierRoute = defineRoute<GateAnswer>({ method: 'GET', path: '/users/me/free-tier-status', scope: 'base' });
-export const redeemRoute = defineRoute<{ data?: { server?: unknown; claim_blocked_reason?: unknown } }, { code: string }>({ method: 'POST', path: '/users/me/redeem-invite', scope: 'base', body: ['code'] });
-export const retrySetupRoute = defineRoute<{ data?: { blocked_reason?: unknown; computer?: unknown } }>({ method: 'POST', path: '/users/me/retry-setup', scope: 'base', body: [] });
+const policyCodes = ['FREE_TIER_NOT_ELIGIBLE', 'FREE_SERVER_REPLACEMENT_PENDING', 'FREE_TIER_STATUS_UNAVAILABLE'] as const;
+export function policyChanged(e: { status?: number; code?: string } | undefined): boolean {
+  return (e?.status === 403 && e.code === policyCodes[0]) || (e?.status === 409 && e.code === policyCodes[1]) || (e?.status === 503 && e.code === policyCodes[2]);
+}
+export const freeTierRoute = defineRoute<GateAnswer>({ method: 'GET', path: '/users/me/free-tier-status', scope: 'base', query: ['eligibility'], codes: policyCodes });
+export const redeemRoute = defineRoute<{ data?: { server?: unknown; claim_blocked_reason?: unknown } }, { code: string }>({ method: 'POST', path: '/users/me/redeem-invite', scope: 'base', query: ['eligibility'], codes: policyCodes, refuses: ['FREE_TIER_STATUS_UNAVAILABLE'], body: ['code'] });
+export const retrySetupRoute = defineRoute<{ data?: { blocked_reason?: unknown; computer?: unknown } }>({ method: 'POST', path: '/users/me/retry-setup', scope: 'base', codes: policyCodes, refuses: ['FREE_TIER_STATUS_UNAVAILABLE'], body: [] });
 
 // A read that stopped because its context moved on: stale, cancelled, or refused unsent because the session was
 // replaced ({status: 401, superseded}, which carries no stale flag).
@@ -243,8 +253,8 @@ const PAID_PAGE = 200;
 const PAID_PAGES = 10;
 /** What the account's paid servers say: a server that takes a computer now, 'livePlan' a paid plan's (the servers list
  *  never holds it) or else 'liveRental' a rental's (the servers list holds it); 'settingUp' a plan being set up (and
- *  nothing live), 'none' neither. */
-type PaidFact = 'livePlan' | 'liveRental' | 'settingUp' | 'none';
+ *  nothing live), 'renew' a lapsed subscription, 'none' otherwise. */
+type PaidFact = 'livePlan' | 'liveRental' | 'settingUp' | 'renew' | 'none';
 const isLive = (p: PaidFact | null): boolean => p === 'livePlan' || p === 'liveRental';
 const unreadable = (): HubError => ({ kind: 'unavailable', status: 0, code: 'UNAVAILABLE' } as HubError);
 
@@ -252,16 +262,19 @@ const unreadable = (): HubError => ({ kind: 'unavailable', status: 0, code: 'UNA
  *  'settingUp' when one is being set up. A page that fails rejects; so does an answer without a list, and a list
  *  longer than the pages read (a live plan could sit beyond them). */
 async function plansRead(ctx: Ctx): Promise<PaidFact> {
-  let settingUp = false;
+  let settingUp = false, renew = false;
   for (let page = 0, offset = 0; page < PAID_PAGES; page += 1) {
-    const r = (await api(commerceRoutes.subsListRoute, { query: { limit: PAID_PAGE, offset }, ctx, timeoutMs: PAID_READ_MS })) as { data?: unknown; total?: unknown; limit?: unknown } | null;
+    const r = (await api(commerceRoutes.subsListRoute, { query: { limit: PAID_PAGE, offset }, ctx, timeoutMs: PAID_READ_MS })) as { data?: unknown; total?: unknown; offset?: unknown; limit?: unknown } | null;
     const d = r?.data;
     if (!Array.isArray(d)) throw unreadable();
     if (d.some((x) => paidPlaceable(x))) return 'livePlan';
     if (d.some((x) => paidSettingUp(x))) settingUp = true;
-    const step = typeof r?.limit === 'number' && r.limit > 0 ? r.limit : d.length;
-    offset += step;
-    if (step <= 0 || typeof r?.total !== 'number' || offset >= r.total) return settingUp ? 'settingUp' : 'none';
+    if (d.some(x => record(x) && (x.state === 'held' || x.state === 'past_due' ||
+      (x.state === 'active' && typeof x.paid_through === 'string' && Date.parse(x.paid_through) <= Date.now())))) renew = true;
+    if (typeof r?.total !== 'number' || !Number.isSafeInteger(r.total) || r.total < offset + d.length || (r.offset !== undefined && r.offset !== offset)) throw unreadable();
+    offset += d.length;
+    if (!d.length && offset < r.total) throw unreadable();
+    if (offset >= r.total) return settingUp ? 'settingUp' : renew ? 'renew' : 'none';
   }
   throw unreadable();
 }
@@ -281,10 +294,160 @@ async function paidRead(ctx: Ctx): Promise<PaidFact> {
   if (rental.status === 'fulfilled' && rental.value) return 'liveRental';
   const failed = [plans, rental].flatMap((x) => (x.status === 'rejected' ? [x.reason as unknown] : []));
   if (failed.length > 0) throw failed.find((e) => stopped(e)) ?? failed[0];
-  return plans.status === 'fulfilled' && plans.value === 'settingUp' ? 'settingUp' : 'none';
+  return plans.status === 'fulfilled' ? plans.value : 'none';
 }
 
+/** The pair is optional as a unit. Legacy replies have no stored policy. */
+export interface FreePlanStatus {
+  policy: 'legacy' | 'eligible' | 'unavailable';
+  holding: boolean;
+  next: SetupState | null;
+  offer: boolean;
+}
+const record = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
+const time = (v: unknown) => v === null || (typeof v === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$/.test(v) && Number.isFinite(Date.parse(v)));
+function validHold(h: unknown): boolean {
+  if (!record(h) || !time(h.release_at) || !['wait', 'claim', 'review_pending', 'use_invite'].some(a => a === h.next_action)) return false;
+  if (h.denied_reason !== null && !(h.review_state === 'denied' && typeof h.denied_reason === 'string')) return false;
+  return h.kind === 'timed' ? h.review_state === 'none' : h.kind === 'review' && ['none','pending','denied'].some(s => s === h.review_state);
+}
+
+/** A committed redemption can succeed even though no server was assigned. Never infer a receipt from a refusal. */
+export function redeemedWithoutServer(raw: unknown): boolean {
+  if (!record(raw) || raw.statusCode !== 200 || typeof raw.message !== 'string' || !record(raw.data)) return false;
+  const d = raw.data;
+  return d.unlocked === true && d.required === true && d.free_server_waiting === false &&
+    d.server === null && d.project === null && d.computer === null &&
+    (d.claim_blocked_reason === 'not_available' || d.claim_blocked_reason === 'replacement_pending' || d.claim_blocked_reason === 'pool_empty');
+}
+
+export function parseFreePlan(answer: GateAnswer): FreePlanStatus {
+  const g = answer?.data;
+  if (!g) throw unreadable();
+  const r = g.claim_blocked_reason;
+  if (!Object.hasOwn(g, 'free_eligible') && !Object.hasOwn(g, 'free_ineligibility_reason')) {
+    return { policy: 'legacy', holding: r === 'already_claimed', next: freeServerState(g), offer: true };
+  }
+  const yes = g.free_eligible;
+  const holding = g.has_free_server;
+  if (answer.statusCode !== 200 || typeof answer.message !== 'string' || typeof yes !== 'boolean' || typeof holding !== 'boolean' ||
+      g.free_ineligibility_reason !== (yes ? null : 'not_available') || typeof r !== 'string' ||
+      typeof g.gate_enabled !== 'boolean' || typeof g.unlocked !== 'boolean' || g.can_claim !== (r === 'none') ||
+      typeof g.signup_code_failed !== 'boolean' || (g.signup_code_failed && r !== 'invite_required') ||
+      typeof g.free_server_waiting !== 'boolean' || (r !== 'pool_empty' && g.free_server_waiting !== (r === 'check_hold' || r === 'check_ready'))) throw unreadable();
+
+  const policy = yes ? 'eligible' : 'unavailable';
+  if (r === 'already_claimed' || r === 'replacement_pending' || r === 'not_available') {
+    if (g.hold !== null || g.claim_check !== null || (r === 'already_claimed' && !holding) || (r === 'not_available' && yes)) throw unreadable();
+    return { policy, holding, offer: false, next: r === 'already_claimed' ? null : { kind: r === 'replacement_pending' ? 'replacing' : 'unavailable' } };
+  }
+  if (!yes || (r === 'invite_required' && (!g.gate_enabled || g.unlocked)) ||
+      (g.hold !== null && !validHold(g.hold)) || (r.startsWith('hold_') && g.hold === null)) throw unreadable();
+  const c = g.claim_check;
+  if (Object.hasOwn(CHECK_REASONS, r)) {
+    if (!record(c) || !time(c.invited_at) || !time(c.passed_at) || typeof c.ahead !== 'boolean' || typeof c.can_start !== 'boolean' ||
+        (c.can_start && c.state !== 'invited') || (c.review_reason !== null && (c.state !== 'review' || typeof c.review_reason !== 'string')) ||
+        (c.refused_reason !== null && (c.state !== 'refused' || typeof c.refused_reason !== 'string'))) throw unreadable();
+  } else if (c !== null) throw unreadable();
+  let next = freeServerState(g);
+  if (r === 'none' && !next) next = { kind: 'held', claim: true };
+  if (next && record(c)) next = { ...next, canStart: c.can_start === true };
+  if (next?.kind === 'review' || next?.kind === 'held') next = { ...next, inviteAllowed: holdOf(g.hold).nextAction === 'use_invite' };
+  const offer = r === 'none' || r === 'invite_required' || next?.canStart === true || next?.claim === true || next?.inviteAllowed === true;
+  return { policy, holding, next, offer };
+}
+
+const FULL = { eligibility: 'full' } as const;
+const FRESH = 30_000;
+const statusKey = () => [...prefix(snapshot()), freeTierRoute.id, FULL];
+let throttle: { gen: number; until: number; error: HubError } | undefined;
+async function loadStatus(ctx: Ctx, signal: AbortSignal): Promise<FreePlanStatus> {
+  if (!can('account')) throw refused();
+  if (throttle?.gen === ctx.gen && Date.now() < throttle.until) throw throttle.error;
+  try {
+    const status = parseFreePlan(await api(freeTierRoute, { ctx, query: FULL, signal, timeoutMs: PAID_READ_MS }));
+    if (!alive(ctx) || signal.aborted) throw { stale: true };
+    if (status.policy === 'unavailable' || status.next?.kind === 'replacing') resetClaimCheck();
+    return status;
+  } catch (error) {
+    const e = error as HubError;
+    if (e?.status === 429 && alive(ctx)) throttle = { gen: ctx.gen, until: Date.now() + 1000 * (e.retryAfter || 30), error: e };
+    throw error;
+  }
+}
+export function readFreePlanStatus(ctx = capture()): Promise<FreePlanStatus> {
+  if (!alive(ctx) || !can('account')) return Promise.reject(refused());
+  // The setup read's own owner read is always fresh (it follows a claim, a redeem or a purchase); a read already in
+  // flight is shared. Nothing polls it: the setup read runs on mount, on a return to the window and after an action.
+  return queryClient.fetchQuery({ queryKey: statusKey(), queryFn: ({ signal }) => loadStatus(ctx, signal), staleTime: 0, retry: false });
+}
+/** The owner read for a screen. No timer: it is read on mount once stale, on a return to the window and after an
+ *  invalidation (claim, purchase, account change). The last answer is kept through a refetch and through a failed
+ *  background refetch: `status` is the data whenever there is any, so a blip never flips a screen that has an answer;
+ *  `failed` is true only when there is no answer at all and the read failed. */
+export function useFreePlanStatus(enabled = true) {
+  useCore();
+  const active = enabled && can('account');
+  const q = useQuery<FreePlanStatus, HubError>({
+    queryKey: statusKey(), queryFn: ({ signal }) => loadStatus(capture(), signal), enabled: active,
+    retry: false, retryOnMount: false, staleTime: FRESH, refetchOnWindowFocus: 'always',
+  });
+  const status = active ? q.data : undefined;
+  return { status, pending: active && !status && (q.isFetching || q.isPending), failed: active && !status && q.isError, refresh: q.refetch, active };
+}
+
+const poolsRoute = defineRoute<{ data?: unknown }>({ method: 'GET', path: '/pools', scope: 'realm' });
+const poolRoute = defineRoute<{ data?: unknown }>({ method: 'GET', path: '/pools/:id', scope: 'realm' });
+interface SharedServer { id: string; name: string }
+async function sharedServers(ctx: Ctx, signal: AbortSignal) {
+  const found = new Map<string, SharedServer>();
+  const options = { ctx, signal, timeoutMs: PAID_READ_MS };
+  const { data } = await api(poolsRoute, options);
+  if (!Array.isArray(data)) throw unreadable();
+  const pending: string[] = [];
+  let complete = true;
+  for (const p of data) {
+    if (!record(p) || typeof p.id !== 'string' || !/^[a-f0-9]{24}$/.test(p.id) || !Number.isSafeInteger(p.server_count) || Number(p.server_count) < 0) complete = false;
+    else if (p.server_count !== 0) pending.push(p.id);
+  }
+  if (pending.length > 20) { complete = false; pending.length = 20; }
+  async function worker() {
+    for (let id = pending.shift(); id; id = pending.shift()) {
+      if (!alive(ctx) || signal.aborted) throw { stale: true };
+      try {
+        const { data: d } = await api(poolRoute, { ...options, params: { id } });
+        if (!record(d) || !Array.isArray(d.servers)) { complete = false; continue; }
+        for (const row of d.servers) {
+          if (!record(row) || typeof row.id !== 'string' || !/^[a-f0-9]{24}$/.test(row.id) || typeof row.name !== 'string' || !row.name.trim() ||
+              typeof row.rental_status !== 'string' || typeof row.is_ready !== 'boolean' || typeof row.shared_placement !== 'boolean') { complete = false; continue; }
+          if (row.shared_placement && row.is_ready && row.rental_status === 'rented') found.set(row.id, { id: row.id, name: row.name });
+        }
+      } catch (e) { if (stopped(e)) throw e; complete = false; }
+    }
+  }
+  await Promise.all([worker(), worker(), worker()]);
+  return { rows: [...found.values()], complete };
+}
+const sharedKey = () => [...prefix(snapshot()), 'shared-placement'];
+export function useSharedPlacement() {
+  useCore();
+  return useQuery({ queryKey: sharedKey(), enabled: can('account'), staleTime: FRESH, retry: false, queryFn: ({ signal }) => sharedServers(capture(), signal) });
+}
 function refused(): HubError { return { kind: 'not_sent', notSent: true, code: 'TOKEN_SESSION_REFUSED' }; }
+
+// Keep a pending walk scoped to this session. A poll follows older pending ids off page one.
+// New or completed walks start from the newest page on the next availability refresh.
+function setupOrders(ctx: Ctx) {
+  const queryKey = [...prefix(snapshot()), 'setup-orders'];
+  return queryClient.fetchQuery({
+    queryKey, staleTime: 0, retry: false, structuralSharing: false,
+    queryFn: async () => {
+      const last = queryClient.getQueryData<ResWalk>(queryKey);
+      if (!last || !resPendingCount(last)) return walkReservations(ctx);
+      return pollReservations(ctx, last);
+    },
+  });
+}
 
 /** The account's setup state under `ctx` (see the contract). Rejects when a read failed (unknown), when the
  *  context moved on, or in a token session. */
@@ -301,7 +464,9 @@ export async function readSetupState(ctx: Ctx = capture()): Promise<SetupState> 
     if (!complete) throw { kind: 'unavailable', status: 0, code: 'UNAVAILABLE' } as HubError;
     return null;
   });
-  const gate = api(freeTierRoute, { ctx }).then((r) => (r && r.data) || null);
+  const gate = readFreePlanStatus(ctx);
+  const shared = queryClient.fetchQuery({ queryKey: sharedKey(), queryFn: ({ signal }) => sharedServers(ctx, signal), staleTime: FRESH }).catch(() => null);
+  const reserved = setupOrders(ctx).catch(() => null);
   // The account's paid servers: a live one means a computer can be made now, whatever the free-server claim says (that
   // claim, its place on any list included, is left as it is); a plan being set up means one can be soon. A failed or
   // stalled read is no answer (null below).
@@ -310,13 +475,12 @@ export async function readSetupState(ctx: Ctx = capture()): Promise<SetupState> 
   const [h, gt, pd] = await Promise.allSettled([hidden, gate, paidP]);
   if (!alive(ctx)) throw { kind: 'stale', stale: true } as HubError;
   for (const x of [h, gt, pd]) if (x.status === 'rejected' && stopped(x.reason)) throw x.reason;
-  if (h.status === 'rejected') throw h.reason;
-  if (gt.status === 'rejected') throw gt.reason;
-  const expired = h.value, g0 = gt.value, paid: PaidFact | null = pd.status === 'fulfilled' ? pd.value : null;
+  const status = gt.status === 'fulfilled' ? gt.value : undefined;
+  const expired = h.status === 'fulfilled' ? h.value : null, paid: PaidFact | null = pd.status === 'fulfilled' ? pd.value : null;
   // A server that expired, and no paid server live or coming: rent or renew (also when the paid read did not answer:
   // this billing-led state names no free server). With a live paid server the account can make a computer now, so it
   // gets the plain empty state below (Get a computer); with a plan being set up, that plan's own state.
-  if (expired === 'expired' && !isLive(paid) && paid !== 'settingUp') return { kind: expired };
+  if (expired === 'expired' && !isLive(paid) && paid !== 'settingUp' && status?.policy === 'legacy') return { kind: expired };
   if (expired === 'reinstalled') {
     // Its computers are gone: whether a new one can be made at once (Create) or a server must be rented first (Rent).
     const room = await api(serversRoute, { ctx }).then((r) => roomOf(r && r.data)).catch((e: unknown) => { if (stopped(e)) throw e; return null; });
@@ -326,28 +490,59 @@ export async function readSetupState(ctx: Ctx = capture()): Promise<SetupState> 
     // is in that list, so the list's own answer stands (a full one is never offered as room).
     return { kind: 'reinstalled', room: paid === 'livePlan' && room !== 'room' ? 'maybe' : room };
   }
-  // A live paid server: the plain empty state (Get a computer), never a free-server wait, invite or check as the reason.
-  if (isLive(paid)) return emptyState(ctx, false, {});
-  const g = g0 || {}, reason = g.claim_blocked_reason;
+  const legacy = status?.policy === 'legacy';
+  const [pools, orders, servers, elsewhere] = await Promise.all([
+    shared, reserved,
+    legacy || !status ? null : api(serversRoute, { ctx, timeoutMs: PAID_READ_MS }).then(r => r.data).catch(() => null),
+    legacy && status.next && !isLive(paid) && paid !== 'settingUp' ? { kind: 'empty' } as SetupState : emptyState(ctx, false, {}),
+  ]);
+  if (!alive(ctx)) throw { kind: 'stale', stale: true } as HubError;
+  const pending = resPendingCount(orders) > 0;
+  // Only already_claimed proves the base. A retained extra can coexist with any other reason.
+  const claimed = status?.holding && !status.next ? { claimed: true } : {};
+  const extras = {
+    ...(pending ? { reserved: true } : {}),
+    ...(status?.next?.kind === 'replacing' ? { replacement: true } : {}),
+  };
+  const active = Array.isArray(servers) ? servers.filter(x => record(x) && x.status === 'active') : [];
+  const usable = active.filter(x => {
+    const machine: unknown = x.server;
+    // Placement is keyed by rental and server id. The nested display name is never a routing identity.
+    return record(machine) && machine.is_ready !== false && typeof machine.id === 'string' && machine.id.length > 0;
+  });
+  const room = roomOf(usable);
+  // The account has no computer in any realm: said on every recovery state too, so a named realm's empty page shows
+  // the setup, reservation or renewal guidance instead of its plain "no computers here".
+  const noneElsewhere = elsewhere.accountComputers === false ? { accountComputers: false as const } : {};
+  const live = paid === 'livePlan' || (paid === 'liveRental' && (legacy || !status)) ||
+    (pools?.rows.length ?? 0) > 0 || room === 'room';
+  if (live) return { ...elsewhere, ...extras, ...claimed };
+  if (expired === 'expired' && paid !== 'settingUp') return { kind: expired, ...extras };
+  if (h.status === 'rejected') throw h.reason;
+  if (status && !legacy && elsewhere.accountComputers !== undefined && elsewhere.accountComputers !== false) return elsewhere;
   if (paid === 'settingUp') {
-    // The account owns its free server: a computer can be made on it now, so the plain empty state, as before the plan.
-    if (reason === 'already_claimed') return emptyState(ctx, false, { claimed: true });
-    // In a realm whose account has computers elsewhere: the empty state with its import offer, as before the plan.
-    const elsewhere = await emptyState(ctx, false, {});
+    if (legacy && status.holding) return { ...elsewhere, claimed: true };
     if (elsewhere.accountComputers === true) return elsewhere;
-    // Otherwise a plan bought and still being set up: its own state (a computer once it is ready), never a free-server
-    // reason either.
-    return { kind: 'paidSetup' };
+    return { kind: 'paidSetup', ...extras, ...noneElsewhere };
   }
-  const free = freeServerState(g);
-  if (free) {
-    // A free-server reason while the paid read did not answer: the account may be paying, so the state is unknown.
-    if (pd.status === 'rejected') throw pd.reason;
-    return free;
+  if (pending && !legacy) return { kind: 'paidReserved', ...extras, ...noneElsewhere };
+  if (!legacy && (active.length || status?.holding || paid === 'liveRental')) {
+    if (extras.replacement) return { kind: 'replacing', ...extras, ...noneElsewhere };
+    const preparing = claimed.claimed && active.some(x => x.is_free_tier === true && record(x.server) && x.server.is_ready === false);
+    return { kind: 'owned', room: usable.length ? room : null, ...extras, ...claimed,
+      ...(preparing ? { preparing: true } : {}), ...(elsewhere.accountComputers === false ? { accountComputers: false } : {}) };
   }
-  // The account owns its free server: said only when so (an answer without it is no claim).
-  const claimed = reason === 'already_claimed' ? { claimed: true } : {};
-  return emptyState(ctx, reason === 'none', claimed);
+  if (paid === 'renew' && status?.next?.kind === 'unavailable') {
+    return { kind: 'owned', ...extras, ...noneElsewhere };
+  }
+  if (gt.status === 'rejected') throw gt.reason;
+  if (!status) throw unreadable();
+  const next = !legacy && status.next && elsewhere.accountComputers === false ? { ...status.next, accountComputers: false } : status.next;
+  if (next?.kind === 'unavailable' || next?.kind === 'replacing') return next;
+  if (!legacy && (!pools?.complete || !orders || orders.more || orders.total !== orders.rows.length || !Array.isArray(servers))) throw unreadable();
+  if (pd.status === 'rejected' && (status.next || !legacy)) throw pd.reason;
+  if (next) return next;
+  return { ...elsewhere, freeSetup: ctx.realm === 'all' && !status.holding, ...(status.holding ? { claimed: true } : {}) };
 }
 
 /** The free-server claim's own state from the free-tier answer: a reason the account has no free server yet (invite,
@@ -421,11 +616,12 @@ export function useSetupState(o: { enabled?: boolean; awayPoll?: boolean } = {})
     enabled: (o.enabled ?? true) && allowed,
     retry: false,
     // On the list: every return to the page reads again (stale or not), so the card goes on the first read that shows
-    // the free server owned. No polling.
+    // the free server owned.
     // The free-server check is done in another tab: back on the Hub, the state is read again (a pass, a review).
     // Every state but the plain empty one is read again on a return too: a plan bought in another tab (Billing, the
     // website) makes the account's next state 'empty' (Get a computer) whatever the free-server state was.
-    refetchOnWindowFocus: (q) => (q.state.data?.kind === 'waiting' || REFOCUS_CHECK.includes(q.state.data?.kind as SetupKind) || (q.state.data !== undefined && q.state.data.kind !== 'empty') ? 'always' : false),
+    refetchOnWindowFocus: (q) => (q.state.data !== undefined && q.state.data.kind !== 'empty' ? 'always' : false),
+    staleTime: FRESH,
     // Where no return to the page can be seen (a terminal has no window focus to hear), the states that end by
     // themselves or in a browser are read again on a slow timer instead, so the page moves on without a restart.
     // It slows down as the wait goes on and stops after a failed read (the panel then offers Check again; a read that
@@ -439,6 +635,8 @@ export function useSetupState(o: { enabled?: boolean; awayPoll?: boolean } = {})
         return paidSetupPollMs(q.state.dataUpdateCount - paidSince.current, failed);
       }
       paidSince.current = null;
+      // Only a state that ends by itself or in a browser is read again on a timer (setupAwayPollMs, up to its own max);
+      // a settled answer (unavailable, empty, invite, the old API's states) is never polled.
       return o.awayPoll === true ? setupAwayPollMs(q.state.data?.kind, hostEnv().browserPage === true, { reads: q.state.dataUpdateCount, failed }) : false;
     },
   });
@@ -455,7 +653,7 @@ export function paidSetupPollMs(reads: number, failed: boolean): number | false 
   return reads < paidSetupPoll.fast ? paidSetupPoll.ms : reads < paidSetupPoll.max ? paidSetupPoll.slowMs : false;
 }
 
-const REFOCUS_CHECK: readonly SetupKind[] = ['checkRequired', 'checkPhone'];
+
 
 /** How often a setup state that ends away from the page is read again where the page hears no return to it (a
  *  terminal): every `ms` for the first `fast` reads (about 10 minutes), then every `slowMs` up to `slow` reads (about
@@ -463,7 +661,7 @@ const REFOCUS_CHECK: readonly SetupKind[] = ['checkRequired', 'checkPhone'];
 export const setupAwayPoll = { ms: 20_000, fast: 30, slowMs: 120_000, slow: 55, idleMs: 600_000, max: 190 };
 /** The states that end away from the page: on the list (a free server comes by itself), the free-server check (done in
  *  a browser), its review and its wait (their result comes by itself), and a passed check (the server follows). */
-export const SETUP_AWAY: readonly SetupKind[] = ['waiting', 'checkRequired', 'checkPhone', 'checkPassed', 'checkReview', 'checkWaiting'];
+export const SETUP_AWAY: readonly SetupKind[] = ['replacing', 'paidReserved', 'waiting', 'checkRequired', 'checkPhone', 'checkPassed', 'checkReview', 'checkWaiting'];
 /**
  * The read-again interval for a setup state (pure): none on a web page (a return to it reads again), none for a state
  * that only a press here can end, none after a read that failed (reading on at full rate would only repeat the
@@ -510,12 +708,16 @@ export function claimRetryMinute(): { release: () => void } | null {
  *  The paid reads, after any page rule that answers them (a page's own subscriptions rule goes first): no plan and no
  *  rental, unless `settingUp` (a plan just bought, naming no server yet) or `rental` (a live marketplace rental).
  *  'paidSetup' is the free-server check's waiting list (check_waiting) with a plan being set up. */
-export function setupFixtures(kind: SetupKind, o: { signupCodeFailed?: boolean; accountComputers?: boolean; servers?: boolean | 'slice'; denied?: boolean; deniedReason?: string; releaseAt?: string | null; claim?: boolean; ahead?: boolean; ready?: boolean; refusedMessage?: string; settingUp?: boolean; rental?: boolean } = {}): FixtureRule[] {
+export function setupFixtures(kind: SetupKind, o: { full?: boolean; old?: boolean; partial?: boolean; signupCodeFailed?: boolean; accountComputers?: boolean; servers?: boolean | 'slice'; denied?: boolean; deniedReason?: string; releaseAt?: string | null; claim?: boolean; ahead?: boolean; ready?: boolean; refusedMessage?: string; settingUp?: boolean; rental?: boolean } = {}): FixtureRule[] {
   // The claim object of a check reason, as the free-tier read answers it (no address, device or reason code).
   const claim = (state: string, extra: Record<string, unknown> = {}) => ({ state, invited_at: state === 'not_invited' ? null : '2026-11-20T09:00:00.000Z', ahead: !!o.ahead, passed_at: null, review_reason: null, refused_reason: null, can_start: state === 'invited', ...extra });
   const gate: Record<SetupKind, Record<string, unknown>> = {
-    expired: {},
-    reinstalled: {},
+    unavailable: { claim_blocked_reason: 'not_available' },
+    owned: { claim_blocked_reason: 'already_claimed', has_free_server: true },
+    replacing: { claim_blocked_reason: 'replacement_pending' },
+    paidReserved: { claim_blocked_reason: 'not_available' },
+    expired: { claim_blocked_reason: 'none' },
+    reinstalled: { claim_blocked_reason: 'none' },
     invite: { gate_enabled: true, claim_blocked_reason: 'invite_required', signup_code_failed: !!o.signupCodeFailed },
     waiting: { gate_enabled: true, claim_blocked_reason: 'pool_empty', free_server_waiting: true },
     capacity: { gate_enabled: true, claim_blocked_reason: 'pool_empty', free_server_waiting: false },
@@ -536,12 +738,22 @@ export function setupFixtures(kind: SetupKind, o: { signupCodeFailed?: boolean; 
     checkRefused: { gate_enabled: true, claim_blocked_reason: 'check_refused', free_server_waiting: false, claim_check: claim('refused', { refused_reason: o.refusedMessage ?? null }) },
     paidSetup: { gate_enabled: true, claim_blocked_reason: 'check_waiting', free_server_waiting: false, claim_check: claim('not_invited') },
   };
+  const isFull = o.full || o.partial || ['unavailable', 'owned', 'replacing', 'paidReserved'].includes(kind);
+  const eligible = kind !== 'unavailable' && kind !== 'paidReserved';
+  const status = !isFull && !o.old ? { data: gate[kind] } : { statusCode: 200, message: 'Free-tier status retrieved', data: {
+    ...(o.old ? {} : { free_eligible: eligible, ...(o.partial ? {} : { free_ineligibility_reason: eligible ? null : 'not_available' }) }),
+    gate_enabled: false, unlocked: false, has_free_server: gate[kind].claim_blocked_reason === 'already_claimed',
+    can_claim: gate[kind].claim_blocked_reason === 'none', signup_code_failed: false, hold: null, free_server_waiting: false, claim_check: null, ...gate[kind],
+  } };
+  const reservations = kind === 'paidReserved' ? [{ id: 'a'.repeat(24), state: 'pending' }] : [];
   // A plan in its first moments: being set up, no server named yet (the page names nothing it was not given).
   const plans = o.settingUp || kind === 'paidSetup' ? [{ id: 'sub_setup1', state: 'provisioning', server_id: null, server_name: null, paid_through: '2099-01-01T00:00:00.000Z', active_operation_id: null }] : [];
   return [
     // Only setup's own check (it asks for expired and deleting rows): the computer list falls through to its own rule.
     reply(containersRoute, { status: 200, body: { data: { computers: kind === 'expired' ? [{ server_expired: true }] : kind === 'reinstalled' ? [{ server_expired: true, status: 'host_reinstalled' }] : [] } } }, { when: (req) => req.query.include_expired === 'true' }),
-    reply(freeTierRoute, { status: 200, body: { data: gate[kind] } }),
+    reply(freeTierRoute, { status: 200, body: status }),
+    reply(poolsRoute, { status: 200, body: { data: [] } }),
+    reply(commerceRoutes.reservationsRoute, { status: 200, body: { data: reservations, total: reservations.length, limit: 200, offset: 0 } }),
     reply(accountContainersRoute, { status: 200, body: { data: { computers: o.accountComputers ? [{}] : [] } } }),
     reply(serversRoute, { status: 200, body: { data: o.servers === 'slice' ? [{ status: 'active', is_free_tier: true, server: { id: 's2', name: 'ash-3', is_vm: true } }] : o.servers ? [{ id: 'r1', status: 'active', server: { id: 's1', name: 'n12', is_vm: false } }] : [] } }),
     // Only setup's own subscriptions read (it asks for no locale: Billing's does), so no other page's read changes.
@@ -551,4 +763,4 @@ export function setupFixtures(kind: SetupKind, o: { signupCodeFailed?: boolean; 
 }
 
 /** The setup retry marks forgotten (session disposal, dispose.ts; tests). */
-export function resetSetup(): void { retryUntil.clear(); }
+export function resetSetup(): void { throttle = undefined; retryUntil.clear(); }

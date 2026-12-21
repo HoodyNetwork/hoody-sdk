@@ -3,7 +3,7 @@
 // specs as { cpu: { cores }, ram: { capacity_gb }, disks: { config, total_gb, summary }, network, additional }; the computers page's
 // computer snapshot spells them cpu_cores / ram_gb / disk_gb. Both are read, so a row of either shape fills the panel.
 // The runtime read (GET /rentals/:id/runtime) is a server's whole-box reading or a slice's own.
-import { commerceRules, stringOrEmpty as str } from '@core';
+import { savedServerName, serverFragment, commerceRules, stringOrEmpty as str } from '@core';
 import { serverFull } from '../logic';
 import type { Server } from '../types';
 
@@ -13,6 +13,8 @@ const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
 export interface ServerFacts {
+  displayName?: string;
+  version?: string;
   /** The id the rentals routes take: a rental's, or a free slice's own server id. */
   rentalId: string;
   serverId: string;
@@ -66,12 +68,22 @@ export function factsOf(row: unknown): ServerFacts | null {
   const max = num(cap?.max);
   const free = x.is_free_tier === true || v?.is_free === true;
   const end = str(x.rental_end);
-  const serverId = str(v?.id) || str(x.server_id) || str(x.id);
+  const serverId = str(v?.id) || str(x.server_id);
+  if (!serverId || (x.server_id != null && x.server_id !== serverId)) return null;
+  const displayName = savedServerName(v?.display_name, x.server_display_name);
+  const version = v?.display_name_version;
+  const editable = displayName && v?.id === serverId && x.server_id === serverId && /^[a-f0-9]{24}$/.test(serverId)
+    && typeof version === 'string' && /^[a-f0-9]{24}$/.test(version)
+    && (free ? x.id === undefined || x.id === serverId : typeof x.id === 'string' && /^[a-f0-9]{24}$/.test(x.id))
+    && !(typeof x.is_free_tier === 'boolean' && typeof v.is_free === 'boolean' && v.is_free !== x.is_free_tier)
+    && (x.status === undefined || x.status === 'active' || x.status === 'hold');
   return {
     rentalId: str(x.id) || serverId,
     serverId,
     name: str(v?.name),
-    city: str(v?.city),
+    displayName,
+    ...(editable ? { version } : {}),
+    city: serverFragment(v?.city),
     cc: str(v?.country),
     datacenter: str(v?.datacenter),
     model: str(v?.model),
@@ -136,6 +148,7 @@ export function factsServer(f: ServerFacts): Server {
   return {
     id: f.serverId,
     name: f.name,
+    displayName: f.displayName ?? '',
     place: f.city,
     ...(f.cc ? { cc: f.cc } : {}),
     cpu: f.cores,

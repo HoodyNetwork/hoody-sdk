@@ -8,7 +8,7 @@
  Board                 │  ── Points to ──────────────────────────────────────────────────────────── [× Stop pointing] ─
  Demo                  │  Computer                              atlas ›   State                                ● Active
  Vault                 │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
-                       │  Web address       https://www.ada.dev  ⧉ copy   The domain itself                    www only
+                       │  Web address     https://www.ada.dev ⇗  ⧉ copy   The domain itself                    www only
 On atlas ▾             │  ─────────────────────────────────────────────   ─────────────────────────────────────────────
  Programs              │  Port                                     3000
  Schedules             │  ─────────────────────────────────────────────
@@ -22,7 +22,7 @@ On atlas ▾             │  ────────────────�
                        │  Port
                        │  │ [−] 3000                                                                                [+]
                        │  .dev uses HTTPS only.
-                       │  No changes yet.                                                              [Discard]  Save
+                       │  No changes yet.                                                                         Save
                        │
 Account                │
  Plans & Billing       │

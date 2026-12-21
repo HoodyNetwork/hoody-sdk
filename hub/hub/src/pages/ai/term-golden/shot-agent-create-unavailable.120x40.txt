@@ -37,4 +37,4 @@ Account                │
  Support             2 │ This computer’s agent needs an update before you can create agents
                        │ here.
 hub.example.test       │ Details
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

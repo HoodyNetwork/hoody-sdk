@@ -146,7 +146,7 @@ const PLAIN: St = {};
 const HEADING: St = { bold: true, underline: true };
 
 /** A fenced block: language above, the kit CodeBlock, folded to the web's peek past COLLAPSE_LINES lines. */
-export const FoldedCode: typeof Web.FoldedCode = ({ text, lang, label, path, whole }) => {
+export const FoldedCode: typeof Web.FoldedCode = ({ text, lang, label, path, whole, noCopy }) => {
   const t = useStrings(strings);
   const [open, setOpen] = useState(false);
   const lines = lineCount(text);
@@ -155,10 +155,10 @@ export const FoldedCode: typeof Web.FoldedCode = ({ text, lang, label, path, who
   const tag = label ?? langOf(lang).label;
   return (
     <Box dir="column" shrink={0}>
-      {/* One head row: the language, then Copy (the whole block, folded or not). */}
+      {/* One head row: the language, then Copy (the whole block, folded or not; none in a reply still being written). */}
       <Box dir="row" gap={1}>
         <Text colour="muted" bold>{tag || t('agent.code')}</Text>
-        <CopyButton text={text} label={t('agent.copy')} />
+        {noCopy ? null : <CopyButton text={text} label={t('agent.copy')} />}
       </Box>
       <CodeBlock
         code={shown}
@@ -248,7 +248,7 @@ function TableBlock({ b }: { b: Extract<MdBlock, { k: 'table' }> }): ReactElemen
 const CARET = '▍';
 const CARET_RUN: Run<St> = { s: CARET, st: { colour: 'focus' } };
 
-function Block({ b, caret }: { b: MdBlock; caret?: boolean }): ReactElement | null {
+function Block({ b, caret, unfinished }: { b: MdBlock; caret?: boolean; unfinished?: boolean }): ReactElement | null {
   switch (b.k) {
     case 'p': return <Flow c={b.c} tail={caret ? CARET_RUN : undefined} />;
     case 'h': return <Flow c={b.c} base={HEADING} />;
@@ -272,21 +272,25 @@ function Block({ b, caret }: { b: MdBlock; caret?: boolean }): ReactElement | nu
       return (
         <Box dir="row" shrink={0}>
           <Box border={['left']} borderColour="lineStrong" width={2} shrink={0} />
-          <Box dir="column" grow={1} shrink={1} gap={1}>{b.c.map((x, i) => <Block key={i} b={x} />)}</Box>
+          <Box dir="column" grow={1} shrink={1} gap={1}>{b.c.map((x, i) => <Block key={i} b={x} unfinished={unfinished} />)}</Box>
         </Box>
       );
     case 'table': return <TableBlock b={b} />;
-    case 'code': return <FoldedCode text={b.s.replace(/\n+$/, '')} lang={b.lang} />;
+    case 'code': return <FoldedCode text={b.s.replace(/\n+$/, '')} lang={b.lang} noCopy={unfinished} />;
   }
 }
 
-/** Markdown prose, memoised on its text: while a reply streams only its last block changes. */
-export const Prose: typeof Web.Prose = memo(function Prose({ text, caret, marks }: { text: string; caret?: boolean; marks?: boolean }) {
+/** Markdown prose, memoised on its text: while a reply streams only its last block changes. `unfinished` (or a caret): the web's
+ *  rule, no Copy on its code blocks. */
+export const Prose: typeof Web.Prose = memo(function Prose({ text, caret, marks, unfinished }: { text: string; caret?: boolean; marks?: boolean; unfinished?: boolean }) {
   const host = useLinkHost();
+  const open = !!caret || !!unfinished;
   const blocks = useMemo(() => parseMd(text), [text]);
-  const on = !!marks && !caret && host !== null;
+  // The web's rule: an unfinished reply (streaming, or paused at a gate with no caret) gets no marks and no actionable paths,
+  // and asks the host for nothing; its text may still change.
+  const on = !!marks && !open && host !== null;
   const map = useMemo(() => (on && host ? marksOf(blocks, host) : null), [on, host, blocks]);
-  const paths = useMemo(() => (marks && !caret ? pathsOf(blocks) : null), [marks, caret, blocks]);
+  const paths = useMemo(() => (marks && !open ? pathsOf(blocks) : null), [marks, open, blocks]);
   // A link on some computer asks the host for the realm's list (read only once a reply needs it). A local address needs it only
   // when the chat runs on a computer (it is read there). The web's rule (Reply.tsx Prose).
   const wants = !!map && [...map.values()].some((m) => m.kind !== 'hub' && (m.kind !== 'local' || !!host?.runs));
@@ -299,7 +303,7 @@ export const Prose: typeof Web.Prose = memo(function Prose({ text, caret, marks 
     <Marks.Provider value={map}>
       <Paths.Provider value={paths}>
         <Box dir="column" gap={1} shrink={0}>
-          {blocks.map((b, i) => <Block key={i} b={b} caret={caret && i === blocks.length - 1} />)}
+          {blocks.map((b, i) => <Block key={i} b={b} caret={caret && i === blocks.length - 1} unfinished={open} />)}
           {caret && last?.k !== 'p' ? <Text colour="focus">{CARET}</Text> : null}
         </Box>
       </Paths.Provider>

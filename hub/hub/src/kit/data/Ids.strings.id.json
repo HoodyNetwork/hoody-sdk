@@ -1,6 +1,7 @@
 {
   "code.copyAll": "Salin semua",
   "copy.value": "Salin {{label}}",
+  "copy.failedShort": "Gagal menyalin",
   "code.copyLine": "Salin {{caption}}",
   "code.copyLinePlain": "Salin baris ini",
   "code.placeholderReason": "Isi dulu bagian yang kosong",

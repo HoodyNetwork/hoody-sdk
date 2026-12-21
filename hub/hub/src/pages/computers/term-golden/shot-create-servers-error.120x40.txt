@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Get a computer                                                                       [× Close]
-▌Computers             │ One thing is in the way. The card below says what, and the way out.
- Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │                                                                                              █
- Email               3 │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐█
- Domains               │ │ (•) A new computer                         │ │ ( ) A copy of one of yours                 │█
- Board                 │ │     Debian 13, set up below.               │ │     Same files as the computer you pick.   │█
- Demo                  │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘█
- Vault                 │                                                                                              █
-                       │ ┌───────────────────────────────────────────────────────────────────────────────────────────┐█
-On atlas ▾             │ │ You get                                                                                   │█
- Programs              │ │ Debian 13                                                                                 │█
- Schedules             │ │ P                                                                                       █ │█
- Scripts               │ │ plucky-ruby-cobra                                                                         │█
- Logs                  │ │ Your servers could not be read.                                                           │█
- Tunnels               │ └───────────────────────────────────────────────────────────────────────────────────────────┘█
- Notes                 │                                                                                              █
- AI                    │ ── Make it yours ────────────────────────────────────────────────────────────────────────────█
- VMs                   │                                                                                              █
-                       │ Name and colour                 │ plucky-ruby-cobra                    [Suggest another name]█
-                       │ Both are suggested for you.                                                                  █
-                       │ Keep them or choose your own.   (•) ██ Coral  ( ) ██ Turquoise  ( ) ██ Sky blue              █
-                       │                                 ( ) ██ Sage  ( ) ██ Cream  ( ) ██ Plum  ( ) ██ Mint          █
-                       │                                 ( ) ██ Sunflower                                             █
-                       │                                 Hex code                                                     █
-Account                │                                 │ #FF6B6B                      ████                          █
- Plans & Billing       │                                                                                              █
- Referrals             │ Where it runs                   Could not load servers                                       █
- Keys and tokens       │                                 [+ Get a new server]                                         █
- API                   │                                                                                              █
- Notifications      26 │ Project and realm               │ █ Home base ▾                                              █
- Account               │ Groups computers. Its people    [+ New project in this realm]                                █
-                       │ and access rules apply to this  █                                                            █
- + Rent servers        │ one too.                        Realm: Personal · Always added: you're getting this computer
- Guide                 │                                 inside this realm.
+▌Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
+ Email               3 │ │ (•) A new computer                         │ │ ( ) A copy of one of yours                 │
+ Domains               │ │     Start with Debian 13.                  │ │     Same files, on the same server.        │
+ Board                 │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘
+ Demo                  │
+ Vault                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │
+On atlas ▾             │ Name                            │ plucky-ruby-cobra   [Suggest another name]
+ Programs              │ Leave this blank to use the
+ Schedules             │ suggested name.
+ Scripts               │
+ Logs                  │ Colour                          (•) ██ Coral  ( ) ██ Turquoise  ( ) ██ Sky blue  ( ) ██ Sage
+ Tunnels               │                                 ( ) ██ Cream  ( ) ██ Plum  ( ) ██ Mint  ( ) ██ Sunflower
+ Notes                 │                                 Hex code
+ AI                    │                                 │ #FF6B6B                      ████
+ VMs                   │
+                       │ Where it runs                   ! Could not load servers         [Try again]  Details
+                       │                                 [+ Get a new server]
+                       │
+                       │ Project and realm               │ █ Home base ▾
+                       │ Project access rules apply.     [+ New project in this realm]
+                       │                                 Realm  █   Personal
+Account                │                                        Added automatically
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │ ▸ More options  Software, startup, SSH key, realms, note and variables
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │ Your servers could not be read.                                        [Cancel]  Get computer
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

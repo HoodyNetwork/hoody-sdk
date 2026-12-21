@@ -11,7 +11,7 @@
                        │   You’re adding a separate server.
 On atlas ▾             │
  Programs              │   Your free server
- Schedules             │   ash-3
+ Schedules             │   Vivid Hawk
  Scripts               │    stays as it is.
  Logs                  │
  Tunnels               │
@@ -37,4 +37,4 @@ Account                │ Renews on Dec 11, 2026 at $10.00 a month from your wa
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │ Charged now  $10.00                                               [Cancel]   Confirm purchase
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

@@ -26,7 +26,7 @@ export type LoadPhase =
   /** Nothing is waited on (or a band, a blocked state or a row's own note says what is). */
   | 'idle';
 
-export type LoadView = Pick<Snapshot, 'phase' | 'band' | 'status' | 'conv' | 'catchingUp'>;
+export type LoadView = Pick<Snapshot, 'phase' | 'band' | 'status' | 'conv' | 'catchingUp' | 'streamBroke'>;
 
 /** The message this page is sending that no turn has taken yet: the prompt of a turn the agent has not named, or a first
  *  message or turn still loose, in state `sending`. A follow-up (via command) never counts. */
@@ -53,5 +53,9 @@ export function loadPhase(s: LoadView): LoadPhase {
   if (s.catchingUp) return 'catching_up';
   if (sendingFirst(s.conv)) return 'sending';
   if (s.status === null || unprovenTurn(s.conv)) return 'idle';
+  // "Reconnecting" only after a stream that was open broke (source.ts showsReconnecting, the one rule for those words): a
+  // connection opened again for any other reason (a running turn found at an open, the chat moved to this engine) is the
+  // catch-up it is, never a flip to "Reconnecting" in the middle of a turn.
+  if (s.status === 'reconnecting' && s.streamBroke === false) return 'catching_up';
   return s.status;
 }

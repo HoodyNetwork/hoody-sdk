@@ -2,7 +2,7 @@
 // summary sentence (outcome, title, meta, techRows, supportLine,
 // sentence, error classes). Rows come from the window
 // already scrubbed (rules.norm); nothing here reads the network.
-import { computerHandle, isStandalone, servedHubUrl } from '@core';
+import { computerHandle, errorInfo, type ErrorInfo, isStandalone, servedHubUrl } from '@core';
 import { matchesSearch } from '@kit';
 import { formatNumber } from '@kit/pure';
 import * as R from './rules';
@@ -397,7 +397,7 @@ export function liveFiltered(v: ViewState): boolean {
 /** The class of a refusal and the words that describe it; `fix` is what the page offers beside it. */
 export type ErrCode = 'stopped' | 'offline' | 'tooLong' | 'update' | 'private' | 'blocked' | 'noPrograms' | 'scriptPick' | 'scriptUpdate'
   | 'rate_limited' | 'quota' | 'unavailable' | 'unreachable' | 'failed' | 'servedOnly';
-export interface ErrState { code: ErrCode; retryAfterMs?: number; /** servedOnly: the served Hub's route that shows the same records (servedRoute). */ route?: string }
+export interface ErrState { code: ErrCode; readError?: ErrorInfo; retryAfterMs?: number; /** servedOnly: the served Hub's route that shows the same records (servedRoute). */ route?: string }
 
 export function errKey(code: ErrCode): string {
   const k: Record<string, string> = { rate_limited: 'rate', quota: 'quota', unavailable: 'unavailable', unreachable: 'unreachable' };
@@ -428,7 +428,8 @@ export function errOf(e: unknown, running: boolean): ErrState | null {
   if (c.code === 'bad_request') return { code: 'update' };
   const known: ErrCode[] = ['rate_limited', 'quota', 'unavailable', 'unreachable', 'private', 'blocked'];
   const code: ErrCode = (known as string[]).includes(c.code) ? (c.code as ErrCode) : 'failed';
-  return c.retryAfterMs !== undefined ? { code, retryAfterMs: c.retryAfterMs } : { code };
+  // Keep the specialised live-stream states. A generic failure still needs the original, safe facts.
+  return { code, ...(code === 'failed' ? { readError: errorInfo(e) } : {}), ...(c.retryAfterMs !== undefined ? { retryAfterMs: c.retryAfterMs } : {}) };
 }
 
 /** "in 2 minutes" for a Retry-After. */

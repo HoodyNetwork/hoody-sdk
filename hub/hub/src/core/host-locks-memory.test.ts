@@ -66,6 +66,29 @@ describe('memory locks', () => {
     expect(await m.locks.query!()).toEqual({ held: [], pending: [] });
   });
 
+  // One signal serves a whole session in the terminal: each request's abort listener goes once it is granted or dropped.
+  it('a granted request and a request dropped by closeClient leave no abort listener on a long-lived signal', async () => {
+    const m = createMemoryLocks();
+    const req = m.locks.request as unknown as Req;
+    const ac = new AbortController();
+    let live = 0;
+    const add = ac.signal.addEventListener.bind(ac.signal), remove = ac.signal.removeEventListener.bind(ac.signal);
+    const seen = new Set<unknown>();
+    ac.signal.addEventListener = ((t: string, fn: EventListenerOrEventListenerObject, o?: AddEventListenerOptions) => { if (t === 'abort') { live++; seen.add(fn); } add(t, fn, o); }) as typeof ac.signal.addEventListener;
+    ac.signal.removeEventListener = ((t: string, fn: EventListenerOrEventListenerObject, o?: EventListenerOptions) => { if (t === 'abort' && seen.delete(fn)) live--; remove(t, fn, o); }) as typeof ac.signal.removeEventListener;
+    for (let i = 0; i < 5; i++) await req('x', { signal: ac.signal }, () => undefined);
+    expect(live, 'granted requests kept their abort listeners').toBe(0);
+    let release!: () => void;
+    void m.asClient('other', () => req('y', {}, () => new Promise<void>((r) => { release = r; })));
+    await tick();
+    void m.asClient('gone', () => req('y', { signal: ac.signal }, () => undefined)).catch(() => undefined);
+    expect(live).toBe(1);
+    m.closeClient('gone');
+    expect(live, 'a request dropped by closeClient kept its abort listener').toBe(0);
+    release();
+    await tick();
+  });
+
   it('query() lists what is held and what waits, by client; closing a client releases and drops its requests', async () => {
     const m = createMemoryLocks();
     const req = m.locks.request as unknown as Req;

@@ -3,6 +3,7 @@
 // answer is malformed or contradicts itself (resolved without a resolved time, open with one). A null makes the read an
 // error the section shows as such; nothing here guesses a value. The owner DTO is all there is: no reason, resolution
 // note, suspension id or server id is read, and none is shown.
+import { savedServerName } from '@core';
 import { cleanedBodySize } from '@kit/pure';
 
 export type AbuseStatus = 'open' | 'resolved';
@@ -83,7 +84,7 @@ function noticeFields(o: Obj): AbuseNotice | null {
   if (!isTimeOrNull(created_at) || !isTimeOrNull(updated_at) || !isTimeOrNull(resolved_at)) return null;
   // Contradictions: a resolved notice has its time, an open one has none.
   if ((status === 'resolved') !== (resolved_at !== null)) return null;
-  return { id, title, serverLabel: server_label, status, restriction, createdAt: created_at, updatedAt: updated_at, resolvedAt: resolved_at };
+  return { id, title, serverLabel: savedServerName(server_label) || null, status, restriction, createdAt: created_at, updatedAt: updated_at, resolvedAt: resolved_at };
 }
 
 /** One list row, or null. */

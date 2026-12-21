@@ -14,7 +14,7 @@ export const allow: PageAllow = {
     'view.tsx': 3,
   },
   'layout.state': {
-    'view.tsx': 7,
+    'view.tsx': 5,
   },
   // layout:end
   // ui:begin (UI-standard allowances, one row per file and scope. Lower or delete rows as sites are fixed.)

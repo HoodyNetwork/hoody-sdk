@@ -38,7 +38,7 @@
   "local.open": "在新标签页中打开",
   "local.inside": "端口 {{n}} 上的程序只在 {{name}} 内部监听，无法从这里打开。",
   "local.ask": "让智能体修复",
-  "local.askText": "端口 {{n}} 上的程序只监听 localhost，我无法从 Hub 打开。让它监听所有地址 (0.0.0.0)，然后重启程序。",
+  "local.askText": "端口 {{n}} 上的程序只监听 localhost，我无法从 Hub 打开。让它监听所有地址（0.0.0.0），然后重启程序。",
   "local.other": "{{name}} 上的端口 {{n}} 不是网页服务端口。",
   "local.system": "{{name}} 上的端口 {{n}} 由 Hoody 自身使用。",
   "local.none": "目前 {{name}} 上没有程序监听端口 {{n}}。",

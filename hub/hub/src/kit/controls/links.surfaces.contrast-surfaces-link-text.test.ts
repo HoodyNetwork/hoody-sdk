@@ -444,7 +444,6 @@ const PAINTERS: readonly string[] = [
   "kit/states/LoadTour.module.css | .nextItem > .nextRow[data-pressed] | --plate: var(--hx-btn-plate-press)",
   "pages/ai/new/NewChat.module.css | button.sug:active:not(:disabled) | background: var(--hx-press)", // Only a pressed suggestion button carries this layer.
   "pages/board/parts/board.module.css | .browseHead | background: var(--card-head)", // The browser heading uses the card surface.
-  "pages/bots/parts/link.module.css | .banner .copy | background: var(--hx-btn-plate)", // The plate belongs to the copy control.
   "pages/computers/parts/TabA.module.css | .saveRow | background: var(--hx-sec-bg)", // The save row holds its own controls.
   "shell/Switchers.module.css | .sheetItem[data-pressed] | background: var(--hx-press)",
   "shell/TopBar.module.css | @media (width >= 768px) | .assistant, .account > button | background: var(--hx-btn-plate)", // The top bar paints the pressed or resting button, including its own label.

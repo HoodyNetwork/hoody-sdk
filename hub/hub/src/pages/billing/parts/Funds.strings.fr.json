@@ -22,7 +22,7 @@
   "heldCrypto": "Revérifier actualise votre portefeuille sans renvoyer votre demande de paiement en crypto.",
   "coinTime": "Votre portefeuille est mis à jour une fois le paiement confirmé sur le réseau.",
   "alipay": "Alipay",
-  "accepts": "{{route}} : {{list}}",
+  "accepts": "{{route}} : {{list}}",
   "moreCoins": "et plus",
   "pay": "Pay",
   "apple": "Apple Pay",

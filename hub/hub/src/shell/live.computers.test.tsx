@@ -4,7 +4,8 @@
 import { onlineManager, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { answers, bootFixtureCore, fixtureWorld, queryClient, reply } from '@core';
+import { answers, bootFixtureCore, chooseComputer, dropComputer, fixtureWorld, queryClient, refreshServerNames, reply } from '@core';
+import { snapshot } from '@core/ctx';
 import { containersRoute } from '@core/shell';
 import { useShellData } from './context';
 import { LiveShellData } from './live';
@@ -19,6 +20,8 @@ function Probe() {
   return (
     <div>
       <p data-testid="read">{d.computersRead ?? 'known'}</p>
+      <p data-testid="place">{d.computers[0]?.location}</p>
+      <p data-testid="selected">{d.computers.find((c) => c.id === d.computerId)?.location}</p>
       <p data-testid="count">{d.computers.length}</p>
       <button onClick={() => d.retryComputers?.()}>retry</button>
     </div>
@@ -38,6 +41,43 @@ const read = () => screen.getByTestId('read').textContent;
 describe('LiveShellData: is the computer list known', () => {
   beforeEach(() => {
     queryClient.clear();
+  });
+
+  it('switchers use the saved display field', async () => {
+    const server = { ...rows[0]!.server, name: 'paid-2e0a34ab83ef451127a91b0c', display_name: 'Bright Lynx', city: 'Denver' };
+    bootFixtureCore({ rules: [reply(containersRoute, answers.ok({ data: { computers: [{ ...rows[0], server, server_name: server.name }] } }))] });
+    mount();
+    await waitFor(() => expect(screen.getByTestId('place').textContent).toBe('Denver · Bright Lynx'));
+  });
+
+  it('switchers suppress the paid host when an older API sends no display field', async () => {
+    const server = { id: rows[0]!.server.id, name: 'paid-2e0a34ab83ef451127a91b0c', city: 'Denver', paid_subserver: true };
+    bootFixtureCore({ rules: [reply(containersRoute, answers.ok({ data: { computers: [{ ...rows[0], server, server_name: server.name }] } }))] });
+    mount();
+    await waitFor(() => expect(screen.getByTestId('place').textContent).toBe('Paid · Denver'));
+  });
+
+  it('refreshes a restored selection on page two without reading past it', async () => {
+    const later = rows[1]!;
+    let name = 'Bright Lynx';
+    const pages: string[] = [];
+    bootFixtureCore({ realm: 'all', rules: [reply(containersRoute, (q) => {
+      const page = q.query.page!;
+      pages.push(page);
+      const computers = page === '2' ? [{ ...later, server: { city: 'Denver', display_name: name } }] : [rows[0]];
+      return answers.ok({ data: { computers, pagination: { totalPages: 3 } } });
+    })] });
+    chooseComputer(later, { auto: true });
+    dropComputer();
+    mount();
+    const selected = () => screen.getByTestId('selected').textContent;
+    await waitFor(() => expect(selected()).toBe('Denver · Bright Lynx'));
+    name = 'Denver Lab';
+    await act(() => refreshServerNames(snapshot().account));
+    await waitFor(() => expect(selected()).toBe('Denver · Denver Lab'));
+    expect(snapshot().target?.container.id).toBe(later.id);
+    expect(pages.filter((page) => page === '2')).toHaveLength(2);
+    expect(pages).not.toContain('3');
   });
 
   it('loading while the list has not answered, then known with its rows', async () => {

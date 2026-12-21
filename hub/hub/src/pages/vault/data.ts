@@ -389,6 +389,9 @@ export interface PutRequest {
   readonly epoch: number;
   /** An import's liveness, carried down to the moment the PUT leaves (PutVars.still). */
   readonly still?: () => boolean;
+  /** false: leave the page's list and counts alone after this write; the caller refreshes them once (an import, at its
+   *  end, not after every row). Absent: refreshed after a write, as a drawer's save needs. */
+  readonly refresh?: false;
 }
 
 /**
@@ -428,10 +431,10 @@ export async function savePut(req: PutRequest): Promise<Change> {
   const c = changeOf(r);
   // A New refused because the name is taken (made after the duplicate check): nothing was written.
   if (req.mode === 'new' && c.outcome === 'failed' && isPrecondition(c.error)) {
-    await refreshAfterChange();
+    if (req.refresh !== false) await refreshAfterChange();
     return { outcome: 'not_sent', why: 'exists' };
   }
-  if (c.outcome === 'done') await refreshAfterChange();
+  if (c.outcome === 'done' && req.refresh !== false) await refreshAfterChange();
   return c.outcome === 'done' ? { outcome: 'done', writeId: write_id } : c;
 }
 
@@ -476,9 +479,22 @@ function endsRun(c: Change): boolean {
  * its Retry-After and sends the same row again. A pending row (it may have gone through: the partition is held now)
  * stops the run at once; so does Stop, a moved epoch and any end that would refuse the next row. Every row not sent
  * is reported `stopped`, never unknown. Returns whether the loop stopped early (true) or went through every row
- * (false), whatever each row's own end: a refused or vanished row does not stop it.
+ * (false), whatever each row's own end: a refused or vanished row does not stop it. The page's list and counts are
+ * refreshed once, before it returns, when a row was saved or found taken; never after each row (that was a list and a
+ * count read per row, which also spent the vault's rate limit).
  */
 export async function runImport(p: Partition, steps: readonly ImportStep[], epochAtStart: number, h: ImportHooks): Promise<boolean> {
+  let changed = false;
+  try {
+    return await sendSteps(p, steps, epochAtStart, h, () => { changed = true; });
+  } finally {
+    // Not awaited: the run ends with its last row (Stop goes off and the dialog's read-back starts at once); the page's
+    // list and counts follow in the background.
+    if (changed) void refreshAfterChange().catch(() => undefined);
+  }
+}
+
+async function sendSteps(p: Partition, steps: readonly ImportStep[], epochAtStart: number, h: ImportHooks, changed: () => void): Promise<boolean> {
   const tick = h.tickMs ?? 250;
   let i = 0;
   // Row i's last PUT came back 429: if the run ends before row i is answered again, row i ends refused_busy.
@@ -492,7 +508,9 @@ export async function runImport(p: Partition, steps: readonly ImportStep[], epoc
   while (i < steps.length) {
     if (h.stopped() || epochAtStart !== epoch) return stopRest(i);
     const s = steps[i]!;
-    const c = await savePut({ partition: p, key: s.key, mode: s.mode, value: h.value(i), password: h.password(), epoch: epochAtStart, still: () => !h.stopped() && epochAtStart === epoch });
+    const c = await savePut({ partition: p, key: s.key, mode: s.mode, value: h.value(i), password: h.password(), epoch: epochAtStart, still: () => !h.stopped() && epochAtStart === epoch, refresh: false });
+    // The ends after which savePut alone would have refreshed: a save, and a name found taken.
+    if (c.outcome === 'done' || (c.outcome === 'not_sent' && c.why === 'exists')) changed();
     if (c.outcome === 'failed' && c.problem.kind === 'rate') {
       refused429 = i;
       const until = Date.now() + c.problem.retryAfter * 1000;

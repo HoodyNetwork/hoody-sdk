@@ -16,7 +16,7 @@ import ext from './parts/ExtendDialog.strings.en.json';
 const T = { timeout: 20000 };
 const PATH = `/billing?view=wallet&extend=${EXT_N12}`;
 const fill = (s: string, v: Record<string, string>) => s.replace(/\{\{(\w+)\}\}/g, (_, k: string) => v[k] ?? '');
-const NAME = fill(ext['ext.titleOf'], { server: 'n12' });
+const NAME = fill(ext['ext.titleOf'], { server: 'Swift Otter' });
 const DAY = 86_400_000;
 const iso = (d: number) => new Date(Date.now() + d * DAY).toISOString();
 const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
@@ -63,7 +63,7 @@ const row = () => ({
   server_id: '5e0000000000000000000012',
   is_free_tier: false,
   renewal_pricing_frozen: { '30': 3500, '90': 9900 },
-  server: { id: '5e0000000000000000000012', name: 'n12', city: 'Singapore', country: 'SG', is_vm: false },
+  server: { id: '5e0000000000000000000012', name: 'n12', display_name: 'Swift Otter', city: 'Singapore', country: 'SG', is_vm: false },
 });
 const apiRules = () => {
   const { rentalsRoute, extendRoute } = commerce.commerceRoutes;
@@ -168,7 +168,7 @@ describe('Extend rental: settling a freed hold', { timeout: 90_000 }, () => {
     await wait(1500);
     expect(toasts.shown).toHaveLength(1);
     expect(toasts.shown[0]!.tone).toBe('ok');
-    expect(toasts.shown[0]!.title).toMatch(/^Extended\. n12 is now rented until /);
+    expect(toasts.shown[0]!.title).toMatch(/^Extended\. Swift Otter is now rented until /);
   });
 
   it('a held quarter freed with the end unchanged keeps the quarter, says it is not extended yet, and the next press sends the quarter', async () => {
@@ -182,7 +182,7 @@ describe('Extend rental: settling a freed hold', { timeout: 90_000 }, () => {
     await userEvent.click(within(d).getByRole('button', { name: /Stop tracking/ }));
     const warn = await screen.findByRole('alertdialog', undefined, T);
     await userEvent.click(within(warn).getByRole('button', { name: /Stop tracking it/ }));
-    await within(d).findByText(fill(ext['ext.notYet'], { server: 'n12', date: day(Date.parse(api.end)) }), undefined, T);
+    await within(d).findByText(fill(ext['ext.notYet'], { server: 'Swift Otter', date: day(Date.parse(api.end)) }), undefined, T);
     expect(radio(d, 90)?.checked).toBe(true);
     expect(within(d).queryByText(/the page changed while it ran/)).toBeNull();
     api.post = 'done';

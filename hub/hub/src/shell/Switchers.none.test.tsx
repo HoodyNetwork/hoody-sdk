@@ -12,7 +12,7 @@ import { ShellDataProvider, type ShellData } from './context';
 import { PagesProvider } from './pageLinks';
 import { ComputerSwitcher, PhoneContext } from './Switchers';
 
-vi.mock('@core', () => ({ useCan: () => true }));
+vi.mock('@core', () => ({ useSetupState: () => ({ data: { kind: 'empty' } }), useCan: () => true }));
 
 const pg = (id: string) => ({ id, path: `/${id}`, title: id, strings: {}, status: 'ready' }) as unknown as PageManifest;
 const C1 = '6a00000000000000000000a1';

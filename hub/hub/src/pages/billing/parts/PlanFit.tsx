@@ -33,7 +33,7 @@ export function planFit(t: T, available: readonly PlanCard[], readings: readonly
   if (!entry || !Number.isFinite(monthly(entry))) return null;
   if (target) {
     const server = hostLabel(target);
-    if (busiest) return { id: busiest.plan.id, why: t('fit.limit', { server, lane: t(`aiu.lane.${busiest.lane.lane}`), pct: busiest.pct }) };
+    if (busiest) return { id: busiest.plan.id, why: t('ai.lane', { server, lane: t(`aiu.lane.${busiest.lane.lane}`), pct: busiest.pct }) };
     return { id: entry.id, why: t('fit.step', { server }) };
   }
   const why = free?.max && used === free.max ? t('fit.full')

@@ -41,8 +41,8 @@ test('live-shaped data at 1440: Free, Plus ×2 and Pro ×5 over bars, no catalog
   await page.setViewportSize({ width: 1440, height: 1000 });
   await gotoHub(page, '/billing?view=plans', { state: 'plans-live' });
   await expect(columns(page)).toHaveCount(3);
-  await expect(columns(page).nth(1).getByRole('img', { name: 'Free AI: 2 times the Free plan' })).toBeVisible();
-  await expect(columns(page).nth(2).getByRole('img', { name: 'Free AI: 5 times the Free plan' })).toBeVisible();
+  await expect(columns(page).nth(1).getByText('Included Hoody AI', { exact: true })).toBeVisible();
+  await expect(columns(page).nth(2).getByText('Included Hoody AI', { exact: true })).toBeVisible();
   await expect(section(page)).not.toContainText('vCPU, 6 GB');
   await expect(columns(page).nth(1).locator('[data-plan-part="price"]')).toHaveText('$10');
   await expect(columns(page).nth(2).locator('[data-plan-part="price"]')).toHaveText('$25');
@@ -52,11 +52,11 @@ test('live-shaped data at 1440: Free, Plus ×2 and Pro ×5 over bars, no catalog
 test('a picked server at 1440: Upgrade on the bigger plans, nothing on its own, one row still', async ({ hubPage: page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await gotoHub(page, '/billing?view=plans&sub=a1b2c3d4e5f60718293a4b01');
-  await expect(section(page).getByRole('button', { name: 'Upgrade to Medium: n12' })).toBeVisible();
-  await expect(section(page).getByRole('button', { name: 'Upgrade to Large: n12' })).toBeVisible();
+  await expect(section(page).getByRole('button', { name: 'Upgrade to Medium: Swift Otter' })).toBeVisible();
+  await expect(section(page).getByRole('button', { name: 'Upgrade to Large: Swift Otter' })).toBeVisible();
   await expect(section(page).getByRole('button', { name: /^Choose / })).toHaveCount(0);
   // Two servers can upgrade: the switch row's server Select shows the picked one.
-  await expect(section(page).getByRole('button', { name: new RegExp(strings['plans.pickServer']) })).toContainText('n12 · Small');
+  await expect(section(page).getByRole('button', { name: new RegExp(strings['plans.pickServer']) })).toContainText('Swift Otter · Small');
   const b = await boxes(page);
   expect(new Set(b.map((x) => Math.round(x.top))).size).toBe(1);
   await noSideScroll(page);

@@ -4,7 +4,7 @@
  Files                 │
  Bots                  │  ‹ Computers  Esc
  Email               3 │  cedar  ● Stopped                                                  ▷ Start  [Make current] [⋯]
- Domains               │  SG n12 · Singapore · Home base · █  Personal
+ Domains               │  SG Swift Otter · Singapore · Home base · █  Personal
  Board                 │
  Demo                  │   Overview   Connect   Permissions   Ports & addresses   Desktop   Network   Run    3 ›
  Vault                 │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
@@ -17,24 +17,24 @@ On atlas ▾             │  │ Status and usage                              
  Tunnels               │  │ Disk 200 GB                                                                              │█
  Notes                 │  │ Turn on Show usage to read CPU, memory and disk.                                         │█
  AI                    │  │ SSH address  cedar.ssh.cloud.example  ⧉ copy                                             │█
- VMs                   │  │ CPU and memory are shared with the other computers on n12; none is reserved for this     │█
-                       │  │ one. Disk space comes from the same server, and a computer can have its own disk limit.  │▀
+ VMs                   │  │ CPU and memory are shared with the other computers on Swift Otter; none is reserved for  │█
+                       │  │ this one. Disk space comes from the same server, and a computer can have its own disk    │▀
+                       │  │ limit.                                                                                   │
                        │  └──────────────────────────────────────────────────────────────────────────────────────────┘
                        │
                        │  ── Open on cedar ───────────────────────────────────────────────────────────────────────────
                        │          Terminal                                       Desktop
-                       │          Start                                          Start
-Account                │          Files                                          Browser
- Plans & Billing       │          Start                                          Start
- Referrals             │          Agent                                          Website
- Keys and tokens       │          Start                                          Start
- API                   │          SSH
- Notifications      26 │          Connect ›
- Account               │
+Account                │          Start                                          Start
+ Plans & Billing       │          Files                                          Browser
+ Referrals             │          Start                                          Start
+ Keys and tokens       │          Agent                                          Website
+ API                   │          Start                                          Start
+ Notifications      26 │          SSH
+ Account               │          Connect ›
                        │
- + Rent servers        │  ── On cedar ─────────────────────────────────  ── Access ───────────────────────────────────
- Guide                 │  Opening Schedules, Board, and SSH keys makes   [Access of cedar: No access rules]
- Support             2 │  cedar your current computer.                   Who can open its programs
-                       │   Programs                                      Shared by link
-hub.example.test       │  Start the computer to see them run ›           Permissions
+ + Rent servers        │
+ Guide                 │  ── On cedar ─────────────────────────────────  ── Access ───────────────────────────────────
+ Support             2 │  Opening Schedules, Board, and SSH keys makes   [Access of cedar: No access rules]
+                       │  cedar your current computer.                   Who can open its programs
+hub.example.test       │   Programs                                      Shared by link
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

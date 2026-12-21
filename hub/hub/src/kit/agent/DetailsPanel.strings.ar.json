@@ -44,5 +44,13 @@
   "det.helper": "طلبه المساعد «{{name}}»",
   "det.helperAnon": "طلبه مساعد",
   "det.show": "أظهر",
-  "det.files": "تغييرات الملفات"
+  "det.files": "تغييرات الملفات",
+  "det.tab.reviews": "المراجعات",
+  "det.reviews.reading": "جارٍ قراءة مراجعات هذه الدردشة…",
+  "det.reviews.failed": "تعذرت قراءة مراجعات هذه الدردشة",
+  "det.reviews.none": "لا توجد مراجعات بعد",
+  "det.reviews.kept": "يحتفظ الكمبيوتر بتقارير آخر 16 مراجعة لهذه الدردشة.",
+  "det.reviews.asked": "طلبتَ هذه المراجعة · انتهت {{when}}",
+  "det.reviews.auto": "مراجعة تلقائية · انتهت {{when}}",
+  "det.reviews.again": "اقرأ مجددًا"
 }

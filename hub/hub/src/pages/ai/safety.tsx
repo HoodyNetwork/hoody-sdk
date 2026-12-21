@@ -16,6 +16,7 @@ import {
 } from '@kit';
 import { useEffect, useMemo } from 'react';
 import { useAiRealm } from './aiRealm';
+import { liveTarget } from './liveTarget';
 import { useAiPause } from './parts/Pane';
 import AgentFeatures from './settings/rules/Features';
 import { RulesAndHooks } from './settings/rules/Settings';
@@ -39,7 +40,11 @@ function Controls({ target, computer }: { target: Target; computer: string }) {
   // The layout's store when there is one (the pane foot's); else one of its own, keyed by the computer above: a new
   // computer gets a new store, and the old one is reset as it goes. A shared store is the layout's to reset.
   const shared = useAiPause();
-  const own = useMemo(() => (shared ? null : createPauseStore({ api: agent.pauseApi(target) })), [shared, target]);
+  // Keyed by the computer's ids, on its live target: core rebuilds the Target when the computer moves to another routing node,
+  // and that must not reset a pause in progress.
+  const pid = target.project.id, cid = target.container.id;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- one store per computer (the target object may be rebuilt)
+  const own = useMemo(() => (shared ? null : createPauseStore({ api: agent.pauseApi(liveTarget(target)) })), [shared, pid, cid]);
   useEffect(() => (own ? () => own.reset() : undefined), [own]);
   const pause = shared ?? own!;
   const { realm, deciding } = useAiRealm();
@@ -118,7 +123,10 @@ function Emergency({ pause, target, realm, computer }: { pause: PauseStore; targ
   const one = isRealmOrGlobal(realm);
   // One run per realm (the old one reset), and the button and its result keyed by the realm:
   // a confirm opened in realm A closes when the realm changes, so it never confirms realm B's run.
-  const run = useMemo(() => (one ? createStopRun({ api: agent.stopApi(target), realm }) : null), [one, target, realm]);
+  // Keyed by the computer's ids, on its live target: a routing-node move rebuilds the Target and must not reset a stop in progress.
+  const pid = target.project.id, cid = target.container.id;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- one run per computer and realm (the target object may be rebuilt)
+  const run = useMemo(() => (one ? createStopRun({ api: agent.stopApi(liveTarget(target)), realm }) : null), [one, pid, cid, realm]);
   useEffect(() => (run ? () => run.reset() : undefined), [run]);
   const n = realmLabel(realm);
   const name = n.kind === 'alias' || n.kind === 'short' ? n.text : t('rules.global');

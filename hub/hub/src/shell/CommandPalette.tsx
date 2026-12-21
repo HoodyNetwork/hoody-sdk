@@ -1,7 +1,7 @@
 // Search pages, commands, current shortcuts, realms and computers. Deep results load
 // on open and respect each page's visibility rules. The shell handles navigation,
 // context switches and account actions just as it does for its own menus.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactElement, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Autocomplete,
   Dialog,
@@ -304,10 +304,21 @@ export function CommandPalette({ pages, isOpen, onOpenChange }: CommandPalettePr
       if (typed === '') setEmptyFirst(rebuilt + 1);
     }
   }
-  const all = new Map([...pageEntries, ...commandEntries, ...deepPrepared.map((p) => p.item), ...computerEntries.map((p) => p.item), ...itemEntries.map((p) => p.item), ...(getEntry ? [getEntry] : [])].map((e) => [e.id, e]));
+  // The entry a row's key names, looked up when a row is run (never built per render: the deep index is long). The
+  // last source naming a key wins, as a map built from them in this order would have it.
+  const entryOf = (k: string): Entry | undefined => {
+    const sources = [pageEntries, commandEntries, deepPrepared.map((p) => p.item), computerEntries.map((p) => p.item), itemEntries.map((p) => p.item), getEntry ? [getEntry] : []].flat();
+    for (let i = sources.length - 1; i >= 0; i--) if (sources[i]!.id === k) return sources[i];
+    return undefined;
+  };
 
-  return (
-    <ModalOverlay ref={viewport} isOpen={isOpen} onOpenChange={onOpenChange} isDismissable className={s.overlay}>
+  // The contents are a function the overlay calls only while it is drawn: the palette stays mounted while closed (its
+  // index stays warm) and renders again on every page change, so a closed palette must not build its hundred rows. Built
+  // once per render: the overlay calls the function again on its own redraws (its entering animation), and the same
+  // element lets React skip the list there, as plain children would.
+  let contents: ReactElement | undefined;
+  const drawn = () =>
+    (contents ??= (
       <Modal className={s.modal}>
         <Dialog className={s.dialog} aria-label={t('palette.label')}>
           {/* Draw nothing: they read, while the palette is open, what each page's view leaves out now. */}
@@ -364,7 +375,7 @@ export function CommandPalette({ pages, isOpen, onOpenChange }: CommandPalettePr
                   requestAnimationFrame(() => runPageShortcut(k.slice(4)));
                   return;
                 }
-                const e = all.get(k);
+                const e = entryOf(k);
                 if (!e) return;
                 onOpenChange(false);
                 // A command to another section of the page already open leaves the scroll alone: the router's reset or restore
@@ -465,6 +476,11 @@ export function CommandPalette({ pages, isOpen, onOpenChange }: CommandPalettePr
           </div>
         </Dialog>
       </Modal>
+    ));
+
+  return (
+    <ModalOverlay ref={viewport} isOpen={isOpen} onOpenChange={onOpenChange} isDismissable className={s.overlay}>
+      {drawn}
     </ModalOverlay>
   );
 }

@@ -5,7 +5,7 @@
  Bots                  │                                                                                              █
  Email               3 │  ! Run now · may have run Check again ⓘ                                                      █
  Domains               │                                                                                              █
- Board                 │  ✗ Failed · exit 1 19 days ago See output                                                    █
+ Board                 │  ✗ Failed · exit 1 Today 16:53 See output                                                    █
  Demo                  │  rclone: Failed to sync: couldn't connect to remote:photos (dial tcp: i/o timeout)           █
  Vault                 │                                                                                              █
                        │  Schedule                                                                    Every 15 minutes█

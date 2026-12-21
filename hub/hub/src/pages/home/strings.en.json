@@ -1,4 +1,6 @@
 {
+  "setup.redeemed": "Invite code redeemed.",
+  "setup.invite.optional": "An invite code lets you request the Free plan. You can buy a server without a code.",
   "ask.heading": "Ask your agent",
   "ask.running_one": "{{count}} computer running",
   "ask.running_other": "{{count}} computers running",

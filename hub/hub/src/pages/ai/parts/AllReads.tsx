@@ -9,8 +9,8 @@
 // refresh in flight or paused included), the containers rows no computer can be built from, the computers not read (or
 // whose feed is refused, or with no answer yet) and every read computer's own sources; coverage() proves them complete
 // or not. The list reads only that, to hide its generic notice.
-import { containersRoute, queryClient, useComputersAll, type Target } from '@core';
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { capture, containersRoute, queryClient, useComputersAll, type Target } from '@core';
+import { useCallback, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import { useChangeFeed, type ChatFeed, type FeedWhy } from './allChats';
 import { allComputerOf, allSources, computerGap, followedComputers, listGap, mergeRows, type AllComputer, type ComputerGap, type Followed } from './allChats.logic';
 import type { ChatRow } from './chats.logic';
@@ -28,7 +28,7 @@ const REFUSED: ReadonlySet<FeedWhy | undefined> = new Set<FeedWhy | undefined>([
 export function digest(p: Part): string {
   const r = p.read;
   const rows = r?.rows?.map((x) => [x.key, x.mark, x.title, x.at, x.when, x.bot, x.group, x.claude, x.agy, x.cwd].join('\u0001')).join('\u0002') ?? '-';
-  return [p.feed.why, p.feed.live, rows, r ? coverage(r.sources) : '-', r ? settled(r.sources) : '-', r?.isPending, r?.error?.code, r?.shown, r?.total, !!r?.loadMore, r?.loadingMore].join('|');
+  return [p.feed.why, p.feed.live, rows, r ? coverage(r.sources) : '-', r ? settled(r.sources) : '-', r?.isPending, r?.error?.code, r?.error?.status, r?.error?.perm, r?.error?.retryAfterMs, r?.shown, r?.total, !!r?.loadMore, r?.loadingMore].join('|');
 }
 
 /** Each computer's latest Part; subscribers hear only a change of what the list shows (the digest). */
@@ -40,8 +40,12 @@ function createParts() {
   const notify = () => { version++; for (const l of [...subs]) l(); };
   return {
     put(id: string, p: Part) {
-      parts.set(id, p);
-      const d = digest(p);
+      // A retry clears the query error until the answer arrives. Keep the last rejection
+      // within this list's own account, realm and computer while the request is pending.
+      const prior = parts.get(id)?.read?.error;
+      const next = prior && p.read?.isPending ? { ...p, read: { ...p.read, error: prior } } : p;
+      parts.set(id, next);
+      const d = digest(next);
       if (digests.get(id) !== d) { digests.set(id, d); notify(); }
     },
     drop(id: string) {
@@ -91,6 +95,8 @@ export interface AllChatsRead {
   listComplete: boolean;
   listSettled: boolean;
   /** One followed computer's own gap (allChats.logic computerGap): its group's note. */
+  busyOf?: (computerId: string) => boolean;
+  errorOf?: (computerId: string) => ChatsRead['error'];
   gapOf: (computerId: string) => ComputerGap | null;
   /** Re-reads ONE followed computer: its reads, or its refused feed (its group note's Refresh). */
   refreshOf: (computerId: string) => void;
@@ -140,7 +146,8 @@ function useListBusy(): boolean {
 export function useAllChats(at: ChatsAt): AllChatsRead {
   const list = useComputersAll();
   const listBusy = useListBusy();
-  const [parts] = useState(createParts);
+  const { account, gen } = capture();
+  const parts = useMemo(createParts, [account, gen, at.realm]);
   useSyncExternalStore(parts.subscribe, parts.version, parts.version);
   const current = at.target.container.id;
   const built = useMemo(() => {
@@ -181,6 +188,8 @@ export function useAllChats(at: ChatsAt): AllChatsRead {
     listComplete: coverage(listSources),
     // Offline is known at once for the computer list too: the network mark the computers' reads carry.
     listSettled: settled([...listSources, ...sources.filter((x) => x.kind === 'network')]),
+    busyOf: (id) => parts.get(id)?.read?.isPending ?? false,
+    errorOf: (id) => parts.get(id)?.read?.error ?? null,
     gapOf: (id) => {
       const f = followed?.find((x) => x.computer.id === id);
       if (!f) return null;
@@ -194,7 +203,7 @@ export function useAllChats(at: ChatsAt): AllChatsRead {
       else part.read?.refetch();
     },
     total,
-    isPending: !followed ? list.loading || list.more : rows === undefined || (rows.length === 0 && pending),
+    isPending: !followed ? list.loading || list.more : rows === undefined || (rows.length === 0 && pending && !reads.some((r) => r.error)),
     error: !followed && list.failed ? list.error : null,
     loadMore: more.length ? () => { for (const r of more) r.loadMore?.(); } : undefined,
     loadingMore: reads.some((r) => r.loadingMore),

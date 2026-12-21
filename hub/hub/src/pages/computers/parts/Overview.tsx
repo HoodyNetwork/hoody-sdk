@@ -34,7 +34,7 @@ import {
   type PlateStat,
   type SectionState,
 } from '@kit';
-import { chooseComputer, computerColor, imageWords } from '@core';
+import { chooseComputer, computerColor, imageWords, serverFragment } from '@core';
 import type { ReactNode } from 'react';
 import { subjectOf, useShownRealm, useUsage } from '../data';
 import { BoardAddButton } from '../../board/links';
@@ -276,9 +276,9 @@ export function Overview({
   const serverId = c.server_id ?? c.server?.id;
   const kind = serverKindOf(c);
   const sv = c.server;
-  const placeWords = [sv?.city, sv?.country_name]
+  const placeWords = [serverFragment(sv?.city), serverFragment(sv?.country_name)]
     .filter((x): x is string => typeof x === 'string' && x !== '')
-    .filter((x, i, a) => a.indexOf(x) === i)
+    .filter((x, i, a) => a.indexOf(x) === i && !server.split(' · ').includes(x))
     .join(', ');
   const dc = typeof sv?.datacenter === 'string' && sv.datacenter ? sv.datacenter : '';
   const ends = kind === 'free' ? null : dateOf(sv?.expires_at);

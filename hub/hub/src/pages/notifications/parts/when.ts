@@ -1,9 +1,12 @@
 // Short human-friendly timestamp labels for notifications lists, facts and threads.
 // Within 7 days: relative ("14 minutes ago", "2 days ago"). Within 28 days: weeks ("3 weeks ago").
 // Older: short month and day ("Oct 23", adding year when not the current year). Always pair with <When> for exact hover time.
-import { formatDate, formatRelative } from '@kit';
+import { byLocale, formatDate, formatRelative } from '@kit';
 
 const DAY_MS = 86_400_000;
+// The Hub's language, never the browser's (hub/AGENTS.md "Never ask the browser for the locale"); made once per language.
+const weekFmt = byLocale((l) => new Intl.RelativeTimeFormat(l, { numeric: 'auto' }));
+const dayFmt = byLocale((l) => new Intl.DateTimeFormat(l, { month: 'short', day: 'numeric' }));
 
 /** Compact timestamp label that stays distinct across weeks and months; wrap in <When at={iso} text={shortWhen(iso)} />. */
 export function shortWhen(iso: string, now: number = Date.now()): string {
@@ -16,7 +19,7 @@ export function shortWhen(iso: string, now: number = Date.now()): string {
     const raw = Math.round((ms - now) / (7 * DAY_MS));
     const weeks = raw === 0 ? (ms < now ? -1 : 1) : raw;
     try {
-      return new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' }).format(weeks, 'week');
+      return weekFmt().format(weeks, 'week');
     } catch {
       return `${Math.abs(weeks)} weeks ago`;
     }
@@ -24,7 +27,7 @@ export function shortWhen(iso: string, now: number = Date.now()): string {
   const sameYear = d.getFullYear() === new Date(now).getFullYear();
   if (!sameYear) return formatDate(d);
   try {
-    return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(d);
+    return dayFmt().format(d);
   } catch {
     return formatDate(d);
   }

@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Plans & Billing           ! Wallet $120.00  Low · 1 unpaid server   Add funds
+ Manage your servers, check your balance and track AI usage.
+  Plans   Bare metal   Wallet & usage   Documents
+ ─────────────────────━━━━━━━━━━━━━━━━─────────────────────────────────────────
+ │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)     [Pay now]
+ ┌───────────────────────────────────────────────────────────────────────────┐█
+ │                                                                           │█
+ │    Available balance                                                      │█
+ │   $120.00                                                                 │█
+ │                                                                           │█
+ │                                                                           │█
+ │   Use your balance for servers and renewals.                              │
+ │   Review AI usage Reservation history                                     │
+ └───────────────────────────────────────────────────────────────────────────┘
+
+
+ Your servers
+
+ / Search               Filters ▾                        1 server  [↻ Refresh]
+   DE Bright Lynx                                          ✗ On hold [Pay now]
+   Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo
+
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

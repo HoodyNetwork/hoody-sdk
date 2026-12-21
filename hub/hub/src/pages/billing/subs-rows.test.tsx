@@ -22,7 +22,7 @@ const rowOf = async (name: string) => {
 describe('Server subscriptions rows on the web', () => {
   it('an active row shows its plan, "Renews …", its price and "Auto-renew on"', async () => {
     await renderPage(page, { path: '/billing?view=wallet' });
-    const row = await rowOf('n12');
+    const row = await rowOf('Swift Otter');
     expect(row).toHaveTextContent('Plus');
     expect(row).toHaveTextContent(DATE('Renews '));
     expect(row).toHaveTextContent('$10.00/mo');
@@ -32,7 +32,7 @@ describe('Server subscriptions rows on the web', () => {
 
   it('a row with auto-renew off says it runs until its date, then stops, with "Auto-renew off"', async () => {
     await renderPage(page, { path: '/billing?view=wallet' });
-    const row = await rowOf('Singapore M');
+    const row = await rowOf('Calm Falcon');
     expect(row).toHaveTextContent('Pro');
     expect(row).toHaveTextContent(new RegExp(`${DATE('Runs until ').source}, then stops`));
     expect(row).toHaveTextContent('$25.00/mo');
@@ -41,7 +41,7 @@ describe('Server subscriptions rows on the web', () => {
 
   it('a held row says since when it is unpaid and its price, and no auto-renew setting it cannot use', async () => {
     await renderPage(page, { path: '/billing?view=wallet' });
-    const row = await rowOf('fra-7');
+    const row = await rowOf('Bright Lynx');
     expect(row).toHaveTextContent(DATE('Unpaid since '));
     expect(row).toHaveTextContent('$25.00/mo');
     expect(row).not.toHaveTextContent(strings['subs.renewIsOn']);

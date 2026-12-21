@@ -66,6 +66,10 @@ describe('exportMarkdown', () => {
     const md = exportMarkdown(snap({ blocks: [{ k: 'reply', key: 'r', text: 'Working on', streaming: true, final: false, cost: null, at: null }] }), W);
     expect(md).toContain('Not finished when exported.');
   });
+  it('a reply whose turn has not ended says so too, with no caret (an approval waits, or an earlier part of the turn)', () => {
+    const md = exportMarkdown(snap({ blocks: [{ k: 'reply', key: 'r', text: 'Working on', streaming: false, unfinished: true, final: false, cost: null, at: null }] }), W);
+    expect(md).toContain('Not finished when exported.');
+  });
   it('a reply the host already cut keeps the host\'s words', () => {
     const md = exportMarkdown(snap({ blocks: [{ k: 'reply', key: 'r', text: 'Partial', streaming: false, final: true, cost: null, at: null, cut: 'This reply was shortened.' }] }), W);
     expect(md).toContain('This reply was shortened.');

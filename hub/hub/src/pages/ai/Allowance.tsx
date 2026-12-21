@@ -1,9 +1,11 @@
+import { creditAmount } from './logic';
+import { useCredit } from './data';
+import { FreePlanAvailability } from '@kit';
 // Models & keys → Hoody AI allowance: each of the account's servers with its five AI lanes, read by core's lane rules
 // (the ones Billing's usage table and the Servers cards use), so a lane says the same thing on every page. What was not
 // read is never a 0: a server whose reading is unavailable, and a lane with no reading, say so in words. Wallet & usage
 // keeps the full table with tiers and upgrades; the toolbar links there.
-// Add AI credit is not on sale yet: the row says it is planned and its button stays disabled with the reason; no click
-// is counted.
+// The account credit read is separate from the server lanes and from the wallet.
 import { LANES, laneLevel, laneWords, usageRefusal, type Lane } from '@core';
 import {
   Button,
@@ -26,6 +28,7 @@ import { useMemo } from 'react';
 import { links as billing } from '../billing/links';
 import { useAllowance, type AllowanceServer } from './data';
 import { LaneReading } from './LaneReading';
+import aiStrings from './strings.en.json';
 import strings from './Allowance.strings.en.json';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
@@ -55,19 +58,29 @@ function laneCell(t: T, r: AllowanceServer, lane: Lane) {
 
 /** The server's name; an unreadable server carries the reason and retry action once under its name. */
 function serverCell(t: T, r: AllowanceServer, onRetry: () => void) {
-  if (r.ok) return r.name;
   return (
     <CellLines>
-      {r.name}
-      <Row gap={1} wrap align="center">
-        <RowNote>{t('aiu.unavailable')}</RowNote>
-        <TextButton onPress={onRetry}>{t('aiu.retry')}</TextButton>
-      </Row>
+      <bdi>{r.name}</bdi>
+      {!r.ok && (
+        <Row gap={1} wrap align="center">
+          <RowNote>{t('aiu.unavailable')}</RowNote>
+          <TextButton onPress={onRetry}>{t('aiu.retry')}</TextButton>
+        </Row>
+      )}
     </CellLines>
   );
 }
 
-export function AllowanceSection() {
+function CreditBalance() {
+  const t = useStrings(strings);
+  const ai = useStrings(aiStrings);
+  const balance = useCredit();
+  const amount = creditAmount(balance.data);
+  return <RowNote>{balance.isPending ? t('credit.loading') : amount === null
+    ? ai('spend.creditUnknown') : ai('spend.creditLeft', { amount: '$' + amount.toFixed(2) })}</RowNote>;
+}
+
+export function AllowanceSection({ compact = false }: { compact?: boolean }) {
   const t = useStrings(strings);
   const read = useAllowance();
   const go = useGo();
@@ -136,9 +149,8 @@ export function AllowanceSection() {
             <EmptyState
               size="sm"
               icon="ai"
-              title={t('empty.title')}
-              body={t('empty.body')}
-              action={wallet ? <Button onPress={() => (wallet.kind === 'hub' ? go(billing.plans) : followPageLink(wallet, go))}>{t('empty.plans')}</Button> : undefined}
+              title={t('empty.reading')}
+              body={t('empty.owned')}
             />
           }
           noViewMenu
@@ -157,11 +169,17 @@ export function AllowanceSection() {
           }
           toolbarNote={read.data?.truncated ? t('truncated') : undefined}
         />
+        {!compact && !read.error && read.data?.servers.length === 0 && (
+          <FreePlanAvailability compact>
+            {wallet ? <Button onPress={() => (wallet.kind === 'hub' ? go(billing.plans) : followPageLink(wallet, go))}>{t('empty.plans')}</Button> : null}
+          </FreePlanAvailability>
+        )}
       </SubSection>
       <SubSection title={t('credit.title')} state={READY}>
         <Row gap={2} wrap align="center">
-          <RowNote>{t('credit.why')}</RowNote>
-          {wallet && (
+          <CreditBalance />
+          <RowNote>{t('credit.separate')}</RowNote>
+          {!compact && wallet && read.data?.servers.length !== 0 && (
             <TextButton onPress={() => (wallet.kind === 'hub' ? go(billing.plans) : followPageLink(wallet, go))}>
               {t('empty.plans')}
             </TextButton>

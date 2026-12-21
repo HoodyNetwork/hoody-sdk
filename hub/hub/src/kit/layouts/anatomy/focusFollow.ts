@@ -19,19 +19,33 @@ function keyOf(el: Element): string | null {
   return section ? cardActionId(section.id, id) : id;
 }
 
-export function useFocusFollow(trigger: unknown) {
+/** `same`: follow only to the same action, and only in the redraw that replaced it. An ActionBar uses it: an action that
+ *  left the bar (the section's primary moved into its empty state) is followed by the Section, never to the bar's first
+ *  action; and once a redraw finds the action gone, or the focus already elsewhere, the place is forgotten, so an action
+ *  that comes back later never takes the focus from wherever the person went meanwhile. */
+export function useFocusFollow(trigger: unknown, same = false) {
   const last = useRef<string | null>(null);
   const root = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
     const key = last.current;
     const el = root.current;
-    if (key === null || !el) return;
+    if (key === null) return;
+    if (!el) {
+      // The whole bar went (its one action left): with `same` the place is forgotten now, as when the action alone goes.
+      if (same) last.current = null;
+      return;
+    }
     const active = document.activeElement;
-    if (active && active !== document.body && active.isConnected) return;
+    if (active && active !== document.body && active.isConnected) {
+      if (same && !el.contains(active)) last.current = null;
+      return;
+    }
     const actions = [...el.querySelectorAll<HTMLElement>('[data-action-id]')];
     // The same action when it is drawn; else the first action here (a primary folded into ⋯ has no control of its own).
-    (actions.find((a) => keyOf(a) === key) ?? actions[0])?.focus();
-  }, [trigger]);
+    const to = actions.find((a) => keyOf(a) === key) ?? (same ? undefined : actions[0]);
+    if (to) to.focus();
+    else if (same) last.current = null;
+  }, [trigger, same]);
   return {
     root,
     onFocus: (e: FocusEvent<HTMLElement>) => {

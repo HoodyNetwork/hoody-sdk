@@ -5,10 +5,10 @@
  Bots                  │
  Email                 │
  Domains               │  ✗ This didn't load
- Board                 │    The Hub couldn't reach the server. Your data is safe; try again in a
- Demo                  │    moment.
- Vault                 │
-                       │    [Try again]
+ Board                 │    No answer from the server. Check your connection, then try again.
+ Demo                  │
+ Vault                 │    [Try again]
+                       │    ▸ Details
 On this computer       │
  Programs              │
  Schedules             │  Questions

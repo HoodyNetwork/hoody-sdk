@@ -271,7 +271,7 @@ describe('Restart terminal: only a local shell is offered', () => {
   }
   it('a malformed first read is a failed read, never "not running"', async () => {
     open({ sessions: () => answers.ok({ unexpected: true }) });
-    expect(await within(dialog()).findByText(/could not be read, so nothing can be restarted yet/)).toBeTruthy();
+    expect(await within(dialog()).findByText(/Sessions unavailable. Restart is disabled/)).toBeTruthy();
     expect(within(dialog()).queryByRole('button', { name: 'Restart' })).toBeNull();
   });
   it('a reopened dialog reads afresh: the last opening\'s read is never offered again', async () => {
@@ -287,9 +287,10 @@ describe('Restart terminal: only a local shell is offered', () => {
   it('a failed read says so; Read again reads (and only reads), then offers Restart', async () => {
     const user = userEvent.setup();
     const { world } = open({ sessions: () => answers.refused(500, 'INTERNAL_ERROR') });
-    expect(await within(dialog()).findByText(/could not be read, so nothing can be restarted yet/)).toBeTruthy();
+    expect(await within(dialog()).findByText(/Sessions unavailable. Restart is disabled/)).toBeTruthy();
     world.sessions = () => answers.ok([sess({})]);
-    await user.click(within(dialog()).getByRole('button', { name: 'Read again' }));
+    expect(within(dialog()).getByRole('button', { name: 'Details' })).toBeInTheDocument();
+    await user.click(within(dialog()).getByRole('button', { name: 'Try again' }));
     expect(await within(dialog()).findByRole('button', { name: 'Restart' })).toBeTruthy();
     expect(posts()).toHaveLength(0);
   });

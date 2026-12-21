@@ -84,7 +84,7 @@ describe('the Compare plans table', () => {
     expect(grid(tb).map((r) => r[0])).toEqual([
       strings['col.price'],
       strings['buy.resComputers'],
-      strings['plans.aiLabel'],
+      strings['plans.includedAi'],
       strings['plans.email'],
       strings['buy.resSnapshots'],
       strings['buy.resBotUrls'],
@@ -161,8 +161,8 @@ describe('the Compare plans table', () => {
     expect(row(tb, strings['buy.resComputers']).slice(1, 3)).toEqual(['7', '7']);
     expect(row(tb, strings['buy.resBotUrls']).slice(1, 3)).toEqual([strings['plans.notIncluded'], '3']);
     expect(row(tb, strings['buy.resSnapshots']).slice(1, 3)).toEqual([strings['plans.notListed'], '9']);
-    expect(row(tb, strings['plans.aiLabel']).slice(1, 3)).toEqual(['Free 1×', 'Plus 4×']);
-    expect(row(tb, strings['plans.aiLabel']).at(-1)).toBe(strings['aiu.tier.bare_metal']);
+    expect(row(tb, strings['plans.includedAi']).slice(1, 3)).toEqual(['Free', 'Plus']);
+    expect(row(tb, strings['plans.includedAi']).at(-1)).toBe(strings['aiu.tier.bare_metal']);
     expect(row(tb, strings['plans.hardware']).slice(1)).toEqual([strings['plans.cmp.shared'], strings['plans.cmp.shared'], strings['plans.cmp.dedicated']]);
     expect(row(tb, strings['plans.cmp.vms']).slice(1)).toEqual([strings['plans.notIncluded'], strings['plans.notIncluded'], strings['plans.cmp.vmsBare']]);
     // Realms per account: each paid plan 50, Bare metal 1000 (core's one table).
@@ -190,7 +190,7 @@ describe('the Compare plans table', () => {
     const tips = within(tb).queryAllByRole('button');
     expect(tips.map((b) => b.textContent)).toEqual([
       strings['buy.resComputers'],
-      strings['plans.aiLabel'], ...row(tb, strings['plans.aiLabel']).slice(1),
+      strings['plans.includedAi'], ...row(tb, strings['plans.includedAi']).slice(1),
       '10 mailboxes', '10 mailboxes', '100 mailboxes',
       strings['buy.resSnapshots'],
       strings['buy.resBotUrls'],
@@ -249,7 +249,7 @@ describe('the table in each state of the catalogue', () => {
     // Only what Bare metal itself has: the market read's ranges, the website rows; no Computers row (its count was
     // Free's) and no catalogue-only row such as Disk speed.
     const labels = grid(tb).map((r) => r[0]);
-    expect(labels).toEqual([strings['col.price'], strings['plans.aiLabel'], strings['plans.email'], strings['plans.cmp.realms'], strings['plans.hardware'], strings['plans.cmp.cores'], strings['buy.resRam'], strings['buy.resDisk'], strings['buy.resNetwork'], strings['plans.cmp.vms'], strings['plans.regions']]);
+    expect(labels).toEqual([strings['col.price'], strings['plans.includedAi'], strings['plans.email'], strings['plans.cmp.realms'], strings['plans.hardware'], strings['plans.cmp.cores'], strings['buy.resRam'], strings['buy.resDisk'], strings['buy.resNetwork'], strings['plans.cmp.vms'], strings['plans.regions']]);
     expect(labels).not.toContain(strings['buy.resDiskIo']);
   });
 });
@@ -269,24 +269,24 @@ describe('no row counts servers per account', () => {
   });
 });
 
-describe('the AI row as plain multiples', () => {
-  const aiRow = (tb: HTMLElement) => [...tb.querySelectorAll('tbody tr')].find((tr) => tr.querySelector('th, td')?.textContent === strings['plans.aiLabel']) as HTMLElement;
-  it('each column shows its tier and multiple as words without square scale bars; Bare metal keeps its tier name', async () => {
+describe('the included AI tiers', () => {
+  const aiRow = (tb: HTMLElement) => [...tb.querySelectorAll('tbody tr')].find((tr) => tr.querySelector('th, td')?.textContent === strings['plans.includedAi']) as HTMLElement;
+  it('each column shows its tier as words without square scale bars; Bare metal keeps its tier name', async () => {
     await renderPage(page, { path: '/billing' });
     const tb = await table();
     const tr = aiRow(tb);
     expect(within(tr).queryAllByRole('img')).toHaveLength(0);
-    expect(row(tb, strings['plans.aiLabel']).slice(1)).toEqual(['Free 1×', 'Plus 4×', strings['aiu.tier.bare_metal']]);
+    expect(row(tb, strings['plans.includedAi']).slice(1)).toEqual(['Free', 'Plus', strings['aiu.tier.bare_metal']]);
   });
-  it('the multiples follow the catalogue: a ×2 and a ×5 plan read Plus 2× and Pro 5×', async () => {
+  it('the tiers follow the catalogue without a Free comparison', async () => {
     fx.plans = [plan('fam-a', 'Alpha', 1, 1300, {}, { ai_multiplier: 2 }), plan('fam-b', 'Beta', 2, 3750, { ai_tier: 'pro' }, { ai_multiplier: 5 })];
     await renderPage(page, { path: '/billing' });
-    expect(row(await table(), strings['plans.aiLabel']).slice(1)).toEqual(['Plus 2×', 'Pro 5×', strings['aiu.tier.bare_metal']]);
+    expect(row(await table(), strings['plans.includedAi']).slice(1)).toEqual(['Plus', 'Pro', strings['aiu.tier.bare_metal']]);
   });
-  it('Free AI explains itself on the table cell words (hover, focus or a tap): a model Hoody picks, no provider named, no guarantee, no limit number', async () => {
+  it('Included Hoody AI explains itself on the table cell words (hover, focus or a tap): a model Hoody picks, no provider named, no guarantee, no limit number', async () => {
     await renderPage(page, { path: '/billing' });
     const tb = await table();
-    const tip = within(tb).getByText('Plus 4×').closest('button') as HTMLElement;
+    const tip = within(tb).getByText('Plus').closest('button') as HTMLElement;
     expect(tip).not.toBeNull();
     await userEvent.click(tip);
     expect(await screen.findByText(strings['plans.aiTip'])).toBeInTheDocument();

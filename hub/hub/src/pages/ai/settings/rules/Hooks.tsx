@@ -30,6 +30,9 @@ import { agentScopes, HookAskDialog, HookHowDialog } from './HookAsk';
 type T = ReturnType<typeof useStrings<typeof strings>>;
 const col = createColumnHelper<Row>();
 const word = (t: T, k: string): string => t(k as never);
+/** What the table's search box matches: the hook's name as the table shows it (its label, else its command). The columns
+ *  are display columns, so a list of column ids would give the search nothing to read. */
+const searchOf = (r: Row): readonly string[] => [r.hook.label || r.hook.command];
 
 interface Row {
   id: string;
@@ -271,7 +274,7 @@ function Listing({ at, block, hold, change, t, res, setRes, reload, computer, fr
       { id: 'delete', label: t('delete'), icon: 'trash', tone: 'danger', isDisabled: delOff, ...delReason, onAction: () => { setDlg({ kind: 'delete', row }); } },
     ];
   };
-  const view = useDataView({ rows, columns, getRowId: (r: Row) => r.id, search: [], param: 'hooks', pageSize: 6, more: true });
+  const view = useDataView({ rows, columns, getRowId: (r: Row) => r.id, search: searchOf, param: 'hooks', pageSize: 6, more: true });
   // A hidden-characters hook has its own band (with the classes named), not the generic read-only one.
   // Each reason a row cannot be changed (or, for a hook the agent turned off, deleted) once, in words; a hidden hook's own state has its band.
   const readOnly = useMemo(() => [...new Set(rows.flatMap((r) => [r.why ?? r.editWhy, r.del && !r.del.ok ? r.del.why : undefined]).filter((w): w is NoChange => w !== undefined && w !== 'hidden'))], [rows]);

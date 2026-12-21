@@ -58,7 +58,7 @@ export default {
   overrides: [
     // The build's kit purity check requires bare attribute values in these CSS modules.
     {
-      files: ['**/src/kit/agent/Conversation.module.css', '**/src/kit/agent/SessionView.module.css'],
+      files: ['**/src/kit/agent/Conversation.module.css', '**/src/kit/agent/SessionView.module.css', '**/src/kit/widgets/AgentHint.module.css'],
       rules: { 'selector-attribute-quotes': 'never' },
     },
     // Kit CSS takes its type, motion and shadow values from tokens.css (the rules: scripts/lint/stylelint-hub.mjs).
@@ -91,7 +91,9 @@ export default {
       rules: { 'hub/focus-ring-token': null },
     },
     {
-      files: ['**/kit/tokens.css'],
+      // The looks (kit/themes/<name>.css) and the conditions set again over them (kit/looks.after.css) are token files
+      // like tokens.css: token values only, their shape held by app/conformance.looks.test.ts.
+      files: ['**/kit/tokens.css', '**/kit/themes/*.css', '**/kit/looks.after.css'],
       rules: {
         'hub/no-raw-font-weight': null,
         'hub/no-raw-line-height': null,

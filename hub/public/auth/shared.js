@@ -37,9 +37,8 @@ var STANDALONE_PAGE = STANDALONE_ATTR !== null;
 // FRAMED_SENSITIVE_ROUTES entry) or 'none'. A build-time choice, written into the attribute.
 var STANDALONE_HANDOFF = STANDALONE_ATTR === 'none' || STANDALONE_ATTR === 'sensitive' ? STANDALONE_ATTR : 'payments';
 var standaloneApi = null;
-// The Hoody API this file signs in to, and the second origin it is built with (see the rules above).
+// The Hoody API this file signs in to (see the rules above).
 var STANDALONE_ORIGIN = 'https://api.hoody.com';
-var STANDALONE_ALT_ORIGIN = 'https://api.hoody.com';
 var STANDALONE_PARAM = 'hoody';
 // This page's raw query, read once when this file loads (null when it cannot be read: refused).
 var STANDALONE_SEARCH = (function () {
@@ -964,6 +963,8 @@ function apiCallBase(opts) {
 // request helpers reuse framedSensitiveRoute() rather than keeping a copy.
 // Entries: path (relative to API_BASE, query ignored) and the methods it covers ('*' = all).
 var FRAMED_SENSITIVE_ROUTES = [
+  // The application carries private answers and issues mailbox edit credentials.
+  { methods: '*', path: /^\/(?:public|admin)\/reseller-applications(?:\/|$)/ },
   // Token mint, list, introspection, realm edits and revoke (the boot token included).
   { methods: '*', path: /^\/auth\/tokens(?:\/|$)/ },
   // 2FA setup, codes, the token gate and disabling 2FA. The sign-in step (/2fa/verify, sent with
@@ -992,6 +993,17 @@ var FRAMED_SENSITIVE_ROUTES = [
   // standalone Hub hands those to the served Hub (standaloneHandoffRoute).
   { methods: '*', path: /^\/wallet\/(?:payments|payment-methods)(?:\/|$)/, pay: true },
   { methods: ['POST', 'PUT', 'PATCH', 'DELETE'], path: /^\/wallet\/transfers(?:\/|$)/, pay: true },
+  // Billing documents. The reads reveal the account's billing identity (name, address, tax ID) or a document that
+  // carries it: never from a frame, and with `read: true` a standalone page in the 'sensitive' build hands them off
+  // with words for opening, not changing. They carry no `pay`, so the default standalone build reads them itself.
+  // The changes (saving or clearing the details, creating an invoice for a past purchase, replacing an invoice) are
+  // handed off by the default build too (`pay: true, setting: true`: settings words, nothing is charged). The list
+  // (GET /wallet/invoices) shows summaries only and stays allowed everywhere.
+  { methods: ['GET', 'HEAD'], path: /^\/wallet\/billing-profile$/, read: true },
+  { methods: ['GET', 'HEAD'], path: /^\/wallet\/invoices\/[^/]+(?:\/pdf)?$/, read: true },
+  { methods: ['PUT', 'PATCH', 'POST', 'DELETE'], path: /^\/wallet\/billing-profile$/, pay: true, setting: true },
+  { methods: ['POST'], path: /^\/wallet\/invoices\/generate\/[^/]+$/, pay: true, setting: true },
+  { methods: ['POST'], path: /^\/wallet\/invoices\/[^/]+\/reissue$/, pay: true, setting: true },
   // Buying: rent, reserve, extend, subscribe, pay, upgrade, cancel, auto-renew, billing term. Auto-renew
   // on/off, the billing-term switch and cancel charge nothing: `setting: true` gives them the settings words on the standalone Hub
   // (standaloneHandoffError); they stay `pay` entries, so exactly the same routes are handed off.
@@ -1037,10 +1049,13 @@ function isFramedPage() {
   try { return window.self !== window.top; } catch (e) { return true; }
 }
 
-// The FRAMED_SENSITIVE_ROUTES entry for (method, path), or null.
+// The FRAMED_SENSITIVE_ROUTES entry for (method, path), or null. The path is matched as the server routes it: query
+// and fragment dropped, repeated slashes folded and one trailing slash ignored, so `/wallet//billing-profile/` cannot
+// slip past an entry written for `/wallet/billing-profile`.
 function framedSensitiveRoute(method, path) {
   var m = String(method || 'GET').toUpperCase();
-  var p = String(path || '').split('?')[0].split('#')[0];
+  var p = String(path || '').split('?')[0].split('#')[0].replace(/\/{2,}/g, '/');
+  if (p.length > 1 && p.charAt(p.length - 1) === '/') p = p.slice(0, -1);
   for (var i = 0; i < FRAMED_SENSITIVE_ROUTES.length; i++) {
     var r = FRAMED_SENSITIVE_ROUTES[i];
     if ((r.methods === '*' || r.methods.indexOf(m) !== -1) && r.path.test(p)) return r;
@@ -1065,9 +1080,10 @@ function standaloneHandoffRoute(method, path) {
 // Refused unsent, like a framed refusal: the request is one to finish in the served Hub. Only a
 // money entry (`pay` without `setting`) gets the payment code; a settings switch (`setting: true`)
 // and, in the 'sensitive' build, every other entry (vault, keys, 2FA, account) get the settings code,
-// so the Hub says "change this" rather than "payments".
+// so the Hub says "change this" rather than "payments". A read entry (`read: true`, billing documents) gets the read
+// code, so the words say "open this" rather than "change this".
 function standaloneHandoffError(r) {
-  var code = r && r.pay === true && r.setting !== true ? 'STANDALONE_HANDOFF' : 'STANDALONE_SETTINGS_HANDOFF';
+  var code = r && r.pay === true && r.setting !== true ? 'STANDALONE_HANDOFF' : r && r.read === true ? 'STANDALONE_READ_HANDOFF' : 'STANDALONE_SETTINGS_HANDOFF';
   return { status: 403, code: code, handoff: true, notSent: true, message: t('auth.error.generic') };
 }
 
@@ -1649,12 +1665,13 @@ function getReturnContext() {
     if (!raw) return null;
     var parsed = JSON.parse(raw);
     if (!parsed || !parsed.expires_at || parsed.expires_at < Date.now()) {
-      localStorage.removeItem('auth_return_to');
+      try { localStorage.removeItem('auth_return_to'); } catch (e2) {}
       return null;
     }
     return parsed;
   } catch(e) {
-    localStorage.removeItem('auth_return_to');
+    // Exception-safe: storage that cannot be read (or written) answers "no context".
+    try { localStorage.removeItem('auth_return_to'); } catch (e2) {}
     return null;
   }
 }
@@ -1803,12 +1820,13 @@ function getSelfPkceVerifier() {
     if (!raw) return null;
     var parsed = JSON.parse(raw);
     if (!parsed || !parsed.expires_at || parsed.expires_at < Date.now() || !parsed.verifier) {
-      localStorage.removeItem('auth_self_pkce_verifier');
+      try { localStorage.removeItem('auth_self_pkce_verifier'); } catch (e2) {}
       return null;
     }
     return parsed.verifier;
   } catch(e) {
-    localStorage.removeItem('auth_self_pkce_verifier');
+    // Exception-safe: storage that cannot be read (or written) answers "no verifier".
+    try { localStorage.removeItem('auth_self_pkce_verifier'); } catch (e2) {}
     return null;
   }
 }
@@ -1828,7 +1846,7 @@ async function ensurePkceContext(finalPath) {
     if (!ctx.self_finalize) return ctx;
     // Self-finalize ctx — compare final_path; mismatch means stale.
     var newFP = safeFinalPath(finalPath);
-    if ((ctx.final_path || null) === (newFP || null) && getSelfPkceVerifier()) {
+    if ((ctx.final_path || null) === (newFP || null) && PKCE_VERIFIER_SHAPE.test(getSelfPkceVerifier() || '')) {
       // A reused pair becomes this tab's flow (same challenge, same verifier).
       stampSelfPkceFlow();
       return ctx;
@@ -1927,6 +1945,9 @@ var AUTH_STORAGE_REGISTRY = [
   { area: 'local', prefix: 'hub_lock_now:', purge: false, forget: true },
   { area: 'local', key: 'hub_theme_v1', purge: false },
   { area: 'local', key: 'hub_hl_v1', purge: false },
+  // The Hub's look (hub/src/shell/looks.ts, Style in the account menu; read by fouc.js): a device preference like the
+  // theme, so sign-out keeps it.
+  { area: 'local', key: 'hub_look_v1', purge: false },
   // The Hub's language (hub/src/kit/lang.ts): a tag such as 'fr', chosen in the Hub's language menu. A device
   // preference like the theme: it names no account, so sign-out keeps it.
   { area: 'local', key: 'hub.v3.lang', purge: false },
@@ -2784,22 +2805,25 @@ async function completeAuth(captured) {
 // which would loop back to /auth/callback). Persists the resulting tokens via
 // storeAccessTokens() and lands the user on /auth/home. Resolves true only when this attempt
 // stored its session; a handled failure (session_lost redirect) resolves undefined.
-async function completeSelfPkce() {
-  var ctx = getReturnContext();
+// `captured` ({ ctx, verifier, intent, own }, optional): the completion a caller already verified and
+// keeps (the 2FA page: the context and verifier it checked right before sending the code), used
+// instead of what storage holds now, which may have expired or been replaced meanwhile.
+async function completeSelfPkce(captured) {
+  var ctx = captured ? captured.ctx : getReturnContext();
   if (!ctx || !ctx.code_challenge || !ctx.redirect_uri || !ctx.self_finalize) {
     throw { status: 400, message: 'Missing self-PKCE context' };
   }
   // Nothing is sent with a missing, empty or non-string credential (a stored "undefined" included).
-  var verifier = getSelfPkceVerifier();
+  var verifier = captured ? captured.verifier : getSelfPkceVerifier();
   if (!usableCredential(verifier) || !PKCE_VERIFIER_SHAPE.test(verifier)) {
     throw { status: 400, message: 'Missing self-PKCE verifier' };
   }
-  var intentToken = localStorage.getItem('auth_intent_token');
+  var intentToken = captured ? captured.intent : localStorage.getItem('auth_intent_token');
   if (!usableCredential(intentToken)) {
     window.location.href = '/auth/login?error=session_lost';
     return;
   }
-  var ownCtx = returnContextOwn(intentToken);
+  var ownCtx = captured && captured.own ? captured.own : returnContextOwn(intentToken);
 
   try {
     var authRes = await apiCall('POST', '/auth/authorize', {

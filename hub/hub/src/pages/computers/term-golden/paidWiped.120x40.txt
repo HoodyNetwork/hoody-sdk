@@ -4,37 +4,37 @@
  Files                 │   Computers   Servers   Projects
  Bots                  │  ────────────━━━━━━━━━────────────────────────────────────────────────────────────────────────
  Email               3 │
- Domains               │  / Search servers           Filters ▾                  3 entries  [↻ Refresh]  More actions ▾█
- Board                 │                                                                                              █
- Demo                  │  ▌ A ash-3 › · Free                                                                          █
- Vault                 │    US Ashburn                                                                                █
-                       │    4 vCPU · 8 GB RAM · 160 GB disk                                                           █
-On atlas ▾             │    3 computers ›                                                                             █
- Programs              │    Get more room                                                                             █
+ Domains               │  │ i We couldn’t match this link to one server. Choose a server from the list.               █
+ Board                 │  / Search servers           Filters ▾                  3 entries  [↻ Refresh]  More actions ▾█
+ Demo                  │                                                                                              █
+ Vault                 │  ▌ S Swift Otter › · Large · Bare metal                                                      █
+                       │    SG Singapore                                                                              █
+On atlas ▾             │    16 dedicated cores · 64 GB RAM · 1 TB disk                                                █
+ Programs              │    3 computers ›                                                                             █
  Schedules             │    ● Active                                                                                  █
- Scripts               │    Nothing to renew                                                                          █
+ Scripts               │    Renews Dec 10, 2026                                                                       █
  Logs                  │                                                                                              █
- Tunnels               │    N n12 › · Large · Bare metal                                                              █
- Notes                 │    SG Singapore                                                                              █
- AI                    │    16 dedicated cores · 64 GB RAM · 1 TB disk                                                █
+ Tunnels               │    V Vivid Hawk › · Free                                                                     █
+ Notes                 │    US Ashburn                                                                                █
+ AI                    │    4 vCPU · 8 GB RAM · 160 GB disk                                                           █
  VMs                   │    3 computers ›                                                                             █
+                       │    Get more room                                                                             █
                        │    ● Active                                                                                  █
-                       │    Renews Dec 10, 2026                                                                       █
+                       │    Nothing to renew                                                                          █
                        │                                                                                              █
-                       │    F fra-7 · Medium · Paid plan                                                              █
+                       │    B Bright Lynx · Medium · Paid plan                                                        █
                        │    DE Frankfurt                                                                              █
-                       │    4 vCPU · 8 GB RAM · 80 GB disk                                                            █
-Account                │    ● Ended                                                                                   █
- Plans & Billing       │    Paid through Oct 20, 2026                                                                 █
- Referrals             │                                                                                              █
+Account                │    4 vCPU · 8 GB RAM · 80 GB disk                                                            █
+ Plans & Billing       │    ● Ended                                                                                   █
+ Referrals             │    Paid through Oct 20, 2026                                                                 █
  Keys and tokens       │                                                                                              █
  API                   │                                                                                              █
- Notifications      26 │  Questions                                                                                   █
- Account               │  ▸ What does a new computer come with?                                                       █
-                       │  ▸ What are realms and projects?                                                             █
- + Rent servers        │  ▸ What does First project mean?                                                             ▀
- Guide                 │  ▸ How do People and Access rules work together?
- Support             2 │  ▸ What can I do in a project shared with me?
-                       │  ▸ Why is a project marked “Not in this realm”?
-hub.example.test       │  ▸ Who can open my computer's programs?
+ Notifications      26 │                                                                                              █
+ Account               │  Questions                                                                                   █
+                       │  ▸ What does a new computer come with?                                                       ▀
+ + Rent servers        │  ▸ What are realms and projects?
+ Guide                 │  ▸ What does First project mean?
+ Support             2 │  ▸ How do People and Access rules work together?
+                       │  ▸ What can I do in a project shared with me?
+hub.example.test       │  ▸ Why is a project marked “Not in this realm”?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

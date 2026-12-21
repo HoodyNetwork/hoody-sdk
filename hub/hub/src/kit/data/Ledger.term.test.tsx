@@ -18,8 +18,10 @@ test('Ledger: amounts at the end, a warn row marked, the total after a rule', as
 test('ShortcutTable lines up keys and words', async () => {
   const t = await drawTest(<ShortcutTable label="Keys" groups={[{ id: 'g', title: 'Lists', rows: [{ keys: ['j', 'k'], label: 'Move' }, { keys: ['g', 'h'], then: true, label: 'Home' }, { keys: [' '], label: 'Select' }] }]} />, { width: 40, height: 6 });
   const f = await t.settle();
-  expect(f).toMatch(/\[j\] or \[k\]\s+Move/);
-  expect(f).toMatch(/\[g\] then \[h\]\s+Home/);
-  expect(f).toMatch(/\[Space\]\s+Select/);
+  // Keys are drawn bold with no brackets, as on the ? sheet and Home's card (HA `[[]`).
+  expect(f).toMatch(/^j or k\s+Move/m);
+  expect(f).toMatch(/^g then h\s+Home/m);
+  expect(f).toMatch(/^Space\s+Select/m);
+  expect(f).not.toContain('[');
   t.renderer.destroy();
 });

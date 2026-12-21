@@ -1,6 +1,6 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
 ▌Home                  │  Good morning, Ada                                             [i What is Hoody?]  [Customize]
- Computers             │  ■ Personal · ✓ atlas (Running) · SG n12
+ Computers             │  ■ Personal · ✓ atlas (Running) · SG Swift Otter
  Files                 │
  Bots                  │  ────────────────────────────────────────────────────────────────────────────────────────────█
  Email               3 │  │ Ask atlas to…                                                                         Ask █
@@ -8,7 +8,7 @@
  Board                 │  [What is running on atlas?] [◷ Back up my files daily] [Create a bot that…]                 █
  Demo                  │                                                                                              █
  Vault                 │  ── Your computer ────────────────────────────────────────────────────────────── View all › ─█
-                       │  atlas ● Running · SG Singapore · Up 5d 0h                                                   █
+                       │  atlas ● Running · SG Swift Otter · Up 5d 0h                                                 █
 On atlas ▾             │                                                                                              █
  Programs              │  Terminal ⇗  ⧉ copy [QR] [Put Terminal on Board]                                             █
  Schedules             │  Desktop ⇗   ⧉ copy [QR] [Put Desktop on Board]                                              █
@@ -36,5 +36,5 @@ Account                │  New script              New schedule                
  Guide                 │  $42.50                                         ✗ Computer atlas stopped          19 days ago
  Support             2 │  Wallet balance                                 ✓ Payment received for borealis   19 days ago
                        │                                                 ! Server cedar rental ends in 3 days
-hub.example.test       │  Servers                                          19 days ago
+hub.example.test       │  Plan subscriptions                               19 days ago
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

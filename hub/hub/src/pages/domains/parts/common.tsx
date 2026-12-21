@@ -100,7 +100,8 @@ export const VERIFY_TONE: Readonly<Record<VerificationStatus | 'other', Tone>> =
 
 /** A value the API has not got yet reads "Not available yet", never a guess. */
 export const orNotYet = (t: T, v: string | null | undefined): string => (v === null || v === undefined || v === '' ? t('notYet') : v);
-export const dateOrNotYet = (t: T, iso: string | null | undefined): string => (iso ? formatDate(iso) : t('notYet'));
+/** A day the API stamped (added to the account), as the other domain days are said: the UTC day, the same everywhere. */
+export const dateOrNotYet = (t: T, iso: string | null | undefined): string => (iso ? formatDay(iso) : t('notYet'));
 const dayFmt = byLocale((l) => new Intl.DateTimeFormat(l, { dateStyle: 'medium', timeZone: 'UTC' }));
 /** A registry calendar day (an expiry, a renewal date): the day as the registry keeps it (UTC), the same everywhere, never
  *  the day before west of UTC. */
@@ -281,7 +282,7 @@ export function verifyBand(t: T, d: Domain, now = Date.now()): string | null {
   const at = v.deadlineAt ? Date.parse(v.deadlineAt) : Number.NaN;
   if (!v.deadlineAt || !Number.isFinite(at)) return email ? t('verify.band.pendingUndated', { email }) : t('verify.band.pendingUndatedNoEmail');
   if (at <= now) return email ? t('verify.band.overdue', { email }) : t('verify.band.overdueNoEmail');
-  const vars = { date: formatDate(v.deadlineAt), count: daysUntil(v.deadlineAt, now) ?? 0 };
+  const vars = { date: formatDay(v.deadlineAt), count: daysUntil(v.deadlineAt, now) ?? 0 };
   if (vars.count === 0) return email ? t('verify.band.pendingToday', { ...vars, email }) : t('verify.band.pendingTodayNoEmail', vars);
   return email ? t('verify.band.pending', { ...vars, email }) : t('verify.band.pendingNoEmail', vars);
 }

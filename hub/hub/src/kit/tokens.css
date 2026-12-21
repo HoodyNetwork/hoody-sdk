@@ -149,6 +149,8 @@
   --hx-tour-plate: var(--hx-grey); /* the setup tour's Getting started card */
   --hx-tour-stage: var(--hx-card); /* the setup tour's learning stage, What next and selected tab */
   --hx-count-line: var(--hx-acc-edge); /* subtle ink-tinted edge on yuzu counters */
+  --hx-mark-needs-edge: var(--hx-acc-ink); /* the AI page's Needs you marks (an accent square in the list, the rail's Chats mark): their 1 px inset edge, ink here, where the yellow (or any highlight) is pale on white, so the mark reads at 3:1; none in dark, where the fill reads alone */
+  --hx-ask-plate: transparent; /* Home's Ask card (pages/home/parts/home.module.css .composer): a plate over its content box, above the dot field; none here (the faint dots run under the text), a look with strong dots paints the card colour so they stay in the card's edge */
   --hx-mark-lit: var(--hx-ink); /* a Hoody or Hub mark the Hub lights on a neutral ground (the sign-in grid's H under the pointer, the maintenance art's lifted corner): ink on the light ground, never the highlight, which is yellow or white there (no yellow mark on white, no white mark on yellow) */
 
   /* ── Buttons and inputs per theme ────────────────────────── */
@@ -199,6 +201,7 @@
   --hx-tog-track: #e8e6e6;
   --hx-tog-line: var(--hx-panel-line);
   --hx-tog-thumb: #fff;
+  --hx-tog-on-line: #737070; /* the selected segment's frame (SegmentedControl's thumb and folder tab): at least 3:1 on the track, the thumb, the card, the page and the thumb's own 1 px shadow under it, in light and in dark. A new look sets it itself, else it inherits this grey */
   --hx-tog-ink: var(--hx-ink);
 
   /* Guide Connect's ways rail and panel as one framed plate ("Light rail plate": #9c9c9c
@@ -581,10 +584,50 @@
 
   /* Control, surface and swatch radii. Hoody is square and precise: 0 on cut frames/plates, 2 px machined corners elsewhere. */
   --r-0: 0;
+  --r-card: var(--r-0); /* the corner of a card and a table frame (CardEdge draws their line along it); a look may round its panels apart from its controls */
+  --card-clip: visible; /* the overflow of a card and a table frame: square cards clip nothing (as ever); a look that rounds --r-card sets clip, so a square head, row or band inside never paints past the round corner (the clip falls inside the border) */
+
+  /* The clip of a cut table frame (CardEdge.module.css; right to left its cut is mirrored): a clip-path, which keeps
+     the edge line on the frame's border and holds in every browser. Here the slanted outline, square. A look that
+     rounds --r-card sets a rounded one: inset(0 round var(--r-card)) where it cuts nothing, or the round-cut shapes
+     below where it keeps the cut (three arcs, each a few chords drawn just outside the arc, and the slant). */
+  --table-cut-shape: polygon(0 0, 100% 0, 100% calc(100% - var(--table-cut)), calc(100% - var(--table-cut)) 100%, 0 100%);
+  --table-cut-shape-rtl: polygon(0 0, 100% 0, 100% 100%, var(--table-cut) 100%, 0 calc(100% - var(--table-cut)));
+  --table-cut-shape-round-cut: polygon(
+    0 min(var(--r-card), 50%), 0 calc(min(var(--r-card), 50%) * 0.8011),
+    calc(min(var(--r-card), 50%) * 0.1522) calc(min(var(--r-card), 50%) * 0.4335),
+    calc(min(var(--r-card), 50%) * 0.4335) calc(min(var(--r-card), 50%) * 0.1522),
+    calc(min(var(--r-card), 50%) * 0.8011) 0, min(var(--r-card), 50%) 0, calc(100% - min(var(--r-card), 50%)) 0,
+    calc(100% - min(var(--r-card), 50%) * 0.8011) 0,
+    calc(100% - min(var(--r-card), 50%) * 0.4335) calc(min(var(--r-card), 50%) * 0.1522),
+    calc(100% - min(var(--r-card), 50%) * 0.1522) calc(min(var(--r-card), 50%) * 0.4335),
+    100% calc(min(var(--r-card), 50%) * 0.8011), 100% min(var(--r-card), 50%), 100% calc(100% - var(--table-cut)),
+    calc(100% - var(--table-cut)) 100%, min(var(--r-card), 50%) 100%, calc(min(var(--r-card), 50%) * 0.8011) 100%,
+    calc(min(var(--r-card), 50%) * 0.4335) calc(100% - min(var(--r-card), 50%) * 0.1522),
+    calc(min(var(--r-card), 50%) * 0.1522) calc(100% - min(var(--r-card), 50%) * 0.4335),
+    0 calc(100% - min(var(--r-card), 50%) * 0.8011), 0 calc(100% - min(var(--r-card), 50%))
+  );
+  --table-cut-shape-round-cut-rtl: polygon(
+    0 min(var(--r-card), 50%), 0 calc(min(var(--r-card), 50%) * 0.8011),
+    calc(min(var(--r-card), 50%) * 0.1522) calc(min(var(--r-card), 50%) * 0.4335),
+    calc(min(var(--r-card), 50%) * 0.4335) calc(min(var(--r-card), 50%) * 0.1522),
+    calc(min(var(--r-card), 50%) * 0.8011) 0, min(var(--r-card), 50%) 0, calc(100% - min(var(--r-card), 50%)) 0,
+    calc(100% - min(var(--r-card), 50%) * 0.8011) 0,
+    calc(100% - min(var(--r-card), 50%) * 0.4335) calc(min(var(--r-card), 50%) * 0.1522),
+    calc(100% - min(var(--r-card), 50%) * 0.1522) calc(min(var(--r-card), 50%) * 0.4335),
+    100% calc(min(var(--r-card), 50%) * 0.8011), 100% min(var(--r-card), 50%),
+    100% calc(100% - min(var(--r-card), 50%)), 100% calc(100% - min(var(--r-card), 50%) * 0.8011),
+    calc(100% - min(var(--r-card), 50%) * 0.1522) calc(100% - min(var(--r-card), 50%) * 0.4335),
+    calc(100% - min(var(--r-card), 50%) * 0.4335) calc(100% - min(var(--r-card), 50%) * 0.1522),
+    calc(100% - min(var(--r-card), 50%) * 0.8011) 100%, calc(100% - min(var(--r-card), 50%)) 100%,
+    var(--table-cut) 100%, 0 calc(100% - var(--table-cut))
+  );
   --r-1: 2px;
   --r-2: 2px;
   --r-pill: 999px;
   --r-round: 50%;
+  --r-live: 50%; /* the AI list's Running mark: a dot in every look, never the square of the Needs you mark beside it (a look that squares --r-round keeps the two apart) */
+  --r-mark-square: 0; /* the AI list's Needs you mark: a square in every look, never the dot of the Running mark beside it (a look that rounds --r-0 keeps the two apart) */
   --r-swatch: 2px; /* a computer's colour mark & checkbox: crisp near-square, never round like a state dot */
   --bw: 1px;
   --bw-2: 2px;
@@ -640,6 +683,8 @@
   --topbar-h: 56px;
   --topbar-zone-pad: 14px; /* a top-bar zone's room on its hairline side */
   --topbar-zone-inset: 4px; /* a zone hairline stops this far from the control's top and bottom */
+  --topbar-avatar-r: 0; /* the account letter tile's corner: none here (as ever, in every look); a look may draw it round */
+  --topbar-account-pad-end: calc(var(--sp-1) + var(--sp-half)); /* the framed account button's room after its caret: 6 px here; a look with round button ends may give the caret more */
   --pane-list-min: 280px;
   --rail-pad: var(--sp-3); /* a left rail: the inset of everything from its edge, both sides */
   --rail-lead: var(--sp-4); /* the lead column: chevron, state mark, nav icon, notice icon, foot icon */
@@ -840,6 +885,8 @@
   --nav-pick-line: transparent;
   --nav-count-bg: #3b3c36;
   --nav-pick-count-bg: #262722;
+  --nav-machine-ground: #262722; /* the computer group's plate (Sidebar .machine): the page's white card is not this sidebar's; a step off the sidebar as in the light looks, dark enough for the rail dots' knockout */
+  --nav-live: #8affcc; /* the group's running-computer dot (Sidebar .live): the page's green is a light page's, so this sidebar takes dark Hoody's */
   --nav-focus: #89b5ff;
   --focus-ring-inset: inset 0 0 0 2px var(--nav-focus);
 }
@@ -953,7 +1000,9 @@
   --hx-tog-track: var(--hx-bg);
   --hx-tog-line: var(--hx-panel-line);
   --hx-tog-thumb: #403c3c;
+  --hx-tog-on-line: var(--hx-muted-fill);
   --hx-tog-ink: var(--hx-ink);
+  --hx-mark-needs-edge: transparent; /* the yellow fill reads on the dark grounds alone */
   --hx-dim: var(--hx-muted-text);
 
   /* The rail plate, dark */

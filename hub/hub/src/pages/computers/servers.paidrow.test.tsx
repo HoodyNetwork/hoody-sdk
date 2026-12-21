@@ -27,7 +27,7 @@ describe('Servers: a paid plan is a first-class server row', () => {
   it('no empty "no servers" list under a live paid plan', async () => {
     await renderPage(page, { state: 'paidOnly', path: '/computers/servers' });
     await subsTable();
-    expect(screen.queryByText(strings['srv.emptyPaid'])).toBeNull();
+    expect(screen.queryByText(strings['srv.noOwnedRentals'])).toBeNull();
     expect(screen.queryByText(strings['srv.empty'])).toBeNull();
   }, LIMIT);
 

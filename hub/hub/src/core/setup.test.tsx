@@ -4,14 +4,14 @@ import { render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { bump } from './ctx';
 import { queryClient } from './query';
-import { claimRetryMinute, readSetupState, reinstalledOffers, resetSetup, retrySetupWait, setupFixtures, useSetupState, type SetupState } from './setup';
+import { redeemedWithoutServer, parseFreePlan, policyChanged, claimRetryMinute, readSetupState, reinstalledOffers, resetSetup, retrySetupWait, setupFixtures, useSetupState, type SetupState } from './setup';
 import { fixtureTransport, installTransport } from './transport';
 import { boot, calls, onFetch, OTHER, R1, signIn, type Call, type Reply } from './test/env';
 
 afterEach(() => { resetSetup(); vi.useRealTimers(); });
 
 const isList = (c: Call) => c.url.includes('/computers?');
-const isGate = (c: Call) => c.url.endsWith('/users/me/free-tier-status');
+const isGate = (c: Call) => c.url.endsWith('/users/me/free-tier-status?eligibility=full');
 // No paid server: the subscriptions and the rentals answer empty lists (setup.paid.test.tsx covers the paid reads);
 // any other read is not found.
 const noPaid = (c: Call): Reply => (c.url.includes('/subserver-subscriptions') ? { status: 200, body: { data: [], total: 0, limit: 200, offset: 0 } } : c.url.endsWith('/rentals') ? { status: 200, body: { data: [] } } : { status: 404, body: {} });
@@ -335,5 +335,107 @@ describe('the setup-retry minute (claimRetryMinute)', () => {
     bump('account');
     expect(retrySetupWait()).toBe(0);
     expect(claimRetryMinute()).not.toBeNull();
+  });
+});
+
+describe('full free plan availability', () => {
+  const denied = { free_eligible: false, free_ineligibility_reason: 'not_available', gate_enabled: false, unlocked: false,
+    has_free_server: false, can_claim: false, claim_blocked_reason: 'not_available', signup_code_failed: false, hold: null,
+    free_server_waiting: false, claim_check: null };
+  const allowed = { free_eligible: true, free_ineligibility_reason: null };
+  const parse = (change: Record<string, unknown>) => parseFreePlan({ statusCode: 200, message: 'Free-tier status retrieved', data: { ...denied, ...change } });
+  it('separates policy from a base, an extra and a replacement', () => {
+    expect(parse({})).toMatchObject({ policy: 'unavailable', offer: false, next: { kind: 'unavailable' } });
+    expect(parse({ has_free_server: true })).toMatchObject({ holding: true, offer: false });
+    expect(parse({ has_free_server: true, claim_blocked_reason: 'already_claimed' })).toMatchObject({ holding: true, next: null });
+    for (const policy of [{}, allowed]) for (const has_free_server of [true, false]) {
+      expect(parse({ ...policy, has_free_server, claim_blocked_reason: 'replacement_pending' })).toMatchObject({ offer: false, next: { kind: 'replacing' } });
+    }
+    expect(parse({ ...allowed, claim_blocked_reason: 'none', can_claim: true })).toMatchObject({ offer: true, next: { claim: true } });
+    expect(parseFreePlan({ data: { claim_blocked_reason: 'none' } }).policy).toBe('legacy');
+  });
+  it.each(Object.keys(denied))('requires %s on a full reply', key => {
+    const partial: Record<string, unknown> = { ...denied };
+    delete partial[key];
+    expect(() => parseFreePlan({ statusCode: 200, message: 'OK', data: partial })).toThrow();
+  });
+  it.each([allowed, { free_eligible: 'false' }, { free_ineligibility_reason: null }, { claim_blocked_reason: 'already_claimed' },
+    { claim_blocked_reason: 'none', can_claim: true }, { hold: {} }, { free_server_waiting: true }, { signup_code_failed: true },
+    { ...allowed, claim_blocked_reason: 'hold_waiting' }, { ...allowed, claim_blocked_reason: 'check_phone' },
+    { ...allowed, claim_blocked_reason: 'invite_required' }])('rejects contradictory evidence %j', change => {
+    expect(() => parse(change)).toThrow();
+  });
+  it.each(['unavailable', 'replacing', 'paidReserved', 'owned', 'invite'] as const)('uses the %s fixture over the wire', async kind => {
+    boot({ realm: 'all' });
+    installTransport(fixtureTransport(setupFixtures(kind, { full: true })));
+    expect(await readSetupState()).toMatchObject({ kind });
+  });
+  it('a replacement beside a held slice, in a realm while the account has no computer anywhere, says so', async () => {
+    boot({ realm: R1 });
+    installTransport(fixtureTransport(setupFixtures('replacing', { full: true, servers: 'slice' })));
+    expect(await readSetupState()).toMatchObject({ kind: 'replacing', accountComputers: false });
+  });
+  it.each([
+    [true, true, 'rented', 'empty'],
+    [false, true, 'rented', 'unavailable'],
+    [undefined, true, 'rented', 'unavailable'],
+    [true, false, 'rented', 'unavailable'],
+    [true, true, 'returned', 'unavailable'],
+  ] as const)('checks shared placement %s, ready %s and rental %s independently of Free', async (shared_placement, is_ready, rental_status, kind) => {
+    boot({ realm: 'all' });
+    const pool = 'b'.repeat(24);
+    const server = { id: 'a'.repeat(24), name: 'Shared', rental_status, is_ready, shared_placement };
+    onFetch(c => isList(c) ? rows() : isGate(c) ? { status: 200, body: { statusCode: 200, message: 'Free-tier status retrieved', data: denied } }
+      : c.url.endsWith('/pools') ? gate([{ id: pool, server_count: 1 }])
+      : c.url.endsWith('/pools/' + pool) ? gate({ servers: [server] }) : noPaid(c));
+    expect(await readSetupState()).toMatchObject(kind === 'empty' ? { kind, freeSetup: false } : { kind });
+  });
+  it.each([false, true])('keeps the base claim with a ready=%s slice', async is_ready => {
+    boot({ realm: 'all' });
+    const base = { ...denied, ...allowed, has_free_server: true, claim_blocked_reason: 'already_claimed' };
+    const server = { id: 'a'.repeat(24), is_ready, computer_capacity: { used: 0, max: 1 } };
+    onFetch(c => isList(c) ? rows() : isGate(c) ? { status: 200, body: { statusCode: 200, message: 'OK', data: base } }
+      : c.url.endsWith('/servers') ? gate([{ status: 'active', is_free_tier: true, server }]) : noPaid(c));
+    expect(await readSetupState()).toMatchObject(is_ready ? { kind: 'empty', claimed: true } : { kind: 'owned', preparing: true, claimed: true });
+  });
+  it.each(['held', 'active'])('routes a denied account with a lapsed %s subscription to its servers', async state => {
+    boot({ realm: 'all' });
+    const sub = { state, paid_through: '2020-01-01T00:00:00.000Z', active_operation_id: null };
+    onFetch(c => isList(c) ? rows() : isGate(c) ? { status: 200, body: { statusCode: 200, message: 'OK', data: denied } }
+      : c.url.includes('/subserver-subscriptions') ? { status: 200, body: { data: [sub], total: 1, limit: 200, offset: 0 } } : noPaid(c));
+    expect(await readSetupState()).toMatchObject({ kind: 'owned' });
+  });
+  it.each([gate({ claim_blocked_reason: 'later_reason' }), { status: 503, body: {} }])('keeps a live rental usable when the status cannot be read', async answer => {
+    boot({ realm: 'all' });
+    onFetch(c => isList(c) ? rows() : isGate(c) ? answer : c.url.endsWith('/rentals')
+      ? gate([{ status: 'active', is_free_tier: false }]) : noPaid(c));
+    expect(await readSetupState()).toEqual({ kind: 'empty', freeSetup: false });
+  });
+  it('keeps the previous offer on an old server that ignores the opt-in query', async () => {
+    boot({ realm: 'all' });
+    installTransport(fixtureTransport(setupFixtures('empty', { old: true })));
+    expect(await readSetupState()).toEqual({ kind: 'empty', freeSetup: true });
+  });
+  it('stops following a refunded reservation without granting capacity', async () => {
+    boot({ realm: 'all' });
+    let state = 'pending';
+    const id = 'e'.repeat(24);
+    onFetch(c => isList(c) ? rows() : isGate(c) ? { status: 200, body: { statusCode: 200, message: 'Free-tier status retrieved', data: denied } }
+      : c.url.includes('/reservations?') ? { status: 200, body: { data: [{ id, state }], total: 1, limit: 200, offset: 0 } } : noPaid(c));
+    expect(await readSetupState()).toMatchObject({ kind: 'paidReserved' });
+    state = 'refunded';
+    expect(await readSetupState()).toMatchObject({ kind: 'unavailable' });
+  });
+  it('keeps the receipt for an invite that committed before the decision changed', () => {
+    const data = { unlocked: true, required: true, claim_blocked_reason: 'not_available', free_server_waiting: false, server: null, project: null, computer: null };
+    const receipt = { statusCode: 200, message: 'Invite code redeemed. The Free plan isn’t available right now.', data };
+    expect(redeemedWithoutServer(receipt)).toBe(true);
+    expect(redeemedWithoutServer({ ...receipt, statusCode: 403 })).toBe(false);
+    expect(redeemedWithoutServer({ ...receipt, data: { ...data, unlocked: false } })).toBe(false);
+  });
+  it('distinguishes policy from other refusals', () => {
+    expect(policyChanged({ status: 403, code: 'FREE_TIER_NOT_ELIGIBLE' })).toBe(true);
+    expect(policyChanged({ status: 403, code: 'INSUFFICIENT_PERMISSIONS' })).toBe(false);
+    expect(policyChanged({ status: 409, code: 'FREE_TIER_NOT_ELIGIBLE' })).toBe(false);
   });
 });

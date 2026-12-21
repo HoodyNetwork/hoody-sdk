@@ -2,7 +2,7 @@
 // yet is a note, not a failure; a console line is sent once, a refusal says why, and a line whose answer is not known is
 // held: never sent again, freed only by the person's Stop tracking, and filed under the VM's input lock, never the VM's
 // change lock that Stop and Power off use.
-import { act, render, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { act, fireEvent, render, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { heldChanges } from '@core';
 import kitStrings from '@kit/strings.en.json';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -144,6 +144,20 @@ describe('the Logs tab: a console line', () => {
     expect(sentLines).toEqual(['uname -a\n']);
     expect(await lineField()).toHaveValue('');
     await waitFor(() => expect(logReads.filter((r) => r === 'web-1/console').length).toBe(before + 1), WAIT);
+  });
+
+  it('an Enter that ends an input method\'s composition sends nothing; the next Enter sends the line once', async () => {
+    await renderPage(page, { state: 'logs-console', path: LOGS });
+    await screen.findByRole('figure', { name: logLabel('console') }, WAIT);
+    const f = await typeLine('ls');
+    fireEvent.keyDown(f, { key: 'Enter', isComposing: true });
+    // Safari ends a composition with keyCode 229 and no isComposing.
+    fireEvent.keyDown(f, { key: 'Enter', keyCode: 229 });
+    await new Promise((r) => setTimeout(r, 500));
+    expect(sentLines).toEqual([]);
+    expect(f).toHaveValue('ls');
+    fireEvent.keyDown(f, { key: 'Enter' });
+    await waitFor(() => expect(sentLines).toEqual(['ls\n']), WAIT);
   });
 
   it('a line typed while the last one was out stays in the field once that one is taken', async () => {

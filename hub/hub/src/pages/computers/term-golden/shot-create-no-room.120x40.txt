@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Get a computer                                                                       [× Close]
-▌Computers             │ One thing is in the way. The card below says what, and the way out.
- Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │                                                                                              █
- Email               3 │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐█
- Domains               │ │ (•) A new computer                         │ │ ( ) A copy of one of yours                 │█
- Board                 │ │     Debian 13, set up below.               │ │     Same files as the computer you pick.   │█
- Demo                  │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘█
- Vault                 │                                                                                              █
-                       │ ┌───────────────────────────────────────────────────────────────────────────────────────────┐█
-On atlas ▾             │ │ You get                                                                                   │█
- Programs              │ │ Debian 13                                                                                 │█
- Schedules             │ │ P                                                                                       █ │█
- Scripts               │ │ plucky-ruby-cobra                                                                         │█
- Logs                  │ │ Not ready yet: no server has room.                                                        │█
- Tunnels               │ └───────────────────────────────────────────────────────────────────────────────────────────┘█
- Notes                 │                                                                                              █
- AI                    │ ── Make it yours ────────────────────────────────────────────────────────────────────────────█
- VMs                   │                                                                                              █
-                       │ Name and colour                 │ plucky-ruby-cobra                    [Suggest another name]█
-                       │ Both are suggested for you.                                                                  █
-                       │ Keep them or choose your own.   (•) ██ Coral  ( ) ██ Turquoise  ( ) ██ Sky blue              █
-                       │                                 ( ) ██ Sage  ( ) ██ Cream  ( ) ██ Plum  ( ) ██ Mint          █
-                       │                                 ( ) ██ Sunflower                                             █
-                       │                                 Hex code                                                     █
-Account                │                                 │ #FF6B6B                      ████                          █
- Plans & Billing       │                                                                                              █
- Referrals             │ Where it runs                    ( ) SG n12 Singapore                                        █
- Keys and tokens       │ Computers on a server share          Full: no room for another computer.                     ▀
- API                   │ its cores, memory and disk.      ( ) DE fra-7 Frankfurt
- Notifications      26 │                                      Full: no room for another computer.
- Account               │                                  ( ) US ash-3 Ashburn
-                       │                                      Full: no room for another computer.
- + Rent servers        │                                 No room left
- Guide                 │                                 [+ Get a new server] Get more room
- Support             2 │
+▌Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
+ Email               3 │ │ (•) A new computer                         │ │ ( ) A copy of one of yours                 │
+ Domains               │ │     Start with Debian 13.                  │ │     Same files, on the same server.        │
+ Board                 │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘
+ Demo                  │
+ Vault                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │
+On atlas ▾             │ Name                            │ plucky-ruby-cobra   [Suggest another name]
+ Programs              │ Leave this blank to use the
+ Schedules             │ suggested name.
+ Scripts               │
+ Logs                  │ Colour                          (•) ██ Coral  ( ) ██ Turquoise  ( ) ██ Sky blue  ( ) ██ Sage
+ Tunnels               │                                 ( ) ██ Cream  ( ) ██ Plum  ( ) ██ Mint  ( ) ██ Sunflower
+ Notes                 │                                 Hex code
+ AI                    │                                 │ #FF6B6B                      ████
+ VMs                   │
+                       │ Where it runs                    ( ) SG Singapore · 16 vCPU · 64 GB RAM · 1 TB disk
+                       │ Computers on a server share          Swift Otter · Full: no room for another computer.
+                       │ its cores, memory and disk.      ( ) DE Frankfurt · 4 vCPU · 8 GB RAM · 80 GB disk
+                       │                                      Bright Lynx · Full: no room for another computer.
+                       │                                  ( ) US Ashburn · 4 vCPU · 8 GB RAM · 160 GB disk
+                       │                                      Vivid Hawk · Full: no room for another computer.
+Account                │                                 i No room left
+ Plans & Billing       │                                 [+ Get a new server] Get more room
+ Referrals             │
+ Keys and tokens       │ Project and realm               │ █ Home base ▾
+ API                   │ Project access rules apply.     [+ New project in this realm]
+ Notifications      26 │                                 Realm  █   Personal
+ Account               │                                        Added automatically
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │ ▸ More options  Software, startup, SSH key, realms, note and variables
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-hub.example.test       │ Get more room under Where it runs.                                     [Cancel]  Get computer
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+hub.example.test       │ Server space needed                                                    [Cancel]  Get computer
+ Page shortcuts paused

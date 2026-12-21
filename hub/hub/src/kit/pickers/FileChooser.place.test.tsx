@@ -2,7 +2,7 @@
 // why it stops at a narrower root), the side column names the top folder and the home folder by what they are, each step
 // of the path opens its folder (a deep path folds its middle steps into one menu), and the box takes an absolute path or
 // "~" as well as a filter. A one-place host answers from a small tree.
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useCallback, useMemo, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -140,6 +140,27 @@ describe('the box', () => {
     await userEvent.type(box(), '/{Enter}');
     expect(asked).toHaveBeenLastCalledWith({ computer: null, dir: '' });
     expect(current()).toBe('/');
+  });
+
+  it('a folder typed whole opens itself on Enter, never its only entry (home holds only ada)', async () => {
+    const asked = vi.fn();
+    render(<Host asked={asked} />);
+    await userEvent.type(box(), '/home/');
+    expect(rowNames()).toEqual(['ada']);
+    await userEvent.keyboard('{Enter}');
+    expect(asked).toHaveBeenLastCalledWith({ computer: null, dir: 'home/' });
+    expect(current()).toBe('home');
+    expect(rowNames()).toEqual(['ada']);
+  });
+
+  it('a held Enter in the box (a key repeat, which the field lets pass) never chooses the folder', async () => {
+    const chosen = vi.fn();
+    render(<Host onChoose={chosen} />);
+    await userEvent.click(box());
+    act(() => {
+      fireEvent.keyDown(box(), { key: 'Enter', code: 'Enter', repeat: true });
+    });
+    expect(chosen).not.toHaveBeenCalled();
   });
 
   it('an absolute path with no trailing "/" opens the folder it names on Enter', async () => {

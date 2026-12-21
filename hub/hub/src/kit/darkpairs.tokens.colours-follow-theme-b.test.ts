@@ -3,9 +3,12 @@
 // token a stylesheet reads resolves in every theme and highlight and changes in dark, and the only tokens that keep one
 // value in both themes are the ones in SAME_IN_BOTH, each with its reason. The listed parts are named below by the rule
 // and property that paint them, so a part whose fill stops following the theme, or moves, is noticed here.
+// A look's stylesheet (kit/themes/<name>.css, shell/looks.ts) is a tokens stylesheet too: it may write colours, and
+// every token a stylesheet reads must resolve and follow the theme under each look as under the default.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { DEFAULT, LOOK_NAMES, lookLabel, normSelector, THEME_FILES } from '../app/conformance/lookTokens';
 
 type Decl = { prop: string; value: string; at: string[]; sel: string[]; order: number };
 
@@ -170,7 +173,7 @@ type World = Map<string, string>;
  * The token scopes of a tokens stylesheet merged into one map per theme and highlight, in cascade order (specificity,
  * then source order): light :root, the highlight's :root[data-hx-hl], dark, and dark with the highlight.
  */
-function worlds(tokensCss: string, highlights: string[]): { theme: 'light' | 'dark'; hl: string; map: World }[] {
+function worlds(tokensCss: string, highlights: string[], look = DEFAULT): { theme: 'light' | 'dark'; hl: string; map: World }[] {
   const decls = declarations(tokensCss).filter((d) => d.prop.startsWith('--') && d.at.length === 0 && d.sel.length === 1);
   const out: { theme: 'light' | 'dark'; hl: string; map: World }[] = [];
   for (const theme of ['light', 'dark'] as const)
@@ -181,14 +184,15 @@ function worlds(tokensCss: string, highlights: string[]): { theme: 'light' | 'da
           -1,
           ...sel
             .split(',')
-            .map((s) => s.trim())
+            // single quotes, no quotes, spaces in the brackets: the same attribute test to the browser
+            .map((s) => normSelector(s))
             .map((s) => {
               const m = /^:root((?:\[[^\]]+\])*)$/.exec(s);
               if (!m) return -1;
               const attrs = [...m[1]!.matchAll(/\[([\w-]+)="([^"]*)"\]/g)].map((a) => [a[1]!, a[2]!] as const);
               const ok =
                 attrs.length === (m[1]!.match(/\[/g) ?? []).length &&
-                attrs.every(([k, val]) => (k === 'data-hx-theme' ? val === theme : k === 'data-hx-hl' ? val === hl : false));
+                attrs.every(([k, val]) => (k === 'data-hx-theme' ? val === theme : k === 'data-hx-hl' ? val === hl : k === 'data-hx-look' ? look !== DEFAULT && val === look : false));
               return ok ? attrs.length : -1;
             }),
         );
@@ -388,6 +392,8 @@ const SRC = join(import.meta.dirname, '..');
 const tokensCss = readFileSync(join(import.meta.dirname, 'tokens.css'), 'utf8');
 const HIGHLIGHTS = [...new Set([...tokensCss.matchAll(/data-hx-hl="([\w-]+)"/g)].map((m) => m[1]!))];
 const ALL = worlds(tokensCss, HIGHLIGHTS);
+/** Every look's worlds: tokens.css, then the look's own stylesheet (the default's are ALL). */
+const LOOK_WORLDS = LOOK_NAMES.map((look) => ({ look, all: look === DEFAULT ? ALL : worlds(`${tokensCss}\n${THEME_FILES.get(look)!}`, HIGHLIGHTS, look) }));
 const light = ALL.find((w) => w.theme === 'light' && w.hl === '')!.map;
 const follows = (name: string) => {
   const j = judge(`var(${name})`, ALL);
@@ -504,7 +510,9 @@ function cssFiles(dir: string): string[] {
 }
 const sheets = cssFiles(SRC)
   .map((p) => ({ file: relative(SRC, p), decls: declarations(readFileSync(p, 'utf8')) }))
-  .filter((s) => s.file !== 'kit/tokens.css');
+  // the token sheets: tokens.css, each look, and the conditions set again over the looks (kit/looks.after.css, a copy
+  // of tokens.css's own conditional blocks, held equal by app/conformance.looks.test.ts)
+  .filter((s) => s.file !== 'kit/tokens.css' && s.file !== 'kit/looks.after.css' && !/^kit\/themes\/[\w-]+\.css$/.test(s.file));
 const hxReads = (value: string): string[] => [...value.matchAll(/var\(\s*(--hx-[\w-]+)/g)].map((m) => m[1]!);
 const forcedAt = (d: Decl) => d.at.some((a) => /forced-colors\s*:\s*active/.test(a));
 
@@ -546,18 +554,20 @@ describe('colours follow the theme', () => {
     }
   });
 
-  it('every --hx-* token a stylesheet reads resolves in every theme and highlight and has a dark value, or is a named same-in-both token', () => {
-    const bad = sheets.flatMap((s) =>
-      [...new Set(s.decls.flatMap((d) => hxReads(d.value)))].flatMap((n) => {
-        const j = judge(`var(${n})`, ALL);
-        return [
-          ...j.problems.map((p) => `${s.file}: ${n}: ${p}`),
-          ...(j.same.length > 0 && !(n in SAME_IN_BOTH) ? [`${s.file}: ${n} is the same in light and dark (${light.get(n)})`] : []),
-        ];
-      }),
-    );
-    expect(bad).toEqual([]);
-  });
+  for (const { look, all } of LOOK_WORLDS)
+    it(lookLabel(look, 'every --hx-* token a stylesheet reads resolves in every theme and highlight and has a dark value, or is a named same-in-both token'), () => {
+      const lt = all.find((w) => w.theme === 'light' && w.hl === '')!.map;
+      const bad = sheets.flatMap((s) =>
+        [...new Set(s.decls.flatMap((d) => hxReads(d.value)))].flatMap((n) => {
+          const j = judge(`var(${n})`, all);
+          return [
+            ...j.problems.map((p) => `${s.file}: ${n}: ${p}`),
+            ...(j.same.length > 0 && !(n in SAME_IN_BOTH) ? [`${s.file}: ${n} is the same in light and dark (${lt.get(n)})`] : []),
+          ];
+        }),
+      );
+      expect(bad).toEqual([]);
+    });
 
   it('keeps the same-in-both list exact: each entry is the same in both themes, has a reason, and a reader', () => {
     // The realm colour classes (`.rc-<colour>` in tokens.css) are how pages read a realm swatch: they count as readers.
@@ -575,20 +585,21 @@ describe('colours follow the theme', () => {
     expect(judge('var(--hx-acc)', ALL).same).toEqual(['', ...HIGHLIGHTS]);
   });
 
-  it('paints every listed part with a value that resolves and turns dark', () => {
-    const bad: string[] = [];
-    for (const [part, rules] of Object.entries(SECTION_21B))
-      for (const [file, selector, prop, kind] of rules) {
-        const sheet = sheets.find((s) => s.file === file);
-        expect(sheet, `${part}: ${file} exists`).toBeDefined();
-        // the rule that paints the part at rest, as written last (a later rule of the same selector wins)
-        const base = sheet!.decls.filter((x) => x.at.length === 0 && x.sel.length === 1 && x.sel[0] === selector && x.prop === prop).pop();
-        expect(base, `${part}: ${file} ${selector} { ${prop} }`).toBeDefined();
-        expect(varCalls(base!.value).calls.length, `${part}: ${selector} ${prop} reads a token`).toBeGreaterThan(0);
-        bad.push(...partProblems(sheet!.decls, selector, prop, kind, ALL).map((x) => `${part}: ${x}`));
-      }
-    expect(bad).toEqual([]);
-  });
+  for (const { look, all } of LOOK_WORLDS)
+    it(lookLabel(look, 'paints every listed part with a value that resolves and turns dark'), () => {
+      const bad: string[] = [];
+      for (const [part, rules] of Object.entries(SECTION_21B))
+        for (const [file, selector, prop, kind] of rules) {
+          const sheet = sheets.find((s) => s.file === file);
+          expect(sheet, `${part}: ${file} exists`).toBeDefined();
+          // the rule that paints the part at rest, as written last (a later rule of the same selector wins)
+          const base = sheet!.decls.filter((x) => x.at.length === 0 && x.sel.length === 1 && x.sel[0] === selector && x.prop === prop).pop();
+          expect(base, `${part}: ${file} ${selector} { ${prop} }`).toBeDefined();
+          expect(varCalls(base!.value).calls.length, `${part}: ${selector} ${prop} reads a token`).toBeGreaterThan(0);
+          bad.push(...partProblems(sheet!.decls, selector, prop, kind, all).map((x) => `${part}: ${x}`));
+        }
+      expect(bad).toEqual([]);
+    });
 
   // The guards above, held to cases they must refuse: a check that stops refusing any of them is weaker.
   it('refuses the cases the guards exist for', () => {
@@ -638,6 +649,14 @@ describe('colours follow the theme', () => {
       ['mint'],
     );
     expect(grouped.find((w) => w.theme === 'light' && w.hl === 'mint')!.map.get('--hx-bg')).toBe('#0f0');
+    // A look's rules apply only under that look, after the theme rules of the same weight; the default never matches one
+    const looked = `:root { --hx-bg: #fff; } :root[data-hx-theme="dark"] { --hx-bg: #000; } :root[data-hx-look="x"] { --hx-bg: #eee; } :root[data-hx-look="x"][data-hx-theme="dark"] { --hx-bg: #111; }`;
+    expect(worlds(looked, [], 'x').map((w) => w.map.get('--hx-bg'))).toEqual(['#eee', '#111']);
+    expect(worlds(looked, []).map((w) => w.map.get('--hx-bg'))).toEqual(['#fff', '#000']);
+    expect(worlds(looked, [], 'y').map((w) => w.map.get('--hx-bg'))).toEqual(['#fff', '#000']);
+    // Single quotes or none are the same rule to the browser, so to the reader (the first form skipped them)
+    expect(worlds(looked.replace(/"/g, "'"), [], 'x').map((w) => w.map.get('--hx-bg'))).toEqual(['#eee', '#111']);
+    expect(worlds(looked.replace(/"/g, ''), [], 'x').map((w) => w.map.get('--hx-bg'))).toEqual(['#eee', '#111']);
     // A fill that changes in dark yet stays nearly white is refused; a dark fill passes
     const dk = fixture('--hx-well: #f4f4f4;').map((w) => (w.theme === 'dark' ? { ...w, map: new Map([...w.map, ['--hx-well', '#1c1c1c']]) } : w));
     expect(judge('color-mix(in srgb, white 99%, var(--hx-ink))', dk).same).toEqual([]);

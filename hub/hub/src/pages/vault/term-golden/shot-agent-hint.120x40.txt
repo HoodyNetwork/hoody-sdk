@@ -37,4 +37,4 @@ Account                │ List key names
  Support             2 │ ▸ What every prompt includes
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │ Skills in the Guide                                                          Hide on this page
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

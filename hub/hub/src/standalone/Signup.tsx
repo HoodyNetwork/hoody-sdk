@@ -418,7 +418,7 @@ export function useSignup({ enabled, active, onBack, onProvider, providerBusy = 
             />
           </div>
           {config !== null && config !== 'reading' && config.invite && (
-            <TextField label={t('up.invite')} value={invite} onChange={setInvite} spellCheck="false" description={t('up.inviteLead')} isDisabled={!enabled} />
+            <TextField label={t('up.invite')} value={invite} onChange={setInvite} spellCheck="false" description={t('up.inviteOptional')} isDisabled={!enabled} />
           )}
           {referralOpen ? (
             <TextField

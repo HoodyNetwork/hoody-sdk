@@ -10,7 +10,6 @@
   "token.title": "As configurações da conta ficam na própria conta",
   "token.body": "Entre na própria conta para ver ou alterar as opções de login e segurança.",
   "token.section": "Sessão de acesso compartilhado",
-  "token.signOut": "Sair",
   "loadFailed": "Falha ao carregar",
   "p.title": "Perfil",
   "p.email": "E-mail",

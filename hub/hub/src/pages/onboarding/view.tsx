@@ -1,3 +1,4 @@
+import { FreePlanAvailability } from '@kit';
 // Onboarding: a new account's setup page ("Getting started"). Home shares the arrival card.
 // this view only says what the reads proved (logic.ts stageOf / stepsOf) and offers the way out. It never traps: Skip
 // is always there, and when the computer runs the one accent button opens it. Setup sends nothing; a state that needs
@@ -183,7 +184,7 @@ export default function OnboardingPage() {
     : stage.kind === 'blocked' ? t('started') : t(`hero.${stage.kind}`);
   const description = stage.kind === 'unread'
     ? (errorInfo ? errorSentence(errorInfo) : t('now.unread'))
-    : reason ? t(`now.blocked.${reason}`)
+    : reason === 'invite' ? t('now.inviteOptional') : reason ? t(`now.blocked.${reason}`)
     : stage.kind === 'loading' ? null
     : statusOf(stage, t, shownName);
   const release = reason === 'held' && setup?.releaseAt ? t('wait.release', { time: formatDateTime(setup.releaseAt) }) : undefined;
@@ -216,30 +217,16 @@ export default function OnboardingPage() {
           <Row justify="between" wrap>
             <Heading>{name ? t('head.named', { name }) : t('head')}</Heading>
             {homeLink && !actionOnHome && <Link variant="nav" href={homeHref} iconEnd="arrow-right">
-              {blocked || settled || toComputer || stage.kind === 'shared' ? t('action.home') : t('action.skip')}
+              {stage.kind === 'choose' ? t('action.continueHome') : blocked || settled || toComputer || stage.kind === 'shared' ? t('action.home') : t('action.skip')}
             </Link>}
           </Row>
           {notice}
-          <Arrival stage={stage} polls={polls} scene={sceneFor(stage)} title={hero} description={description}>
+          {stage.kind === 'choose' ? <FreePlanAvailability mode={stage.mode} onRefresh={again} />
+            : stage.kind === 'unread' && reads.rows?.length === 0 ? <FreePlanAvailability mode="unknown" onRefresh={again} />
+            : <Arrival stage={stage} polls={polls} scene={sceneFor(stage)} title={hero} description={description}>
             {(place || longName || metaText) && (
               <Row gap={2} wrap align="center">
-                {place && (
-                  place.city ? (
-                    <CountryFlag code={place.flag}>
-                      {place.server ? (
-                        <InfoTip text={t('place.server', { server: place.server })} subject={place.city}>
-                          {place.city}
-                        </InfoTip>
-                      ) : (
-                        place.city
-                      )}
-                    </CountryFlag>
-                  ) : place.flag ? (
-                    <CountryFlag code={place.flag} />
-                  ) : place.server ? (
-                    <RowNote>{place.server}</RowNote>
-                  ) : null
-                )}
+                {place && <CountryFlag code={place.flag}>{[place.city, place.server].filter(Boolean).join(' · ')}</CountryFlag>}
                 {longName && (
                   <>
                     {place && <RowNote>·</RowNote>}
@@ -281,10 +268,11 @@ export default function OnboardingPage() {
                   <Link variant="nav" iconEnd="arrow-right" href={guideHref}>{t('action.guide')}</Link>
                 )
               )}
+              {invite && <FreePlanAvailability mode="choices" compact />}
               {choice && <div ref={choiceRef} data-tour-choice="">{choice.action}</div>}
               {statusActions}
             </Row>
-          </Arrival>
+          </Arrival>}
           {panel ? (
             <div data-tour-panel="" role="group" aria-label={panel.label}>
               <Stack>
@@ -388,7 +376,7 @@ function statusOf(stage: Stage, t: ReturnType<typeof useStrings<typeof strings>>
     case 'unknown':
       return t(`now.${stage.kind}`, { name: shownName });
     case 'blocked':
-      return t(`now.blocked.${stage.why}`);
+      return stage.why === 'invite' ? t('now.inviteOptional') : t(`now.blocked.${stage.why}`);
     // A paid plan's server: never the free server's words.
     case 'reserved':
       return t(stage.paid ? 'now.plan' : 'now.reserved');

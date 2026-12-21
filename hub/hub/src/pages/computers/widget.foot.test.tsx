@@ -27,6 +27,19 @@ describe('computers widget: the programs foot', () => {
     expect(link.contains(pill)).toBe(false);
   }, 30000);
 
+  it('a stopped computer: its programs are not read (its daemon answers nothing)', async () => {
+    const fjord = fixtureWorld.computers.find((c) => c.name === 'fjord')!;
+    const r = await renderPage(host, {});
+    await act(async () => { chooseComputer(fjord); });
+    await screen.findAllByText(fjord.name, undefined, { timeout: 8000 });
+    await act(async () => { await new Promise((res) => setTimeout(res, 500)); });
+    const read = r.queryClient.getQueryCache().getAll().filter((q) => {
+      const k = JSON.stringify(q.queryKey);
+      return k.includes('programs') && k.includes(fjord.id) && (q.state.dataUpdatedAt > 0 || q.state.errorUpdatedAt > 0 || q.state.fetchStatus !== 'idle');
+    });
+    expect(read).toEqual([]);
+  }, 30000);
+
   it('with the Programs page not shown, neither the link nor the pill shows', async () => {
     hidden.add('programs');
     const r = await renderPage(host, {});

@@ -279,4 +279,15 @@ describe("ReviewStrip: a model's words in the report", () => {
     render(<ReviewStrip b={block({ ...interrupted, status: 'findings_open', reason: 'spend_cap', counts: { ...zero, open: 1 }, findings: [interrupted.findings[0]] })} />);
     expect(screen.getByText(strings['review.reason.spend_cap'])).toBeTruthy();
   });
+
+  it('a requested review whose end could not be read says it no longer runs, with Check again and no Stop', () => {
+    const { source, stopReview, checkReview } = activeSource([]);
+    render(<ReviewStrip b={{ ...block(requested), lost: true }} source={source} />);
+    expect(screen.getByText(strings['review.lostRequested'])).toBeTruthy();
+    expect(screen.queryByRole('button', { name: strings['review.stop'] })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: strings['sv.checkAgain'] }));
+    expect(checkReview).toHaveBeenCalledTimes(1);
+    expect(stopReview).not.toHaveBeenCalled();
+  });
 });
+

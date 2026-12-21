@@ -409,7 +409,10 @@ export async function invalidateAfterChange(predicate: (q: Query) => boolean): P
   const cache = queryClient.getQueryCache();
   for (const q of cache.findAll({ predicate: (x) => predicate(x) && !x.isActive() && x.state.fetchStatus === 'fetching' && !flights.has(x.queryHash) })) {
     const off = cache.subscribe((e) => {
-      if (e.query !== q || q.state.fetchStatus === 'fetching') return;
+      if (e.query !== q) return;
+      // Removed while its load was out (a remove does not settle it): nothing left to invalidate, and nothing would end this listener.
+      if (e.type === 'removed') { off(); return; }
+      if (q.state.fetchStatus === 'fetching') return;
       off();
       queueMicrotask(() => { void queryClient.invalidateQueries({ queryKey: q.queryKey, exact: true }); });
     });
@@ -841,9 +844,13 @@ export function defineMutation<V = void, R = unknown>(route: Route<R, unknown>, 
      *  the current computer's reads. True when every re-read answered fresh, freed its change, and no change of
      *  the lock (any sender's) is still pending in a realm the current reads read. */
     async function readBackAllPending(): Promise<boolean> {
-      const own = pendingOf(base).filter((c) => c.by === sender);
+      // Only the changes the current reads read: one sent in another realm is never read here (readBackOne answers false
+      // for it), so it must not turn a proved Check again into false. Only another realm's: nothing is read, false.
+      const mine = pendingOf(base).filter((c) => c.by === sender);
+      const own = mine.filter((c) => readsRealm(r, c.realm, o.explicitRealm));
       const ok = own.length
         ? (await Promise.all(own.map((c) => readBackOne(c.scope, c.digest, c.target as Target | null, c.realm)))).every(Boolean)
+        : mine.length ? false
         : (await readBackFrom(snapshot().target)) !== null;
       return ok && !pendingOf(base).some((c) => readsRealm(r, c.realm, o.explicitRealm));
     }
@@ -1024,10 +1031,11 @@ export function defineMutation<V = void, R = unknown>(route: Route<R, unknown>, 
           ? await readBackOne(one.scope, one.digest, one.target as Target | null, one.realm, undefined, hold)
           : pendingOf(base).length || !last ? await readBackAllPending() : await readBackOne(last.scope, last.digest, last.target, last.realm);
         if (one) {
-          setState((!!last && isPending(last.scope, last.digest)) || pendingOf(base).some((c) => readsRealm(r, c.realm, o.explicitRealm)) ? 'pending' : 'read');
+          setState((!!last && readsRealm(r, last.realm, o.explicitRealm) && isPending(last.scope, last.digest)) || pendingOf(base).some((c) => readsRealm(r, c.realm, o.explicitRealm)) ? 'pending' : 'read');
           return ok;
         }
-        const still = (!!last && isPending(last.scope, last.digest)) || pendingOf(base).some((c) => readsRealm(r, c.realm, o.explicitRealm));
+        // A change of another realm is not this view's (as `pending` above reads it): it never keeps the band unknown here.
+        const still = (!!last && readsRealm(r, last.realm, o.explicitRealm) && isPending(last.scope, last.digest)) || pendingOf(base).some((c) => readsRealm(r, c.realm, o.explicitRealm));
         setState(still ? 'pending' : 'read');
         return ok && !still;
       }, []);

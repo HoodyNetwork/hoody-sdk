@@ -44,5 +44,13 @@
   "det.helper": "diminta oleh agen bantu “{{name}}”",
   "det.helperAnon": "diminta oleh agen bantu",
   "det.show": "Tampilkan",
-  "det.files": "Perubahan file"
+  "det.files": "Perubahan file",
+  "det.tab.reviews": "Tinjauan",
+  "det.reviews.reading": "Membaca tinjauan chat ini...",
+  "det.reviews.failed": "Gagal membaca tinjauan chat ini",
+  "det.reviews.none": "Belum ada tinjauan",
+  "det.reviews.kept": "Komputer menyimpan laporan dari 16 tinjauan terakhir chat ini.",
+  "det.reviews.asked": "Anda meminta tinjauan ini · selesai {{when}}",
+  "det.reviews.auto": "Tinjauan otomatis · selesai {{when}}",
+  "det.reviews.again": "Baca lagi"
 }

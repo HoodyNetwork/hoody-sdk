@@ -326,7 +326,7 @@
   "launch.title": "アプリを起動",
   "launch.close": "閉じる",
   "launch.also": "その他の取得元",
-  "launch.subtitle": "{{computer}}でプログラムを起動します。ウィンドウ、ターミナル、ブラウザーのタブのいずれかで開きます。",
+  "launch.subtitle": "{{computer}}でプログラムを起動します。",
   "launch.subtitleHere": "{{folder}}で実行します。",
   "launch.thisComputer": "このコンピューター",
   "launch.mode": "操作",

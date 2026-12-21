@@ -17,8 +17,8 @@ On atlas ▾             │  │ Bots
  Tunnels               │  │ Keyboard                Display
  Notes                 │  │ Look                    The computer's desktop, live, on any device.
  AI                    │                            Open  Add to Board  Docs
- VMs                   │
-                       │                            Files
+ VMs                   │   [j] [k] move between
+                       │   sections                 Files
                        │                            Browse, edit and download what is on disk.                        █
                        │                            Open  Add to Board  Docs                                          █
                        │                                                                                              ▀

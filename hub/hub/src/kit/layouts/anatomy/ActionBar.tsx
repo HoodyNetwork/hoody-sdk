@@ -175,18 +175,23 @@ export function ActionBar({ label, size = 'md', withoutPrimary, ...actions }: Ac
   // The fold reads the `content` container the bar sits in, as the kit's `@container content` rules beside it do (the AI
   // tab's main region beside its rail, not the whole page region).
   const [anchor, narrow] = useContentNarrow(FOLD_BELOW);
+  const { primary, shown, menu } = splitActions(actions, narrow, withoutPrimary);
+  const drawn = withoutPrimary ? undefined : primary;
+  // An action that turns disabled (its press started a send) is drawn as a ReasonButton, a new element: the focus
+  // follows it there, as InlineActions' does. Only to the same action: one that left the bar is the Section's to follow.
+  const follow = useFocusFollow(actionShape([...shown, drawn]), true);
+  const followRoot = follow.root;
   const bar = useCallback(
     (el: HTMLDivElement | null) => {
       markElement(el);
       anchor(el);
+      followRoot.current = el;
     },
-    [anchor],
+    [anchor, followRoot],
   );
-  const { primary, shown, menu } = splitActions(actions, narrow, withoutPrimary);
-  const drawn = withoutPrimary ? undefined : primary;
   if (!drawn && shown.length === 0 && menu.length === 0) return null;
   return (
-    <div ref={bar} role="group" aria-label={label} className={s.bar} data-hub-action-group="" data-size={size}>
+    <div ref={bar} onFocus={follow.onFocus} onBlur={follow.onBlur} role="group" aria-label={label} className={s.bar} data-hub-action-group="" data-size={size}>
       {shown.map((a) => (
         <ActionControl key={a.id} action={a} variant="secondary" size={size} />
       ))}

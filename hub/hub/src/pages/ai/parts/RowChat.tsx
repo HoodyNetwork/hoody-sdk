@@ -17,6 +17,7 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { agent, type Target } from '@core';
 import { useStrings, type FaqItem, type RowActionEntry } from '@kit';
+import { liveTarget } from '../liveTarget';
 import { attemptKey, closeAttempts, type ChatId, type CloseAttempts } from './closeAttempts';
 import { CloseDialog } from './CloseDialog';
 import { DeleteDialog, type DeletedHow } from './DeleteDialog';
@@ -92,7 +93,7 @@ export function useRowChat({ faqItem, faqLabel, ...o }: RowChatOptions): RowChat
     const id: ChatId = { computer: at.handle, realm: row.realm, sid: row.sid, target: tid };
     // The same key ConvMenu builds for this chat and target.
     const chat = { key: attemptKey(id), ...id };
-    const open = (kind: Active['kind']) => () => setActive({ kind, chat, row, scope: at.scope, title: row.title, calls: apiFor ? apiFor(at.target) : agent.sessionApi(at.target), open: true });
+    const open = (kind: Active['kind']) => () => setActive({ kind, chat, row, scope: at.scope, title: row.title, calls: apiFor ? apiFor(at.target) : agent.sessionApi(liveTarget(at.target)), open: true });
     return [
       { id: 'rename', label: t('menu.rename'), icon: 'pen', opens: true, onAction: open('rename') },
       { id: 'close', label: t('menu.close'), icon: 'x', opens: true, onAction: open('close') },

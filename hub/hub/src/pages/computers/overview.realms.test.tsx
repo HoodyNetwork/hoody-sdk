@@ -149,7 +149,7 @@ describe('Overview: sections', () => {
     const sw = within(status).getByRole('switch', { name: strings['usage.show'] });
     expect(sw.closest('header')).toBeNull();
     expect(within(status).getByText(strings['usage.off'])).toBeInTheDocument();
-    expect(within(status).getByText(interpolate(strings['usage.shared'], { server: 'n12' }))).toBeVisible();
+    expect(within(status).getByText(interpolate(strings['usage.shared'], { server: 'Swift Otter' }))).toBeVisible();
   }, 40000);
 
   it('the other pages are rows of "On <name>" after Open on, with counts for the tabs; never a loose "Also:" line', async () => {
@@ -188,10 +188,10 @@ describe('Overview: sections', () => {
     await renderPage(page, { path: '/computers?sel=atlas.00a1' });
     const h = await screen.findByRole('heading', { name: 'atlas', level: 2 }, { timeout: 8000 });
     const titleLine = h.parentElement as HTMLElement;
-    expect(within(titleLine).queryByText('n12')).toBeNull();
+    expect(within(titleLine).queryByText('Swift Otter')).toBeNull();
     expect(within(titleLine).queryByText(strings['current.chip'])).toBeNull();
     const header = h.closest('header') ?? (titleLine.parentElement as HTMLElement);
     expect(within(header).getByText(strings['current.label'])).toBeInTheDocument();
-    expect(within(header).getByText('n12')).toBeInTheDocument();
+    expect(within(header).getByText('Swift Otter')).toBeInTheDocument();
   }, 40000);
 });

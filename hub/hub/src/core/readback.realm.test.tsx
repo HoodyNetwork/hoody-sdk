@@ -120,6 +120,51 @@ describe('coreSource readBack: only a string hold limits it', () => {
   }
   it('an event handed in by a bare handler is a bare read-back: every own change is read back', async () => { await bareWith({ type: 'press' }); });
   it('a hold that is not a string is a bare read-back too', async () => { await bareWith({ hold: 7 }); });
+  // Check again in R1 with an own hold left in R2 (never read here): true once R1's own hold is proved.
+  it('a bare readBack() in one realm answers true once that realm\'s holds are proved; an own hold of another realm does not count', async () => {
+    const id = ++n;
+    const status = defineRoute<{ on: boolean }>({ method: 'GET', path: `/rr2s/${id}/status`, scope: 'agent' });
+    const flip = defineRoute<unknown, { on: boolean }>({ method: 'POST', path: `/rr2s/${id}/flip`, scope: 'agent', body: ['on'], idem: true });
+    const lock = `rr2.s${id}`;
+    const src = coreSource('rr2s-' + id, {
+      reads: { status: { route: status, input: (p: { realm?: string } | undefined) => (p?.realm ? { realm: p.realm } : {}) } },
+      changes: { flip: { route: flip, lock, input: (v: Vars) => ({ realm: v.realm, body: { on: true } }), lockKey: (v: Vars) => ({ realm: v.realm }), reads: ['status'], proves: on } },
+    });
+    let last!: SourceMutation<unknown, Vars>;
+    function Probe() { src.useQueries('status', [{ realm: R1 }]); last = src.useMutation<unknown, Vars>('flip'); return null; }
+    await act(async () => { setRealm(R2); });
+    render(<Probe />, { wrapper: wrap });
+    await act(async () => { await flush(); });
+    await act(async () => { await last.mutateAsync({ realm: R2 }); await flush(); });
+    await act(async () => { setRealm(R1); await flush(); });
+    await act(async () => { await last.mutateAsync({ realm: R1 }); await flush(); });
+    expect(holdsOf(lock)).toHaveLength(2);
+    applied = true;
+    let ok!: boolean;
+    await act(async () => { ok = await last.readBack(); await flush(); });
+    expect(holdsOf(lock).map((h) => (h.identity as Vars).realm)).toEqual([R2]);
+    expect(ok, 'an own hold of another realm made a proved Check again false').toBe(true);
+  });
+});
+
+describe('defineMutation hook: a bare readBack() counts only the realm it reads', () => {
+  it('true once the shown realm\'s own hold is proved; an own hold of another realm (and this mount\'s last send there) does not count', async () => {
+    const { read, m, lock } = hookDef();
+    await act(async () => { setRealm(R1); });
+    const hook = mountHook(read, m, [{ realm: R1 }]);
+    await act(async () => { await flush(); });
+    await act(async () => { await hook().run({ realm: R1 }); await flush(); });
+    await act(async () => { setRealm(R2); await flush(); });
+    await act(async () => { await hook().run({ realm: R2 }); await flush(); });
+    await act(async () => { setRealm(R1); await flush(); });
+    expect(holdsOf(lock)).toHaveLength(2);
+    applied = true;
+    let ok!: boolean;
+    await act(async () => { ok = await hook().readBack(); await flush(); });
+    expect(holdsOf(lock).map((h) => (h.identity as Vars).realm)).toEqual([R2]);
+    expect(ok, 'an own hold of another realm made a proved Check again false').toBe(true);
+    expect(hook().outcome).toBe('read');
+  });
 });
 
 describe('defineQuery read-back re-reads only the reads that can show the change\'s realm', () => {

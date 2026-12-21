@@ -3,22 +3,22 @@
  Computers             │  Publish an app from your device through atlas, or give atlas access to a
  Files                 │  service on your device.
  Bots                  │
- Email               3 │
- Domains               │  · Not allowed
- Board                 │    This computer's access settings keep the Hub from reading its programs.
+ Email               3 │  !  Not allowed                                                  Open access settings  Details
+ Domains               │     This computer's access settings keep the Hub from reading
+ Board                 │     its programs.
  Demo                  │
- Vault                 │    [Open access settings]
+ Vault                 │
+                       │  Questions
+On atlas ▾             │  ▸ What is a tunnel for?
+ Programs              │  ▸ Should I publish my app or give my Hoody computer private access to a service?
+ Schedules             │  ▸ Which port on the computer should I use?
+ Scripts               │  ▸ Which ports does the Hub warn about?
+ Logs                  │  ▸ When do I tick the password box?
+▌Tunnels               │  ▸ Why did my tunnel fail to open?
+ Notes                 │  ▸ Why doesn't a web address load?
+ AI                    │  ▸ What does "Reconnecting or closing" mean?
+ VMs                   │
                        │
-On atlas ▾             │
- Programs              │  Questions
- Schedules             │  ▸ What is a tunnel for?
- Scripts               │  ▸ Should I publish my app or give my Hoody computer private access to a service?
- Logs                  │  ▸ Which port on the computer should I use?
-▌Tunnels               │  ▸ Which ports does the Hub warn about?
- Notes                 │  ▸ When do I tick the password box?
- AI                    │  ▸ Why did my tunnel fail to open?
- VMs                   │  ▸ Why doesn't a web address load?
-                       │  ▸ What does "Reconnecting or closing" mean?
                        │
                        │
                        │

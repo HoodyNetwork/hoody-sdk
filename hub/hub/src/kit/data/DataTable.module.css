@@ -16,8 +16,19 @@
   --focus-ring: 0 0 0 2px var(--ring-gap), 0 0 0 4px var(--hx-focus); /* again with the gap: see kit/tokens.css Focus */
 
   border: var(--bw) solid var(--hx-panel-line);
-  border-radius: var(--r-0);
+  border-radius: var(--r-card);
   background: var(--hx-card);
+}
+
+/* A rounded frame clips at its border: the square head row, the refresh bar and a hovered last row stay inside the
+   round corner. A cut frame (data-table-cut) clips by its shape, a clip-path that keeps the edge line on its border
+   (--table-cut-shape, CardEdge.module.css); a frame with no cut (a rail, a table in a card) draws its own CSS border and
+   clips here, inside that border (no clip margin: an opaque head row, group row, refresh bar or card row never paints
+   over the border's curve; the last row's corners are rounded to fit inside it). A square frame clips nothing, as
+   ever (--card-clip: visible in tokens.css); the header stays sticky (clip is no scroller). :where keeps the weight
+   of .framed alone. */
+.framed:where(:not([data-table-cut])) {
+  overflow: var(--card-clip);
 }
 
 /* A framed fill table (not a rail) takes the room its region gives it, but never more than its rows: the frame ends
@@ -951,6 +962,37 @@ button.tbWords {
     inset 0 var(--bw-2) 0 var(--hx-focus),
     inset 0 calc(var(--bw-2) * -1) 0 var(--hx-focus),
     inset calc(var(--bw-2) * -1) 0 0 var(--hx-focus);
+}
+
+/* A rounded frame's last row, with nothing under it in the frame: its end cells round with the frame's corner, inside
+   its border (--r-card less the border), so a focused row's inset ring, a selected row's fill and its mark bar follow
+   the curve rather than being cut by the frame's clip. A cut corner keeps its slant and no radius. A square frame
+   rounds nothing: 0, as ever. A frame in a flush body is squared by the card (Layouts.module.css), so it is left to
+   the rule below. */
+.framed:not(:global([data-flush] *), :has(> .footer)) .table:not(.cards, .icons) .tr:last-child > td:first-child {
+  border-end-start-radius: max(0px, var(--r-card) - var(--bw));
+}
+
+.framed:not(:global([data-flush] *), :has(> .footer)) .table:not(.cards, .icons) .tr:last-child > td:last-child {
+  border-end-end-radius: max(0px, var(--r-card) - var(--bw));
+}
+
+.framed[data-table-cut]:not(:global([data-flush] *), :has(> .footer)) .table:not(.cards, .icons) .tr:last-child > td:last-child {
+  border-end-end-radius: max(0px, var(--r-card) - var(--bw) - var(--table-cut) * 1000);
+}
+
+/* A table, framed or bare, that ends a flush body: its last row sits in the card's bottom corners when that body ends
+   a rounded card, which clips there (Layouts.module.css sets --flush-end-r on such a body: --r-card less the card's
+   border). Its end cells round by it, so a focused row's ring follows the card's curve. Anywhere else (a body with
+   more under the table, a square look) the radius is 0, as ever. */
+:global([data-flush]) > .wrap:last-child:not(:has(> .footer)) .table:not(.cards, .icons) .tr:last-child > td:first-child,
+:global([data-flush]) > :last-child > .wrap:last-child:not(:has(> .footer)) .table:not(.cards, .icons) .tr:last-child > td:first-child {
+  border-end-start-radius: var(--flush-end-r, 0);
+}
+
+:global([data-flush]) > .wrap:last-child:not(:has(> .footer)) .table:not(.cards, .icons) .tr:last-child > td:last-child,
+:global([data-flush]) > :last-child > .wrap:last-child:not(:has(> .footer)) .table:not(.cards, .icons) .tr:last-child > td:last-child {
+  border-end-end-radius: var(--flush-end-r, 0);
 }
 
 /* A dense row holds its own small controls, which may be as tall as the row. The cell gives them all of it: the

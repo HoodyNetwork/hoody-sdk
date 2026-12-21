@@ -7,7 +7,12 @@ import { SectionMenuList, useContainerNarrow } from '@kit';
 import { Box } from '@term/prim';
 import type * as Web from './IndexList';
 
+export const STRIP_BELOW_PX: typeof Web.STRIP_BELOW_PX = 760;
+
+/** The same pane question as the list below, so the items drop their icons and chevrons exactly when the list wraps. */
+export const useIndexStrip: typeof Web.useIndexStrip = () => useContainerNarrow(STRIP_BELOW_PX);
+
 export const IndexList: typeof Web.IndexList = ({ children }) => {
-  const strip = useContainerNarrow(760);
+  const strip = useContainerNarrow(STRIP_BELOW_PX);
   return strip ? <Box dir="row" wrap shrink={0}>{children}</Box> : <SectionMenuList>{children}</SectionMenuList>;
 };

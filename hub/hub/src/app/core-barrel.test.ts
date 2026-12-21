@@ -59,8 +59,8 @@ describe('@core by mode', () => {
   });
 
   it('the live barrel (the terminal ship build\'s @core) offers no fixture name and imports no fixture module', () => {
-    expect(LIVE_EXPORTS).not.toMatch(/from '\.\/(world|fixtures|fixture-boot|run-open\/fixtureKits)'/);
-    for (const name of ['fixtureWorld', 'bootFixtureCore', 'WORLD_NOW', 'lifecycleFixtures', 'coreFixtures', 'runOpenFixture', 'fixtureSession'])
+    expect(LIVE_EXPORTS).not.toMatch(/from '\.\/(world|fixtures|fixture-boot|run-open\/fixtureKits|listing-facts\.samples)'/);
+    for (const name of ['fixtureWorld', 'bootFixtureCore', 'WORLD_NOW', 'lifecycleFixtures', 'coreFixtures', 'runOpenFixture', 'fixtureSession', 'SAMPLE_FACTS'])
       expect(LIVE_EXPORTS).not.toMatch(new RegExp(`\\b${name}\\b`));
   });
 });

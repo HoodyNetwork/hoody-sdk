@@ -2,11 +2,11 @@
  Plans & Billing            ! Wallet $42.50  Low · 1 unpaid server  [Add funds]
  Your computers run on a server. A larger plan lets you run more of them
  or give each one more power.
-  Plans   Bare metal   Wallet & usage
+  Plans   Bare metal   Wallet & usage   Documents
  ━━━━━━━───────────────────────────────────────────────────────────────────────
  │ ✗ Your account is suspended.                                 [Check status]
  │   Purchases and payments are off until it is reinstated.
- (•) Buy a new server  ( ) Upgrade a server 2                                 █
+ (•) Buy a new server  ( ) Upgrade a server 2  Manage servers and renewals    █
 
  ┌───────────────────────────────────────────────────────────────────────────┐
  │ Shared server · 2 on this plan                                            │

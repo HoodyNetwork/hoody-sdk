@@ -8,7 +8,8 @@
 //
 // A toast never takes the focus by itself. F6 enters the stack (the web's landmark key): Tab then moves between its
 // buttons (Details, the action, ×), Enter presses, Esc or F6 leaves and the focus is back where it was. The stack's top
-// toast's frame says "F6" in its top border while toasts show, so the key is found (no row of its own over the page). The mouse presses any button directly.
+// toast's frame says "F6" in its top border while toasts show, so the key is found (no row of its own over the page);
+// inside the stack it names the keys there ("Tab move · Esc or F6 back", from strings.en.json). The mouse presses any button directly.
 //
 // Placement starts from the web's rule (toastPlacement, Toast.place.ts): the stack lifts above the controls of an open
 // dialog or drawer that sit in its column, never higher than half the screen, else the top edge. In the terminal a
@@ -143,12 +144,16 @@ function ToastItem({ toast, queue, timed, hint }: { toast: Queued; queue: QueueL
 
 /** The toast stack; the shell renders it once. */
 export const Toaster: typeof Web.Toaster = () => {
+  const ts = useStrings(stateStrings);
   const shown = useVisible(toastQueue());
   const { width: cols, height: rows } = useTerminalSize();
   const [entered, setEntered] = useState(false);
   const [hover, setHover] = useState(false);
   const any = shown.length > 0;
   if (entered && !any) setEntered(false);
+  // The pointer's leave never comes for a stack that is gone (the engine tells only a node that still exists): with no
+  // toast left, it is not over the stack, so the next timed toasts are not held.
+  if (hover && !any) setHover(false);
   const keys = useEnteredKeys(entered && any, () => setEntered(false));
   useGlobalKey((k) => {
     if (k.name !== 'f6') return false;
@@ -202,7 +207,7 @@ export const Toaster: typeof Web.Toaster = () => {
         raw={{ onMouseOver: () => setHover(true), onMouseOut: () => setHover(false) }}
       >
         {/* Newest at the bottom, nearest the corner (the web's column-reverse). */}
-        {keys.wrap([...shown].reverse().map((toast, i) => <ToastItem key={toast.key} toast={toast} queue={toastQueue()} timed {...(i === 0 ? { hint: entered ? 'Esc / F6 leave' : 'F6' } : {})} />))}
+        {keys.wrap([...shown].reverse().map((toast, i) => <ToastItem key={toast.key} toast={toast} queue={toastQueue()} timed {...(i === 0 ? { hint: ts(entered ? 'toast.hint.inside' : 'toast.hint.enter') } : {})} />))}
       </Box>
     </Above>
   );

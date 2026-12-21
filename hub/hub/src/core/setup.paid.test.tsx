@@ -9,7 +9,7 @@ import { boot, calls, onFetch, R1, type Call, type Reply } from './test/env';
 afterEach(() => { resetSetup(); });
 
 const isList = (c: Call) => c.url.includes('/computers?');
-const isGate = (c: Call) => c.url.endsWith('/users/me/free-tier-status');
+const isGate = (c: Call) => c.url.endsWith('/users/me/free-tier-status?eligibility=full');
 const isSubs = (c: Call) => c.url.includes('/subserver-subscriptions');
 const isRentals = (c: Call) => c.url.endsWith('/rentals');
 const empty = { status: 200, body: { data: { computers: [] } } };
@@ -59,7 +59,8 @@ describe('readSetupState with a paid plan', () => {
   it('a plan being set up, in a realm while the account has no computer anywhere: paidSetup', async () => {
     boot({ realm: R1 });
     answers(subs(settingUp), rentals(), checkWaiting);
-    expect(await readSetupState()).toEqual({ kind: 'paidSetup' });
+    // The account-wide emptiness rides along, so a named realm's empty page shows the setup guidance.
+    expect(await readSetupState()).toEqual({ kind: 'paidSetup', accountComputers: false });
   });
   it('a live plan beside one being set up: empty (the live one takes a computer now)', async () => {
     boot({ realm: 'all' });

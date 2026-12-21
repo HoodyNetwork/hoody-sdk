@@ -8,7 +8,7 @@
                                                                               █
   ── Access by link ───────────────────────────────────────────────────────── █
                                                                               █
-    Bot address ● Link on                                    ⧉ Copy address   █
+    Bot address ● Online                                     ⧉ Copy address   █
     https://chief-shop-bot.hoody.bot                                          ▀
     Your link is live. If it showed "Bot not found" earlier, try again in a
     minute.

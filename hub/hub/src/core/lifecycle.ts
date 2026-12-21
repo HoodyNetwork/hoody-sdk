@@ -201,6 +201,8 @@ export type BootResult =
   | { state: 'failed'; error: HubError }
   | { state: 'leaving' };
 
+let operatorBoot = false;
+
 /** First boot: identity, realm, watchers. */
 export function initLive(): void {
   hookPurge();
@@ -209,7 +211,7 @@ export function initLive(): void {
   const tr = tokenRealmOf(pg);
   initCore({ page: pg, tokenRealm: tr });
   if (pg && pg.kind === 'token' && tr) pin(tr);
-  initRealm();
+  if (!operatorBoot) initRealm();
   setBannedHandler(suspend);
   setTokenRefusal(pg && pg.kind === 'token' ? tokenRefused : null);
   if (!watching) { watching = true; hostEnv().onExternalChange((_area, key) => { onStorage(key); }); }
@@ -573,6 +575,7 @@ export async function signOutForgettingAsks(
 
 /** The lifecycle back to its boot state (session disposal, dispose.ts; tests). */
 export function resetLifecycle(): void {
+  operatorBoot = false;
   sessionEpoch++;
   if (logoutTimer !== null) { clearTimeout(logoutTimer); logoutTimer = null; }
   leaving = false;

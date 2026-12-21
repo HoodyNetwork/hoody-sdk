@@ -36,9 +36,12 @@ function Running({ b, r, source }: { b: ReviewBlock; r: agent.ReviewProgress; so
   const time = useElapsedWords();
   const now = useNow(b.since !== undefined && !b.lost);
   if (b.lost) return (
-    <div className={s.strip} data-review="lost" role="group" aria-label={t('review.label')}>
+    <div className={s.strip} data-review="lost" role="group" aria-label={t(r.requested ? 'review.labelRequested' : 'review.label')}>
       <span className={s.mark}><Icon name="info" size="sm" /></span>
-      <div className={s.body}><div className={s.head}><span className={s.words}>{t('review.lost')}</span></div></div>
+      <div className={s.body}>
+        <div className={s.head}><span className={s.words}>{t(r.requested ? 'review.lostRequested' : 'review.lost')}</span></div>
+        {r.requested && source && isActive(source) && source.checkReview && <TextButton onPress={() => source.checkReview?.()}>{t('sv.checkAgain')}</TextButton>}
+      </div>
     </div>
   );
   const round = roundLine(r);

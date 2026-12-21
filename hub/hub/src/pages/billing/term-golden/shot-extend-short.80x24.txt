@@ -1,24 +1,24 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Plans & Billing            ! Wallet $12.00  Low · 1 unpaid server   Add funds
- See what’s due, pay for your servers and track Free AI.
-  Plans   Bare metal   Wallet & usage
+ Manage your servers, check your balance and track AI usage.
+  Plans   Bare metal   Wallet & usage   Documents
  ────┌────────────────────────────────────────────────────────────────────┐────
- │ ✗ │ Extend n12                                                   Esc × │ow]
+ │ ✗ │ Extend Swift Otter                                           Esc × │ow]
  ┌───│ ────────────────────────────────────────────────────────────────── │──┐█
  │   │                                                                  █ │  │█
- │   │   Server                                         Maximum charge  █ │  │█
- │   │   n12                                            $35.00          █ │  │
+ │   │   Server                                         Maximum charge  █ │  │▀
+ │   │   Swift Otter                                    $35.00          █ │  │
  │   │   Rental ends: Nov 12, 2026                                      █ │  │
  │   │                                                                  █ │  │
  │   │                                                                  █ │  │
  │   │ (•) 30 days                                                      █ │  │
  │   │     $35.00 · until Dec 12, 2026                                  █ │  │
  │   │ ( ) 90 days                                                      █ │  │
- │   │     $99.00 · until Feb 10, 2027                                  █ │  │
- └───│                                                                  ▀ │  │
-     │ New end date                                         Dec 12, 2026  │──┘
-     │ Charged now, at most                                     $35.00 ⓘ  │
- ┌───│                                                                    │──┐
- │  G│                                           [Close]   Extend rental  │  │
- │ Cl└────────────────────────────────────────────────────────────────────┘  │
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ │   │     $99.00 · until Feb 10, 2027                                  █ │──┘
+ └───│                                                                  ▀ │
+     │ New end date                                         Dec 12, 2026  │
+ ┌───│ Charged now, at most                                     $35.00 ⓘ  │──┐
+ │  G│                                                                    │  │
+ │ Cl│                                           [Close]   Extend rental  │  │
+ │ [C└────────────────────────────────────────────────────────────────────┘  │
+ Page shortcuts paused

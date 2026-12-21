@@ -1,24 +1,24 @@
  Get a computer                                                       [× Close]
- It's ready to go. Press Get computer, or make it yours first.
  ──────────────────────────────────────────────────────────────────────────────
  ┌────────────────────────────────────┐ ┌────────────────────────────────────┐█
  │ (•) A new computer                 │ │ ( ) A copy of one of yours         │█
- │     Debian 13, set up below.       │ │     Same files as the computer you │█
- │                                    │ │     pick.                          │█
+ │     Start with Debian 13.          │ │     Same files, on the same        │█
+ │                                    │ │     server.                        │█
  └────────────────────────────────────┘ └────────────────────────────────────┘█
                                                                               █
- ┌───────────────────────────────────────────────────────────────────────────┐█
- │ You get                                                                   │▀
- │ Debian 13                                                                 │
- │ P                                                                       █ │
- │ plucky-ruby-cobra                                                         │
- │ DE A new computer on fra-7, Frankfurt.                                    │
- │ vCPU 4                                                                    │
- │ RAM 8 GB                                                                  │
- │ disk 80 GB                                                                │
- │ The server's size. Computers on a server share its cores, memory and      │
- │ disk.                                                                     │
- │ Comes with Terminal Desktop Files Browser AI agent                        │
- │ Programs with their own links Developer tools Hoody AI                    │
+ ─────────────────────────────────────────────────────────────────────────────█
+                                                                              █
+ Name                            │ plucky-ruby-cobra   [Suggest another name]
+ Leave this blank to use the
+ suggested name.
+
+ Colour                          (•) ██ Coral  ( ) ██ Turquoise
+                                 ( ) ██ Sky blue  ( ) ██ Sage  ( ) ██ Cream
+                                 ( ) ██ Plum  ( ) ██ Mint  ( ) ██ Sunflower
+                                 Hex code
+                                 │ #FF6B6B                      ████
+
+ Where it runs                    (•) DE Frankfurt · 4 vCPU · 8 GB RAM · 80 G…
+ Computers on a server share          Bright Lynx
  ──────────────────────────────────────────────────────────────────────────────
                                                         [Cancel]  Get computer

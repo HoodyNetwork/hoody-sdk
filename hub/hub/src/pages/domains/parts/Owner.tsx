@@ -15,7 +15,7 @@
 // shown. Turning it off sends a security email. A change whose answer was lost is held (Check again reads the domain).
 import {
   Band, Button, Checkbox, ChoiceCards, CountryFlag, Drawer, EmptyState, Facts, Form, FormSection, HeldBand, PageLinkTo, SecretInput, Select, Stack, StatusPill, SubSection, Switch,
-  TextField, formatDate, hubLocale, useDrawerParam, useStrings, useWipeOn, type Tone,
+  TextField, hubLocale, useDrawerParam, useStrings, useWipeOn, type Tone,
 } from '@kit';
 import { sendProved } from '@core';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -26,7 +26,7 @@ import {
   addressChanges, addressFields, contactProblems, registrantShows, tldFor, type ContactField, type ContactFields, type Domain, type RegistrantAnswer, type RegistrantChange, type Verification, type WhoisPrivacy,
 } from '../logic';
 import strings from '../strings.en.json';
-import { RefusalBand, VERIFY_TONE, heldFor, ofDomain, useRefusal, verifyBand, type T } from './common';
+import { RefusalBand, VERIFY_TONE, formatDay, heldFor, ofDomain, useRefusal, verifyBand, type T } from './common';
 import { PhoneField } from './ContactForm';
 
 /** Owner-email states in which the address is where the confirmation went (else it is the address on record). */
@@ -103,7 +103,7 @@ export function OwnerSection({ d, unset }: { d: Domain; unset: string }) {
           { label: t('verify.status'), value: v.status === null ? unset : <StatusPill plain dot tone={VERIFY_TONE[v.status] as Tone}>{t(`verify.${v.status}`)}</StatusPill> },
           // The top owner-email band gives the masked recipient, and the deadline while it is still ahead; a paused
           // domain's band names no date, so the deadline stays here.
-          ...(v.deadlineAt && (!verifyShown || v.status === 'suspended') ? [{ label: t('verify.deadline'), value: formatDate(v.deadlineAt) }] : []),
+          ...(v.deadlineAt && (!verifyShown || v.status === 'suspended') ? [{ label: t('verify.deadline'), value: formatDay(v.deadlineAt) }] : []),
           ...(v.emailMasked && (!verifyShown || !SENT_STATES.has(v.status)) ? [{ label: SENT_STATES.has(v.status) ? t('verify.sentTo') : t('verify.onRecord'), value: v.emailMasked }] : []),
           ...country,
         ];
@@ -323,7 +323,8 @@ function AddressDrawer({ d, write, onClose, onConfirming, onApplied }: {
   const onField = (k: ContactField) => (v: string) => {
     if (!f) return;
     if (!typed) setBase(f);
-    setTyped({ ...f, [k]: v });
+    // From the latest typed fields: two edits in one render both stay.
+    setTyped((cur) => ({ ...(cur ?? f), [k]: v }));
   };
   const off = !f ? t('owner.off.reading') : !dirty ? t('contact.noChanges') : undefined;
   const save = async () => {

@@ -37,4 +37,4 @@ Account                │  ▸ Which realms does a key work in?
  Support             2 │
                        │
 hub.example.test       │
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

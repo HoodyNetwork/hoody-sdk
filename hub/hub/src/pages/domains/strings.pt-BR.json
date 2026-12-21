@@ -676,7 +676,6 @@
   "list.search": "Buscar domínios",
   "empty.currentTitle": "Nenhum domínio atual",
   "empty.currentBody": "Domínios encerrados aparecem em Todos.",
-  "token.signOut": "Sair",
   "close": "Fechar",
   "price.lateTip": "Renovação de um domínio logo após o vencimento, enquanto ainda pode ser renovado.",
   "price.restoreTip": "Taxa única para recuperar um domínio depois que o prazo de renovação termina, antes que ele seja liberado.",

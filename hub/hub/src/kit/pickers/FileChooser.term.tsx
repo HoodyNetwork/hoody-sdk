@@ -98,9 +98,15 @@ function Open(p: FileChooserProps) {
   const parentRow = shown !== '' && place !== null && !finding && !outside;
   const parentStop = useRef<Focusable | null>(null);
 
+  // The sort actions, as the web's column heads: gone while a search's matches are shown (they come in the order found,
+  // and a sort there changed nothing but the folder's stored order); the sort in use says its direction and what a press
+  // does (the web head's own words).
   const viewItems: MenuAction[] = [
     { id: 'hidden', label: t('fc.hiddenShow'), checked: view.hidden, onAction: () => c.setView({ hidden: !view.hidden }) },
-    ...(['name', 'size', 'modified'] as const).map((col): MenuAction => ({ id: `sort-${col}`, label: t('fc.sortBy', { column: t(`fc.col.${col}`) }), checked: view.sort === col, onAction: () => c.sortBy(col) })),
+    ...(finding ? [] : (['name', 'size', 'modified'] as const).map((col): MenuAction => ({
+      id: `sort-${col}`, label: t('fc.sortBy', { column: t(`fc.col.${col}`) }), checked: view.sort === col, onAction: () => c.sortBy(col),
+      ...(view.sort === col ? { description: t(view.desc ? 'fc.sortedDown' : 'fc.sortedUp', { column: t(`fc.col.${col}`) }) } : {}),
+    }))),
   ];
 
   const max = limits?.maxFiles;
@@ -142,6 +148,9 @@ function Open(p: FileChooserProps) {
       onPrimary={c.onPrimary}
       primaryDisabled={c.primaryOff}
       busy={working}
+      // Enter in the box opens or selects what was typed (submitBox), as on the web, where the box's own Enter runs
+      // first; the terminal dialog would otherwise take it for the primary and choose the folder already open.
+      fieldEnter="field"
     >
       <Box dir="column" gap={1} shrink={0}>
         <DialogFocus into={dialogFocus} onFocus={onDialogFocus} />

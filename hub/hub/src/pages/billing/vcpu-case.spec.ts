@@ -53,7 +53,7 @@ const SURFACES: Array<{ name: string; path: string; state?: string; root: string
     path: '/computers/servers',
     root: 'body',
     open: async (page) => {
-      await page.getByText('fra-7', { exact: true }).first().click(); // the slice is named in its own row and in its parent's subserver list; either opens its panel
+      await page.getByText('Bright Lynx', { exact: true }).first().click(); // the slice is named in its own row and in its parent's subserver list; either opens its panel
       await page.getByRole('dialog').waitFor();
     },
   },

@@ -17,7 +17,7 @@ function Computers({ rows, labels }: { rows: readonly ShareComputer[]; labels: r
       {rows.map((c) => {
         const color = computerColor(c);
         const region = c.region === "unknown" ? undefined : c.region;
-        const place = flagged(region?.flag, region?.city);
+        const place = flagged(region?.flag, [region?.city, region?.server].filter(Boolean).join(" · "));
         return (
           <li key={c.id} className={s.computerEntry} data-quiet-tags="">
             <Row gap={2} align="center" wrap={false}>
@@ -29,7 +29,7 @@ function Computers({ rows, labels }: { rows: readonly ShareComputer[]; labels: r
                   <bdi>{c.name}</bdi>
                 </span>
                 <span className={s.computerDetails}>
-                  <RowNote>{[place, region?.server, c.project].filter(Boolean).join(" · ")}</RowNote>
+                  <RowNote>{[place, c.project].filter(Boolean).join(" · ")}</RowNote>
                 </span>
               </span>
               <StatusPill

@@ -37,4 +37,4 @@ Account                │     Fix the fields above to see the command.
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                                        [Close]
- Typing · Esc leaves the field · Ctrl+K commands
+ Typing · page shortcuts paused

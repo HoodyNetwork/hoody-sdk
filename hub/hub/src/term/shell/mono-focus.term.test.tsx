@@ -6,7 +6,10 @@ import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
 import { setColourTier } from '../prim';
 import { semanticsOf, type SemNode } from '../prim/semantics';
+import tsh from './strings.en.json';
 
+/** The top bar's ≡ trigger, by its name (strings.en.json `nav.title`). */
+const PAGES = new RegExp(`^${tsh['nav.title']}$`);
 const BOLD = 1;
 const UNDERLINE = 8;
 let s: PageSession | null = null;
@@ -51,7 +54,8 @@ test('mono, 80x24: the top bar\'s ≡ marks its focus without colour', async () 
   setColourTier('mono');
   s = await renderPage({ page: 'vault', cols: 80, rows: 24 });
   await s.settle();
-  expect(await marked(s, /^≡$/), s.frame).toEqual([BOLD | UNDERLINE, BOLD | UNDERLINE]);
+  // The ≡ trigger is named by what it opens, "Pages" (KD-M15), not by its glyph.
+  expect(await marked(s, PAGES), s.frame).toEqual([BOLD | UNDERLINE, BOLD | UNDERLINE]);
   expect(s.failures).toEqual([]);
 }, 240_000);
 
@@ -67,7 +71,7 @@ test('truecolor: the same controls keep their look (no underline; the blue fill 
   setColourTier('truecolor');
   s = await renderPage({ page: 'vault', cols: 80, rows: 24 });
   await s.settle();
-  expect(await marked(s, /^≡$/)).toEqual([0, 0]);
+  expect(await marked(s, PAGES)).toEqual([0, 0]);
   s.close();
   s = await renderPage({ page: 'vault', cols: 120, rows: 40 });
   await s.settle();

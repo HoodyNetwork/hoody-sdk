@@ -2,12 +2,12 @@
  Home                  │  Plans & Billing                                       ! Wallet $250.00  Low · 1 unpaid server
  Computers             │  Choose a machine by location, hardware and first payment.
  Files                 │
- Bots                  │   Plans   Bare metal   Wallet & usage
+ Bots                  │   Plans   Bare metal   Wallet & usage   Documents
  Email               3 │  ────────━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────
  Domains               │
  Board                 │  │ ✗ Your account is suspended.                                                [Check status]
  Demo                  │  │   Purchases and payments are off until it is reinstated.
- Vault                 │  (•) Rent a server  ( ) Your reservations
+ Vault                 │  (•) Rent a server  ( ) Your reservations  Manage servers and renewals
                        │
 On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────────
  Programs              │

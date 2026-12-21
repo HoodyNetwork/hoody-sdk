@@ -113,6 +113,9 @@ export type ConvBlock = { trimHold?: object; area?: 'current' | 'recent' | 'pend
   | { k: 'reply'; key: string; text: string; streaming: boolean; final: boolean; cost: number | null; at: number | null; cut?: string;
       /** The turn's own automatic review runs: this answer may still be replaced. Drawn with an "Under review" mark. */
       underReview?: true;
+      /** Its turn has not ended, whatever `streaming` (the caret) says: never a finished answer. Its code draws with no Copy, it has
+       *  no footer, and an export marks it unfinished. */
+      unfinished?: true;
       /** Plain-language explanation for a saved diagnostic. Copy and turn actions retain the original reply. */
       explanation?: { text: string; link?: { label: string; href: string } };
       /** The 0-based index of the completed turn this reply closes (the transcript's turn_boundaries, the index fork and trim take). Absent
@@ -217,6 +220,8 @@ export interface ConvSnapshot {
   older?: readonly ConvBlock[];
   /** Opaque identity of the accepted snapshot. A changed target invalidates confirmation. */
   historyVersion?: object;
+  /** Moves whenever the host saw a review's report end (shown in the conversation or not): Details > Reviews reads again. */
+  reviewsRev?: number;
   /** Where it runs; absent while unknown. */
   meta?: ConvMeta;
   /** The running turn's id as the agent named it; absent while no turn runs or before the agent named it. The same turn keeps

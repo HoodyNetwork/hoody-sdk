@@ -1,12 +1,14 @@
 // What every Email screen shares: the account-wide reads (usage, account, mailboxes, offered domains), the session's
 // limits (token leaves, a realm-limited key), the refusal words, the limit and entitlement bands, and the held-write band
 // (a write that may have gone through: Check again only reads, Stop tracking is warned).
-import { useCan, useRealms } from '@core';
-import { Band, Button, FirstUseState, formatDateTime, HeldBand, NoAccessState, PageLinkTo, showErrorToast, showToast, useGo, useSearchParam, useShellData, useStrings } from '@kit';
+import { isFramed, useFreePlanStatus, useCan, useRealms } from '@core';
+import { links as billing } from '../../billing/links';
+import { TextButton, Band, Button, FirstUseState, followPageLink, formatDateTime, HeldBand, NoAccessState, PageLinkTo, showErrorToast, showToast, useGo, usePageLink, useSearchParam, useShellData, useStrings } from '@kit';
+import { links as homeLinks } from '../../home/links';
 import { OPEN_REALM_KEY } from '../../realms/links';
 import { links as supportLinks } from '../../support/links';
 import { source, useAllPages, type Write, type WriteResult } from '../data';
-import { limitState, type LimitKey, type MailAccount, type Mailbox, type PlatformDomain, type Usage } from '../logic';
+import { freeServerMailboxes, freeServerSends, limitState, needsServer, type LimitKey, type MailAccount, type Mailbox, type PlatformDomain, type Usage } from '../logic';
 import strings from '../strings.en.json';
 import { manageOff } from './access.pure';
 import { Upgrade, UpgradeButton, useUpgrade } from './upgrade';
@@ -25,6 +27,48 @@ const REFUSALS = new Set([
   // Sharing (a project's people read).
   'PROJECT_NOT_FOUND',
 ]);
+
+/** A new mailbox refused for the mailbox count (409 MAIL_LIMIT_REACHED on max_mailboxes): the plan read before the press
+ *  is stale, so the page reads it again whatever the ceiling was. */
+export function mailboxCapRefused(r: Pick<WriteResult, 'code' | 'refusalData'>): boolean {
+  return r.code === 'MAIL_LIMIT_REACHED' && r.refusalData?.limit?.[0] === 'max_mailboxes';
+}
+/** A new mailbox refused on a no-server plan whose mailbox ceiling was set to zero, and a free server's plan has
+ *  mailboxes (409 MAIL_LIMIT_REACHED on max_mailboxes, plan no_server, unlocked_by free, max 0: the fields the create
+ *  route keeps): the page's own words for it, never the API's text; null for any other refusal. The ordinary no-server
+ *  plan has a mailbox, so its refusal for a second one (max 1) is not this; a refusal without a valid `max` is not either,
+ *  and a key limited to one realm is told no plan, so its refusal keeps the plan's general words. */
+export function noServerRefusal(t: T, r: Pick<WriteResult, 'code' | 'refusalData'>): string | null {
+  const d = r.refusalData;
+  return mailboxCapRefused(r) && d?.tier?.[0] === 'no_server' && d.unlocked_by?.[0] === 'free' && d.max?.[0] === '0' ? t('limit.serverNeeded') : null;
+}
+/** How this account can be pointed at a free server (the plan fact `unlocked_by: free` is the API's; whether THIS
+ *  account can get one is the owner read's `offer`): `true` = Get your free server (Home is here),
+ *  `'words'` = it can, but this load serves no Home (said in words), `false` = it can't or it isn't known: no free promise. */
+export type FreeWay = boolean | 'words';
+export function useFreeServerWay(): FreeWay {
+  const go = useFreeServer();
+  const { status } = useFreePlanStatus();
+  return go ? true : status?.offer === true ? 'words' : false;
+}
+/** A new mailbox refused on a no-server plan at a ceiling above zero that a free server's plan raises (unlocked_by free,
+ *  a valid `max` above 0): "Get your free server for more mailboxes" (said without the way there where this load serves
+ *  no Home); null for any other refusal, and for an account that can't get a free server (`way` false: callers pass
+ *  `useFreeServer() !== null`, which is false for it), so it keeps the plan's general words. */
+export function freeMailboxesRefusal(t: T, r: Pick<WriteResult, 'code' | 'refusalData'>, way: FreeWay): string | null {
+  const d = r.refusalData;
+  const max = d?.max?.[0];
+  return way !== false && mailboxCapRefused(r) && d?.tier?.[0] === 'no_server' && d.unlocked_by?.[0] === 'free' && max !== undefined && max !== '0'
+    ? t(way === true ? 'freeServer.mailboxes' : 'freeServer.mailboxesNoHome') : null;
+}
+/** Why the person can't send, when their own sending mode is `none`: receive only, with the free server as the way on
+ *  when the API names it and the account can get one (said without a way there where this load serves no Home); any
+ *  other plan without sending (a custom setting, no unlock) and an account that can't get a free server keep the plan's
+ *  general words. */
+export function receiveOnlyText(t: T, u: Usage | null | undefined, way: FreeWay): string {
+  if (!freeServerSends(u) || way === false) return t('compose.offPlan');
+  return t(way === true ? 'freeServer.receiveOnly' : 'freeServer.receiveOnlyNoHome');
+}
 
 /** The page's sentence for a refusal, or null (the kit's words then). */
 export function refusalText(t: T, code: string | undefined | null): string | null {
@@ -175,17 +219,18 @@ export function DomainsFailed() {
   );
 }
 
-/** Whether a role may do a level of thing on a shared mailbox (owner does everything; an unknown mailbox nothing). */
-/** Whether the person may send from a mailbox shared with them (active, edit level or more, not their own): it sends
- *  under its owner's plan, so Compose is offered whatever the person's own plan allows (the API checks the owner's). */
-export function sendsFromShared(mailboxes: readonly Pick<Mailbox, 'state' | 'role'>[] | undefined): boolean {
-  return (mailboxes ?? []).some((m) => m.state === 'active' && m.role !== 'owner' && roleAllows(m.role, 'edit'));
-}
+/** Whether a role may do a level of thing on a shared mailbox (owner does everything; an unknown mailbox nothing). A
+ *  send from a shared mailbox is checked against the person's own sending mode and holds as well as the owner's. */
 export function roleAllows(role: Mailbox['role'] | undefined, need: 'read' | 'edit' | 'delete' | 'owner'): boolean {
   if (role === undefined || role === 'other') return false;
   if (role === 'owner') return true;
   const rank = { read: 1, edit: 2, delete: 3, owner: 4 } as const;
   return rank[role] >= rank[need];
+}
+
+/** An active mailbox of another owner the person may send from (heldEverywhere: their own low-pool pause leaves it). */
+export function sharedToSendFrom(mailboxes: readonly Pick<Mailbox, 'state' | 'role'>[] | undefined): boolean {
+  return (mailboxes ?? []).some((m) => m.state === 'active' && m.role !== 'owner' && roleAllows(m.role, 'edit'));
 }
 
 // Why a change or a send is off (the account's state, then the key): in a pure module the page anatomy rule follows.
@@ -204,12 +249,106 @@ export function StoppedBand() {
   );
 }
 
+/** The way to the free server: Home's free-server panel (claim, check, invite code or the list, whatever the account's
+ *  state is), as the Computers page's empty state leads there. Nothing where this load serves no Home. */
+export function useFreeServer(): (() => void) | null {
+  const { status } = useFreePlanStatus();
+  const home = usePageLink('home');
+  const go = useGo();
+  if (!home || !status?.offer) return null;
+  return () => (home.kind === 'hub' ? go(homeLinks.setup) : followPageLink(home, go));
+}
+
+/** "Get your free server" as a band's button (Home's free-server panel); nothing where this load serves no Home. */
+export function FreeServerButton() {
+  const t = useStrings(strings);
+  const get = useFreeServer();
+  if (!get) return null;
+  return <Button size="sm" onPress={get}>{t('freeServer.get')}</Button>;
+}
+
+/** Mail usage establishes a requirement, never permission to claim. */
+export function MailServerChoice({ receiveOnly = false }: { receiveOnly?: boolean } = {}) {
+  const t = useStrings(strings);
+  const { status, active, refresh, pending } = useFreePlanStatus();
+  // What the account lacks: a mailbox on a plan set to none, or sending on the receiving plan.
+  const lead = t(receiveOnly ? 'limit.receiveOnlyServer' : 'limit.serverNeeded');
+  const destination = usePageLink('billing');
+  const plans = useCan('financial.subscriptions.purchase');
+  const metal = useCan('financial.server_rental.rent_servers');
+  if (!active) return <Band>{lead}</Band>;
+  // First paint: the requirement alone until the owner read answers (no "Checking" block, no links that may change).
+  if (!status && pending) return <Band tone="neutral" icon="info" /* noDetails: a state of the account's plan, not a failed request */>{lead}</Band>;
+  if (!status?.offer) {
+    const mode = !status ? (pending ? 'checking' : 'unknown') : status.next?.kind === 'replacing' ? 'replacing'
+      : status.holding ? 'owned' : status.policy === 'unavailable' ? 'unavailable' : 'choices';
+    const recovery = mode === 'owned' || mode === 'replacing';
+    const links = !!destination && !isFramed();
+    // Billing's destinations through the page registry (PageLinkTo): a hidden Billing shows no link.
+    return <Band tone="neutral" icon="info" actions={<>
+      {links ? (recovery ? <PageLinkTo variant="plain" href={billing.subscriptions}>{t('choice.servers')}</PageLinkTo> : <>
+        {plans ? <PageLinkTo variant="plain" href={billing.plans}>{t('choice.plans')}</PageLinkTo> : null}
+        {metal ? <PageLinkTo variant="plain" href={billing.servers()}>{t('choice.metal')}</PageLinkTo> : null}
+        <PageLinkTo variant="plain" href={billing.funds()}>{t('choice.funds')}</PageLinkTo>
+      </>) : null}
+      {(mode === 'unknown' || recovery) ? <TextButton onPress={() => void refresh()}>{t(recovery ? 'choice.refresh' : 'choice.retry')}</TextButton> : null}
+    </>}>
+      {lead} {t(`choice.${mode}`)}
+      {!links ? <> {t('choice.noLinks')}</> : !recovery && <> {t('choice.wallet')}</>}
+    </Band>;
+  }
+  return <Band tone="neutral" icon="info" actions={<FreeServerButton />}>{lead}</Band>;
+}
+
+/** The calm band of a receiving account that a free server would let send (freeServerSends: the API names the free
+ *  server's plan as the one that unlocks sending): "Receive only", with Get your free server (in words where this load
+ *  serves no Home). Nothing for any other plan or a plan not told, nothing for an account that can't get a free server
+ *  (no free promise: it gets the paid choices), nothing while the account
+ *  is paused or its sending held (their own bands speak then), and nothing beside the first step of a plan whose
+ *  mailbox ceiling is zero (its mailbox band carries the next step). */
+export function ReceiveOnlyBand() {
+  const t = useStrings(strings);
+  const ctx = useMailCtx();
+  const way = useFreeServerWay();
+  const { pending } = useFreePlanStatus();
+  if (ctx.stopped !== undefined || ctx.usage?.sending.held === true || !freeServerSends(ctx.usage)) return null;
+  // Nothing until the owner read answers: the band then says the free server or the paid choices, never both in turn.
+  if (way === false && pending) return null;
+  if (needsServer(ctx.usage) && ctx.mailboxes?.length === 0) return null;
+  // No free server for this account (or not known yet): receive only, with the paid choices as the way to send.
+  if (way === false) return <MailServerChoice receiveOnly />;
+  return (
+    <Band tone="neutral" icon="info" actions={<FreeServerButton />} /* noDetails: a state of the account's plan, not a failed request */>
+      {receiveOnlyText(t, ctx.usage, way)}
+    </Band>
+  );
+}
+
 /** The band for a count limit that is full or near (nothing while there is room or the count is unknown). A full one with
  *  no upgrade button here says the next step in words. */
 export function LimitBand({ usage, k }: { usage: Usage | undefined; k: LimitKey }) {
   const t = useStrings(strings);
   const up = useUpgrade();
+  const way = useFreeServerWay();
   const it = usage?.items.get(k);
+  // A no-server plan whose mailbox ceiling was set to zero: Email needs a server, with the free server when this account
+  // can get one, else the paid choices (MailServerChoice; never "your plan doesn't include mailboxes" with Get more).
+  if (k === 'max_mailboxes' && needsServer(usage)) {
+    return <MailServerChoice />;
+  }
+  // The no-server plan's mailboxes used up (or nearly), a free server's plan has more and this account can get one: the
+  // count, then the free server as the next step (never Get more, which leads to paid plans); in words where this load
+  // serves no Home. An account that can't get one gets the ordinary limit band below (its plan change is the way on).
+  if (k === 'max_mailboxes' && freeServerMailboxes(usage) && way !== false) {
+    const st = limitState(it);
+    const said = t(`limit.${st === 'full' ? 'full' : 'near'}` as never, { used: String(it?.used ?? 0), max: String(it?.effectiveMax ?? it?.max ?? 0), what: t('limit.what.max_mailboxes') });
+    const next = [said, t(way === true ? 'freeServer.mailboxes' : 'freeServer.mailboxesNoHome')].join(' ');
+    return (
+      <Band tone="warn" icon="warn" actions={<FreeServerButton />} /* noDetails: a state of the account, not a failed request */>
+        {next}
+      </Band>
+    );
+  }
   // A ceiling of zero: the plan has none of it (never "remove one you no longer use"); the next step is a plan change.
   if (zeroCeiling(usage, k)) {
     const none = t('limit.zero', { what: t(`limit.what.${k}` as never) });
@@ -238,6 +377,7 @@ const zeroCeiling = (usage: Usage | undefined, k: LimitKey): boolean => {
 
 /** Why a create is off for a count limit, or undefined while there is room. */
 export function limitReason(t: T, usage: Usage | undefined, k: LimitKey): string | undefined {
+  if (k === 'max_mailboxes' && needsServer(usage)) return t('limit.serverNeeded');
   if (zeroCeiling(usage, k)) return t('limit.zero', { what: t(`limit.what.${k}` as never) });
   return limitState(usage?.items.get(k)) === 'full' ? t('limit.off', { what: t(`limit.what.${k}` as never) }) : undefined;
 }
@@ -303,19 +443,24 @@ export function NotIncluded({ feature, size = 'md' }: { feature: string; size?: 
  *  send first; when it settles the next one takes its place. `overlay` is accepted and not read: the
  *  question's name is the one below, and the band's key carries the hold, so a question never outlives its hold.
  *  `dismissOnly`: a write no read can prove (a test call, an emptied trash, a removal whose target is gone either way):
- *  no Check again that could never answer, only the sentence and a dismiss. */
-export function HeldWrites({ write, text, dismissOnly }: { write: Write<never>; text: string; overlay?: string; dismissOnly?: boolean }) {
+ *  no Check again that could never answer, only the sentence and the same warned Stop tracking (AGENTS.md "Unknown
+ *  outcome": "only the warned Dismiss"), never a one-press dismiss. */
+export function HeldWrites({ write, text, dismissOnly = false }: { write: Write<never>; text: string; overlay?: string; dismissOnly?: boolean }) {
   const t = useStrings(strings);
   const row = write.held[0];
   if (!row) return null;
-  if (dismissOnly) {
-    return (
-      <Band key={row.hold} tone="warn" icon="warn" onDismiss={() => write.stop(row)} /* noDetails: an answer that never came; nothing was refused */>
-        {t('held.noCheckThen', { text })}
-      </Band>
-    );
-  }
-  return <HeldBand key={row.hold} text={text} readOnly={false} onCheck={() => write.check(row)} onDismiss={() => write.stop(row)} overlayId="mail-held-stop" inFlight={write.checking} />;
+  return (
+    <HeldBand
+      key={row.hold}
+      text={dismissOnly ? t('held.noCheckThen', { text }) : text}
+      readOnly={false}
+      onCheck={() => write.check(row)}
+      onDismiss={() => write.stop(row)}
+      overlayId="mail-held-stop"
+      inFlight={write.checking}
+      dismissOnly={dismissOnly}
+    />
+  );
 }
 
 /** A webhook delivery's outcome in words (the log's own words for it). */

@@ -4,7 +4,7 @@
  Files                 │                                         │                                                     │
  Bots                  │  ‹ Computers  Esc                       │ █   Personal                            f1f1…f1f1 ⧉ │
  Email               3 │  atlas  ● Running  Current computer     │ █   Acme client                         f2f2…f2f2 ⧉ │
- Domains               │  SG n12 · Singapore · Home base · █  Per│ █   Lab                                 f3f3…f3f3 ⧉ │
+ Domains               │  SG Swift Otter · Singapore · Home base │ █   Lab                                 f3f3…f3f3 ⧉ │
  Board                 │                                         │ █   Unnamed realm                       1010…1010 ⧉ │
  Demo                  │   Overview   Connect   Permissions   Por│ █   Unnamed realm                       1111…1111 ⧉ │
  Vault                 │  ━━━━━━━━━━─────────────────────────────│ █   Unnamed realm                       1212…1212 ⧉ │
@@ -37,4 +37,4 @@ Account                │  be changed here.                       │ █   Unn
  Support             2 │  Node.js, Bun, Rust, Go, TypeScript and │                                     [Manage realms] │
                        │  linters. Chosen when the computer was m└─────────────────────────────────────────────────────┘
 hub.example.test       │  it can't be changed after.                             +27 more · Manage
- Typing · Esc leaves the field · Ctrl+K commands
+ Typing · page shortcuts paused

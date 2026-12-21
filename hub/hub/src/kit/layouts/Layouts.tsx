@@ -1,3 +1,4 @@
+import { selectFaq } from './faq.pure';
 // Page layouts besides list/detail: TablePage, DetailPage (header, sticky
 // tabs, facts rail), SettingsPage (section rail, setting rows, sticky save bar), DashboardPage
 // (widget tracks) and WizardPage (stepper, body, summary, footer). Each page picks one; pages
@@ -248,6 +249,8 @@ interface DetailPageBase<K extends string = string> {
    * sticks), it is the sticky tab bar. Normalised here; a missing or invalid colour draws no band. Without `tabs` there
    * is no sticky bar to carry it, so only the pane header shows it. */
   accent?: string;
+  /** Select and order the question ids available in this view. */
+  onSelectQuestions?: (ids: readonly string[]) => readonly string[];
   /** The page's questions: the last region of the main column, under every tab and before the facts rail. */
   faq?: FaqSpec;
   /** The body's data state, the strict Section's contract (SectionState): while it is not ready the kit draws it
@@ -312,7 +315,8 @@ function useDetailScrollInsets(inPane: boolean, hasFooter: boolean, hasTabs: boo
 
 /** One object. As a full page it has a PageHeader; inside a ListDetail pane it draws the 64 px
  * DetailHeader with the pane control (Hide list / ×) instead. */
-export function DetailPage<K extends string = string>({ header, views, banner, notice, tabs, tabParam = 'tab', aside, asideLabel, menu, menuLabel, footer, accent, faq, state, empty, children, className }: DetailPageProps<K>) {
+export function DetailPage<K extends string = string>({ header, views, banner, notice, tabs, tabParam = 'tab', aside, asideLabel, menu, menuLabel, footer, accent, faq: questions, onSelectQuestions, state, empty, children, className }: DetailPageProps<K>) {
+  const faq = selectFaq(questions, onSelectQuestions);
   const pane = useDetailPane();
   const page = useDetailScrollInsets(Boolean(pane), Boolean(footer), Boolean(tabs));
   const label = typeof header.title === 'string' ? header.title : undefined;
@@ -806,8 +810,14 @@ function useFillRows(ref: RefObject<HTMLDivElement | null>): void {
     const grid = ref.current;
     if (!grid || typeof ResizeObserver === 'undefined') return;
     let busy = false;
+    // A change while a pass is fresh (the same frame) is not dropped: one more pass runs on the next frame.
+    let again = false;
+    let frame = 0;
     const apply = () => {
-      if (busy) return;
+      if (busy) {
+        again = true;
+        return;
+      }
       busy = true;
       const items = [...grid.children].filter((el): el is HTMLElement => el instanceof HTMLElement);
       for (const el of items) {
@@ -822,17 +832,26 @@ function useFillRows(ref: RefObject<HTMLDivElement | null>): void {
       const col = (grid.clientWidth - gap * (tracks - 1)) / Math.max(1, tracks);
       const rows = new Map<number, HTMLElement[]>();
       for (const el of items) rows.set(el.offsetTop, [...(rows.get(el.offsetTop) ?? []), el]);
+      // Right to left (Arabic) a row runs from the right edge: its last item is the leftmost, and grid lines count from
+      // the right, so the room after the last item is on its left.
+      const rtl = cs.direction === 'rtl';
       if (tracks > 1) {
         for (const row of rows.values()) {
-          const last = row.reduce((a, b) => (b.offsetLeft > a.offsetLeft ? b : a));
-          if (grid.clientWidth - (last.offsetLeft + last.offsetWidth) < col / 2) continue;
-          const start = Math.round(last.offsetLeft / (col + gap)) + 1;
+          const last = row.reduce((a, b) => ((rtl ? b.offsetLeft < a.offsetLeft : b.offsetLeft > a.offsetLeft) ? b : a));
+          const toEnd = rtl ? last.offsetLeft : grid.clientWidth - (last.offsetLeft + last.offsetWidth);
+          if (toEnd < col / 2) continue;
+          const fromStart = rtl ? grid.clientWidth - (last.offsetLeft + last.offsetWidth) : last.offsetLeft;
+          const start = Math.round(fromStart / (col + gap)) + 1;
           last.style.gridColumn = `${start} / -1`;
           last.dataset.hubFill = '1';
         }
       }
-      requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
         busy = false;
+        if (again) {
+          again = false;
+          apply();
+        }
       });
     };
     apply();
@@ -843,6 +862,7 @@ function useFillRows(ref: RefObject<HTMLDivElement | null>): void {
     return () => {
       ro.disconnect();
       mo.disconnect();
+      cancelAnimationFrame(frame);
     };
   }, [ref]);
 }

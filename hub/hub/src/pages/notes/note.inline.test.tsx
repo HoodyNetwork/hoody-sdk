@@ -96,6 +96,15 @@ describe('a note opened inside the Notes page', () => {
     expect(screen.queryByText(NOT_RECENT)).toBeNull();
   });
 
+  it('groups read errors in the empty body and keeps a separate retry for each computer', async () => {
+    await renderPage(page, { state: 'readErrors' });
+    const summary = await screen.findByRole('button', { name: /1 computer didn’t answer in time/ });
+    await userEvent.click(summary);
+    expect(screen.getByText(/atlas: The request took too long/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again on atlas' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again on borealis' })).toBeInTheDocument();
+  });
+
   it('a selection on a computer whose Notes could not be read says what Notes said, with Try again, not that the note is absent', async () => {
     await renderPage(page, { state: 'error', path: `/notes?sel=${idOf('atlas')}~0a1b2c3d4e5f6a7b8c9d0e1fff` });
     expect((await screen.findAllByText(strings['stateShort.unreachable'], undefined, { timeout: 8000 })).length).toBeGreaterThan(0);

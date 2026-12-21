@@ -7,18 +7,18 @@
  / Search computers     Filters ▾                                             █
  8 computers  [ ] Show usage  [Ask the Agent]  [↻ Refresh]  View options ▾    █
  ▌ █ atlas · Home base                                            ● Running  ⋯█
-   No realm · SG n12 · Singapore · 4 dedicated cores · 8 GB RAM               █
+   No realm · SG Swift Otter · Singapore · 4 dedicated cores · 8 GB RAM       █
    █ borealis · Acme storefront                                   ● Running  ⋯█
-    █ Acme client  · DE fra-7 · Frankfurt · 2 vCPU · 4 GB RAM                 █
+    █ Acme client  · DE Bright Lynx · Frankfurt · 2 vCPU · 4 GB RAM           █
    █ cedar · Home base                                            ● Stopped  ⋯█
-    █ Personal  · SG n12 · Singapore · 2 dedicated cores · 4 GB RAM           █
+    █ Personal  · SG Swift Otter · Singapore · 2 dedicated cores · 4 GB RAM   █
    █ dune · Experiments                                           ● Starting ⋯▀
-    █ Lab  · US ash-3 · Ashburn · 1 vCPU · 2 GB RAM
+    █ Lab  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM
    █ ember · Acme storefront                                      ✗ Failed   ⋯
-    █ Acme client  · DE fra-7 · Frankfurt · 2 vCPU · 4 GB RAM
+    █ Acme client  · DE Bright Lynx · Frankfurt · 2 vCPU · 4 GB RAM
    █ fjord · Home base                                            ● Paused   ⋯
-    █ Personal  · US ash-3 · Ashburn · 1 vCPU · 2 GB RAM
+    █ Personal  · US Vivid Hawk · Ashburn · 1 vCPU · 2 GB RAM
    █ granite · Acme storefront                                    ● Running  ⋯
-    █ Acme client  · SG n12 · Singapore · 4 dedicated cores · 16 GB RAM
+    █ Acme client  · SG Swift Otter · Singapore · 4 dedicated cores · 16 GB R…
    █ harbor · Experiments                                         ● Running  ⋯
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

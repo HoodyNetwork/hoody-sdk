@@ -29,6 +29,7 @@
   "st.deferred": "Permintaan persetujuan yang menunggu membuat agen tidak dapat beralih. Ubah setelah balasan selesai.",
   "st.agent": "Agen",
   "st.agentUnknown": "Tidak dilaporkan",
+  "st.newAgent": "Agen baru",
   "st.agentsFailed": "Agen di komputer ini tidak dapat dibaca, jadi agen belum dapat diganti dari sini.",
   "st.thatAgent": "agen untuk chat ini",
   "st.effort": "Tingkat penalaran",

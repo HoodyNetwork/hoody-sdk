@@ -57,7 +57,7 @@ beforeAll(async () => {
 const shellComputers = reply(containersRoute, () => {
   const realm = capture().realm;
   const world = fixtureWorld.computers.filter((c) => realm === 'all' || c.realm_ids.includes(realm));
-  const cinder = { id: BOT_COMPUTER, name: 'cinder', status: 'running', project_id: 'p-fixture', server_name: 'a2 Ashburn', realm_ids: [realm] };
+  const cinder = { id: BOT_COMPUTER, name: 'cinder', status: 'running', project_id: 'p-fixture', server_name: 'a2', server: { name: 'a2', city: 'Ashburn', display_name: fixtureWorld.servers[2]!.display_name }, realm_ids: [realm] };
   return { status: 200, body: { data: { computers: [...world, cinder] } } };
 });
 // The agent's Claude Code report, the one evidence of the plan: it lists Claude Code (not signed in yet), or it does not.

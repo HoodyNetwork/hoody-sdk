@@ -174,6 +174,8 @@ export const computerBotsRead = {
   },
   staleTime: 15_000,
   refetchMs: 15_000,
+  waitAfterRefusal: true as const,
+  keepFailed: true as const,
 };
 const botsSource = coreSource('bots', { reads: { computerBots: computerBotsRead } });
 

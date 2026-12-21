@@ -37,4 +37,4 @@ Account                │
 ▌Support             2 │  ┃ Any news on this?                                                                         │
                        │  17 of 4,000 · Plain text. Never paste passwords, keys or tokens.
 hub.example.test       │                                                                                          Send
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

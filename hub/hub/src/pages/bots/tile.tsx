@@ -13,8 +13,8 @@
 //     a new key starts the tile afresh, so nothing of one Bot is shown or sent as another's.
 //   - A malformed key reads nothing (no computers list, no Bot lists).
 import { Button, EmptyState, ErrorState, Skeleton, StatusPill, TextButton, useGo, useStrings } from '@kit';
-import { useRef, useState } from 'react';
-import { useDecideGate, useLoadOlder, useLog, type LogRow } from './data';
+import { useEffect, useRef, useState } from 'react';
+import { LOG_POLL_MS, useDecideGate, useLoadOlder, useLog, type LogRow } from './data';
 import { links } from './links';
 import { parseBotKey, statusOf, withOlder } from './logic';
 import { ActivityLog } from './parts/ActivityTab';
@@ -52,7 +52,20 @@ function BotTileState({ botKey: key, onScreen, admitted }: { botKey: string; onS
   const go = useGo();
   const at = useTileBot(key, onScreen, admitted);
   const viewQ = at.viewQ;
-  const logQ = useLog(key);
+  // The log is read only once the Bot shows (not while it loads, failed or is gone), and polled only while the tile is on screen.
+  const logQ = useLog(at.show === 'ready' ? key : undefined, { poll: onScreen });
+  // Back on screen after its poll was off: the rows shown may be a while behind, so they are read at once (and stay shown
+  // meanwhile) unless the last read is younger than one poll.
+  const readLog = useRef({ logQ, ready: at.show === 'ready' });
+  readLog.current = { logQ, ready: at.show === 'ready' };
+  const wasOn = useRef(onScreen);
+  useEffect(() => {
+    const back = onScreen && !wasOn.current;
+    wasOn.current = onScreen;
+    const { logQ: q, ready } = readLog.current;
+    // cancelRefetch false: a read still on its way (a quick return during a slow one) is joined, never cancelled and sent again.
+    if (back && ready && Date.now() - q.dataUpdatedAt >= LOG_POLL_MS) void q.refetch({ cancelRefetch: false });
+  }, [onScreen]);
   const loadOlder = useLoadOlder(key);
   const [older, setOlder] = useState<{ rows: LogRow[]; hasOlder: boolean } | null>(null);
   const [hideTasks, setHideTasks] = useState(false);

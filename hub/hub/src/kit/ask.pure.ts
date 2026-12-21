@@ -2,6 +2,9 @@
 // switch, the dock's width bounds, the start message rules and the panel's focus registration. ask.ts re-exports
 // every name here. focusFn (the registered focus, a live binding) is for ask.ts.
 import type { ComputerRow } from '@core';
+// From strings.ts itself, not bidiCopy.ts: bidiCopy reads the DOM (its copy listener), which the terminal build may not
+// reach (graph R3); ask.pure is shared with the terminal.
+import { unisolateShown } from './strings';
 
 /**
  * The one Ask switch: on.
@@ -49,9 +52,11 @@ const WJ = '\u2060';
 export const ASK_CONTEXT_MARK = `\n\n${WJ}Context${WJ}\n`;
 const CLIP_NOTE = '\n[…]';
 
-/** Text a person or a page hands in, with the marker's invisible character taken out (it carries no meaning). */
+/** Text a person or a page hands in, with the marker's invisible character taken out (it carries no meaning), and the
+ *  isolate marks an RTL page draws its Latin runs with (kit/strings.ts unisolateShown): a prompt a page builds with
+ *  `t()` reaches the agent as the words, never with a path or a command wrapped in invisible characters. */
 export function askPlain(text: string): string {
-  return text.includes(WJ) ? text.split(WJ).join('') : text;
+  return unisolateShown(text.includes(WJ) ? text.split(WJ).join('') : text);
 }
 
 /** Characters as the engine counts them: a surrogate pair is one. */

@@ -451,6 +451,9 @@ export function useReservations() {
   const run = useRef(0);
   // The run whose poll cycle is out: the next cycle is armed only once it settles, so cycles never overlap.
   const polling = useRef<number | null>(null);
+  // The run whose poll a stop ended (core's pollStops: a ban, another user, a dead context, a read refused unsent): it
+  // arms no further cycle. A new run (Refresh, another context) polls again.
+  const stopped = useRef<number | null>(null);
   const cur = st.key === key ? st : null;
 
   const start = useCallback(() => {
@@ -494,11 +497,13 @@ export function useReservations() {
   useEffect(() => {
     const mine = run.current;
     // A render while this run's cycle is out (a Load more landing) arms nothing: the cycle's own end does.
-    if (!walk || pending === 0 || polling.current === mine) return;
+    if (!walk || pending === 0 || polling.current === mine || stopped.current === mine) return;
     const timer = setTimeout(() => {
       polling.current = mine;
       const done = (err: unknown) => {
         if (polling.current === mine) polling.current = null;
+        // Only the current run's own stop counts: a late stop of an older run never un-stops the current one.
+        if (err !== null && commerce.pollStops(err) && mine === run.current) stopped.current = mine;
         if (mine === run.current) setSt((s) => ({ ...s, pollError: anySuspended(err) ? err : s.pollError, rev: s.rev + 1 }));
       };
       // A cycle refused 403 ACCOUNT_BANNED keeps that refusal: the view's suspension (band, hold) reads it.

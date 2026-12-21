@@ -13,10 +13,9 @@ import type { Server } from './types';
 const src = computers[0]!;
 const own = (status: string, over: Partial<Server> = {}): Server => ({ id: src.server_id ?? 's-a', name: 'fra-7', place: 'Frankfurt, Germany', cc: 'DE', cpu: 4, ram: 8, disk: 80, free: false, days: null, status, cap: { used: 2, max: 8 }, ...over });
 const noRoom = strings['copyd.noServer'].replace('{{name}}', src.name);
-const why = (mark: 'create.sum.paidPastDue' | 'create.sum.paidHeld' | 'create.sum.paidSettingUp' | 'create.sum.paidBusy' | 'create.sum.paidStuck' | 'create.sum.paidEnded') => `${strings['create.sum.notReady']} ${strings[mark]}`;
 // The step that follows each reason (the copy drawer names it too, so the reason is never a dead end).
-const STEP = { 'create.sum.paidPastDue': 'create.sum.fixPaidPay', 'create.sum.paidHeld': 'create.sum.fixPaidBilling', 'create.sum.paidSettingUp': 'create.sum.fixPaidSoon', 'create.sum.paidBusy': 'create.sum.fixPaidSoon', 'create.sum.paidStuck': 'create.sum.fixPaidStuck', 'create.sum.paidEnded': 'create.sum.fixPaidEnded' } as const;
-const whyAndStep = (mark: keyof typeof STEP) => `${why(mark)} ${strings[STEP[mark]]}`;
+const STEP = { 'create.paidPastDue': 'create.sum.fixPaidPay', 'create.paidHeld': 'create.sum.fixPaidBilling', 'create.paidSettingUp': 'create.paidCheckLater', 'create.paidBusy': 'create.paidCheckLater', 'create.paidStuck': 'create.sum.fixPaidStuck', 'create.paidEnded': 'create.sum.fixPaidEnded' } as const;
+const whyAndStep = (mark: keyof typeof STEP) => `${strings[mark]} ${strings[STEP[mark]]}`;
 
 async function mount(list: Server[]) {
   const Harness = () => <CopyDrawer c={src} projects={projects} servers={list} onClose={() => {}} onDone={() => {}} />;
@@ -28,17 +27,17 @@ async function mount(list: Server[]) {
 describe('Copy drawer: the paid server takes no computer now', () => {
   it('a payment due: says so, never "no room"', async () => {
     const d = await mount([own('paid_past_due')]);
-    expect(within(d).getByText(whyAndStep('create.sum.paidPastDue'))).toBeTruthy();
+    expect(within(d).getByText(whyAndStep('create.paidPastDue'))).toBeTruthy();
     expect(d).not.toHaveTextContent(noRoom);
     expect(within(d).getByRole('button', { name: strings['copyd.go'] })).toBeDisabled();
   }, 60000);
 
   it.each([
-    ['on hold', 'paid_held', 'create.sum.paidHeld'],
-    ['being set up', 'paid_setting_up', 'create.sum.paidSettingUp'],
-    ['being changed', 'paid_busy', 'create.sum.paidBusy'],
-    ['a change that did not finish', 'paid_stuck', 'create.sum.paidStuck'],
-    ['a paid period that has just ended', 'paid_ended', 'create.sum.paidEnded'],
+    ['on hold', 'paid_held', 'create.paidHeld'],
+    ['being set up', 'paid_setting_up', 'create.paidSettingUp'],
+    ['being changed', 'paid_busy', 'create.paidBusy'],
+    ['a change that did not finish', 'paid_stuck', 'create.paidStuck'],
+    ['a paid period that has just ended', 'paid_ended', 'create.paidEnded'],
   ] as const)('%s: says so, never "no room"', async (_n, status, mark) => {
     const d = await mount([own(status)]);
     expect(within(d).getByText(whyAndStep(mark))).toBeTruthy();
@@ -48,7 +47,7 @@ describe('Copy drawer: the paid server takes no computer now', () => {
   it('a server that is really full still says there is no room', async () => {
     const d = await mount([own('active', { cap: { used: 8, max: 8 } })]);
     expect(within(d).getByText(noRoom)).toBeTruthy();
-    expect(d).not.toHaveTextContent(strings['create.sum.notReady']);
+    expect(d).not.toHaveTextContent(strings['create.paidHeld']);
   }, 60000);
 });
 

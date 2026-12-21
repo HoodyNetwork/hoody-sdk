@@ -1,4 +1,5 @@
 {
+  "up.inviteOptional": "Invite codes apply to eligible Free plans. Paid plans don’t need one.",
   "doc.title": "{{title}} — Hoody",
   "choice.other": "Not the built-in Hoody. This page signs you in to {{host}}.",
   "choice.useDefault": "Use the built-in server",
@@ -167,7 +168,6 @@
   "up.title": "Create your account",
   "up.lead": "We email you a link to confirm the address. Then you sign in here.",
   "up.invite": "Invite code",
-  "up.inviteLead": "Hoody asks for an invite code for a free server. You can also add one later.",
   "up.create": "Create account",
   "up.sending": "Creating your account…",
   "up.passwordPlaceholder": "At least 12 characters",

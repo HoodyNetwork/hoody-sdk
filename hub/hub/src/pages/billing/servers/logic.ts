@@ -3,6 +3,7 @@
 // are not here: View.tsx runs them through useDataView. No DOM, no network.
 
 import type { commerceRules, listingRules } from '@core';
+import { hubDir } from '@kit/pure';
 
 // ── Listings ────────────────────────────────────────────────────────────────────────────
 
@@ -257,11 +258,14 @@ export const coresPair = (l: Pick<Listing, 'cores' | 'threads'>): string =>
 
 // ── Money and time ──────────────────────────────────────────────────────────────────────
 
+// An amount reads left to right inside a right-to-left sentence (as billing's isolate).
+const isolated = (text: string): string => (hubDir() === 'rtl' ? `⁦${text}⁩` : text);
+
 /** "$39" or "$39.50": whole dollars drop the cents. */
 export function money(cents: number | null): string {
   if (cents === null || !Number.isFinite(cents)) return '';
   const whole = cents % 100 === 0;
-  return new Intl.NumberFormat('en', { style: 'currency', currency: 'USD', minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 }).format(cents / 100);
+  return isolated(new Intl.NumberFormat('en', { style: 'currency', currency: 'USD', minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 }).format(cents / 100));
 }
 
 /** One amount of a summary that adds up (rental + setup = total): when any line has cents, every line shows them
@@ -269,7 +273,7 @@ export function money(cents: number | null): string {
 export function moneyIn(cents: number | null, lines: readonly (number | null)[]): string {
   if (cents === null || !Number.isFinite(cents)) return '';
   if (!lines.some((c) => c !== null && Number.isFinite(c) && c % 100 !== 0)) return money(cents);
-  return new Intl.NumberFormat('en', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(cents / 100);
+  return isolated(new Intl.NumberFormat('en', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(cents / 100));
 }
 
 /** A reservation's quoted ledger (rental, setup fee, the total paid) as a summary that adds up: one line with cents

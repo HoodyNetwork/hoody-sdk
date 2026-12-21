@@ -1,4 +1,5 @@
-import { pickRow, serverKey, subServerId, subView } from '../../logic';
+import { serverDisplays, serverFragment, subscriptionPresentation, type ServerDisplay, type ServerPresentation } from '@core';
+import { serverPresentation, pickRow, serverKey, subServerId, subView } from '../../logic';
 import type { Computer, Server, Subscription } from '../../types';
 
 export type Kind = 'free' | 'metal' | 'subserver' | 'other';
@@ -6,6 +7,7 @@ export type Kind = 'free' | 'metal' | 'subserver' | 'other';
 export interface Entry {
   key: string;
   name: string;
+  shown?: ServerDisplay;
   place: string;
   cc?: string;
   kind: Kind;
@@ -42,6 +44,7 @@ function order(sub?: Subscription) {
 export function inventory(servers: readonly Server[], subscriptions: readonly Subscription[], computers: readonly Computer[] | undefined, placement: readonly Server[] | undefined): Entry[] {
   const machines = new Map<string, Computer[]>();
   for (const c of computers ?? []) {
+    if (c.server_expired) continue;
     const id = serverKey(c);
     if (!id) continue;
     if (!machines.has(id)) machines.set(id, []);
@@ -55,11 +58,14 @@ export function inventory(servers: readonly Server[], subscriptions: readonly Su
     rentals.get(key)!.push(s);
   }
   const result: Entry[] = [];
+  const presentations: ServerPresentation[] = [];
   const add = (server: Server | undefined, history: Server[], sub?: Subscription) => {
     const id = server?.id || (sub && subServerId(sub));
     const kind = server?.free ? 'free' : server?.kind ?? (sub ? 'subserver' : 'other');
     // A shared slice is sized by the plan version it pays for. A dedicated machine reports its own hardware.
-    const facts = id && !history.length ? placed.get(id) : undefined;
+    const historical = server && ['expired', 'terminated'].includes(server.status);
+    const facts = id && !historical && !history.length ? placed.get(id) : undefined;
+    const plan = subscriptionPresentation(sub);
     const limits = kind === 'subserver' ? planSize(sub) : undefined;
     const size = {
       cpu: limits?.cpu ?? server?.cpu ?? facts?.cpu ?? null,
@@ -67,10 +73,13 @@ export function inventory(servers: readonly Server[], subscriptions: readonly Su
       disk: limits?.disk ?? server?.disk ?? facts?.disk ?? null,
     };
     const cap = server?.cap ?? facts?.cap ?? null;
+    const city = serverFragment(server?.place || facts?.place || plan.city);
+    presentations.push({ ...(server ? serverPresentation(server) : plan), ...size, city, plan: plan.plan,
+      display: facts?.displayName || server?.displayName || plan.display });
     result.push({
       key: server ? server.rentalId ?? server.id : 'subscription-' + sub!.id,
-      name: server?.name || sub?.server_name || sub?.plan?.title || '',
-      place: server?.place || sub?.region?.city || '',
+      name: '',
+      place: city,
       cc: server?.cc || sub?.region?.country,
       kind, server, history, sub, cap, size,
       machines: id && computers ? machines.get(id) ?? [] : undefined,
@@ -81,7 +90,7 @@ export function inventory(servers: readonly Server[], subscriptions: readonly Su
   const unpaired: Subscription[] = [];
   for (const sub of [...subscriptions].sort((a, b) => order(a) - order(b))) {
     const id = subServerId(sub);
-    if (id && rentals.has(id) && !plans.has(id)) plans.set(id, sub);
+    if (id && rentals.get(id)?.some((r) => !['expired', 'terminated'].includes(r.status)) && !plans.has(id)) plans.set(id, sub);
     else unpaired.push(sub);
   }
   for (const entries of rentals.values()) {
@@ -89,6 +98,11 @@ export function inventory(servers: readonly Server[], subscriptions: readonly Su
     add(current, entries.filter((r) => r !== current && r.rentalId && r.rentalId !== current.rentalId), plans.get(current.id));
   }
   for (const sub of unpaired) add(undefined, [], sub);
+  serverDisplays(presentations).forEach((shown, i) => {
+    const entry = result[i]!;
+    entry.shown = shown;
+    entry.name = shown.label;
+  });
   const priority = (r: Entry) => r.attention ? Math.min(1, order(r.sub)) : r.server ? 2 : 3;
   return result.sort((a, b) => priority(a) - priority(b) || a.name.localeCompare(b.name, undefined, { numeric: true }));
 }

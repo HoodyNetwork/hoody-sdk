@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Get a computer                                                                       [× Close]
-▌Computers             │ Pick one of your computers. The copy starts with the same files.
- Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
- Bots                  │                                                                                              █
- Email               3 │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐█
- Domains               │ │ ( ) A new computer                         │ │ (•) A copy of one of yours                 │█
- Board                 │ │     Debian 13, set up below.               │ │     Same files as the computer you pick.   │█
- Demo                  │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘█
- Vault                 │                                                                                              █
-                       │ ─────────────────────────────────────────────────────────────────────────────────────────────█
-On atlas ▾             │                                                                                              █
- Programs              │ Copy from                       │ / Search                                                   █
- Schedules             │                                  ( ) █ atlas Running                                         █
- Scripts               │                                                                                     Singapore█
- Logs                  │                                  ( ) █ borealis Running                                      █
- Tunnels               │                                                                                     Frankfurt█
- Notes                 │                                  ( ) █ cedar Stopped                                         █
- AI                    │                                                                                     Singapore█
- VMs                   │                                  ( ) █ dune Starting                                         █
-                       │                                                                                       Ashburn█
-                       │                                  ( ) █ ember Failed                                          █
-                       │                                                                                     Frankfurt█
-                       │                                  ( ) █ fjord Paused                                          █
-                       │                                                                                       Ashburn█
-                       │                                  ( ) █ granite Running                                       █
-Account                │                                                                                     Singapore█
- Plans & Billing       │                                  ( ) █ harbor Running                                        █
- Referrals             │                                                                                       Ashburn█
- Keys and tokens       │                                                                                              █
- API                   │                                                                                              █
- Notifications      26 │                                                                                              █
- Account               │ ┌───────────────────────────────────────────────────────────────────────────────────────────┐█
-                       │ │ You get                                                                                   │█
- + Rent servers        │ │ Debian 13                                                                                 │█
- Guide                 │ │ A copy of one of your computers.                                                          │█
- Support             2 │ │ Pick the computer to copy.                                                                │
+▌Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
+ Email               3 │ │ ( ) A new computer                         │ │ (•) A copy of one of yours                 │
+ Domains               │ │     Start with Debian 13.                  │ │     Same files, on the same server.        │
+ Board                 │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘
+ Demo                  │
+ Vault                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │
+On atlas ▾             │ Copy from                       │ / Search
+ Programs              │                                  ( ) █ atlas Running
+ Schedules             │                                                                                    Swift Otter
+ Scripts               │                                  ( ) █ borealis Running
+ Logs                  │                                                                                    Bright Lynx
+ Tunnels               │                                  ( ) █ cedar Stopped
+ Notes                 │                                                                                    Swift Otter
+ AI                    │                                  ( ) █ dune Starting
+ VMs                   │                                                                                     Vivid Hawk
+                       │                                  ( ) █ ember Failed
+                       │                                                                                    Bright Lynx
+                       │                                  ( ) █ fjord Paused
+                       │                                                                                     Vivid Hawk
+                       │                                  ( ) █ granite Running
+                       │                                                                                    Swift Otter
+Account                │                                  ( ) █ harbor Running
+ Plans & Billing       │                                                                                     Vivid Hawk
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
-hub.example.test       │                                                                           [Cancel]  Make copy
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+hub.example.test       │ Pick the computer to copy.                                                [Cancel]  Make copy
+ Page shortcuts paused

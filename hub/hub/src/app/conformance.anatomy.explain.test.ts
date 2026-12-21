@@ -2021,3 +2021,95 @@ describe('pure modules and terminal siblings', () => {
     }
   });
 });
+
+describe('computer reads that failed: the kit notice is shown by kind, the page words it is handed are measured', () => {
+  // ComputerReads (kit/data/ComputerReads.tsx) is exempt like Band: its sentences are the kit's own per reason, a failure's
+  // context, name and action are labels. Its `words` (the page's own sentence for a reason, explain.exemptWords) and the
+  // readFailed pane state's `words` (explain.stateWords) are one sentence per reason, one shown at a time: the longest counts.
+  // GroupNotes is not exempt: each note's text is read (explain.noteLists), a list the rule cannot read is a gap.
+  // Boundaries (budget 150, step 75): 100 is 0 hits, 200 is 1, 226 is 2, 100 + 126 = 226 is 2.
+  const L: Record<string, string> = { a: chars(100), b: chars(126), c: chars(200), d: chars(226), long: chars(300) };
+  const KR: Record<string, string> = {
+    'kit/index.ts': `${KIT['kit/index.ts']}\nexport * from './data/Reads';`,
+    'kit/data/Reads.tsx': 'export function ComputerReads(p: any) { return <div />; }\nexport function GroupNotes(p: any) { return <div />; }',
+  };
+  const PRE = "import { ComputerReads, GroupNotes } from '@kit';\n";
+  const run = (body: string) => {
+    const hits = scan(`${PRE}export function V({ c, k, rows }: any) { ${T} ${body} }`, L, KR);
+    return { e: explain(hits).length, g: gaps(hits).length };
+  };
+  const box = (inner: string) => `return <Disclosure title="T">${inner}</Disclosure>;`;
+  const reads = (props: string) => box(`<ComputerReads failures={[{ id: 'atlas', name: 'atlas', error: k }]} ${props} />`);
+
+  it("a failure's context, name and action are labels: long ones add nothing and are no gap", () => {
+    expect(run(box("<ComputerReads failures={[{ id: 'a', name: 'atlas', context: t('long'), error: k, action: { label: t('long'), onPress: () => {} } }]} />"))).toEqual({ e: 0, g: 0 });
+  });
+  it('mutant: a long sentence in `words` counts where the notice shows (it was sunk with the notice before)', () => {
+    expect(run(reads("words={{ access: t('a') }}"))).toEqual({ e: 0, g: 0 });
+    expect(run(reads("words={{ access: t('c') }}"))).toEqual({ e: 1, g: 0 });
+    expect(run(reads("words={{ access: t('long') }}"))).toEqual({ e: 2, g: 0 });
+  });
+  it('the words of several reasons are alternatives: the longest counts, never their sum', () => {
+    expect(run(reads("words={{ access: t('a'), locked: t('d') }}"))).toEqual({ e: 2, g: 0 });
+    expect(run(reads("words={{ access: t('a'), locked: t('a'), signIn: t('a') }}"))).toEqual({ e: 0, g: 0 });
+  });
+  it('the words sum with the other text of the region', () => {
+    expect(run(box(`{t('a')}<ComputerReads failures={[]} words={{ access: t('b') }} />`))).toEqual({ e: 2, g: 0 });
+  });
+  it('words read through a const, a local function that builds the record, and a condition', () => {
+    expect(run(`const refused = t('d'); ${reads('words={{ locked: refused, access: refused }}')}`)).toEqual({ e: 2, g: 0 });
+    expect(run(`const accessWords = (w: string) => ({ locked: w, access: w }); ${reads("words={accessWords(t('d'))}")}`)).toEqual({ e: 2, g: 0 });
+    expect(run(`const words = { access: t('d') }; ${reads('words={words}')}`)).toEqual({ e: 2, g: 0 });
+    expect(run(reads("words={c ? { update: t('d') } : { access: t('a') }}"))).toEqual({ e: 2, g: 0 });
+  });
+  it('control: words the rule cannot read, or a spread in the record, are a gap (never a silent zero)', () => {
+    expect(run(reads('words={fmt(k)}')).g).toBe(1);
+    expect(run(reads("words={{ ...k, access: t('a') }}")).g).toBe(1);
+  });
+  it('control: a spread on the notice the rule cannot read may carry its words: a gap', () => {
+    expect(run(box('<ComputerReads {...mk()} />')).g).toBe(1);
+    expect(run(box('<ComputerReads failures={[]} {...k} />')).g).toBe(1);
+    // a spread the rule can read is read: its words count
+    expect(run(`const extra = { words: { access: t('d') } }; ${box('<ComputerReads failures={[]} {...extra} />')}`)).toEqual({ e: 2, g: 0 });
+  });
+
+  describe('the readFailed pane state', () => {
+    const pane = (state: string) => `return <ListDetailPage list={null} detail={null} state={${state}} />;`;
+    const failed = (words: string) => `{ kind: 'readFailed', failures: [{ id: 'atlas', context: t('long'), error: k, retry: () => {} }], words: ${words} }`;
+    it("its failures are labels and data; its words are the state's own text, the longest reason counting", () => {
+      expect(run(pane(failed("{ access: t('a') }")))).toEqual({ e: 0, g: 0 });
+      expect(run(pane(failed("{ access: t('a'), update: t('long') }")))).toEqual({ e: 2, g: 0 });
+    });
+    it('a condition between the state and nothing reads the same way (either order)', () => {
+      expect(run(pane(`c ? ${failed("{ access: t('long') }")} : undefined`))).toEqual({ e: 2, g: 0 });
+      expect(run(pane(`c ? undefined : ${failed("{ access: t('long') }")}`))).toEqual({ e: 2, g: 0 });
+      expect(run(pane(`c ? undefined : ${failed("{ access: t('a') }")}`))).toEqual({ e: 0, g: 0 });
+    });
+    it('control: two states side by side stay a prop the rule does not know (a gap when they carry text, as before)', () => {
+      expect(run(pane(`c ? { kind: 'ready' } : ${failed("{ access: t('a') }")}`))).toEqual({ e: 0, g: 1 });
+    });
+    it('the words handed through two positional helpers (the Tunnels frame) are measured at the state', () => {
+      const helpers = "const page = (f?: any, w?: any) => <ListDetailPage list={null} detail={null} state={f ? { kind: 'readFailed', failures: [f], words: w } : undefined} />; const failedFrame = (f: any, w: any) => page(f, w);";
+      expect(run(`${helpers} return failedFrame({ id: 'a', context: t('long'), error: k }, { access: t('long') });`)).toEqual({ e: 2, g: 0 });
+      expect(run(`${helpers} return failedFrame({ id: 'a', context: t('long'), error: k }, { access: t('a') });`)).toEqual({ e: 0, g: 0 });
+    });
+    it('control: a spread in the state, or words it cannot read, are a gap', () => {
+      expect(run(pane("{ ...k, kind: 'readFailed', failures: [] }")).g).toBe(1);
+      expect(run(pane("{ kind: 'readFailed', failures: [], words: fmt(k) }")).g).toBe(1);
+    });
+  });
+
+  describe('GroupNotes is not exempt: its notes are read', () => {
+    it("mutant: each note's text counts in the region (all notes show together)", () => {
+      expect(run(box("<GroupNotes name=\"atlas\" notes={[{ id: 'a', text: t('a') }]} />"))).toEqual({ e: 0, g: 0 });
+      expect(run(box("<GroupNotes name=\"atlas\" notes={[{ id: 'a', text: t('d') }]} />"))).toEqual({ e: 2, g: 0 });
+      expect(run(box("<GroupNotes name=\"atlas\" notes={[{ id: 'a', text: t('a') }, { id: 'b', text: t('b') }]} />"))).toEqual({ e: 2, g: 0 });
+    });
+    it("a note's action, tone and computer are labels", () => {
+      expect(run(box("<GroupNotes notes={[{ id: 'a', of: t('long'), text: t('a'), tone: 'warn', action: { label: t('long'), onPress: () => {} } }]} />"))).toEqual({ e: 0, g: 0 });
+    });
+    it('control: a notes list the rule cannot read is a gap', () => {
+      expect(run(box("<GroupNotes notes={rows.flatMap((r: any) => [{ id: r, text: t('a') }])} />")).g).toBe(1);
+    });
+  });
+});

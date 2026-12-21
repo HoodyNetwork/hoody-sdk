@@ -47,7 +47,7 @@ describe('the switch row', () => {
     await renderPage(page, { state: 'plans-terms', path: '/billing?sub=a1b2c3d4e5f60718293a4b01' });
     await ready();
     expect(upgradeTab()).toBeChecked();
-    expect(serverSelect()).toHaveTextContent('n12 · Plus');
+    expect(serverSelect()).toHaveTextContent('Swift Otter · Plus');
     // n12 is billed yearly: an upgrade keeps that term for the period.
     expect(within(plansSection()).getByText(strings['plans.upKeepsYearly'], { exact: false })).toBeInTheDocument();
     expect(termControl()).toBeNull();
@@ -58,9 +58,9 @@ describe('the switch row', () => {
     await userEvent.click(upgradeTab());
     await waitFor(() => expect(router.state.location.search).toMatchObject({ view: 'plans', sub: 'a1b2c3d4e5f60718293a4b01' }));
     await userEvent.click(serverSelect()!);
-    await userEvent.click(await screen.findByRole('option', { name: /^Singapore M · Pro/ }));
+    await userEvent.click(await screen.findByRole('option', { name: /^Calm Falcon · Pro/ }));
     await waitFor(() => expect(router.state.location.search).toMatchObject({ view: 'plans', sub: 'a1b2c3d4e5f60718293a4b03' }));
-    expect(within(screen.getByRole('group', { name: 'Plus' })).getByText('Not an upgrade for Singapore M')).toBeInTheDocument();
+    expect(within(screen.getByRole('group', { name: 'Plus' })).getByText('Not an upgrade for Calm Falcon')).toBeInTheDocument();
     await userEvent.click(buyTab());
     await waitFor(() => expect(router.state.location.search).not.toHaveProperty('sub'));
     // Back to Buy: the term chosen last is offered again.
@@ -77,7 +77,7 @@ describe('the switch row', () => {
     await userEvent.click(upgradeTab());
     await waitFor(() => expect(router.state.location.search).toMatchObject({ sub: 'a1b2c3d4e5f60718293a4b01' }));
     expect(serverSelect()).toBeNull();
-    expect(within(plansSection()).getByText('n12 · Plus')).toBeInTheDocument();
+    expect(within(plansSection()).getByText('Swift Otter · Plus')).toBeInTheDocument();
   });
   it('an account with its free server only: Upgrade is shown, off, and says when it opens (focusable, never dead)', async () => {
     const { router } = await renderPage(page, { state: 'plans-free-only', path: '/billing' });
@@ -93,7 +93,7 @@ describe('the switch row', () => {
     await renderPage(page, { state: 'empty', path: '/billing' });
     await ready();
     expect(upgradeTab()).toHaveAttribute('aria-disabled', 'true');
-    expect(within(plansSection()).queryByText(/ash-3/)).toBeNull();
+    expect(within(plansSection()).queryByText(/Vivid Hawk/)).toBeNull();
   });
   it('paid servers none of which can upgrade now: Upgrade waits for an active one', async () => {
     await renderPage(page, { state: 'plans-none-active', path: '/billing' });
@@ -135,7 +135,7 @@ describe('a blocked link with no other server that can upgrade', () => {
   it('says to choose Buy a new server, never to a server choice that is not there', async () => {
     await renderPage(page, { state: 'plans-sub-held-only', path: '/billing?sub=a1b2c3d4e5f60718293a4b01' });
     await ready();
-    const note = screen.getByText(strings['plans.forCantBuyOnly'].replace('{{server}}', 'n12'));
+    const note = screen.getByText(strings['plans.forCantBuyOnly'].replace('{{server}}', 'Swift Otter'));
     expect(note).toBeInTheDocument();
     expect(note.textContent).not.toMatch(/another of your servers/);
     expect(serverSelect()).toBeNull();
@@ -170,13 +170,13 @@ describe('the Free strip and owned counts', () => {
     await ready();
     const sec = plansSection();
     expect(within(sec).getByText(strings['story.free'].replace('{{price}}', '$0'))).toBeInTheDocument();
-    expect(within(sec).getByText(/ash-3/)).toBeInTheDocument();
+    expect(within(sec).getByText(/Vivid Hawk/)).toBeInTheDocument();
     expect(within(sec).getByText(strings['plans.freeDetails'])).toBeInTheDocument();
   });
   it('an account without a free server: no server name, and no computers count it cannot know', async () => {
     await renderPage(page, { state: 'empty', path: '/billing' });
     await ready();
-    expect(within(plansSection()).queryByText(/ash-3/)).toBeNull();
+    expect(within(plansSection()).queryByText(/Vivid Hawk/)).toBeNull();
     // Neither "N of M computers in use" nor "Up to M computers" on the Free line: the free server's limit is unread.
     const freeLine = within(plansSection()).queryByText(strings['fit.noFree'], { exact: false });
     expect(freeLine).not.toBeNull();

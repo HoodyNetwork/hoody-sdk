@@ -205,13 +205,23 @@
 @container billing (inline-size < 760px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @container billing (inline-size < 480px) { .tiles { grid-template-columns: minmax(0, 1fr); } }
 
+/* Narrower, the price and Browse machines leave the third column for a row of their own under the words (never the art's
+   narrow column: a button wider than it, aligned to its end, would stick out of the card on the left). */
 @container billing (inline-size < 950px) {
   .bareBody { --inset: var(--sp-4); }
   .bareHead { grid-template-columns: 96px minmax(0, 1fr); }
+  .bareHead > .bareAct {
+    grid-column: 2;
+    flex-flow: row wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    min-inline-size: 0;
+  }
 }
 
 @container billing (inline-size < 600px) {
   .bareHead { grid-template-columns: minmax(0, 1fr); }
+  .bareHead > .bareAct { grid-column: 1; }
   .bareArt { display: none; }
 }
 

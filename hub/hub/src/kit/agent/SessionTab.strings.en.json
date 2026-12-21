@@ -36,6 +36,7 @@
   "st.deferred": "A waiting approval kept the agent from switching. Change it when the reply ends.",
   "st.agent": "Agent",
   "st.agentUnknown": "Not reported",
+  "st.newAgent": "New agent",
   "st.agentsFailed": "The agents on this computer couldn't be read, so the agent can't be changed here now.",
   "st.thatAgent": "this chat's agent",
   "st.effort": "How hard it thinks",

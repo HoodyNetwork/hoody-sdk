@@ -1,6 +1,7 @@
 // The strict page anatomy's descriptors. No
 // primitive takes `className` or `style`, and text props are strings: a page describes its sections, the kit draws them.
 import type { ReactNode } from 'react';
+import type { ComputerReadFailure, ReadWords } from '../../data/computerRead';
 import type { Fact, Tone } from '../../data/Display';
 import type { IconName } from '../../icons';
 import type { MenuList } from '../../overlays/Menu';
@@ -76,6 +77,9 @@ export type SectionState =
   | { kind: 'stale'; shown: number; error: unknown; onRetry: () => void; busy?: boolean }
   | { kind: 'unknown'; text: string; onRecheck: () => void; busy?: boolean }
   | { kind: 'failed'; error: unknown; onRetry: () => void; busy?: boolean }
+  /** The whole list could not be read from its computer (or the inventory): the kit's one read-failure notice
+   * (ComputerReads) where the body goes, with the page's own words for a reason it can say more precisely. */
+  | { kind: 'readFailed'; failures: readonly ComputerReadFailure[]; words?: ReadWords }
   /** The list cannot be read in the scope shown (All realms, no computer): the kit draws the spec's words where the body
    * goes, never a count. Not a proof of empty, so the head's primary stays off. Its action is the spec's own, if any. */
   | { kind: 'notHere'; title: string; body: string; icon?: IconName; action?: AnyAction; learn?: LinkSpec };

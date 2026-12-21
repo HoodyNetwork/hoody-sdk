@@ -21,4 +21,4 @@
    Provider                   How it connects         │     Disconnect       │
    H Hoody AI                 Included with Hoody     └──────────────────────┘
  ▌ O OpenAI                   Your key                ● Ready                ⋯
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

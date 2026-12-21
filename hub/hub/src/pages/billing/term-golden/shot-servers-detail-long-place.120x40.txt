@@ -1,8 +1,8 @@
  ▐━┓ HOODY HUB            Plans & Billing                        ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │   Plans   Bare metal   Wallet & usage
+ Home                  │   Plans   Bare metal   Wallet & usage   Documents
  Computers             │  ────────━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────
  Files                 │
- Bots                  │  │ ✗ fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)                          [Pay now]
+ Bots                  │  │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)                    [Pay now]
  Email               3 │  ‹ Plans & Billing  Esc
  Domains               │  AMD EPYC 7443P  ● Pre-order                                                                 █
  Board                 │  Newcastle upon Tyne, North East England, United Kingdom · delivered in about 3 days         █
@@ -17,7 +17,7 @@ On atlas ▾             │  Term                                              
  Tunnels               │  ────────────────────────────────────────────────────────────────────────────────────────────█
  Notes                 │  Total first payment                                                                     $178█
  AI                    │  Monthly rates compare 30 days of rental. You pay for the full term up front.                █
- VMs                   │  Setup is a one-time fee. A renewal covers the rental only.
+ VMs                   │  The setup fee is paid once. Renewals cost the rental only.
                        │  Delivery           Delivered within about 3 days of payment. Then about 30 minutes of setup.
                        │  ────────────────────────────────────────────────────────────────────────────────────────────
                        │  After the term  Held 14 days after the term. After the hold the server is released and its

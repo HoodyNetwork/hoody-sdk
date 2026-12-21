@@ -38,7 +38,7 @@ describe('held bands after a failed refresh', () => {
       fx.fail = true;
       await renderPage(page, { path });
       const b = await held();
-      expect(b).toHaveTextContent(/^fra-7: On hold/);
+      expect(b).toHaveTextContent(/^Bright Lynx: On hold/);
       const s = staleBand();
       expect(s).not.toBeNull();
       expect(s).toHaveTextContent(strings['subs.heldStale']);

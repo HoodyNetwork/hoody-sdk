@@ -26,13 +26,19 @@
   // The new Hub's Look (device preferences, localStorage only, never a cookie): data-hx-theme light|dark
   // (hub_theme_v1 light|dark|system; missing or anything else is system, the default: the device's
   // prefers-color-scheme) and data-hx-hl, the accent set (hub_hl_v1; yellow, the
-  // default, sets no attribute). Set here so the first paint already has them; the Hub then follows
-  // a change of the device's scheme while the choice is system (hub/src/shell/prefs.ts).
-  var ht = null, hl = null;
-  try { ht = localStorage.getItem('hub_theme_v1'); hl = localStorage.getItem('hub_hl_v1'); } catch (e) {}
+  // default, sets no attribute) and data-hx-look, the look picked under Style (hub_look_v1; hoody, the
+  // default, sets no attribute; only a look on offer is drawn, below). Set here so the first paint
+  // already has them; the Hub then follows a change of the device's scheme while the choice is system
+  // (hub/src/shell/prefs.ts).
+  var ht = null, hl = null, lk = null;
+  try { ht = localStorage.getItem('hub_theme_v1'); hl = localStorage.getItem('hub_hl_v1'); lk = localStorage.getItem('hub_look_v1'); } catch (e) {}
   if (ht !== 'light' && ht !== 'dark') ht = (typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
   d.setAttribute('data-hx-theme', ht);
   if (/^(mint|sky|coral|lilac|chalk)$/.test(hl || '')) d.setAttribute('data-hx-hl', hl);
+  // The looks a built Hub offers, the default left out (OFFERED of hub/src/shell/looks.ts: a look joins with its
+  // stylesheet; one held back while it is redone, HELD_LOOKS, is not drawn here either).
+  var looks = ['console', 'paper', 'aurora', 'swiss', 'studio'];
+  if (lk && looks.indexOf(lk) >= 0) d.setAttribute('data-hx-look', lk);
 
   // Performance mode (hub/src/kit/perf.ts): hub_perf_v1 "1" sets data-hx-perf="on" before the first paint.
   // ?perf=1 / ?perf=0 (exactly) on any address stores or clears it first, then leaves the address (only that param;

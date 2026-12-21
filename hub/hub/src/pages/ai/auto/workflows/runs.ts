@@ -41,6 +41,9 @@ export interface Run {
   readonly folder?: string;
   /** The computer the run's chat was bound to (computer_binding); absent for a run local to the agent. */
   readonly binding?: string;
+  /** The run ended on a step whose outcome is unknown (outcome_unknown): that step may have changed things before it
+   *  stopped, and a resume runs it again, so the agent resumes it only with a person's acknowledgement. */
+  readonly unknownOutcome?: true;
 }
 
 export interface RunList {
@@ -65,6 +68,7 @@ function field<T>(o: Rec, k: string, ok: (v: unknown) => v is T): T | undefined 
   return ok(o[k]) ? (o[k] as T) : BAD;
 }
 const isStr = (v: unknown): v is string => typeof v === 'string';
+const isBool = (v: unknown): v is boolean => typeof v === 'boolean';
 const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0;
 const isMoney = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0;
 const isId = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= ID_MAX && v.trim() === v;
@@ -116,6 +120,8 @@ export function parseRun(x: unknown): Run | null {
   // computer_binding: '' or absent is a run local to the agent; anything else must be a plain id.
   const bind = field(o, 'computer_binding', isStr);
   if (bind === BAD || (bind !== undefined && bind !== '' && !isId(bind))) return null;
+  const unsure = field(o, 'outcome_unknown', isBool);
+  if (unsure === BAD) return null;
   const raw = typeof o.cwd === 'string' && isFolder(o.cwd) ? o.cwd : undefined;
   return {
     id, workflow, sid, realm, state,
@@ -124,6 +130,7 @@ export function parseRun(x: unknown): Run | null {
     error, lastStep, resumedFrom: from ?? null, cwd,
     ...(raw !== undefined ? { folder: raw } : {}),
     ...(bind ? { binding: bind } : {}),
+    ...(unsure === true ? { unknownOutcome: true as const } : {}),
   };
 }
 

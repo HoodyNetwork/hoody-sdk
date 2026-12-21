@@ -21,13 +21,13 @@ On atlas ▾             │ home folder or the whole
                        │ the chat, or pick Ask every
                        │ time here.
                        │
-                       │
-                       │ ▸ What never asks, even with Ask every time?
-                       │
-Account                │
+                       │ Automatic review                [□ off]
+                       │ The chat agent's own setting
+                       │ applies: off unless the agent
+Account                │ turns it on.
  Plans & Billing       │
  Referrals             │
- Keys and tokens       │
+ Keys and tokens       │ ▸ What never asks, even with Ask every time?
  API                   │
  Notifications      26 │
  Account               │
@@ -37,4 +37,4 @@ Account                │
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                                          Done
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

@@ -66,7 +66,7 @@ test.describe('a paid hold at 390', () => {
       const pill = await listPill.boundingBox();
       expect(plan && pill && pill.y < plan.y + plan.height && pill.y + pill.height > plan.y).toBe(true);
       await row.click();
-      const panelPill = page.getByRole('dialog', { name: 'fra-7' }).getByText(words, { exact: true });
+      const panelPill = page.getByRole('dialog', { name: 'Bright Lynx' }).getByText(words, { exact: true });
       await expect(panelPill).toBeVisible({ timeout: 30_000 });
       await expect.poll(() => fits(panelPill, '[role="dialog"]'), { timeout: 10_000 }).toEqual({ textInside: true, inView: true, cut: [] });
     });

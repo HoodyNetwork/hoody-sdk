@@ -136,7 +136,7 @@ export const DEFAULT_MODEL = 'hoody-ai/hoody-free';
 export interface HostCandidate {
   id: string;
   name: string;
-  state: 'running' | 'stopped' | 'starting';
+  state: 'running' | 'stopped' | 'starting' | 'attention';
   listState: 'ok' | 'failed' | 'other_realm';
 }
 

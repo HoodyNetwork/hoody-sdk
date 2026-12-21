@@ -31,7 +31,7 @@ import type { LogRow, VoiceCheck } from '../data';
 import { createPendingSaver, type PendingSaver, type VoiceWhere } from './pending';
 import { createVoiceRunner, type ClientFrame, type ServerFrame, type VoicePorts, type VoiceRunner, type VoiceSocket, type VoiceSocketEvents } from './runner';
 import { acquireTabLock, browserLockEnv, lockName, type LockEnv, type TabLockRelease } from './tabLock';
-import { TALK_VIEW_START, talkViewStep, type TalkView } from './talkView';
+import { TALK_VIEW_START, ofThisConnection, talkViewStep, type TalkView } from './talkView';
 import type { TalkLive, VoiceEngine } from './talkLive';
 
 export const HIDDEN_MAX_MS = 60000;
@@ -382,7 +382,9 @@ export function createTalkSession(o: TalkOptions): TalkSession {
           break;
       }
       on.frame(f);
-      if (!gone) publish({ view: talkViewStep(snap.view, f) });
+      // The caption follows this connection's frames only, as the machine's state does (an earlier connection's final is not
+      // the current speaker's).
+      if (!gone && ofThisConnection(f, snap.voice.conn)) publish({ view: talkViewStep(snap.view, f) });
     };
     const onOutcome = (out: SocketOutcome) => {
       if (closed) return;

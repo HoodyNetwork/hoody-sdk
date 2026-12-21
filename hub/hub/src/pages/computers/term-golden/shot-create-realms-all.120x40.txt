@@ -1,7 +1,7 @@
  ▐━┓ HOODY HUB                                                 ◆ All realms ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │ Get a computer                                                                       [× Close]
-▌Computers             │ It's ready to go. Press Get computer, or make it yours first.
- Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+▌Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │
  Bots                  │
  Email               3 │
  Domains               │   ── Machine ────────────────────────────────────────────────────────────────────────────────
@@ -15,21 +15,21 @@ On atlas ▾             │
  Scripts               │   memory.
  Logs                  │
  Tunnels               │   Virtual machine                 [□ off]
- Notes                 │   Gives the computer /dev/kvm,
- AI                    │   so you can run VMs inside it.
- VMs                   │   Only on servers allowed to run
-                       │   VMs: rented bare-metal
-                       │   servers.
-                       │                                                                                              ▄
+ Notes                 │   Gives the computer /dev/kvm,                                                               ▄
+ AI                    │   so you can run VMs inside it.                                                              █
+ VMs                   │   Only on servers allowed to run                                                             █
+                       │   VMs: rented bare-metal                                                                     █
+                       │   servers.                                                                                   █
+                       │                                                                                              █
                        │                                                                                              █
                        │                                                                                              █
                        │   ── Access ─────────────────────────────────────────────────────────────────────────────────█
 Account                │                                                                                              █
- Plans & Billing       │   SSH key                         │                                                          █
- Referrals             │   Paste a public key to connect                                                              █
- Keys and tokens       │   from your own SSH client.                                                                  █
- API                   │                                   Optional: Hoody Terminal opens in your browser without a   █
- Notifications      26 │                                   key.                                                       ▀
+ Plans & Billing       │   SSH key                         │
+ Referrals             │   Paste a public key to connect
+ Keys and tokens       │   from your own SSH client.
+ API                   │                                   Optional: Hoody Terminal opens in your browser without a
+ Notifications      26 │                                   key.
  Account               │                                   ▸ How do I get a key?
                        │
  + Rent servers        │   Realms                          1 selected
@@ -37,4 +37,4 @@ Account                │                                                      
  Support             2 │                                        3 computers
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │ ● Unsaved changes                                                      [Cancel]  Get computer
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

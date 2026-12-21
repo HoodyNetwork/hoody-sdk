@@ -30,15 +30,6 @@
 .steps [aria-current] { color: var(--hx-ink); }
 .steps { flex-wrap: wrap; }
 
-.srOnly {
-  position: absolute;
-  inline-size: var(--sp-px);
-  block-size: var(--sp-px);
-  clip-path: inset(50%);
-  overflow: hidden;
-  white-space: nowrap;
-}
-
 .walletOverview {
   display: grid;
   gap: var(--sp-4);
@@ -72,6 +63,7 @@
 }
 .walletFace .balance { color: var(--hx-feature-accent); }
 .receiptList { max-inline-size: 36rem; }
+
 /* AI usage card limit rows: one grid for all five rows (each row's cells join it through display: contents), so the
    label column is as wide as the longest limit name in this language, never wider than 40% of the card (a longer name
    wraps at a word), the bar takes the rest (at least a fill meter's 60 px of whole blocks) and the percent keeps its
@@ -88,7 +80,6 @@
 .usageLaneName { overflow-wrap: break-word; hyphens: auto; }
 .usageLaneState { grid-column: 2 / -1; }
 .usagePct { min-inline-size: 5ch; text-align: end; }
-.usageUnavailable { display: grid; justify-items: start; gap: var(--sp-2); }
 
 /* A review keeps the terms, ledger and consent in one flow. */
 .drawerBody { gap: var(--sp-4); }

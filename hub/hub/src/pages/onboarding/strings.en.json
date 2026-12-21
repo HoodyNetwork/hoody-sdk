@@ -1,4 +1,8 @@
 {
+  "now.inviteOptional": "An invite code lets you request the Free plan. You can buy a server without a code.",
+  "hero.choose": "Choose a server",
+  "now.choose": "You can explore the Hub now and choose a server when you’re ready.",
+  "action.continueHome": "Continue to Home",
   "hero.readyLong": "Your computer is ready",
   "hero.ready": "{{name}} is ready",
   "hero.making": "Starting {{name}}",

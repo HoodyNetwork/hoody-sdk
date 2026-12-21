@@ -17,6 +17,7 @@
   "rental": "Rental {{number}}",
   "rentalState": "Rental · {{state}}",
   "partial": "Couldn’t load all subscriptions. Refresh to check billing and paid servers.",
+  "unresolvedLink": "We couldn’t match this link to one server. Choose a server from the list.",
   "serversFailed": "Couldn’t load the server list",
   "items_one": "{{count}} entry",
   "items_other": "{{count}} entries",

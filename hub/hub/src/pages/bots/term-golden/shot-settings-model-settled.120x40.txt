@@ -37,4 +37,4 @@ Account                │                             │    H Hoody AI        
  Support             2 │                             │
                        │                             │
 hub.example.test       │                             │   [OpenAI] [Set up a provider]
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

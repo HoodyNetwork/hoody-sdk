@@ -7,7 +7,7 @@
  Domains               │   Your purchase                                                                First payment
  Board                 │   Singapore M for 30 days                                                      $39.00
  Demo                  │   Singapore, SG
- Vault                 │   This adds a new server. Your free server ash-3 stays as it is.
+ Vault                 │   This adds a new server. Your free server Vivid Hawk stays as it is.
                        │
 On atlas ▾             │
  Programs              │ Total first payment                                                                     $39.00
@@ -37,4 +37,4 @@ Account                │
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │ Tick the box to agree to the terms first.                          [Cancel]   Confirm and pay
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

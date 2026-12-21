@@ -180,6 +180,28 @@
   }
 }
 
+/* In a browser the rail is never taller than the room it sticks in (the window under the shell's top bar and notice row,
+   less its offset at the top and the same at the bottom): with icons, twelve sections are taller than a short window,
+   and a sticky rail would keep its last ones below it. It scrolls itself there; SectionNav keeps the current item in
+   view. A scroll box clips what reaches past it: the kit's focus ring reaches 4 px (--sp-1) outside an item, so the
+   rail keeps that much room inside its edges. The strip keeps its own height and padding (after the rail rule, so it
+   wins on a narrow page). Web only: the terminal's CSS translator reads @supports as false, and its rail keeps the
+   height and the page scroll it had. */
+@supports (overflow: clip) {
+  .index {
+    max-block-size: calc(100dvh - var(--shell-notice-h, 0px) - var(--topbar-h) - 2 * var(--sp-4));
+    padding: var(--sp-1);
+    overflow-y: auto;
+  }
+
+  @container guide (width < 760px) {
+    .index {
+      max-block-size: none;
+      padding: 0;
+    }
+  }
+}
+
 @container guide (width < 640px) {
   .doors {
     grid-template-columns: minmax(0, 1fr);

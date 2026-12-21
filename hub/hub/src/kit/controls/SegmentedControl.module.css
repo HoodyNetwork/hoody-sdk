@@ -98,7 +98,7 @@
     inset-block: var(--tog-pad);
     inset-inline: calc(-1 * var(--bw));
     z-index: var(--z-thumb);
-    border: var(--bw) solid var(--hx-line-strong);
+    border: var(--bw) solid var(--hx-tog-on-line);
     background: var(--hx-tog-thumb);
     box-shadow: var(--sh-tog);
     content: '';
@@ -108,7 +108,7 @@
 
 /* The current option: the crisp machined thumb. */
 .segment[data-selected] {
-  border-color: var(--hx-line-strong);
+  border-color: var(--hx-tog-on-line);
   font-weight: var(--fw-semibold);
   background: var(--hx-tog-thumb);
   box-shadow: var(--sh-tog);

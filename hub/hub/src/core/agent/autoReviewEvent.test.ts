@@ -215,3 +215,37 @@ describe('reviewSupersedes', () => {
     expect(reviewSupersedes(p(clean), p({ ...progress, turn_id: 'turn_8' }))).toBe(true);
   });
 });
+
+describe('a requested review is one round', () => {
+  it('refuses a second round, as a step or as a report', () => {
+    expect(parseAutoReview({ turn_id: 'review:r1', task_id: 'task_R1', state: 'reviewing', round: 2, requested: true })).toBeNull();
+    expect(parseAutoReview({ turn_id: 'review:r1', task_id: 'task_R1', state: 'reviewing', round: 1, requested: true })).not.toBeNull();
+    const done = { turn_id: 'review:r1', task_id: 'task_R1', state: 'done', requested: true, status: 'clean',
+      counts: { open: 0, fixed: 0, rebutted: 0, not_agreed: 0, unverified: 0, withheld: 0 }, spent: { usd: 0, tokens: 1, wall_ms: 1 }, ended_at: '2026-12-16T12:00:00Z' };
+    expect(parseAutoReview({ ...done, round: 2 })).toBeNull();
+    expect(parseAutoReview({ ...done, round: 1 })).not.toBeNull();
+  });
+});
+
+describe("a requested review's fix turn id", () => {
+  const sent = { turn_id: 'review:r1', task_id: 'task_R1', state: 'done', round: 1, requested: true, status: 'findings_open', fix_sent: true, effects_may_have_occurred: true,
+    counts: { open: 1, fixed: 0, rebutted: 0, not_agreed: 0, unverified: 0, withheld: 0 }, findings: [{ id: 'F1.1', round: 1, severity: 'high', status: 'open' }],
+    spent: { usd: 0, tokens: 1, wall_ms: 1 }, ended_at: '2026-12-16T12:00:00Z' };
+  it('is read when the findings were handed over, and is optional', () => {
+    const r = parseAutoReview({ ...sent, fix_turn_id: 'turn_fix1' });
+    expect(r?.state === 'done' && r.fixTurnId).toBe('turn_fix1');
+    const none = parseAutoReview(sent);
+    expect(none?.state === 'done' && none.fixTurnId).toBeNull();
+    // A report rebuilt after a restart: the turn is named without fix_sent (whether it ran is not known).
+    const rebuilt = parseAutoReview({ ...sent, fix_sent: false, fix_turn_id: 'turn_fix1' });
+    expect(rebuilt?.state === 'done' && rebuilt.fixTurnId).toBe('turn_fix1');
+  });
+  it("refuses one on a turn's own review, one naming a requested review, one with no effect, and one on a step", () => {
+    expect(parseAutoReview({ ...sent, fix_turn_id: 'review:r2' })).toBeNull();
+    expect(parseAutoReview({ ...sent, fix_sent: false, effects_may_have_occurred: false, fix_turn_id: 'turn_fix1' })).toBeNull();
+    expect(parseAutoReview({ turn_id: 'turn_1', task_id: 'task_A', state: 'done', round: 1, answer: 'final', status: 'clean',
+      counts: { open: 0, fixed: 0, rebutted: 0, not_agreed: 0, unverified: 0, withheld: 0 }, spent: { usd: 0, tokens: 1, wall_ms: 1 }, ended_at: '2026-12-16T12:00:00Z', fix_turn_id: 'turn_x' })).toBeNull();
+    expect(parseAutoReview({ turn_id: 'review:r1', task_id: 'task_R1', state: 'reviewing', round: 1, requested: true, fix_turn_id: 'turn_fix1' })).toBeNull();
+  });
+});
+

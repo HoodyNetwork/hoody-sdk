@@ -153,6 +153,18 @@ describe('keepDataOn: what a refusal keeps', () => {
     expect(k({ max: 1_000_001 })).toBeUndefined();
     expect(k({ max: null })).toBeUndefined();
   });
+  it('a mailbox count refusal (mailboxAdd\'s declaration) keeps a ceiling of zero and a positive one; a bad one is left out', () => {
+    const add = defineRoute({ method: 'POST', path: '/mail/mailboxes', scope: 'realm', body: ['local_part'], codes: ['MAIL_LIMIT_REACHED', 'MAIL_INVALID'],
+      keepDataOn: { MAIL_INVALID: { field: 'key' }, MAIL_LIMIT_REACHED: { limit: 'key', tier: 'key', unlocked_by: 'key', max: 'count' } } });
+    const k = (data: unknown) => keptData(add, { code: 'MAIL_LIMIT_REACHED', data: { error: 'MAIL_LIMIT_REACHED', data } });
+    const base = { limit: 'max_mailboxes', tier: 'no_server', unlocked_by: 'free' };
+    expect(k({ ...base, max: 0, used: 0 })).toEqual({ limit: ['max_mailboxes'], tier: ['no_server'], unlocked_by: ['free'], max: ['0'] });
+    expect(k({ ...base, max: 1, used: 1 })).toEqual({ limit: ['max_mailboxes'], tier: ['no_server'], unlocked_by: ['free'], max: ['1'] });
+    // No max, or one that is not a whole count from 0 to 1 000 000: never kept (the page then keeps its general words).
+    const rest = { limit: ['max_mailboxes'], tier: ['no_server'], unlocked_by: ['free'] };
+    expect(k(base)).toEqual(rest);
+    for (const max of ['1', -1, 1.5, null, [1], 1_000_001]) expect(k({ ...base, max })).toEqual(rest);
+  });
   it('the terminal\'s shape: `data` is the answer body\'s own data, not the whole body', () => {
     const term = (code: string, data: unknown, route: typeof reply | typeof remove) => keptData(route, { status: 409, code, data });
     expect(term('MAIL_REPLY_RECIPIENTS_CHANGED', { to: ['a@b.test'], cc: ['c@d.test'] }, reply)).toEqual({ to: ['a@b.test'], cc: ['c@d.test'] });
@@ -199,15 +211,21 @@ describe('keepDataOn: what a refusal keeps', () => {
 });
 
 describe('keepDataOn: the one list of routes that keep refusal data', () => {
-  // Every source file of the Hub, read as text: `keepDataOn` is declared in two files (the mail routes, on at most the nine
-  // routes the Email page needs; the domains routes, on the routes listed below); any other mention is the core that
+  // Every source file of the Hub, read as text: `keepDataOn` is declared in three files (the mail routes, on at most the nine
+  // routes the Email page needs; the domains routes listed below and the rename refusal reason); any other mention is the core that
   // implements it and the tests that pin it.
   const sources = import.meta.glob(['../**/*.{ts,tsx}', '!../**/*.test.{ts,tsx}', '!../**/*.spec.ts', '!../core/routes.ts', '!../core/api.ts', '!../core/source.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
   const ALLOWED = ['send', 'reply', 'forward', 'destinationAdd', 'domainRemove', 'subdomainSet', 'subdomainRemove', 'mailboxAdd', 'addressAdd'];
 
-  it('only the mail and domains routes files declare it', () => {
+  it('only mail, domains and the server detail routes declare it', () => {
     const users = Object.entries(sources).filter(([, text]) => /\bkeepDataOn\b/.test(text)).map(([p]) => p.replace(/^\.\.\//, ''));
-    expect(users.every((p) => p === 'pages/mail/routes.ts' || p === 'pages/domains/routes.ts')).toBe(true);
+    expect(users.sort()).toEqual(['pages/computers/parts/ServerDetail.data.ts', 'pages/domains/routes.ts', 'pages/mail/routes.ts']);
+  });
+
+  it('server rename keeps only the bounded policy reason', () => {
+    const text = sources['../pages/computers/parts/ServerDetail.data.ts'] ?? '';
+    expect(text.match(/\bkeepDataOn\b/g)).toHaveLength(1);
+    expect(text).toContain("codes: renameCodes, keepDataOn: { NAME_NOT_ALLOWED: { reason: 'word' } }");
   });
 
   it('the domains routes keep two dates (the transfer lock\'s end, on a lock change and on a transfer-code request, and a renewal\'s current expiry), the field a buy\'s contact refusal names, the limit a buy reached and whether a refused nameserver move put the lock back', () => {
@@ -246,7 +264,7 @@ describe('keepDataOn: the one list of routes that keep refusal data', () => {
       domainRemove: inUse,
       subdomainSet: inUse,
       subdomainRemove: inUse,
-      mailboxAdd: names,
+      mailboxAdd: "{ MAIL_INVALID: { field: 'key' }, MAIL_LIMIT_REACHED: { limit: 'key', tier: 'key', unlocked_by: 'key', max: 'count' } }",
       addressAdd: names,
     });
   });

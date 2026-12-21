@@ -13,7 +13,7 @@
 // the page's questions say how to connect one (faq.ts ownDomain).
 // Under the two tables the tab lists the page's questions (faq.ts; the last eight are about ports and aliases), as the
 // Running tab does: this file is the page's second FAQ root, a tab never shown with the first.
-import { aliasAtPort, portAddress, useCan, type AliasRow, type Listener, type Target } from '@core';
+import { aliasAtPort, execIndex, portAddress, useCan, type AliasRow, type Listener, type Target } from '@core';
 import {
   AnatomySection, CellLines, DataTable, EmptyState, InfoTip, Link, ListDetailPage, Tag, createColumnHelper, useStrings, webAddress,
   type PageHeaderProps, type PageViews, type RowActionEntry, type SectionState,
@@ -277,7 +277,8 @@ function GoesTo({ a, scriptHref, desktopHref }: { a: AliasRow; scriptHref?: (roo
   }
   if (a.anyPath) return t('pa.to.scriptAny');
   const path = a.port === 1 ? pathOf(a.target) : t('pa.to.inFolder', { path: pathOf(a.target), n: a.port });
-  if (folder.failed) return t('pa.to.scriptUnchecked', { path });
+  // A folder number no script folder has (0, the API's default for none) is never read: it can't be checked.
+  if (folder.failed || !execIndex(a.port)) return t('pa.to.scriptUnchecked', { path });
   if (!folder.data) return t('pa.to.scriptReading', { path });
   const found = scriptOfLink(folder.data, { index: a.port, target: a.target ?? '' });
   if (!found) return t('pa.to.scriptGone', { path });

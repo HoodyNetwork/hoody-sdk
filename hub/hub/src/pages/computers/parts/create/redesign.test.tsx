@@ -1,8 +1,4 @@
-// Get a computer as reworked: the picture of what you get stands first, the servers and the computers to copy are
-// lists in view (no Server select, no Copy from button), and the colour sits with the name. These pin, through the new
-// controls, what the earlier tests pinned through the old ones: each server offered once and the picked one sent, a
-// full server that cannot be picked and the one offer for more room in its row, the plate's size and what comes with
-// it, a copy picked and sent from this drawer and locked while it is sent.
+// Review availability, inline recovery, default changes and copy behavior.
 import { fixtureWorld, queryClient } from '@core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
@@ -34,7 +30,7 @@ const go = (d: HTMLElement) => within(d).getByRole('button', { name: strings['cr
 const off = (el: Element) => el.matches(':disabled, [aria-disabled="true"]');
 const serverRow = (d: HTMLElement) => d.querySelector('[data-create-row="server"]') as HTMLElement;
 const servers = (d: HTMLElement) => within(serverRow(d)).getAllByRole('radio');
-const server = (d: HTMLElement, name: string) => within(serverRow(d)).getByRole('radio', { name: new RegExp(`^${esc(name)}`) });
+const server = (d: HTMLElement, name: string) => within(serverRow(d)).getByRole('radio', { name: new RegExp(esc(name)) });
 /** A row of a kit list is picked by its aria-checked (it is no input). */
 const on = (r: Element) => r.getAttribute('aria-checked') === 'true';
 const before = (a: Element, b: Element) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
@@ -54,43 +50,63 @@ afterEach(() => {
   planBought.on = false;
 });
 
-describe('Get a computer: what you get comes first', () => {
-  it('reads top to bottom: what it starts from, the picture, the name and colour, where it runs, the project, more options', async () => {
+it('shows the four placements by location and friendly name without exposing slice hosts', async () => {
+  const d = await open('names', '/computers?get=1');
+  await within(serverRow(d)).findByRole('radio', { name: /Bright Lynx/ }, { timeout: T });
+  const host = /paid-[a-f0-9]+|free-amber-hawk-abc-fi-001/i;
+  expect(serverRow(d)).not.toHaveTextContent(host);
+  for (const s of Object.values(W.serverNames)) {
+    const row = server(d, s.displayName);
+    expect(row).toHaveAccessibleName(new RegExp(s.place));
+    expect(row).not.toHaveAccessibleName(host);
+  }
+});
+
+it('disambiguates the two old API Denver placements with their shortest masked suffixes', async () => {
+  const d = await open('namesOld', '/computers?get=1');
+  for (const ending of ['…1abbc', '…2abbc']) {
+    // The subscription arrives before the placement read supplies the disk size.
+    const row = await within(serverRow(d)).findByRole('radio', { name: new RegExp('80 GB disk · ' + ending) }, { timeout: T });
+    expect(row).toHaveTextContent(`Large · Denver · 6 vCPU · 16 GB · 80 GB disk · ${ending}`);
+    expect(row).not.toHaveAccessibleName(/paid-|[0-9a-f]{24}/i);
+  }
+});
+
+describe('Get a computer: review follows the decisions', () => {
+  it('reads top to bottom: what it starts from, the name and colour, where it runs, the project, more options, then review', async () => {
     const d = await open();
-    await within(plate(d)).findByText(/^A new computer on /, {}, { timeout: T });
+    await within(d).findByRole('group', { name: strings['create.sum.label'] }, { timeout: T });
     const order = [
       within(d).getByRole('radiogroup', { name: strings['create.from'] }),
-      plate(d),
       within(d).getByLabelText(strings['field.name']),
       within(d).getByRole('radiogroup', { name: strings['create.color'] }),
       serverRow(d),
       d.querySelector('[data-create-row="project"]') as HTMLElement,
       within(d).getByRole('button', { name: new RegExp(`^${strings['create.more']}`) }),
+      plate(d),
     ];
     for (let i = 1; i < order.length; i++) expect(before(order[i - 1]!, order[i]!)).toBe(true);
     // Ready from the start: nothing is asked before Get computer can be pressed.
     expect(off(go(d))).toBe(false);
   }, 90000);
 
-  it('the plate shows the computer as it will be: its name, the server\'s size as figures, the system and what comes with it', async () => {
+  it('an invalid name hides the review and the footer returns to the input', async () => {
     const d = await open();
-    await within(plate(d)).findByText(/^A new computer on /, {}, { timeout: T });
-    const name = (within(d).getByLabelText(strings['field.name']) as HTMLInputElement).value;
-    expect(within(plate(d)).getByText(name)).toBeInTheDocument();
-    // The size figures: one term per figure (cores, memory, disk), each with its value.
-    const size = plate(d).querySelector('dl') as HTMLElement;
-    const terms = [...size.querySelectorAll('dt')].map((x) => x.textContent ?? '');
-    expect(terms).toEqual(expect.arrayContaining([strings['create.sum.ram'], strings['create.sum.disk']]));
-    expect(terms).toHaveLength(3);
-    for (const dd of size.querySelectorAll('dd')) expect(dd.textContent).toMatch(/\d/);
-    expect(plate(d)).toHaveTextContent(strings['create.imageFixed']);
-    const comes = within(within(plate(d)).getByRole('list', { name: strings['create.sum.comes'] }));
-    for (const k of ['program.terminal', 'program.screen', 'program.files', 'create.inc.agent', 'create.inc.links', 'create.inc.dev', 'create.ai'] as const) expect(comes.getByText(strings[k])).toBeInTheDocument();
+    await within(d).findByRole('group', { name: strings['create.sum.label'] }, { timeout: T });
+    const input = within(d).getByLabelText(strings['field.name']);
+    await userEvent.clear(input);
+    await userEvent.type(input, 'a!');
+    expect(within(d).queryByRole('group', { name: strings['create.sum.label'] })).toBeNull();
+    expect(off(go(d))).toBe(true);
+    expect(go(d)).toHaveAccessibleDescription(strings['create.checkName']);
+    await userEvent.click(within(d).getByRole('button', { name: strings['create.checkName'] }));
+    expect(input).toHaveFocus();
+    expect(sent.calls).toHaveLength(0);
   }, 90000);
 
   it('the plate follows the form: a typed name shows on it, and software switched off under More options leaves it', async () => {
     const d = await open();
-    await within(plate(d)).findByText(/^A new computer on /, {}, { timeout: T });
+    await within(d).findByRole('group', { name: strings['create.sum.label'] }, { timeout: T });
     const name = within(d).getByLabelText(strings['field.name']) as HTMLInputElement;
     await userEvent.clear(name);
     await userEvent.type(name, 'night-jobs');
@@ -98,12 +114,26 @@ describe('Get a computer: what you get comes first', () => {
     await userEvent.click(within(d).getByRole('button', { name: new RegExp(`^${strings['create.more']}`) }));
     await userEvent.click(within(d).getByRole('switch', { name: strings['create.ai'] }));
     await userEvent.click(within(d).getByRole('switch', { name: strings['create.devKit'] }));
-    const comes = within(within(plate(d)).getByRole('list', { name: strings['create.sum.comes'] }));
+    await userEvent.click(within(plate(d)).getByRole('button', { name: strings['create.sum.comes'] }));
+    const comes = within(plate(d));
     expect(comes.queryByText(strings['create.ai'])).toBeNull();
     expect(comes.queryByText(strings['create.inc.dev'])).toBeNull();
     expect(comes.getByText(strings['program.terminal'])).toBeInTheDocument();
     // Two options changed inside More options, and its line counts them.
     expect(within(d).getByText(strings['create.changed_other'].replace('{{count}}', '2'))).toBeInTheDocument();
+  }, 90000);
+
+  it('the footer reopens More options and focuses the problem without submitting', async () => {
+    const d = await open();
+    const more = within(d).getByRole('button', { name: new RegExp(strings['create.more']) });
+    await userEvent.click(more);
+    await userEvent.type(within(d).getByRole('textbox', { name: strings['create.ssh'] }), 'incomplete');
+    await userEvent.click(more);
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    expect(go(d)).toHaveAccessibleDescription(strings['create.checkSsh']);
+    await userEvent.click(within(d).getByRole('button', { name: strings['create.checkSsh'] }));
+    await waitFor(() => expect(within(d).getByRole('textbox', { name: strings['create.ssh'] })).toHaveFocus());
+    expect(sent.calls).toEqual([]);
   }, 90000);
 
   it('the colour sits with the name: it is in view without More options and is not counted there', async () => {
@@ -112,20 +142,20 @@ describe('Get a computer: what you get comes first', () => {
     const free = within(group).getAllByRole('radio').find((r) => !(r as HTMLInputElement).checked)!;
     await userEvent.click(free);
     expect(within(d).queryByText(/^1 options? changed/)).toBeNull();
-    expect(within(d).getByText(strings['create.moreWhat'])).toBeInTheDocument();
+    expect(within(d).getByText(strings['create.optionsHelp'])).toBeInTheDocument();
   }, 90000);
 });
 
 describe('Get a computer: where it runs', () => {
   it('every server is in view, each once, one picked; picking another moves the plate and is what Get computer sends', async () => {
     const d = await open();
-    await within(plate(d)).findByText(/^A new computer on /, {}, { timeout: T });
-    const names = W.servers.map((x) => x.name);
-    for (const n of names) expect(within(serverRow(d)).getAllByRole('radio', { name: new RegExp(`^${esc(n)}`) })).toHaveLength(1);
+    await within(d).findByRole('group', { name: strings['create.sum.label'] }, { timeout: T });
+    const names = W.servers.map((x) => x.display_name);
+    for (const n of names) expect(within(serverRow(d)).getAllByRole('radio', { name: new RegExp(esc(n)) })).toHaveLength(1);
     expect(servers(d).filter(on)).toHaveLength(1);
-    const other = W.servers.find((x) => !on(server(d, x.name)))!;
-    await userEvent.click(server(d, other.name));
-    await within(plate(d)).findByText(new RegExp(`^A new computer on ${esc(other.name)}[,.]`), {}, { timeout: T });
+    const other = W.servers.find((x) => !on(server(d, x.display_name)))!;
+    await userEvent.click(server(d, other.display_name));
+    expect(plate(d)).toHaveTextContent(other.city.split(',')[0]!);
     await userEvent.click(go(d));
     await vi.waitFor(() => expect(sent.calls).toHaveLength(1), { timeout: T });
     expect(sent.calls[0]!.body.server_id).toBe(other.id);
@@ -133,10 +163,10 @@ describe('Get a computer: where it runs', () => {
 
   it('a free slice and a paid plan: both are offered, each once, and the paid server is picked first', async () => {
     const d = await open('paidAndFree', '/computers?get=1');
-    await within(plate(d)).findByText(new RegExp(`^A new computer on ${esc(FRA7.name)}[,.]`), {}, { timeout: T });
-    expect(within(serverRow(d)).getAllByRole('radio', { name: new RegExp(`^${esc(FRA7.name)}`) })).toHaveLength(1);
-    expect(within(serverRow(d)).getAllByRole('radio', { name: new RegExp(`^${esc(FREE.name)}`) })).toHaveLength(1);
-    expect(server(d, FRA7.name)).toBeChecked();
+    await within(serverRow(d)).findByRole('radio', { name: new RegExp(FRA7.display_name), checked: true }, { timeout: T });
+    expect(within(serverRow(d)).getAllByRole('radio', { name: new RegExp(esc(FRA7.display_name)) })).toHaveLength(1);
+    expect(within(serverRow(d)).getAllByRole('radio', { name: new RegExp(esc(FREE.display_name)) })).toHaveLength(1);
+    expect(server(d, FRA7.display_name)).toBeChecked();
     expect(off(go(d))).toBe(false);
   }, 90000);
 
@@ -144,7 +174,7 @@ describe('Get a computer: where it runs', () => {
     const d = await open('slotsFull');
     const link = await within(d).findByRole('link', { name: new RegExp(strings['srv.upgrade']) }, { timeout: T });
     expect(serverRow(d)).toContainElement(link);
-    expect(within(serverRow(d)).getByText(strings['create.serverFull'])).toBeInTheDocument();
+    expect(servers(d).find(off)).toHaveTextContent(strings['srv.capFull']);
     const full = servers(d).filter(off);
     expect(full).toHaveLength(1);
     expect(full[0]).not.toBeChecked();
@@ -152,20 +182,20 @@ describe('Get a computer: where it runs', () => {
     expect(off(go(d))).toBe(false);
   }, 90000);
 
-  it('every server full: the row says so over the list with the ways out on it, the plate points there, and nothing can be sent', async () => {
+  it('every server full: the row says so over the list with the ways out on it, the footer points there, and nothing can be sent', async () => {
     const d = await open('createNoRoom');
     const link = await within(d).findByRole('link', { name: new RegExp(strings['srv.upgrade']) }, { timeout: T });
     expect(serverRow(d)).toContainElement(link);
-    expect(plate(d)).not.toContainElement(link);
+    expect(within(d).queryByRole('group', { name: strings['create.sum.label'] })).toBeNull();
     expect(within(serverRow(d)).getByText(strings['field.noRoom'])).toBeInTheDocument();
-    expect(within(plate(d)).getByText(strings['create.sum.fixRoom'])).toBeInTheDocument();
+    expect(go(d)).toHaveAccessibleDescription(strings['create.needRoom']);
     expect(servers(d).every(off)).toBe(true);
     expect(off(go(d))).toBe(true);
   }, 90000);
 
   it('no server at all: the row says so and offers a new server, once', async () => {
     const d = await open('emptyReinstalled', '/computers?get=1');
-    await within(plate(d)).findByText(strings['create.sum.noneServer'], {}, { timeout: T });
+    await within(d).findByText(strings['create.noServers'], {}, { timeout: T });
     expect(within(serverRow(d)).getByText(strings['create.noServers'])).toBeInTheDocument();
     expect(within(serverRow(d)).queryAllByRole('radio')).toHaveLength(0);
     expect(within(d).getAllByRole('button', { name: strings['create.newServer'] })).toHaveLength(1);
@@ -173,10 +203,22 @@ describe('Get a computer: where it runs', () => {
     expect(off(go(d))).toBe(true);
   }, 90000);
 
+  it('a failed server read offers retry in both modes, never a capacity warning', async () => {
+    const d = await open('serversError');
+    const retry = () => within(serverRow(d)).getByRole('button', { name: strings['create.serverRetry'] });
+    await within(serverRow(d)).findByText(strings['create.serversFail'], {}, { timeout: T });
+    await userEvent.click(within(d).getByRole('button', { name: strings['create.sum.serversUnread'] }));
+    expect(retry()).toHaveFocus();
+    await userEvent.click(within(d).getByRole('radio', { name: new RegExp(strings['create.fromCopy']) }));
+    await userEvent.click(within(d).getByRole('radio', { name: new RegExp(esc(src.name)) }));
+    expect(retry()).toBeInTheDocument();
+    expect(serverRow(d)).not.toHaveTextContent(strings['field.noRoom']);
+    expect(within(d).getByRole('button', { name: strings['copyd.go'] })).toHaveAccessibleDescription(strings['create.sum.serversUnread']);
+  }, 90000);
+
   it('a paid server that is being set up: the row gives that reason and no way to a new server', async () => {
     const d = await open('paidOnlySettingUp', '/computers?get=1');
-    await within(plate(d)).findByText(strings['create.sum.paidSettingUp'], {}, { timeout: T });
-    expect(within(serverRow(d)).getByText(strings['create.paidWait'])).toBeInTheDocument();
+    await vi.waitFor(() => expect(serverRow(d)).toHaveTextContent(strings['create.paidSettingUp']), { timeout: T });
     expect(d).not.toHaveTextContent(strings['create.newServer']);
     expect(off(go(d))).toBe(true);
   }, 90000);
@@ -196,38 +238,38 @@ describe('Get a computer: a paid server that becomes ready while the drawer is o
     planBought.on = true;
     await userEvent.click(get);
     const d = await screen.findByRole('dialog', { name: strings['create.title'] }, { timeout: T });
-    await vi.waitFor(() => expect(within(serverRow(d)).getAllByRole('radio', { name: new RegExp(`^${esc(FRA7.name)}`) })).toHaveLength(1), { timeout: T });
+    await vi.waitFor(() => expect(within(serverRow(d)).getAllByRole('radio', { name: new RegExp(esc(FRA7.display_name)) })).toHaveLength(1), { timeout: T });
   }, 90000);
 
   it('untouched, the pick follows it: the paid server becomes the one Get computer sends to', async () => {
     planBought.on = false;
     const d = await open('paidLaterOverFree');
-    await within(plate(d)).findByText(/^A new computer on /, {}, { timeout: T });
-    expect(plate(d)).not.toHaveTextContent(FRA7.name);
+    await within(d).findByRole('group', { name: strings['create.sum.label'] }, { timeout: T });
+    expect(plate(d)).not.toHaveTextContent(FRA7.display_name);
     await planReady();
-    await within(plate(d)).findByText(new RegExp(`^A new computer on ${esc(FRA7.name)}[,.]`), {}, { timeout: T });
-    expect(server(d, FRA7.name)).toBeChecked();
+    await within(serverRow(d)).findByRole('radio', { name: new RegExp(FRA7.display_name), checked: true }, { timeout: T });
+    expect(server(d, FRA7.display_name)).toBeChecked();
   }, 90000);
 
   it('a server the person pressed is kept: the paid server joins the list and never replaces it', async () => {
     planBought.on = false;
     const d = await open('paidLaterOverFree');
-    await within(plate(d)).findByText(/^A new computer on /, {}, { timeout: T });
+    await within(d).findByRole('group', { name: strings['create.sum.label'] }, { timeout: T });
     const kept = servers(d).find(on)!;
     // Pressing the picked row keeps it (what opening the old list and leaving it did).
     await userEvent.click(kept);
     await planReady();
-    await vi.waitFor(() => expect(within(serverRow(d)).getAllByRole('radio', { name: new RegExp(`^${esc(FRA7.name)}`) })).toHaveLength(1), { timeout: T });
-    expect(server(d, FRA7.name)).not.toBeChecked();
-    expect(plate(d)).not.toHaveTextContent(FRA7.name);
+    await vi.waitFor(() => expect(within(serverRow(d)).getAllByRole('radio', { name: new RegExp(esc(FRA7.display_name)) })).toHaveLength(1), { timeout: T });
+    expect(server(d, FRA7.display_name)).not.toBeChecked();
+    expect(plate(d)).not.toHaveTextContent(FRA7.display_name);
   }, 90000);
 });
 
 describe('Get a computer: a copy of one of yours', () => {
-  const copyOption = (d: HTMLElement) => within(within(d).getByRole('radiogroup', { name: strings['create.from'] })).getByRole('radio', { name: new RegExp(`^${esc(strings['create.fromCopy'])}`) });
-  const newOption = (d: HTMLElement) => within(within(d).getByRole('radiogroup', { name: strings['create.from'] })).getByRole('radio', { name: new RegExp(`^${esc(strings['create.fromNew'])}`) });
+  const copyOption = (d: HTMLElement) => within(within(d).getByRole('radiogroup', { name: strings['create.from'] })).getByRole('radio', { name: new RegExp(esc(strings['create.fromCopy'])) });
+  const newOption = (d: HTMLElement) => within(within(d).getByRole('radiogroup', { name: strings['create.from'] })).getByRole('radio', { name: new RegExp(esc(strings['create.fromNew'])) });
   const sources = (d: HTMLElement) => within(within(d).getByRole('radiogroup', { name: strings['create.copyFrom'] })).getAllByRole('radio');
-  const source = (d: HTMLElement, name: string) => within(within(d).getByRole('radiogroup', { name: strings['create.copyFrom'] })).getByRole('radio', { name: new RegExp(`^${esc(name)}`) });
+  const source = (d: HTMLElement, name: string) => within(within(d).getByRole('radiogroup', { name: strings['create.copyFrom'] })).getByRole('radio', { name: new RegExp(esc(name)) });
   const makeCopy = (d: HTMLElement) => within(d).getByRole('button', { name: strings['copyd.go'] });
 
   it('the computers to copy are in view, before the picture; nothing can be sent until one is picked', async () => {
@@ -235,12 +277,11 @@ describe('Get a computer: a copy of one of yours', () => {
     await userEvent.click(copyOption(d));
     expect(sources(d).length).toBeGreaterThan(0);
     expect(sources(d).some(on)).toBe(false);
-    expect(before(source(d, src.name), plate(d))).toBe(true);
-    expect(plate(d)).toHaveTextContent(strings['create.sum.copyAny']);
-    expect(within(plate(d)).getByText(strings['create.sum.copyPick'])).toBeInTheDocument();
+    expect(within(d).queryByRole('group', { name: strings['create.sum.label'] })).toBeNull();
+    expect(makeCopy(d)).toHaveAccessibleDescription(strings['create.sum.copyPick']);
     expect(within(d).queryByLabelText(strings['field.name'])).toBeNull();
     expect(within(d).queryByRole('button', { name: strings['create.go'] })).toBeNull();
-    expect(makeCopy(d)).toBeDisabled();
+    expect(off(makeCopy(d))).toBe(true);
   }, 90000);
 
   it('picking one fills the copy and its picture; Make copy sends one copy from this drawer, which then closes', async () => {
@@ -249,7 +290,7 @@ describe('Get a computer: a copy of one of yours', () => {
     await userEvent.click(source(d, src.name));
     await waitFor(() => expect((within(d).getByLabelText(strings['field.name']) as HTMLInputElement).value).toBe(`${src.name}-copy`));
     expect(within(plate(d)).getByText(`${src.name}-copy`)).toBeInTheDocument();
-    expect(within(plate(d)).getByText(strings['create.sum.filesSame'].replace('{{name}}', src.name))).toBeInTheDocument();
+    expect(within(plate(d)).getByText(strings['create.copyFiles'].replace('{{name}}', src.name))).toBeInTheDocument();
     expect(within(plate(d)).queryByText(strings['create.sum.copyPick'])).toBeNull();
     await waitFor(() => expect(makeCopy(d)).toBeEnabled(), { timeout: 8000 });
     await userEvent.click(makeCopy(d));

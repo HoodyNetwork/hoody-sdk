@@ -37,4 +37,4 @@ Account                │ (•) Linux
  Support             2 │ What goes on the disk
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                           [Cancel]  Create VM
- Typing · Esc leaves the field · Ctrl+K commands
+ Typing · page shortcuts paused

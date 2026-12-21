@@ -7,7 +7,7 @@
 //
 // A panel that keeps state while closed (a held change, a draft) must stay a static import: it has to be mounted to
 // keep it. Call lazyPanel at module level, never in a render (each call is a new component).
-import { type ComponentType, lazy, type ReactNode, Suspense } from 'react';
+import { type ComponentType, lazy, type LazyExoticComponent, type ReactNode, Suspense } from 'react';
 
 /** The loader's module, holding `name` as a component. */
 type PanelModule<K extends string> = { readonly [P in K]: ComponentType<never> };
@@ -25,7 +25,19 @@ export function lazyPanel<M extends PanelModule<K>, K extends string>(load: () =
       loading = null; // a failed load (a stale chunk after a deploy) may be tried again
       throw e;
     }));
-  const Lazy = lazy(() => fetchModule().then((m) => ({ default: m[name] as ComponentType<object> })));
+  // React keeps a lazy component's rejection for good: after a failed load the next open would throw it again without
+  // calling `load()`. So a failed load also makes a new lazy component, and the next mount (or a preload) tries again.
+  const make = (): LazyExoticComponent<ComponentType<object>> =>
+    lazy(() =>
+      fetchModule().then(
+        (m) => ({ default: m[name] as ComponentType<object> }),
+        (e: unknown) => {
+          Lazy = make();
+          throw e;
+        },
+      ),
+    );
+  let Lazy = make();
   const fallback = options.fallback ?? null;
   function LazyPanel(props: object) {
     return (

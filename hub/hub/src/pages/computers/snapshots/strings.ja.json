@@ -125,7 +125,7 @@
   "row.busy": "上に表示された変更が確定するまで待ってください。",
   "take.heldReason": "すでに作成された可能性があるスナップショットを先に確認してください。",
   "take.fullReason": "このコンピューターのスナップショット数は上限に達しています。先に1件削除してください。",
-  "glance.title": "概要",
+  "glance.title": "バックアップの概要",
   "glance.kept": "保存済みスナップショット数",
   "glance.kept.max": "{{count}} / {{max}}",
   "glance.kept.noMax": "{{count}}",

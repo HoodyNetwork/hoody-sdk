@@ -8,7 +8,7 @@
  Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
  Demo                  │  Service                                                                           Account API
  Vault                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │  Docs                                               https://docs.hoody.com/api/authentication/
+                       │  Docs                                             https://docs.hoody.com/api/authentication/ ⇗
 On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────────
  Programs              │
  Schedules             │  Authorisation  Set HOODY_TOKEN to a key from Keys and tokens. Grant only the rights this call

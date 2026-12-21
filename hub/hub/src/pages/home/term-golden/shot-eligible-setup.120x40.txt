@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                               ◆ Lab ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+▌Home                  │  Welcome, Ada
+ Computers             │  ■ Lab
+ Files                 │
+ Bots                  │  ── Enter your invite code ──────────────────────────────────────────────────────────────────█
+ Email                 │  An invite code lets you request the Free plan. You can buy a server                         █
+ Domains               │  without a code.                                                                             █
+ Board                 │                                                                                              █
+ Demo                  │  Invite code                                                                                 █
+ Vault                 │  │ ___________________________________________  Redeem code                                  █
+                       │                                                                                              █
+On this computer       │  Choose a shared plan to get started, or rent a whole server with bare                       █
+ Programs              │  metal.                                                                                      █
+ Schedules             │  [View shared plans] [Bare metal] [Add funds]                                                █
+ Scripts               │  Adding funds tops up your wallet. Choose a server separately.                               █
+ Logs                  │                                                                                              █
+ Tunnels               │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Notes                 │  Your own computers in the cloud, each with an                                       [× Hide]█
+ AI                    │  AI agent. Reach them from anywhere.                                                         █
+ VMs                   │                                                                                              █
+                       │  ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]                             █
+                       │  https://hub.example.test/auth/home?realm=f3f3…f3f3#/onboarding                              █
+                       │                                                                                              █
+                       │  Open-source SDK and CLI                                                                     █
+                       │                                                                                              █
+                       │  [Star on GitHub]                                                                            █
+Account                │                                                                                              █
+ Plans & Billing       │  ────────────────────────────────────────────────────────────────────────────────────────────█
+ Referrals             │  HOW HOODY FITS TOGETHER                                                                     █
+ Keys and tokens       │                                                                                              █
+ API                   │  1. Realms                                                                                   █
+ Notifications      26 │     Separate spaces for work, a client or a project. The menu at the top picks one.          █
+ Account               │                                                                                              █
+                       │  2. Computers
+ + Rent servers        │     Real Linux machines that you own, each with its own address.
+ Guide                 │
+ Support             2 │  3. On each computer
+                       │     Programs at their own link, a terminal, scripts, schedules and an AI agent that works
+hub.example.test       │     there.
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

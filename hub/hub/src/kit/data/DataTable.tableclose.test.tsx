@@ -121,10 +121,14 @@ describe('DataTable: the slanted close', () => {
     for (const sel of ['> .footer', '.tr > .tdActions', '.list .tr > .listCell', '.groupNoteRow > td', '.groupRow.groupRowEnd > td']) expect(clear, sel).toContain(sel);
     const edge = readFileSync(join(here, '../layouts/CardEdge.module.css'), 'utf8');
     const forced = /@media \(forced-colors: active\) \{([\s\S]*?)\n\}/.exec(edge)?.[1] ?? '';
-    expect(forced).toMatch(/\[data-table-cut\]\[data-table-cut\]\) \{\s*border-color: canvastext;\s*clip-path: none;/);
+    // Rounded by the look's own corner only: the card radius Fresh sets apart from --r-0 is dropped with the clip.
+    expect(forced).toMatch(/\[data-table-cut\]\[data-table-cut\]\) \{\s*border-color: canvastext;\s*border-radius: var\(--r-0\);\s*clip-path: none;/);
     expect(forced).toMatch(/\[data-table-cut\]\) > \.edge \{\s*display: none;/);
-    // Right to left the cut moves to the inline end (bottom left) with its line, at no added weight.
-    expect(edge).toMatch(/\[data-table-cut\]\[data-table-cut\]:where\(:dir\(rtl\)\)\) \{\s*clip-path: polygon\(0 0, 100% 0, 100% 100%, var\(--table-cut\) 100%, 0 calc\(100% - var\(--table-cut\)\)\);/);
+    // Right to left the cut moves to the inline end (bottom left) with its line, at no added weight. The shape is a
+    // token (a rounded look sets its own): by default the same slanted polygon.
+    expect(edge).toMatch(/\[data-table-cut\]\[data-table-cut\]:where\(:dir\(rtl\)\)\) \{\s*clip-path: var\(--table-cut-shape-rtl\);/);
+    const tokens = readFileSync(join(here, '../tokens.css'), 'utf8');
+    expect(tokens).toMatch(/\n {2}--table-cut-shape-rtl: polygon\(0 0, 100% 0, 100% 100%, var\(--table-cut\) 100%, 0 calc\(100% - var\(--table-cut\)\)\);/);
     expect(edge).toMatch(/\[data-table-cut\]:where\(:dir\(rtl\)\)\) > \.edge \{\s*transform: scaleX\(-1\);/);
     expect(edge.indexOf(':dir(rtl)')).toBeLessThan(edge.indexOf('@media (forced-colors: active)'));
   });

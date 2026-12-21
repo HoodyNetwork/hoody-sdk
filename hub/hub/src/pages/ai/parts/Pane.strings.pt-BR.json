@@ -40,6 +40,7 @@
   "list.count_many": "{{count}} chats",
   "list.count_other": "{{count}} chats",
   "list.partial": "Alguns chats podem ficar fora da lista",
+  "group.openComputer": "Abrir computador",
   "group.notRead.stopped": "Não lido: o computador está desligado. Ligue-o para ver os chats.",
   "group.notRead.starting": "A leitura aguarda a inicialização do computador.",
   "group.notRead.attention": "Não lido. O computador requer atenção.",
@@ -80,5 +81,6 @@
   "main.pickBody": "Os chats em {{computer}} aparecem em ordem de atividade mais recente. Os que aguardam sua resposta aparecem primeiro.",
   "main.back": "← Chats",
   "noComputer.title": "Escolher computador",
+  "noComputer.needs": "As conversas de IA rodam em um computador.",
   "noComputer.body": "A IA é executada em um dos seus computadores. Escolha um na barra superior."
 }

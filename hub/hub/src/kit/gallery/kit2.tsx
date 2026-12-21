@@ -24,6 +24,7 @@ import { matrixPath, qrTextMatrix } from '../qr/qr';
 import { SectionMenuItem, SectionMenuList } from '../layouts/SectionMenu';
 import { Row, Stack } from '../layouts/Stack';
 import { Band, Notice } from '../states/Band';
+import { FreePlanAvailability } from '../states/FreePlanAvailability';
 import { HeldBand } from '../states/HeldBand';
 import { ProviderMark } from '../pickers/ProviderMark';
 import { FirstUseState, NoAccessState, NoMatchState, OfflineState } from '../states/Recipes';
@@ -217,9 +218,9 @@ export function Kit2Text() {
       <Panel title={t('sec.tags')} description={t('sec.tagsDesc')}>
         <Stack gap={4}>
           <Row wrap gap={2}>
-            <Monogram name={t('tag.provider')} />
-            <Monogram name={t('tag.provider')} size="md" />
-            <Monogram name={t('tag.provider')} size="md" tintKey="openrouter" />
+            <Monogram name={t('tag.hoody')} />
+            <Monogram name={t('tag.hoody')} size="md" />
+            <Monogram name={t('tag.hoody')} size="md" tintKey="hoody-ai" />
             <IconMark icon="server" tone="ok" />
             <IconMark icon="wallet" tone="warn" badge={<UnreadMark unread />} />
             <IconMark icon="key" tone="danger" size="md" />
@@ -307,6 +308,7 @@ export function Kit2Feedback() {
     <Stack gap={5}>
       <Panel title={t('sec.bands')} description={t('sec.bandsDesc')}>
         <div className={s.stack}>
+          <FreePlanAvailability compact mode="unavailable" />
           <Band actions={<TextButton icon="reload">{t('band.retry')}</TextButton>}>{t('band.stale')}</Band>
           <Band tone="warn" actions={<><Button size="sm">{t('band.check')}</Button><TextButton>{t('band.new')}</TextButton></>}>
             {t('band.recover')}
@@ -405,7 +407,7 @@ export function Kit2Feedback() {
           <EmptyState
             icon="computer"
             title={t('empty.title')}
-            body={t('empty.body')}
+            body={t('empty.computer')}
             action={
               <Button variant="primary" icon="plus">
                 {t('empty.action')}

@@ -15,7 +15,7 @@ On this computer ▾     │    is a separate space with its own computers, keys
  Scripts               │                                                                                           █
  Logs                  │                                                                                           █
  Tunnels               │  ── Accounts ─────────────────────────────────────────────────────────────────────────────█
- Notes                 │  The AI providers this computer can use, and how each one connects.                       ▀
+ Notes                 │  The AI providers this computer can use, and how each one connects.
 ▌AI                    │  / Search                                                          2 accounts  [↻ Refresh]
  VMs                   │
                        │    Provider                 How it connects         Status               Used by

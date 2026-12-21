@@ -25,7 +25,6 @@ import type { AbuseNotice } from '../abuseLogic';
 import strings from '../strings.en.json';
 import { NoticeDrawer, NoticeStatus } from './NoticeDrawer';
 import { usePageViews, useTabUnread } from './PageTabs';
-import { SignOutAction } from './SignOutAction';
 import { shortWhen } from './when';
 
 const col = createColumnHelper<AbuseNotice>();
@@ -118,7 +117,7 @@ export function Notices() {
         header={{ title: t('title'), subtitle: t('an.lead') }}
         views={views}
         // A shared-access session: where the notices are, and the way out (Inbox's own control; Leave in the terminal).
-        list={account ? <NoticesTable view={view} columns={columns} total={total} capped={capped} onReload={() => void list.refetch()} /> : <NoAccessState title={t('an.noTokenTitle')} body={t('an.noToken')} action={<SignOutAction />} />}
+        list={account ? <NoticesTable view={view} columns={columns} total={total} capped={capped} onReload={() => void list.refetch()} /> : <NoAccessState title={t('an.noTokenTitle')} body={t('an.noToken')} signOut />}
         detail={null}
       />
       {account && <NoticeDrawer id={selected} title={shown?.title} onClose={() => select(undefined)} />}

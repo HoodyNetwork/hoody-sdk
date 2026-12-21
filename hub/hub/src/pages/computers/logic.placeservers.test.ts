@@ -12,7 +12,7 @@ const sub = (c: string, state: string, o: Partial<Subscription> = {}): Subscript
 describe('placeServers', () => {
   it('an account with only a live paid plan: its server, as the subscription names it', () => {
     const out = placeServers([], [sub('a', 'active')]);
-    expect(out).toEqual([{ id: id('a'), name: 'p-a', place: 'Frankfurt', cc: 'DE', cpu: null, ram: null, disk: null, free: false, days: null, status: '', cap: null, kind: 'subserver' }]);
+    expect(out).toEqual([{ id: id('a'), name: 'p-a', displayName: '', planTitle: '', place: 'Frankfurt', cc: 'DE', cpu: null, ram: null, disk: null, free: false, days: null, status: '', cap: null, kind: 'subserver' }]);
     // Unknown room is never full: the server is offered.
     expect(offered(out).map((x) => x.id)).toEqual([id('a')]);
   });
@@ -61,7 +61,7 @@ describe('placeFacts read', () => {
   const select = (raw: unknown, sid: string) => computersTable.reads!.placeFacts!.select!(raw, { id: sid } as never);
   it('reads the size and room of GET /servers/:id about that server', () => {
     const raw = { data: { id: id('a'), server: { id: id('a'), name: 'p-a', is_vm: true, computer_capacity: { used: 3, max: 12 }, specs: { cpu: { cores: 2 }, ram: { capacity_gb: 4 }, disks: null } } } };
-    expect(select(raw, id('a'))).toEqual({ cpu: 2, ram: 4, disk: null, cap: { used: 3, max: 12 } });
+    expect(select(raw, id('a'))).toEqual({ displayName: '', place: '', cpu: 2, ram: 4, disk: null, cap: { used: 3, max: 12 } });
   });
   it('an answer about another server is not this one\'s', () => {
     expect(select({ data: { id: id('b'), server: { id: id('b'), name: 'x' } } }, id('a'))).toBeNull();

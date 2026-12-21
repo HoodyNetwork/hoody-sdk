@@ -1,3 +1,6 @@
+import { FreePlanAvailability, ErrorState } from '@kit';
+import { policyChanged, redeemedWithoutServer } from '@core';
+import { availabilityLinks } from '../../billing/links';
 // An account with no computer: what it can do next depends on why (a create of this browser still under way,
 // nothing here yet, unknown, invite needed, on the list for a free server, free servers full, free tier already used,
 // its free server on hold, under review or waiting on a recent email change (Home holds what each can do),
@@ -13,7 +16,7 @@
 // nothing to press (it moves on to Get a computer by itself), and never names a free server.
 // When the state moves on by itself (a read again after the browser check, the free server added), the computer list is
 // read again too, so a computer that came is shown.
-import { Band, Button, ConfirmDialog, EmptyState, ErrorState, NotifyHint, OutcomeBanner, SecretInput, formatDateTime, useGo, useStrings, type IconName } from '@kit';
+import { Band, Button, ConfirmDialog, EmptyState, NotifyHint, OutcomeBanner, SecretInput, formatDateTime, useGo, useStrings, type IconName } from '@kit';
 import { reinstalledOffers, useRealms } from '@core';
 import { useEffect, useRef, useState } from 'react';
 import { useCreate, useRedeem, useZeroState, type ZeroKind } from '../data';
@@ -50,6 +53,8 @@ export function ZeroState({ onDone, onCreate, onImport, realmCount }: { onDone: 
   const redeem = useRunner(useRedeem(), { lock: 'invite.redeem', change: 'redeem', vars: () => ({ code: '' }) });
   const create = useCreate();
   const [code, setCode] = useState('');
+  const [redeemed, setRedeemed] = useState(false);
+  const receipt = redeemed && <Band tone="neutral">{t('zero.redeemed')}</Band>;
   // The unclaimed holds the person was asked about (null: no question open). Only those are freed.
   const [asked, setAsked] = useState<typeof zero.unclaimed | null>(null);
   const out = useOut();
@@ -75,6 +80,9 @@ export function ZeroState({ onDone, onCreate, onImport, realmCount }: { onDone: 
     if (before !== undefined && kind !== undefined && before !== kind && (AWAY.includes(before) || AGAIN.includes(before) || HOME.includes(before))) done.current();
   }, [kind]);
 
+  if (kind === 'unavailable' || kind === 'replacing' || kind === 'paidReserved' || kind === 'owned') {
+    return <>{receipt}<FreePlanAvailability mode={zero.preparing ? 'preparing' : kind === 'owned' && zero.room === 'none' ? 'full' : kind} destinations={availabilityLinks} onRefresh={again} /></>;
+  }
   if (!kind) return <ZeroLoading />;
   if (kind === 'provisioning') {
     return (
@@ -99,7 +107,11 @@ export function ZeroState({ onDone, onCreate, onImport, realmCount }: { onDone: 
     const old = zero.unclaimed;
     // The setup read itself failed: the read's error, with its Details, and a read again.
     if (zero.error && old.length === 0) {
-      return <ErrorState title={t('zero.unknown.title')} error={zero.error} onRetry={again} retrying={zero.isFetching} />;
+      return <>
+        {receipt}
+        <ErrorState title={t('zero.unknown.title')} error={zero.error} onRetry={again} retrying={zero.isFetching} />
+        <FreePlanAvailability compact mode="unknown" destinations={availabilityLinks} />
+      </>;
     }
     return (
       <div className={s.stack}>
@@ -159,7 +171,7 @@ export function ZeroState({ onDone, onCreate, onImport, realmCount }: { onDone: 
   // The reinstalled server's room could not be read: said, with a read again; Rent stays (core reinstalledOffers), so
   // the account is never stuck.
   const roomUnknown = kind === 'reinstalled' && zero.room === null;
-  const body = kind === 'waiting' ? <>{t('zero.waiting.body')} {t('zero.waiting.email')}</>
+  const body = kind === 'invite' ? t('zero.invite.optional') : kind === 'waiting' ? <>{t('zero.waiting.body')} {t('zero.waiting.email')}</>
     // No server left to make a computer on: the new one comes from a rented server.
     : kind === 'reinstalled' && zero.room === 'none' ? t('zero.reinstalled.bodyRent')
     // Room unknown (the server list could not be read): no Create is offered, so the body promises none; the band says why.
@@ -212,6 +224,8 @@ export function ZeroState({ onDone, onCreate, onImport, realmCount }: { onDone: 
       />
       {roomUnknown ? <Band tone="warn" /* noDetails: the setup answers only that the server list could not be read (room unknown); no rejection reaches this page */ actions={<Button variant="secondary" size="sm" icon="reload" busy={zero.isFetching} onPress={again}>{t('zero.retry')}</Button>}>{t('zero.reinstalled.serversDown')}</Band> : null}
       <CheckHandoff kind={kind} />
+      {receipt}
+      {(kind === 'invite' || kind === 'mailbox' || kind === 'emailChange') && <FreePlanAvailability compact mode="choices" destinations={availabilityLinks} />}
       {kind === 'invite' && !redeem.held ? (
         <InviteCard>
           <SecretInput label={t('zero.invite.label')} value={code} onChange={(v) => setCode(v.toUpperCase())} reveal />
@@ -220,7 +234,14 @@ export function ZeroState({ onDone, onCreate, onImport, realmCount }: { onDone: 
               variant="primary"
               busy={redeem.busy}
               isDisabled={!code.trim()}
-              onPress={() => void redeem.run({ code: code.trim() }).then((r) => { setCode(''); if (r.outcome === 'done') onDone(); })}
+              onPress={() => void redeem.run({ code: code.trim() }).then((r) => {
+                if (r.outcome === 'done' || policyChanged(r)) {
+                  setCode('');
+                  if (r.outcome === 'done' && redeemedWithoutServer(r.data)) setRedeemed(true);
+                  if (policyChanged(r)) redeem.reset();
+                  again();
+                }
+              })}
             >
               {t('zero.invite.go')}
             </Button>

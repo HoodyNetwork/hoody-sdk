@@ -26,6 +26,10 @@ export const pointsPath: typeof Web.pointsPath = (pts) => pts.map(([x, y], k) =>
  *  does not draw. A caller (CardEdge) gets null, its "not measured yet" answer, and draws no path. */
 export const useFrameSize: typeof Web.useFrameSize = () => null;
 
+/** A terminal reads no look from a page element and rounds no corner: a card edge keeps the kit's own cut, square
+ *  (CardEdge, whose path a terminal never draws: useFrameSize answers null). */
+export const useFrameCorner: typeof Web.useFrameCorner = (_ref, _of, _mark, cut) => ({ cut, round: 0 });
+
 const TAG_ROLE: Partial<Record<string, Role>> = { article: 'article', section: 'region' };
 
 /** Terminal CutFrame — frame a surface with the shared cut corner. */

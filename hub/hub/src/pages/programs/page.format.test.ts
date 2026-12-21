@@ -22,13 +22,15 @@ describe('programs list: ports, end times and empty values', () => {
 
   it('an old computer offers the update steps instead of a retry that cannot help', async () => {
     await renderPage(page, { state: 'old' });
+    expect(await screen.findByText(strings['st.old'].replace('{{name}}', 'atlas'))).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: strings['st.oldGuide'] })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Try again/ })).toBeNull();
   });
 
-  it('a private computer says what to do and keeps Try again', async () => {
+  it('a computer whose access settings refuse the Hub says so (never "sign in again") and keeps Try again', async () => {
     await renderPage(page, { state: 'private' });
-    expect(await screen.findByText(/Ask the owner of atlas for access/)).toBeInTheDocument();
+    expect(await screen.findByText(/access settings keep the Hub out/)).toBeInTheDocument();
+    expect(screen.queryByText(/Sign in again/)).toBeNull();
     expect(screen.getByRole('button', { name: /Try again/ })).toBeInTheDocument();
   });
 
@@ -46,9 +48,10 @@ describe('programs list: ports, end times and empty values', () => {
     expect(restart.some((b) => b.textContent === strings['action.restart'])).toBe(true);
   });
 
-  it('a failed read uses the kit title and keeps the page subtitle', async () => {
+  it('a failed read names what failed, with Try again, and keeps the page subtitle', async () => {
     await renderPage(page, { state: 'error' });
-    expect(await screen.findByText("This didn't load")).toBeInTheDocument();
+    expect(await screen.findByText(strings['st.failed'].replace('{{name}}', 'atlas'))).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
     // The line still reads "On atlas", and the computer's name in it is the link it is above the list.
     expect(screen.getAllByText((_, el) => el?.textContent === 'On atlas').length).toBeGreaterThan(0);
     expect(screen.getAllByText('atlas').some((el) => el.closest('a, button, [role="link"]') !== null)).toBe(true);

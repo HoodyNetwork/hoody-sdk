@@ -64,6 +64,7 @@
   "col.tool": "Strumento",
   "col.strength": "Forza",
   "col.confidence": "Affidabilità",
+  "confidence.pct": "{{n}}%",
   "col.updated": "Aggiornato",
   "col.when": "Quando",
   "strength": "Forza {{n}} su 10",

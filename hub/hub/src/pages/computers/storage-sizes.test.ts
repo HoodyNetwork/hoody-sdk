@@ -34,7 +34,7 @@ describe('computer sizes', () => {
     expect(usageOfText('mem', { used: 900, total: 2000 }, t as never)).toBe('900 GB of 1.95 TB');
   });
   it('the new-computer server picker says its size the same way, leaving out an unknown memory', () => {
-    const srv = (ram: number | null) => ({ id: 's', name: 'node', place: '', cpu: 8, ram, disk: null, free: false, days: null, status: 'active', cap: null });
+    const srv = (ram: number | null) => ({ id: 's', name: 'node', displayName: 'Swift Otter', place: '', cpu: 8, ram, disk: null, free: false, days: null, status: 'active', cap: null });
     const desc = (ram: number | null) => serverOptions([srv(ram)], { t: t as never, computers: undefined, inRealm: true, market: false })[0]?.description;
     expect(desc(32)).toBe('8 cores, 32 GB RAM');
     expect(desc(2048)).toBe('8 cores, 2 TB RAM');

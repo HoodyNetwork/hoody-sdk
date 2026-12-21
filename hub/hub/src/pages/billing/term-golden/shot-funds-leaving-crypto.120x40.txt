@@ -37,4 +37,4 @@ Account                │
  Support             2 │                                                  │ iid=4829153670                            │
                        │ ─────────────────────────────────────────────────└───────────────────────────────────────────┘
 hub.example.test       │                                                               [Close]   Open the payment page
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

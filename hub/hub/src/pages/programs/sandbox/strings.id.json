@@ -282,7 +282,7 @@
   "np.out.refused": "Komputer tidak menambahkan program.",
   "np.out.refusedOnce": "Komputer tidak menjalankan program.",
   "np.out.tooLarge": "Melebihi ukuran yang diterima komputer dalam satu permintaan.",
-  "np.out.read": "Program di komputer ini gagal dibaca, jadi tidak ada yang dikirim. Coba lagi.",
+  "np.out.unchecked": "Daftar program tidak dapat diperiksa. Tidak ada yang dikirim.",
   "np.out.taken": "Komputer ini sudah punya program bernama {{name}}. Tidak ada yang dikirim.",
   "np.out.takenOnce": "Program sementara bernama {{name}} sudah ada di sini. Pilih nama lain. Tidak ada yang dikirim.",
   "np.out.held": "Permintaan sebelumnya untuk {{name}} belum mendapat jawaban, jadi tidak ada permintaan baru yang dikirim.",

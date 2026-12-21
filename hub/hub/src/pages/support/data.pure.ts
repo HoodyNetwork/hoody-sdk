@@ -4,7 +4,7 @@
 // data.ts, never re-created.
 import { alive, api, attemptFor, attemptStored, capture, coreSource, heldAttempts, holdAttempt, onAuthPurge, onBump, outcomeOf, useAttemptsVersion, useCan, useCore, type Ctx, type HeldAttempt, type HubError, type SourceTable } from '@core';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { candidateTickets, cleanText, LIST_LIMIT, mergeMessages, PAGE_MAX, parseMessage, possibleMatch, reconcileCursors, selectClosed, selectLimits, selectList, selectThread, sendVerdict, type Limits, type Message, type SendVerdict, type Thread, type Ticket, type TicketPage, type TicketStatus } from './logic';
+import { candidateTickets, categoryFallback, cleanText, LIST_LIMIT, mergeMessages, PAGE_MAX, parseMessage, possibleMatch, reconcileCursors, refusedField, selectClosed, selectLimits, selectList, selectThread, sendVerdict, type browsingCountry, type Limits, type Message, type SendVerdict, type Thread, type Ticket, type TicketPage, type TicketStatus } from './logic';
 import { routes } from './routes';
 
 export type ListParams = { status: TicketStatus | null; cursor: string | null; limit: number };
@@ -201,9 +201,25 @@ export interface Draft {
   readonly subject?: string;
   readonly category?: string;
   readonly body: string;
+  /** Bare metal's original input, before trimming and adding the country. Only the composed body goes on the wire. */
+  readonly serverRequest?: {
+    readonly text: string;
+    readonly place: ReturnType<typeof browsingCountry>;
+    readonly account: Ctx['account'];
+    readonly gen: number;
+  };
 }
 const drafts = new Map<string, Draft>();
 export const draftOf = (holdId: string): Draft | undefined => drafts.get(holdId);
+// A sign-out forgets the text of held sends too, as it does the released drafts and close waits below: a long-lived
+// runtime (the terminal, the one-file Hub) must not keep a signed-out account's ticket text in memory.
+onAuthPurge(() => drafts.clear());
+
+// A single CREATE_LOCK still admits the write. Late answers and released drafts belong to their
+// originating form, even if the other form has since sent a ticket with the same subject and category.
+type Origin = 'support' | 'serverRequest';
+const originOf = (draft: Draft): Origin => draft.serverRequest ? 'serverRequest' : 'support';
+const recoveryKey = (lock: string, origin: Origin) => origin === 'support' ? lock : `${lock}:serverRequest`;
 
 /** The stored hold's plain metadata: never the text. */
 export interface AttemptMeta {
@@ -267,9 +283,9 @@ const releasedChanged = () => {
 };
 /** The draft a Stop tracking released for `lock` under the account shown, and `take`, which hands it over once (the
  *  form makes it its own text) and forgets it. */
-export function useReleasedDraft(lock: string): { draft: Draft | undefined; take: () => Draft | undefined } {
+export function useReleasedDraft(lock: string, origin: Origin = 'support'): { draft: Draft | undefined; take: () => Draft | undefined } {
   useSyncExternalStore((f) => (releasedSubs.add(f), () => void releasedSubs.delete(f)), () => releasedVersion, () => releasedVersion);
-  const key = closeWaitKey(useCore().account, lock);
+  const key = closeWaitKey(useCore().account, recoveryKey(lock, origin));
   const take = useCallback(() => {
     const d = released.get(key);
     if (d === undefined) return undefined;
@@ -345,7 +361,11 @@ const ticketOf = (raw: unknown, want: string | null, body: string): Ticket | und
 const WRITE_TIMEOUT_MS = 60000;
 
 /** One send under its held attempt. The hold is taken first; without it nothing is sent. */
-async function send(lock: string, by: string, meta: AttemptMeta, draft: Draft, call: (key: string, ctx: ReturnType<typeof capture>) => Promise<unknown>): Promise<SendResult> {
+/** A send's request(s) under its hold. `held()`: whether the hold is still this send's in the stored truth (not freed by
+ *  another tab's Stop tracking meanwhile); a call that would send a second request reads it first. */
+type SendCall = (key: string, ctx: ReturnType<typeof capture>, held: () => boolean) => Promise<unknown>;
+
+async function send(lock: string, by: string, meta: AttemptMeta, draft: Draft, call: SendCall): Promise<SendResult> {
   const ctx = capture();
   const at: SentAt = { lock, draft, ctx, hold: null, freed: false };
   const r = await sendOnce(lock, by, meta, draft, call, ctx, at);
@@ -353,7 +373,7 @@ async function send(lock: string, by: string, meta: AttemptMeta, draft: Draft, c
   return r;
 }
 
-async function sendOnce(lock: string, by: string, meta: AttemptMeta, draft: Draft, call: (key: string, ctx: ReturnType<typeof capture>) => Promise<unknown>, ctx: Ctx, at: SentAt): Promise<SendResult> {
+async function sendOnce(lock: string, by: string, meta: AttemptMeta, draft: Draft, call: SendCall, ctx: Ctx, at: SentAt): Promise<SendResult> {
   const got = await holdAttempt(lock, { by, meta });
   if (!got.ok) return { verdict: got.code === 'HELD' ? 'held' : 'notSent', code: got.code };
   const hold = got.hold;
@@ -370,7 +390,7 @@ async function sendOnce(lock: string, by: string, meta: AttemptMeta, draft: Draf
   }
   drafts.set(hold.id, draft);
   try {
-    const raw = await call(hold.key, ctx);
+    const raw = await call(hold.key, ctx, () => !freedMeanwhile());
     // A success answer proves the send only when it carries the ticket it was sent for and the message it stored
     // (create and reply both answer them): any other success body says the server took something, not what. The hold and the draft stay for Check
     // again, as with a lost answer; nothing is discarded on an answer that cannot be read.
@@ -410,12 +430,13 @@ async function sendOnce(lock: string, by: string, meta: AttemptMeta, draft: Draf
 /** A send's answer whose box or drawer was left before it came (the Thread is keyed per ticket; the palette can leave
  *  the New ticket drawer): kept, in this module's memory like the draft, for the next box or drawer of the same lock,
  *  so a definite refusal is still said and its text is still there to edit, and a created ticket still opens. One per
- *  lock, under the send's own context: another account or realm, a sign-out or a reset never shows it (`alive`), every
+ *  lock and origin, under the send's own context: another account or realm, a sign-out or a reset never shows it (`alive`), every
  *  entry is dropped at the bump or purge that ends its context, and an answer that comes after that end is never kept.
  *  Never kept: a lost answer ('unknown': its hold is the stored record, and
  *  the banner reads it), nothing sent ('held', 'notSent': no answer came, no text was taken), and an answer whose hold
  *  was freed while it was out (another tab's Stop tracking: the lock may hold newer text since). */
 export interface Unclaimed {
+  readonly origin: Origin;
   readonly result: SendResult;
   readonly draft: Draft;
   /** The send's hold: a created ticket opens only in a drawer that showed this hold (NewTicket); a box that shows any
@@ -439,7 +460,7 @@ const unclaimedChanged = () => {
   for (const l of unclaimedListeners) l();
 };
 const SENT_CTX = new WeakMap<SendResult, SentAt>();
-/** At most this many kept answers, one per lock. A still-wanted answer is never pushed out:
+/** At most this many kept answers, one per lock and origin. A still-wanted answer is never pushed out:
  *  past the cap, one of an ended context goes first (the oldest); with none, the new answer is not kept. */
 const UNCLAIMED_MAX = 8;
 /** Room for a kept answer of `lock`, given the kept answers oldest first (`alive`: its context still shown): drop the
@@ -465,33 +486,36 @@ onAuthPurge(clearUnclaimed);
 export function keepAnswer(result: SendResult): void {
   const at = SENT_CTX.get(result);
   if (!at?.hold || at.freed || !alive(at.ctx) || result.verdict === 'unknown' || result.verdict === 'held' || result.verdict === 'notSent') return;
-  const room = roomFor([...unclaimed].map(([l, e]) => [l, alive(e.ctx)] as const), at.lock, UNCLAIMED_MAX);
+  const origin = originOf(at.draft);
+  const key = recoveryKey(at.lock, origin);
+  const room = roomFor([...unclaimed].map(([l, e]) => [l, alive(e.ctx)] as const), key, UNCLAIMED_MAX);
   if (!room) return;
   if (room.drop !== null) unclaimed.delete(room.drop);
-  unclaimed.set(at.lock, { result, draft: at.draft, ctx: at.ctx, hold: at.hold, at: Date.now() });
+  unclaimed.set(key, { origin, result, draft: at.draft, ctx: at.ctx, hold: at.hold, at: Date.now() });
   unclaimedChanged();
 }
 
 /** The kept answer of a lock (read in render, re-read when one is kept or taken), and taking it: the box takes it in an
  *  effect, and settles it only when `take` says it was this very entry (once, whatever re-runs the effect). One of
  *  another context is never shown. */
-export function useUnclaimed(lock: string | null): { readonly kept: Unclaimed | null; readonly take: (e: Unclaimed) => boolean } {
+export function useUnclaimed(lock: string | null, origin: Origin = 'support'): { readonly kept: Unclaimed | null; readonly take: (e: Unclaimed) => boolean } {
   const sub = useCallback((l: () => void) => {
     unclaimedListeners.add(l);
     return () => void unclaimedListeners.delete(l);
   }, []);
   const v = () => unclaimedVersion;
   useSyncExternalStore(sub, v, v);
-  const e = lock ? unclaimed.get(lock) : undefined;
+  const key = lock && recoveryKey(lock, origin);
+  const e = key ? unclaimed.get(key) : undefined;
   const kept = e && alive(e.ctx) ? e : null;
   const take = useCallback(
     (want: Unclaimed) => {
-      if (!lock || unclaimed.get(lock) !== want) return false;
-      unclaimed.delete(lock);
+      if (!key || want.origin !== origin || unclaimed.get(key) !== want) return false;
+      unclaimed.delete(key);
       unclaimedChanged();
       return true;
     },
-    [lock],
+    [key, origin],
   );
   return { kept, take };
 }
@@ -508,9 +532,36 @@ export function resetUnclaimedForTests(): void {
   unclaimedChanged();
 }
 
-export function sendCreate(v: { category: string; subject: string; body: string }): Promise<SendResult> {
-  return send(CREATE_LOCK, BY_CREATE, { ticket: null, category: v.category }, v, (key, ctx) =>
-    api(routes.create, { body: { subject: v.subject, category: v.category, body: v.body, client_key: key } as never, ctx, recovers: true, timeoutMs: WRITE_TIMEOUT_MS }));
+/** True only for an answered, definite refusal of the category itself (400 SUPPORT_FIELD_INVALID naming `category`,
+ *  while the context lives): the API took nothing, so the key holds nothing. A lost, late or pending answer, or any
+ *  other refusal, is not one. */
+export function categoryRefused(e: unknown): boolean {
+  const err = e as HubError | null;
+  if (!err || outcomeOf(e, true) !== 'failed' || err.status !== 400 || err.code !== 'SUPPORT_FIELD_INVALID') return false;
+  return refusedField(err.data) === 'category';
+}
+
+/** A new ticket. A category an older API does not take (CATEGORY_FALLBACK: `sales`) is sent once more as its fallback
+ *  (`servers`), under the same hold and the same `client_key`, and only after that API answered the definite refusal
+ *  of the category (categoryRefused): nothing was saved, so the second send cannot make a second ticket (and were the
+ *  key somehow taken, the other body would answer SUPPORT_IDEMPOTENCY_CONFLICT, never a ticket). Any other answer of
+ *  the first send, an unknown outcome above all, is the send's own: never sent again. Nor is the fallback sent when
+ *  the hold was freed while the first send was out (another tab's Stop tracking: that tab may have sent newer text
+ *  under a new key); the refusal is then this send's answer. The hold and the draft keep the category asked for;
+ *  Check again looks under both (candidateTickets). Exactly one fallback, never a loop. */
+export function sendCreate(v: Draft & { category: string; subject: string }): Promise<SendResult> {
+  return send(CREATE_LOCK, BY_CREATE, { ticket: null, category: v.category }, v, async (key, ctx, held) => {
+    const post = (category: string) =>
+      api(routes.create, { body: { subject: v.subject, category, body: v.body, client_key: key } as never, ctx, recovers: true, timeoutMs: WRITE_TIMEOUT_MS });
+    const fallback = categoryFallback(v.category);
+    if (!fallback) return post(v.category);
+    try {
+      return await post(v.category);
+    } catch (e) {
+      if (!categoryRefused(e) || !held()) throw e;
+      return post(fallback);
+    }
+  });
 }
 
 export function sendReply(ticket: string, body: string): Promise<SendResult> {
@@ -537,7 +588,7 @@ export async function stopTracking(h: HeldAttempt, o: { handOff?: boolean } = {}
     const draft = drafts.get(h.id);
     drafts.delete(h.id);
     if (draft && o.handOff) {
-      released.set(closeWaitKey(account, h.lock), draft);
+      released.set(closeWaitKey(account, recoveryKey(h.lock, originOf(draft))), draft);
       releasedChanged();
     }
     return true;

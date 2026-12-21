@@ -8,7 +8,7 @@
  Board                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
  Demo                  │  Service                                                                                 Notes
  Vault                 │  ─────────────────────────────────────────────────────────────────────────────────────────────
-                       │  Docs                                                  https://docs.hoody.com/api/notes/files/
+                       │  Docs                                                https://docs.hoody.com/api/notes/files/ ⇗
 On atlas ▾             │  ─────────────────────────────────────────────────────────────────────────────────────────────
  Programs              │
  Schedules             │  Authorisation                  Notes takes its own identity header, never your account token.

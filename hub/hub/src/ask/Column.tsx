@@ -209,7 +209,7 @@ function BlockView({ b, eng, t, last, live, onEdit, turnMenu, headAt, checking }
       if (!text) return null;
       return (
         <ReplyBox>
-          <Prose text={text} caret={b.streaming && live} marks={!b.streaming} />
+          <Prose text={text} caret={b.streaming && live} unfinished={b.streaming || b.unfinished} marks={!b.streaming} />
           {b.cut && <p className={s.muted}>{t('ask.replyCut')}</p>}
           {b.final && !b.streaming && <ReplyFooter text={text} cost={b.cost} at={b.at !== headAt ? b.at : null} menu={turnMenu && (b as TurnReply).turn !== undefined ? turnMenu({ key: b.key, turn: (b as TurnReply).turn as number }) : undefined} />}
         </ReplyBox>

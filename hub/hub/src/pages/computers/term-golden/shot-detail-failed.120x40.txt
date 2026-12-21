@@ -4,7 +4,7 @@
  Files                 │
  Bots                  │  ‹ Computers  Esc
  Email               3 │  cedar  ● Stopped                                                  ▷ Start  [Make current] [⋯]
- Domains               │  SG n12 · Singapore · Home base · █  Personal
+ Domains               │  SG Swift Otter · Singapore · Home base · █  Personal
  Board                 │
  Demo                  │  │ ✗ cedar didn't change
  Vault                 │  │   It changed in the meantime. Check the current state, then try again.
@@ -22,19 +22,19 @@ On atlas ▾             │  │   [Hide this note]
                        │  │ Disk 200 GB                                                                              │█
                        │  │ Turn on Show usage to read CPU, memory and disk.                                         │
                        │  │ SSH address  cedar.ssh.cloud.example  ⧉ copy                                             │
-                       │  │ CPU and memory are shared with the other computers on n12; none is reserved for this     │
-                       │  │ one. Disk space comes from the same server, and a computer can have its own disk limit.  │
-Account                │  └──────────────────────────────────────────────────────────────────────────────────────────┘
- Plans & Billing       │
- Referrals             │  ── Open on cedar ───────────────────────────────────────────────────────────────────────────
- Keys and tokens       │          Terminal                                       Desktop
- API                   │          Start                                          Start
- Notifications      26 │          Files                                          Browser
- Account               │          Start                                          Start
-                       │          Agent                                          Website
- + Rent servers        │          Start                                          Start
- Guide                 │          SSH
- Support             2 │          Connect ›
-                       │
+                       │  │ CPU and memory are shared with the other computers on Swift Otter; none is reserved for  │
+                       │  │ this one. Disk space comes from the same server, and a computer can have its own disk    │
+Account                │  │ limit.                                                                                   │
+ Plans & Billing       │  └──────────────────────────────────────────────────────────────────────────────────────────┘
+ Referrals             │
+ Keys and tokens       │  ── Open on cedar ───────────────────────────────────────────────────────────────────────────
+ API                   │          Terminal                                       Desktop
+ Notifications      26 │          Start                                          Start
+ Account               │          Files                                          Browser
+                       │          Start                                          Start
+ + Rent servers        │          Agent                                          Website
+ Guide                 │          Start                                          Start
+ Support             2 │          SSH
+                       │          Connect ›
 hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

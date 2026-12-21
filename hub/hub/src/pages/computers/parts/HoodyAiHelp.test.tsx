@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import strings from '../strings.en.json';
-import { HoodyAiExplainer, HoodyAiHelp } from './HoodyAiHelp';
+import { CreateAiHelp, HoodyAiExplainer, HoodyAiHelp } from './HoodyAiHelp';
 import { hoodyAiBaseUrl, hoodyAiCurl, hoodyAiHost } from './HoodyAiHelp.pure';
 
 afterEach(cleanup);
@@ -59,6 +59,17 @@ describe('HoodyAiHelp', () => {
     expect(text).toContain('hoody-ai/hoody-free');
     expect(text).toContain(strings['hoodyai.where']);
     expect(text).not.toMatch(/openrouter/i);
+  });
+
+  it('the create drawer keeps the endpoint, key rule and example in a shorter popover', async () => {
+    const user = userEvent.setup();
+    render(<CreateAiHelp />);
+    await user.click(screen.getByRole('button', { name: HELP }));
+    const pop = await screen.findByRole('dialog', { name: HELP });
+    expect(pop.textContent).toContain(strings['create.aiBase']);
+    expect(pop.textContent).toContain('https://ai.hoody.com/api/v1');
+    expect(pop.textContent).toContain('Authorization: Bearer computer-dev');
+    expect(pop.textContent).toContain('hoody-ai/hoody-free');
   });
 
   it('beside a switch: the switch keeps the label as its name, the ? is its own button', () => {

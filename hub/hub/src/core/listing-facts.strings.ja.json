@@ -1,4 +1,11 @@
 {
+  "server.paid": "有料",
+  "server.free": "Free",
+  "server.dedicated": "専用",
+  "server.server": "サーバー",
+  "server.vcpu": "{{count}} vCPU",
+  "server.cores_other": "{{count}}コア",
+  "server.dedicatedCores_other": "専用コア{{count}}個",
   "fact.cpu": "プロセッサー",
   "fact.cores": "コア",
   "fact.score": "CPUスコア",

@@ -25,7 +25,7 @@ export type CopyReplyOutcome = Exclude<CopyReplyPick, { k: 'ok' }> | { k: 'copie
 
 /** Which reply a request names, without copying. */
 export function pickReplyToCopy(blocks: ConvSnapshot['blocks'], args: string): CopyReplyPick {
-  const done = blocks.filter((b): b is Extract<typeof b, { k: 'reply' }> => b.k === 'reply' && b.final && !b.streaming);
+  const done = blocks.filter((b): b is Extract<typeof b, { k: 'reply' }> => b.k === 'reply' && b.final && !b.streaming && !b.unfinished);
   if (!args) {
     const last = done[done.length - 1];
     return last ? { k: 'ok', text: last.text } : { k: 'empty' };

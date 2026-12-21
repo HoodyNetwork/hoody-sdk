@@ -2,11 +2,11 @@
  Home                  │  Plans & Billing                          ! Wallet $250.00  Low · 1 unpaid server   Add funds
  Computers             │  Open a reservation for delivery details and a receipt.
  Files                 │
- Bots                  │   Plans   Bare metal   Wallet & usage
+ Bots                  │   Plans   Bare metal   Wallet & usage   Documents
  Email               3 │  ────────━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────
  Domains               │
- Board                 │  │ ✗ fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)                          [Pay now]
- Demo                  │  ( ) Rent a server  (•) Your reservations
+ Board                 │  │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)                    [Pay now]
+ Demo                  │  ( ) Rent a server  (•) Your reservations  Manage servers and renewals
  Vault                 │
                        │  / Find an order            (•) All  ( ) Pending  ( ) Delivered  ( ) Refunded      [↻ Refresh]
 On atlas ▾             │

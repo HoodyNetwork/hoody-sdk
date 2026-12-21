@@ -1,4 +1,5 @@
 {
+  "page.computerNeeded": "Your models and keys are set up on a computer.",
   "connect.useChatgpt": "Use your ChatGPT account",
   "agy.on": "Antigravity on {{computer}}",
   "connect.useGoogle": "Use your Google account",
@@ -116,7 +117,7 @@
   "sec.agy": "Antigravity",
   "sec.agyDesc": "Use your own Antigravity sign-in on this computer.",
   "sec.allowance": "Hoody AI allowance",
-  "sec.allowanceDesc": "Each server you own has its own free AI allowance, shared by every computer on it.",
+  "sec.allowanceDescServer": "Each server you own has its own Hoody AI allowance, shared by every computer on it.",
   "sec.spending": "Spending",
   "sec.spendingDesc": "What each model has cost, as this computer recorded it.",
   "sec.advanced": "Advanced",
@@ -511,6 +512,8 @@
   "faq.forkUnconfirmed.a": "When a fork's answer is lost, the Hub can't tell if the chat was made. It keeps the fork as unconfirmed and never sends it again; Fork on that reply checks it. Check again doesn't send another fork. If it finds the new chat, it opens it when it can; if none was made and Check can block a late one and record that, it frees the reply. If the fork ended with no chat to open here and Check can record that, it frees the reply, but the chat may exist: see your chat list. Otherwise the row stays. Hide only hides the row; the fork still holds its reply. At most 8 forks per account wait like this.",
   "faq.strictApprovals.q": "What does Ask every time ask about, and what does it turn off?",
   "faq.strictApprovals.a": "Asks before every command, file change or delete, changing web request, computer action, MCP tool that is not read-only, image or notification. Reading, searching and tasks never ask; saving memory and TODO edits do not ask. Helpers, workflow runs, the orchestrator, other CLIs, TODO runs and hook tests are off; your hooks are skipped; MCP servers do not start.",
+  "faq.workflowUnknown.q": "What does Outcome unknown mean on a workflow run?",
+  "faq.workflowUnknown.a": "When a run is stopped while a step is still working and that step can't report what it finished, the run is marked Outcome unknown: the step may have changed files or other things before it stopped. In the runs list its state shows with a warning mark. Resuming runs that step again, so first check what it did, for example in the run's chat. Resume then asks you to tick that you checked; nothing resumes without it.",
   "agy.quota": "Quota left",
   "agy.quotaLeft": "{{lines}}."
 }

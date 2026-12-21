@@ -1,0 +1,24 @@
+ Reserve a server                                                     [× Close]
+ 1 Review │ 2 Confirm
+ ──────────────────────────────────────────────────────────────────────────────
+ │ i Renewals cost a different amount than this first payment. Check the      █
+ │   renewal price below and confirm again. Nothing was charged.              █
+                                                                              █
+                                                                              █
+   Your purchase                                               First payment  █
+   Singapore M for 30 days                                     $39.00         █
+   Singapore, SG                                                              █
+   This adds a new server. Your free server Vivid Hawk stays as it is.        █
+                                                                              █
+                                                                              █
+ Rental                                                                 $35.00█
+ One-time setup fee                                                      $4.00█
+ Total first payment                                                    $39.00█
+ Wallet balance                                                         $42.50█
+
+ This charges at most $39.00. If the price goes up, you are asked again.
+ If a pre-order cannot be delivered, Hoody may return the payment as Hoody
+ wallet credit while the reservation is still pending.
+
+ ──────────────────────────────────────────────────────────────────────────────
+ Tick the box to agree to the terms first.          [Cancel]  [Confirm and pay]

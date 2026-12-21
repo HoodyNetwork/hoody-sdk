@@ -145,7 +145,7 @@
   "peers.notApplied": "Tidak berhasil, dan tidak ada yang berubah. Anda bisa mencoba lagi.",
   "peers.err.agentUpdate": "Hoody Agent di salah satu komputer perlu diperbarui sebelum Bot-nya bisa bertanya kepada Bot lain.",
   "peers.err.unreachable": "Kami tidak bisa menjangkau salah satu komputer. Pastikan keduanya menyala, lalu coba lagi.",
-  "peers.err.restrictionUnknown": "Hoody Agent di salah satu komputer belum tahu realm mana yang boleh dilayaninya. Coba lagi dalam satu menit.",
+  "peers.err.restrictionUnknown": "Hoody Agent di salah satu komputer belum tahu ranah mana yang boleh dilayaninya. Coba lagi dalam satu menit.",
   "peers.err.messagingOff": "Pesan nonaktif untuk salah satu dari dua Bot. Nyalakan untuk masing-masing, lalu coba lagi.",
   "peers.err.unavailable": "Pesan tidak tersedia untuk salah satu dari dua Bot.",
   "peers.err.unavailableFusion": "Pesan tidak tersedia untuk salah satu dari dua Bot: Bot itu memakai model gabungan, yang belum bisa bertanya atau menjawab Bot lain.",

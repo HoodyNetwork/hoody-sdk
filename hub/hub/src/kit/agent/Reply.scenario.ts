@@ -6,6 +6,7 @@ import strings from './Conversation.strings.en.json';
 
 const TEXT = '## Ports\n\nThe **web** one listens on `3000`. See [the list](https://example.com/services).\n\n- first\n- second';
 const LONG = Array.from({ length: 30 }, (_, i) => `line ${i + 1}`).join('\n');
+const CODE = 'Run this:\n\n```sh\nnpm test\n```';
 
 const prose = scenarios('Prose', Prose, {
   ignored: {},
@@ -37,6 +38,18 @@ const prose = scenarios('Prose', Prose, {
       steps: [],
       expect: { neverShown: ['SECRETSECRETSECRETSECRET', 'javascript:'] },
     },
+    {
+      name: 'a finished reply: its code offers Copy',
+      props: { text: CODE },
+      steps: [],
+      expect: { nodes: [{ target: { text: /npm/ } }, { target: { role: 'button', name: /copy/i } }] },
+    },
+    {
+      name: 'unfinished: a reply still being written offers no Copy of its code',
+      props: { text: CODE, unfinished: true },
+      steps: [],
+      expect: { nodes: [{ target: { text: /npm/ } }, { target: { role: 'button', name: /copy/i }, absent: true }] },
+    },
   ],
 });
 
@@ -56,6 +69,18 @@ const folded = scenarios('FoldedCode', FoldedCode, {
       steps: [],
       expect: { nodes: [{ target: { text: /line 30/ } }, { target: { role: 'button', name: /more lines/ }, absent: true }] },
     },
+    {
+      name: 'lang names the block, and Copy is offered',
+      props: { text: 'npm test', lang: 'sh' },
+      steps: [],
+      expect: { nodes: [{ target: { text: /Shell/ } }, { target: { role: 'button', name: /copy/i } }] },
+    },
+    {
+      name: 'noCopy: no Copy (a reply still being written)',
+      props: { text: 'npm test', lang: 'sh', noCopy: true },
+      steps: [],
+      expect: { nodes: [{ target: { text: /npm/ } }, { target: { role: 'button', name: /copy/i }, absent: true }] },
+    },
   ],
 });
 
@@ -72,6 +97,12 @@ const footer = scenarios('ReplyFooter', ReplyFooter, {
     props: { text: 'Done.', cost: 0.01, at: Date.UTC(2026, 10, 11, 9, 30) },
     steps: [],
     expect: { nodes: [{ target: { role: 'button', name: new RegExp(strings['agent.copy']) } }] },
+  }, {
+    // (the time in the Hub's language: digits either side of a colon, whatever the clock style)
+    name: 'writes the time it was answered',
+    props: { text: 'Done.', cost: null, at: Date.UTC(2026, 10, 11, 9, 30) },
+    steps: [],
+    expect: { nodes: [{ target: { text: /\d:\d\d/ } }] },
   }, {
     // Below a hundredth of a cent: Usage's money() writes "<$0.0001", where the old footer wrote "$0.0000".
     name: 'writes a cost as Usage writes it',

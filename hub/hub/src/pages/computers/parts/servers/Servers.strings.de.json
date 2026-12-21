@@ -17,6 +17,7 @@
   "rental": "Miete {{number}}",
   "rentalState": "Miete · {{state}}",
   "partial": "Es konnten nicht alle Abos geladen werden. Lade neu, um Abrechnung und kostenpflichtige Server zu prüfen.",
+  "unresolvedLink": "Wir konnten diesen Link keinem einzelnen Server zuordnen. Wähle einen Server aus der Liste.",
   "serversFailed": "Serverliste konnte nicht geladen werden",
   "items_one": "{{count}} Eintrag",
   "items_other": "{{count}} Einträge",

@@ -151,7 +151,7 @@ describe('an upgrade keeps the server where it is', () => {
     await renderPage(page, { path: '/billing?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=plan-pro-v2&exact=true' });
     const dialog = await screen.findByRole('dialog', undefined, { timeout: 20000 });
     await within(dialog).findByRole('checkbox', undefined, { timeout: 20000 });
-    expect(within(dialog).getByText(fill(strings['loc.stays'], { server: 'n12', place: 'Singapore' }))).toBeInTheDocument();
+    expect(within(dialog).getByText(fill(strings['loc.stays'], { server: 'Swift Otter', place: 'Singapore' }))).toBeInTheDocument();
     expect(within(dialog).queryByRole('radiogroup', { name: strings['loc.label'] })).toBeNull();
   });
 });
@@ -188,8 +188,8 @@ describe('a subscription shows where its server is', () => {
     await renderPage(page, { path: '/billing?view=wallet' });
     const table = await screen.findByRole('table', { name: strings['subs.heading'] }, { timeout: 20000 });
     const rowOf = (text: RegExp) => within(table).getAllByRole('row').find((r) => text.test(r.textContent ?? '')) as HTMLElement;
-    expect(rowOf(/fra-7/)).toHaveTextContent('Frankfurt, Germany');
-    expect(rowOf(/n12/)).toHaveTextContent('Singapore');
+    expect(rowOf(/Bright Lynx/)).toHaveTextContent('Frankfurt, Germany');
+    expect(rowOf(/Swift Otter/)).toHaveTextContent('Singapore');
     // The fourth fixture subscription has a generated id and names no region: it shows a readable label and no place.
     const none = rowOf(/server$/i);
     expect(none).toBeTruthy();

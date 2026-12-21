@@ -140,6 +140,8 @@ describe('server frames', () => {
     expect(p({ type: 'reply.final', turn_id: 't', text: '', spoken: 'yes' })).toEqual({ type: 'invalid', reason: 'reply.final.spoken' });
     expect(p({ type: 'output.start', out: 1, reply_id: 'r', seg: 0, kind: 'song' })).toEqual({ type: 'invalid', reason: 'output.start.kind' });
     expect(p({ type: 'cancel.result', state: 'cancelled', message_ids: [1] })).toEqual({ type: 'invalid', reason: 'cancel.result.message_ids' });
+    expect(p({ type: 'transcript.final', utt: 1, text: 'a', conn: 7 })).toEqual({ type: 'invalid', reason: 'transcript.final.conn' });
+    expect(p({ type: 'transcript.final', utt: 1, text: 'a', conn: 'c1', message_id: 'm' })).toMatchObject({ type: 'transcript.final', conn: 'c1', utt: 1 });
     expect(p({ type: 'transcript.final', utt: 1, text: '', failed: 'submit', error: { code: 'x' } })).toEqual({ type: 'invalid', reason: 'transcript.final.error' });
     expect(p({ type: 'session', epoch: 1, conn: 'c', in_rate: 16000, out_rate: 24000, vad: true, speak: 'no' })).toEqual({ type: 'invalid', reason: 'session.speak' });
     const ve = { code: 'c', message: 'm', retryable: false };

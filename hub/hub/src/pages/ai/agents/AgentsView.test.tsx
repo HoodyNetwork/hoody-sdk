@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as CoreMod from '@core';
 import type * as KitMod from '@kit';
 import type * as ModelMod from './Model';
+import type * as SourceApiMod from './sourceApi';
 import type { AgentSourceProps } from './Source';
 import type { AgentToolsProps } from './Tools';
 import { agentsOf } from './logic';
@@ -16,6 +17,12 @@ import strings from './strings.en.json';
 
 const W = vi.hoisted(() => ({ read: null as unknown as AgentsRead, enabled: [] as boolean[], computer: true, src: [] as AgentSourceProps[], tools: [] as AgentToolsProps[], mounts: 0, toolMounts: 0, key: "list:a", models: [] as string[] }));
 vi.mock('./data', () => ({ useAgents: (on: boolean) => (W.enabled.push(on), W.read), agentsSource: { useQueryHash: () => W.key } }));
+// The file settings rows read their agent's file on the computer they opened on: here that read never answers (the page's own
+// states are what these tests look at).
+vi.mock('./sourceApi', async (orig) => ({
+  ...(await orig<typeof SourceApiMod>()),
+  agentSourceApi: () => ({ get: () => new Promise(() => {}), put: () => new Promise(() => {}), remove: () => new Promise(() => {}), reset: () => new Promise(() => {}) }),
+}));
 // The source editor is tested in Source.test.tsx; here only what the view hands it.
 vi.mock('./Source', async () => {
   const { useEffect } = await import('react');
@@ -50,6 +57,8 @@ vi.mock('./Tools', async () => {
   },
   };
 });
+// New agent is tested on its own (create.test.ts, agent-create.spec.ts); here only that the view opens it, and where.
+vi.mock('./NewAgent', () => ({ NewAgent: (p: { realm: string }) => <section role="dialog" aria-label="New agent drawer">{p.realm}</section> }));
 vi.mock('@kit', async (orig) => {
   const real = await orig<typeof KitMod>();
   return { ...real, useShellData: () => ({ ...real.useShellData(), computers: [{ id: 'c-other', name: 'other' }, { id: 'c-atlas', name: 'atlas' }] }) };
@@ -209,10 +218,11 @@ describe('AgentsView', () => {
 
   it('a failed read shows Try again (never "no agents"); Try again reads again', async () => {
     const retry = vi.fn();
-    W.read = ok({ rows: undefined, failed: true, retry });
+    W.read = ok({ rows: undefined, failed: true, retry, error: { status: 503, code: 'daemon_paused' } });
     await mount(<AgentsView />);
     expect(screen.queryByText(strings['state.empty'])).toBeNull();
     expect(screen.getByText(strings['state.failed'])).toBeTruthy();
+    expect(screen.getByText(/Hoody service is paused/)).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: /Try again/ }));
     expect(retry).toHaveBeenCalledTimes(1);
   });
@@ -503,5 +513,26 @@ describe('New chat with this agent', () => {
     await mount(<AgentsView selected="bot" />);
     expect(screen.getByRole('article', { name: /bot/ })).toBeTruthy();
     expect(screen.queryByRole('link', { name: strings['detail.newChat'] })).toBeNull();
+  });
+});
+
+describe('AgentsView: New agent from a link (?new=1, a chat\'s agent picker)', () => {
+  it('opens New agent once and takes the parameter out of the address', async () => {
+    const { router } = await mount(<AgentsView />, '/ai/agents?new=1');
+    expect(await screen.findByRole('dialog', { name: 'New agent drawer' })).toBeTruthy();
+    expect((router.state.location.search as Record<string, unknown>).new).toBeUndefined();
+  });
+
+  it('where the page offers no create (the computer\'s agents paused), nothing opens and the parameter still leaves', async () => {
+    const { router } = await mount(<AgentsView paused />, '/ai/agents?new=1');
+    await act(async () => {});
+    expect(screen.queryByRole('dialog', { name: 'New agent drawer' })).toBeNull();
+    expect((router.state.location.search as Record<string, unknown>).new).toBeUndefined();
+  });
+
+  it('any other value opens nothing', async () => {
+    await mount(<AgentsView />, '/ai/agents?new=yes');
+    await act(async () => {});
+    expect(screen.queryByRole('dialog', { name: 'New agent drawer' })).toBeNull();
   });
 });

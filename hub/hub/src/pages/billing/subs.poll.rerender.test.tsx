@@ -49,7 +49,7 @@ describe('subscriptions: polling a change in flight while the section renders of
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
     await renderPage(page, { path: '/billing?view=wallet' });
     await screen.findByRole('heading', { name: strings['subs.heading'] });
-    await screen.findAllByText('fra-7');
+    await screen.findAllByText('Bright Lynx');
     ctl.c.reads = 0;
     // 60 s in steps of 5 s, the section rendering at each step.
     for (let i = 0; i < 12; i++) {

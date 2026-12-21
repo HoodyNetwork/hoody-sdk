@@ -26,6 +26,7 @@ import {
   useStrings,
   type OutcomeKind,
   type RowActionEntry,
+  type ViewFilter,
 } from "@kit";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { links } from "../links";
@@ -130,6 +131,8 @@ interface Del {
 }
 
 const col = createColumnHelper<KeyRow>();
+/** What the list's search reads of a row: one function for every render, so the view's search stays memoised. */
+const searchKeyRow = (r: KeyRow): string[] => [searchText(r.key)];
 
 const badgesOf = (t: ReturnType<typeof useStrings<typeof strings>>, k: Key) =>
   [
@@ -581,6 +584,17 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
   // answers (a Dismiss now could free a change the read is about to settle). Read synchronously by the guards.
   const [checkingIds, setCheckingIds] = useState<ReadonlySet<string>>(new Set());
   const checkingNow = useRef<ReadonlySet<string>>(new Set());
+  // The key open in the inspector now (set each render below): a check that ends after another key was opened closes
+  // only its own key's inspector, never the one opened since. Kept by the open handle, not by the listed row: once
+  // a read drops the key from the list its pane is still open, and its id is still the one resolved while it was
+  // listed. Off once unmounted, so a check that ends after the page is left closes nothing (a flag set by the effect
+  // itself, so a remount of the same instance, as StrictMode does, turns it back on).
+  const openNow = useRef<{ handle: string; id: string | undefined } | undefined>(undefined);
+  const openLive = useRef(true);
+  useEffect(() => {
+    openLive.current = true;
+    return () => { openLive.current = false; };
+  }, []);
   const markChecking = (id: string, on: boolean) => {
     const next = new Set(checkingNow.current);
     if (on) next.add(id);
@@ -643,7 +657,8 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
       if (away) return heldThere(k.id, nameOf(k), op, away);
       clearShown(k.id, op);
       showToast({ title: t("done.deleted", { name: nameOf(k) }), tone: "ok" });
-      if (current?.id === k.id) dv.open(undefined);
+      const open = openLive.current ? openNow.current : undefined;
+      if (open && (open.id === k.id || (open.id === undefined && findByHandle([k], open.handle)))) dv.open(undefined);
       refresh();
       return true;
     }
@@ -986,12 +1001,10 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
 
   // The keys listed under the chosen State (see the State filter below).
   const kept = useRef<{ state: string | undefined; ids: Set<string> }>({ state: undefined, ids: new Set() });
-  const dv = useDataView<KeyRow>({
-    rows: scoped?.rows,
-    columns,
-    getRowId: (r) => handleOf(r.key),
-    search: (r) => [searchText(r.key)],
-    filters: [
+  // What `kept` held when the filters were last made (set after the render that changed it, below).
+  const [keptSeen, setKeptSeen] = useState("");
+  // Stable between renders (the kit's contract): the view recounts its chips and rows only when these change.
+  const filters = useMemo<readonly ViewFilter<KeyRow>[]>(() => [
       {
         id: "access",
         label: t("filter.access"),
@@ -1027,7 +1040,14 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
           label: t(`ends.${a}` as K),
         })),
       },
-    ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keptSeen says when the `kept` ref the State filter reads has changed
+    ], [t, keys, ops, listNow, keptSeen]);
+  const dv = useDataView<KeyRow>({
+    rows: scoped?.rows,
+    columns,
+    getRowId: (r) => handleOf(r.key),
+    search: searchKeyRow,
+    filters,
     sort: "name",
     isLoading: list.isPending,
     error: list.error,
@@ -1042,6 +1062,12 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
   const stateChosen = chosen?.kind === "single" ? chosen.value : undefined;
   if (kept.current.state !== stateChosen) kept.current = { state: stateChosen, ids: new Set() };
   if (stateChosen !== undefined) for (const r of scoped?.rows ?? []) if (r.key.state === stateChosen) kept.current.ids.add(r.key.id);
+  // The State filter above reads `kept`, which is settled only here, after the view has counted: when it changes (a State
+  // chosen or cleared, a key kept under it), the filters are made again so the view counts its chips and rows anew.
+  const keptNow = `${kept.current.state ?? ""}|${[...kept.current.ids].sort().join(",")}`;
+  useEffect(() => {
+    setKeptSeen(keptNow);
+  }, [keptNow]);
   const { setFilter } = dv;
   const stateInUrl = dv.filterValue("state") !== undefined;
   const opened = dv.activeId !== undefined;
@@ -1055,6 +1081,8 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
   const current = handle
     ? findByHandle(scoped?.rows.map((r) => r.key) ?? [], handle)
     : undefined;
+  if (handle === undefined) openNow.current = undefined;
+  else if (current || openNow.current?.handle !== handle) openNow.current = { handle, id: current?.id };
   const currentRow = current
     ? scoped?.rows.find((r) => r.key.id === current.id)
     : undefined;
@@ -1191,6 +1219,9 @@ export function KeysTab({ sharedCount }: { sharedCount?: number }) {
         detail={
           handle === undefined ? null : current && currentRow ? (
             <KeyInspector
+              // One pane per open key, as its footer: a Check again pressed for an earlier key (its focus handoff, its
+              // answer) ends with it, never landing on the next key's pane.
+              key={current.id}
               k={current}
               cat={cat}
               realms={realms}

@@ -57,6 +57,14 @@ describe('an unread source', () => {
 });
 
 describe('a failed read of the page', () => {
+  it('explains a private list without claiming it is empty', async () => {
+    await renderPage(page, { state: 'private' });
+    // The page's own words for a refusal, whoever refused: never "sign in again".
+    expect(await screen.findByText(/doesn't let the Hub in, so its schedules can't be shown here/)).toBeInTheDocument();
+    expect(screen.queryByText(/Sign in again/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+
   it('keeps the rejection behind Details', async () => {
     await renderPage(page, { state: 'error' });
     await screen.findByText(strings['st.title.failed']);

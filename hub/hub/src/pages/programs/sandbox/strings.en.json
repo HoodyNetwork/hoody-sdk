@@ -283,7 +283,7 @@
   "np.out.refused": "The computer didn't add it.",
   "np.out.refusedOnce": "The computer didn't start it.",
   "np.out.tooLarge": "That's more than the computer takes in one request.",
-  "np.out.read": "Couldn't read this computer's programs, so nothing was sent. Try again.",
+  "np.out.unchecked": "The program list couldn’t be checked. Nothing was sent.",
   "np.out.taken": "This computer already has a program named {{name}}. Nothing was sent.",
   "np.out.takenOnce": "A temporary program named {{name}} is already here. Pick another name; nothing was sent.",
   "np.out.held": "An earlier send of {{name}} still has no answer, so nothing more was sent.",

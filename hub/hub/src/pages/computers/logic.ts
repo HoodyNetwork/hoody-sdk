@@ -1,7 +1,7 @@
 // Pure rules of the computers page: states and
 // their allowed actions, the access padlock, id masking, handles for the URL, listeners and
 // server rows. No React, no I/O.
-import { commerceRules, computerDisplayState, paidPlaceable, type ComputerDisplayState } from '@core';
+import { computerPresentation, serverDisplay, serverDisplays, serverFragment, subscriptionPresentation, type ServerPresentation, commerceRules, computerDisplayState, paidPlaceable, type ComputerDisplayState } from '@core';
 import { hubLocale, formatMemory, formatPercent } from '@kit';
 import type { Computer, Project, Server, Subscription, Usage } from './types';
 
@@ -133,15 +133,26 @@ export function stateGroup(status: string | undefined): 'running' | 'stopped' | 
   return 'problems';
 }
 
+/** Without an id a slice may only be identified by its own technical name, never its parent. */
 export function serverKey(c: Computer): string {
-  return String(c.server_id ?? c.server?.id ?? c.server_name ?? c.server?.name ?? '');
+  return c.server_id || c.server?.id || c.subserver_name ||
+    (c.server?.paid_subserver || c.server?.is_free ? '' : c.server_name || c.server?.name || '');
 }
 
-export function serverLabel(c: Pick<Computer, 'server_name' | 'server'>): { name: string; place: string; cc?: string } {
+export function serverPresentation(x: Server): ServerPresentation {
+  return { id: x.id, display: x.displayName, plan: x.planTitle, city: x.place, cpu: x.cpu, ram: x.ram,
+    kind: x.free ? 'free' : x.kind === 'subserver' ? 'paid' : x.kind === 'metal' || x.rentalId ? 'dedicated' : 'server' };
+}
+
+export function serverWords(x: Server) {
+  return x.shown ?? serverDisplay(serverPresentation(x));
+}
+
+export function serverLabel(c: Partial<Computer>): { name: string; place: string; cc?: string } {
   const sv = c.server ?? {};
   const out: { name: string; place: string; cc?: string } = {
-    name: String(sv.name ?? c.server_name ?? ''),
-    place: String(sv.city || sv.country_name || ''),
+    name: serverDisplay(computerPresentation(c)).label,
+    place: serverFragment(sv.city || sv.country_name),
   };
   if (typeof sv.country === 'string' && /^[A-Za-z]{2}$/.test(sv.country)) out.cc = sv.country.toUpperCase();
   return out;
@@ -240,10 +251,11 @@ export function subServerId(sub: Pick<Subscription, 'state' | 'server_id'>): str
  *  subscription gives them, a subserver (a subscription only ever pays for one), and nothing else. The server panel reads
  *  the rest by the server's id. null while the subscription names no server (being set up) or has none to open (closed,
  *  deleted, never delivered: subServerId). */
-export function subServer(sub: Pick<Subscription, 'state' | 'server_id' | 'server_name' | 'region'>): Server | null {
+export function subServer(sub: Pick<Subscription, 'state' | 'server_id' | 'server_name' | 'region' | 'plan' | 'server_display_name'>): Server | null {
   if (!subServerId(sub) || !sub.server_id || !sub.server_name) return null;
   const cc = sub.region?.country;
-  return { id: sub.server_id, name: sub.server_name, place: sub.region?.city ?? '', ...(cc ? { cc } : {}), cpu: null, ram: null, disk: null, free: false, days: null, status: '', cap: null, kind: 'subserver' };
+  const p = subscriptionPresentation(sub);
+  return { id: sub.server_id, name: sub.server_name, displayName: p.display ?? '', planTitle: p.plan ?? '', place: p.city ?? '', ...(cc ? { cc } : {}), cpu: p.cpu ?? null, ram: p.ram ?? null, disk: null, free: false, days: null, status: '', cap: null, kind: 'subserver' };
 }
 
 /** The server a paid subscription pays for, as a Servers row (subServer), when it takes a new computer now (core's
@@ -312,7 +324,7 @@ export function paidWaitIn(servers: readonly Server[] | undefined): PaidWait | n
 }
 
 /** What a server's own read (GET /servers/:id) gives a paid row: its size and its room. */
-export type PlaceFacts = Pick<Server, 'cpu' | 'ram' | 'disk' | 'cap'>;
+export type PlaceFacts = Pick<Server, 'cpu' | 'ram' | 'disk' | 'cap' | 'displayName' | 'cc'> & { place?: string };
 
 /**
  * Every server a computer may be placed on (a new one, a copy, a copy from a snapshot): the servers list (rentals and
@@ -333,16 +345,17 @@ export function placeServers(list: readonly Server[], subs: readonly Subscriptio
     const wait = r ? null : s.state === 'wiping' && subServerId(s) ? 'wiping' : paidWaitOf(s, now);
     // A plan that names no server yet has no server id: its row is keyed by the subscription (never a server's id, so
     // no computer, link or copy matches it), only so the pickers can say the server is being set up.
-    const blank = { id: s.server_id ?? `plan:${s.id}`, name: s.server_name ?? '', place: '', cpu: null, ram: null, disk: null, free: false, days: null, cap: null, kind: 'subserver' as const };
+    const blank = { id: s.server_id ?? `plan:${s.id}`, name: s.server_name ?? '', displayName: '', planTitle: serverFragment(s.plan?.title), place: serverFragment(s.region?.city), cpu: null, ram: null, disk: null, free: false, days: null, cap: null, kind: 'subserver' as const };
     const w = wait && (s.server_id || subUnplaced(s)) ? { ...((s.server_id ? subServer({ ...s, state: 'active' }) : null) ?? blank), status: wait } : null;
     const row = r ?? w;
     if (!row || have.has(row.id)) continue;
     have.add(row.id);
     const f = r ? facts.get(r.id) : undefined;
-    paid.push(f ? { ...row, cpu: f.cpu, ram: f.ram, disk: f.disk, cap: f.cap } : row);
+    paid.push(f ? { ...row, displayName: f.displayName || row.displayName || '', place: f.place || row.place, cpu: f.cpu ?? row.cpu, ram: f.ram ?? row.ram, disk: f.disk, cap: f.cap } : row);
   }
-  if (!paid.length) return [...list];
-  return [...list.filter((x) => !x.free), ...paid, ...list.filter((x) => x.free)];
+  const rows = paid.length ? [...list.filter((x) => !x.free), ...paid, ...list.filter((x) => x.free)] : [...list];
+  const labels = serverDisplays(rows.map(serverPresentation));
+  return rows.map((r, i) => labels[i]!.label === serverWords(r).label ? r : { ...r, shown: labels[i]! });
 }
 
 /** Days left as a rank: none given (a current free slice or a paid subserver), or not a number, ranks above any count. */
@@ -368,14 +381,16 @@ export function offered(servers: readonly Server[] | undefined): Server[] {
  *  refuses a copy to another machine). A listed own server is offered while it is active with room. One the list does
  *  not show (a server the person does not rent) is offered as the computer row names it, once the list is read: the
  *  API places the copy there exactly as for a copy that names no server, and answers if it cannot. */
-export function copyRoom(servers: readonly Server[] | undefined, source: Pick<Computer, 'server_id' | 'server_name' | 'server'>): Server[] {
+export function copyRoom(servers: readonly Server[] | undefined, source: Partial<Computer>): Server[] {
   const id = ownServerId(source);
   // Not read yet: nothing is offered until the servers are known (a held paid server must never be offered meanwhile).
   if (!id || servers === undefined) return [];
   const listed = (servers ?? []).find((x) => x.id === id);
   if (listed) return offered([listed]);
   const shown = serverLabel(source); // named, placed and flagged as the Computers list shows the row's server
-  return [{ id, name: shown.name, place: shown.place, ...(shown.cc ? { cc: shown.cc } : {}), cpu: null, ram: null, disk: null, free: false, days: null, status: '', cap: null }];
+  const p = computerPresentation(source);
+  return [{ id, name: source.subserver_name || (source.server?.paid_subserver ? '' : source.server?.name ?? ''), displayName: p.display ?? '',
+    shown: serverDisplay(p), place: shown.place, ...(shown.cc ? { cc: shown.cc } : {}), cpu: p.cpu ?? null, ram: p.ram ?? null, disk: null, free: p.kind === 'free', days: null, status: '', cap: null }];
 }
 
 /** Why the computer's own server takes no copy now, when it is a paid server that waits (PAID_WAIT: being set up, being

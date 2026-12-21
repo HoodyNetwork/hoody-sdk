@@ -10,24 +10,24 @@
  Vault                 │
                        │    [Try again]
 On this computer       │    ▸ Details
- Programs              │
- Schedules             │
- Scripts               │  Questions
- Logs                  │  ▸ What does a new computer come with?
- Tunnels               │  ▸ What are realms and projects?
- Notes                 │  ▸ What does First project mean?
- AI                    │  ▸ How do People and Access rules work together?
- VMs                   │  ▸ What can I do in a project shared with me?
+ Programs              │  We couldn’t check Free plan availability.
+ Schedules             │  [View shared plans] [Bare metal] [Add funds]
+ Scripts               │  Adding funds tops up your wallet. Choose a server separately.
+ Logs                  │
+ Tunnels               │
+ Notes                 │  Questions
+ AI                    │  ▸ What does a new computer come with?
+ VMs                   │  ▸ What are realms and projects?
+                       │  ▸ What does First project mean?
+                       │  ▸ How do People and Access rules work together?
+                       │  ▸ What can I do in a project shared with me?
                        │  ▸ Why is a project marked “Not in this realm”?
                        │  ▸ Who can open my computer's programs?
                        │  ▸ How does the firewall work, and what does No internet block?
-                       │  ▸ How do I use a computer as a proxy, and what is an exit?
-                       │  ▸ How do I use my own domain for a web address?
-                       │  ▸ How do I get a shell on my computer?
-Account                │  ▸ What is the difference between a snapshot and a zip backup?
- Plans & Billing       │
- Referrals             │
- Keys and tokens       │
+Account                │  ▸ How do I use a computer as a proxy, and what is an exit?
+ Plans & Billing       │  ▸ How do I use my own domain for a web address?
+ Referrals             │  ▸ How do I get a shell on my computer?
+ Keys and tokens       │  ▸ What is the difference between a snapshot and a zip backup?
  API                   │
  Notifications      26 │
  Account               │

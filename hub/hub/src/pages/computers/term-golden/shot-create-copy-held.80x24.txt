@@ -1,0 +1,24 @@
+ Get a computer                                                       [× Close]
+ ──────────────────────────────────────────────────────────────────────────────
+ ┌────────────────────────────────────┐ ┌────────────────────────────────────┐█
+ │ ( ) A new computer                 │ │ (•) A copy of one of yours         │█
+ │     Start with Debian 13.          │ │     Same files, on the same        │█
+ │                                    │ │     server.                        │█
+ └────────────────────────────────────┘ └────────────────────────────────────┘█
+                                                                              █
+ ─────────────────────────────────────────────────────────────────────────────█
+                                                                              █
+ Copy from                       │ / Search                                   █
+                                  ( ) █ atlas Running                         █
+                                                                   Swift Otter█
+                                  ( ) █ borealis Running                      █
+                                                                   Bright Lynx█
+                                  (•) █ cedar Stopped
+                                                                   Swift Otter
+                                  ( ) █ dune Starting
+                                                                    Vivid Hawk
+                                  ( ) █ ember Failed
+                                                                   Bright Lynx
+                                  ( ) █ fjord Paused
+ ──────────────────────────────────────────────────────────────────────────────
+                                                           [Cancel] [Make copy]

@@ -1,4 +1,6 @@
 {
+  "tag.hoody": "Hoody AI",
+  "empty.computer": "Un ordinateur exécute vos applications, vos agents et vos Bots.",
   "tab.text": "Texte et touches",
   "tab.feedback": "États compacts et notifications",
   "sec.keys": "Aide clavier",
@@ -80,7 +82,6 @@
   "stats.alertsDetail": "action requise",
   "sec.tags": "Tags, pictogrammes et lignes de liste",
   "sec.tagsDesc": "Un tag identifie une ligne et ne change pas tout seul. Un statut dynamique s’affiche dans une pastille. Un monogramme remplace le logo d’un fournisseur. Chaque ligne de liste forme un seul bouton : pictogramme dans une case fixe, nom d’origine, données atténuées à la fin et un fond commun au survol et à la prise de focus, comme dans les listes de fournisseurs du sélecteur de modèles.",
-  "tag.provider": "OpenRouter",
   "tag.included": "Inclus",
   "tag.current": "Actuel",
   "tag.needsKey": "Clé requise",
@@ -130,7 +131,6 @@
   "compact.errorDefault": "Texte par défaut",
   "sec.emptyPage": "État vide d’une page",
   "empty.title": "Vos ordinateurs sont ici",
-  "empty.body": "Un ordinateur exécute vos applications, vos agents et vos Bots. Le premier est gratuit.",
   "empty.action": "Obtenir un ordinateur",
   "empty.guide": "Fonctionnement des ordinateurs",
   "empty.hint": "pour en obtenir un",

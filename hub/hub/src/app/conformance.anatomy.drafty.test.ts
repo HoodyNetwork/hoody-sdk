@@ -31,6 +31,7 @@ const kit: Record<string, string> = {
     'export function Button(p: any) { return <button>{p.children}</button>; }',
     'export function RadioGroup(p: any) { return <div />; }',
     'export function Select(p: any) { return <div />; }',
+    'export function GroupNotes(p: any) { return <>{p.notes}</>; }',
   ].join('\n'),
 };
 const IMPORTS = "import { Band, Button, Drawer, FaqLink, RadioGroup, Row, Section, Select, StepList, SubSection, Why } from '@kit';";
@@ -178,6 +179,39 @@ describe('layout.bandsPerSection', () => {
       ['options the rule cannot read (known gap)', `<Band>A</Band>${rg('mk()')}`],
     ])('%s is not a hit', (_what, inner) => {
       expect(one(`<Section title="t">${inner}</Section>`)).toEqual([]);
+    });
+  });
+
+  // A GroupNotes note (kit/data/GroupNotes.tsx) is a flush Band unless it is a plain line (no action, tone, icon or `of`, on a
+  // component without `named`): its Bands count in the section that holds it, every note at once. Read through an inline array,
+  // a const, a condition (the larger side), a `.map` (one note) and a `.flatMap` (the notes of its larger returned list); a list
+  // or entry the rule cannot read counts as one Band.
+  describe('a GroupNotes note list', () => {
+    const hit = ['layout.bandsPerSection pages/x/view.tsx main'];
+    const gn = (props: string) => `<GroupNotes ${props} />`;
+    const withNotes = (body: string, pre = '') => k16({ 'pages/x/view.tsx': `${IMPORTS}\nimport { GroupNotes } from '@kit';\n${pre}export function View({ on, rows }: { on: boolean; rows: string[] }) {\n  return (<>${body}</>);\n}\n` });
+    it.each([
+      ['two warn notes', gn(`notes={[{ id: 'a', text: 'A', tone: 'warn' }, { id: 'b', text: 'B', action: { label: 'Go', onPress: () => {} } }]}`)],
+      ['one warn note beside a Band of the section', `<Band>A</Band>${gn(`notes={[{ id: 'a', text: 'A', tone: 'warn' }]}`)}`],
+      ['two plain notes on a named component', gn(`named notes={[{ id: 'a', text: 'A' }, { id: 'b', text: 'B' }]}`)],
+      ['a note with an icon and one naming its computer', gn(`notes={[{ id: 'a', text: 'A', icon: 'pause' }, { id: 'b', text: 'B', of: 'atlas' }]}`)],
+      ['a .map of notes beside a Band', `<Band>A</Band>${gn(`notes={rows.map((r) => ({ id: r, text: r, tone: 'warn' as const }))}`)}`],
+      ['a .flatMap returning two warn notes', gn(`notes={rows.flatMap((r) => [{ id: r, text: r, tone: 'warn' as const }, { id: r + '2', text: r, tone: 'warn' as const }])}`)],
+      ['a list the rule cannot read beside a Band', `<Band>A</Band>${gn('notes={mk()}')}`],
+    ])('%s in one Section is a hit', (_what, inner) => {
+      expect(withNotes(`<Section title="t">${inner}</Section>`)).toEqual(hit);
+    });
+    it('a const notes list is read', () => {
+      expect(withNotes(`<Section title="t">${gn('notes={two}')}</Section>`, "const two = [{ id: 'a', text: 'A', tone: 'warn' as const }, { id: 'b', text: 'B', tone: 'warn' as const }];\n")).toEqual(hit);
+    });
+    it.each([
+      ['plain notes (muted lines, not Bands)', `<Band>A</Band>${gn(`notes={[{ id: 'a', text: 'A' }, { id: 'b', text: 'B' }]}`)}`],
+      ['one warn note alone', gn(`notes={[{ id: 'a', text: 'A', tone: 'warn' }]}`)],
+      ['two notes on two sides of a condition', gn(`notes={on ? [{ id: 'a', text: 'A', tone: 'warn' }] : [{ id: 'b', text: 'B', tone: 'warn' }]}`)],
+      ['an empty list beside a Band', `<Band>A</Band>${gn('notes={[]}')}`],
+      ['a .flatMap returning one warn note or none', gn(`notes={rows.flatMap((r) => (on ? [{ id: r, text: r, tone: 'warn' as const }] : []))}`)],
+    ])('%s is not a hit', (_what, inner) => {
+      expect(withNotes(`<Section title="t">${inner}</Section>`)).toEqual([]);
     });
   });
 

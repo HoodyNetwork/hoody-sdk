@@ -35,4 +35,9 @@ describe('copyReply', () => {
     refuse = true;
     expect(await copyReply(blocks, '')).toEqual({ k: 'failed' });
   });
+  it('a reply marked unfinished is never copied, whatever else it says', async () => {
+    const odd = { ...(reply(0, 'not yet') as object), unfinished: true } as unknown as ConvSnapshot['blocks'][number];
+    expect(await copyReply([odd], '')).toEqual({ k: 'empty' });
+    expect(written).toEqual([]);
+  });
 });

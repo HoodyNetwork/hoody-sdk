@@ -104,6 +104,7 @@ export interface CompScripts {
   origin: string;
   /** The reads failed: private (Exec refuses the Hub) or unreachable. */
   err: 'private' | 'unreachable' | null;
+  readError?: unknown;
   caps: Caps | null;
   agent: AgentCaps;
   /** The realm the agent's script routes are called in; null = the computer is in several realms and none is chosen (agent reads wait). */

@@ -113,10 +113,14 @@ export function sandboxRulesFor(w: SandboxWorld = {}): FixtureRule[] {
   ];
 }
 
+/** Tests only: every add and run-once request the default world answered, in order (the terminal tests count them). */
+export const defaultAdds: { route: 'add' | 'quickStart'; body: unknown }[] = [];
+
 /** The programs page's default world (fixtureWorld's programs on atlas): web has a policy with inbound rules, api
  *  is limited to its ports, worker's firewall does not match, docs-preview's old rules drain, report-builder holds
  *  a block that restricts nothing, legacy-cron (turned off) has resource limits. */
 export const sandboxRules: FixtureRule[] = sandboxRulesFor({
+  adds: defaultAdds,
   status: {
     '1': statusSamples.set,
     '2': statusSamples.restricted,

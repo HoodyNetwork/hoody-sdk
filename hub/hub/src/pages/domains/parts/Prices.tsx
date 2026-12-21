@@ -1,7 +1,7 @@
 // Prices: every domain ending Hoody offers, with the first year (and the list price while a first-year discount runs),
 // every year after, renewing after expiry and restoring, and the terms allowed.
 // The header leads on to Find a domain.
-import { AnatomySection, CellLines, DataTable, EmptyState, InfoTip, Row, RowNote, StatusPill, Switch, TablePage, createColumnHelper, formatDate, useContainerNarrow, useDataView, useGo, useSearchParam, useStrings } from '@kit';
+import { AnatomySection, CellLines, DataTable, EmptyState, InfoTip, Row, RowNote, StatusPill, Switch, TablePage, createColumnHelper, formatDate, useContainerNarrow, useDataView, useGo, useSearchParam, useStrings, type DataViewOptions, type ViewFilter } from '@kit';
 import { createContext, useContext, useMemo } from 'react';
 import { useTlds } from '../data';
 import { cents, firstYearCents, lowestFirstYear, noLateRenewal, popularEndings, priceWords, renewJumps, type Tld } from '../logic';
@@ -10,6 +10,8 @@ import { Amount, Globe, ListSort, LowestPrice, NAME_METRICS, Name, POPULAR, Rene
 import { useViews, type T } from './common';
 
 const col = createColumnHelper<Tld>();
+/** What the price list's search reads of an ending ("dev" and ".dev"): one function for every render. */
+const searchTld = (r: Tld): string[] => [r.tld, `.${r.tld}`];
 
 // The columns define the view's sort keys. Read its filtered comparison only when drawing the cells.
 const LowestEnding = createContext<Tld | undefined>(undefined);
@@ -130,22 +132,25 @@ export function Prices() {
   );
   // The popular endings, as Find a domain shows them: the catalogue's ranked endings, else the page's own list.
   const popular = useMemo(() => new Set(popularEndings(tlds.data, POPULAR)), [tlds.data]);
+  // The filters and the grouping, stable between renders (the kit's contract): the view recounts only when they change.
+  const filters = useMemo<readonly ViewFilter<Tld>[]>(() => [
+    { id: 'offer', label: t('filter.offer'), value: (r) => (r.discount ? 'yes' : 'no'), options: [{ value: 'yes', label: t('price.withDiscount') }, { value: 'no', label: t('price.noDiscount') }] },
+    { id: 'https', label: t('filter.https'), value: (r) => (r.httpsOnly === true ? 'yes' : r.httpsOnly === false ? 'no' : ''), options: [{ value: 'yes', label: t('price.httpsOnly') }, { value: 'no', label: t('price.httpOk') }] },
+  ], [t]);
+  // Group before paging so popular endings are on the first page even in a long catalogue.
+  const group = useMemo<DataViewOptions<Tld>['group']>(() => (sort ? undefined : {
+    // Only an ending on sale is popular (an unpriced one of the page's own list is not, as on Find).
+    key: (r) => (r.registerCents !== null && popular.has(r.tld.toLowerCase()) ? 'popular' : 'rest'),
+    order: ['popular', 'rest'],
+    label: (key) => t(key === 'popular' ? 'prices.popular' : 'prices.all'),
+  }), [sort, popular, t]);
   const view = useDataView<Tld>({
     rows: tlds.data,
     columns,
     getRowId: (r) => r.tld,
-    search: (r) => [r.tld, `.${r.tld}`],
-    filters: [
-      { id: 'offer', label: t('filter.offer'), value: (r) => (r.discount ? 'yes' : 'no'), options: [{ value: 'yes', label: t('price.withDiscount') }, { value: 'no', label: t('price.noDiscount') }] },
-      { id: 'https', label: t('filter.https'), value: (r) => (r.httpsOnly === true ? 'yes' : r.httpsOnly === false ? 'no' : ''), options: [{ value: 'yes', label: t('price.httpsOnly') }, { value: 'no', label: t('price.httpOk') }] },
-    ],
-    // Group before paging so popular endings are on the first page even in a long catalogue.
-    group: sort ? undefined : {
-      // Only an ending on sale is popular (an unpriced one of the page's own list is not, as on Find).
-      key: (r) => (r.registerCents !== null && popular.has(r.tld.toLowerCase()) ? 'popular' : 'rest'),
-      order: ['popular', 'rest'],
-      label: (key) => t(key === 'popular' ? 'prices.popular' : 'prices.all'),
-    },
+    search: searchTld,
+    filters,
+    group,
     pageSize: 50,
     isLoading: tlds.isPending,
     error: tlds.error ?? undefined,

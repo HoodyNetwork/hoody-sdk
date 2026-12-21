@@ -8,7 +8,11 @@
 //   for a switch that goes on ("Go on anyway", "If you go on"), which LeaveConfirm still asks here.
 // - TermLock: the passcode lock (core applock) as a full-screen layer over the app while locked: a masked field,
 //   Enter checks it, the web lock screen's messages (shell/LockScreen.tsx). Ctrl-F asks to forget this device (core
-//   forgetHere, y confirms), as the web's Forget this browser.
+//   forgetHere, y confirms), as the web's Forget this browser. As the web screen: the terminal path's Forget that could
+//   not finish (after the last wrong try, or a stored `out` met at start) leaves only its message and Enter to try it
+//   again as the terminal path (forgetHere({ terminal: true })); a Forget asked here that failed says so and keeps the
+//   field, since the passcode still opens the lock; a passcode turned off in another Hub leaves only its message (the
+//   field could only fail); the wait and the tries-left warning read the stored record, never an `out` one.
 // The web's SignOutConfirm and LeaveConfirm (switch questions) draw as they are, on the kit's ConfirmDialog sibling.
 import { useEffect, useRef, useState } from 'react';
 import { leaveCount, noteLossesConfirmed, switchLosses, useLeaveCount } from '@core';
@@ -17,6 +21,7 @@ import { useStrings } from '@kit/strings';
 import shellStrings from '../../shell/strings.en.json';
 import { Box, Mark, markSizeFor, Text, useTerminalSize } from '../prim';
 import { Layer } from '../prim/Overlay';
+import { useRenderer } from '../prim/engine';
 import { hubKey } from './hubKey';
 import { LineView, Modal, useLineEdit } from './layer';
 import strings from './strings.en.json';
@@ -81,7 +86,8 @@ export function QuitPrompt({ open, onStay, onLeave }: { open: boolean; onStay: (
   );
 }
 
-type Line = { k: 'wrong' | 'wait' | 'check' | 'again' | 'forgetFailed' } | null;
+/** What the line under the field says. `forgetFailed`: a Forget (here, or the terminal path's) left data behind. */
+type Line = { k: 'wrong' | 'wait' | 'check' | 'again' } | { k: 'forgetFailed'; terminal: boolean } | null;
 
 function waitText(ms: number): string {
   const s = Math.max(1, Math.ceil(ms / 1000));
@@ -101,13 +107,56 @@ export function TermLock() {
   const edit = useLineEdit();
   const [line, setLine] = useState<Line>(null);
   const [busy, setBusy] = useState(false);
-  const [forgetAsk, setForgetAsk] = useState(false);
+  // 0: no question; otherwise the number of the question opened (each opening draws again, even No then Ctrl+F).
+  const [askOpen, setAskOpen] = useState(0);
+  const forgetAsk = askOpen !== 0;
+  const askSeq = useRef(0);
+  // The Forget question open, set the moment Ctrl+F opens it (as `checking`): an Enter in the same burst answers nothing
+  // and starts no check while the question is up. The one source of truth for the keys (never the render's `forgetAsk`,
+  // which is stale until a redraw: No then y in one burst would still forget).
+  const asking = useRef(false);
+  // The question as drawn: set once the open question is on screen. y forgets only then (Ctrl+F then y in one burst never
+  // forgets a question nobody saw).
+  const askShown = useRef(false);
+  const setForgetAsk = (on: boolean) => {
+    asking.current = on;
+    askShown.current = false;
+    setAskOpen(on ? ++askSeq.current : 0);
+  };
+  // Shown: a frame painted after this question's commit has reached the terminal, and the question on screen is the one
+  // still open (not one closed and opened again since). The post-process step marks a paint of the committed question
+  // (it runs on every paint, before the terminal gets the frame); the renderer's "frame" event comes only once a frame is
+  // presented (never for a skipped or dropped one). A frame painted before the commit and presented after it is not the
+  // question's: its post-process ran before this one was added.
+  const renderer = useRenderer();
+  useEffect(() => {
+    if (askOpen === 0) return;
+    let painted = false;
+    const paint = (): void => { painted = true; };
+    const presented = (): void => {
+      if (!painted) return;
+      stop();
+      if (asking.current && askOpen === askSeq.current) askShown.current = true;
+    };
+    const stop = (): void => { renderer.removePostProcessFn(paint); renderer.off('frame', presented); };
+    renderer.addPostProcessFn(paint);
+    renderer.on('frame', presented);
+    renderer.requestRender();
+    return stop;
+  }, [askOpen, renderer]);
   const [, tick] = useState(0);
   const episode = useRef(0);
-  useEffect(() => { if (!locked) { edit.set(''); setLine(null); setForgetAsk(false); episode.current++; } }, [locked]);
+  // A check under way, set the moment Enter starts it: `busy` is state and reaches the key handler only after a redraw, so a
+  // Ctrl+F or a second Enter in the same burst still sees the check.
+  const checking = useRef(false);
+  // A right passcode unlocks inside checkPasscode, so this runs (and moves the episode) before submit's await returns,
+  // and submit skips its own setBusy(false): clear it here, or the next lock refuses every key.
+  useEffect(() => { if (!locked) { edit.set(''); setLine(null); setForgetAsk(false); setBusy(false); checking.current = false; episode.current++; } }, [locked]);
   const view = lockView();
-  const tries = view.tries;
-  const waitMs = tries?.until ? tries.until - Date.now() : 0;
+  const stored = view.tries;
+  // The wait is the stored record's, never an `out` one's (that record is the terminal path's, waiting on nothing).
+  const waitUntil = stored && !stored.out ? stored.until : 0;
+  const waitMs = waitUntil ? waitUntil - Date.now() : 0;
   const waiting = waitMs > 0;
   useEffect(() => {
     if (!locked || !waiting) return;
@@ -124,33 +173,49 @@ export function TermLock() {
       case 'wrong': setLine({ k: 'wrong' }); return;
       case 'wait': setLine({ k: 'wait' }); return;
       case 'again': setLine({ k: 'again' }); return;
-      case 'terminal': setLine({ k: 'forgetFailed' }); return;
+      // Still here: the terminal path's Forget did not finish (a 'purged' one leaves the mount).
+      case 'terminal': setLine({ k: 'forgetFailed', terminal: true }); return;
       case 'cancelled': return;
       default: setLine(r.k === 'check' || r.k === 'noSession' ? { k: 'check' } : null);
     }
   };
+  // A Forget that could not finish: this screen's own, or the stored `out` of a terminal path that failed before (at start).
+  // A stored `out` comes first: it can arrive after a Forget asked here failed (another Hub's last try), and then only the
+  // terminal path is left.
+  const failed = stored?.out ? ({ k: 'forgetFailed', terminal: true } as const) : line?.k === 'forgetFailed' ? line : null;
+  // The terminal path's Forget to finish: the tries are out, so the passcode can never be taken again; only Try again stays.
+  // A Forget asked here that failed keeps the field (the passcode still opens the lock): its message, and Ctrl+F again.
+  const lockedOut = failed?.terminal === true;
+  // No field while it could only fail: the terminal path to finish, a passcode turned off elsewhere, a lock that cannot be checked.
+  const noField = forgetOnly || lockedOut || view.removed;
   const submit = async () => {
-    if (busy || waiting || !edit.value || forgetOnly) return;
+    // The passcode as typed, keys of this burst included (a digit and Enter before a redraw): the render's value would
+    // check one digit short and spend a try (the last one locks the Hub out).
+    const typed = edit.now();
+    if (busy || checking.current || asking.current || waiting || !typed || noField) return;
     const ep = episode.current;
-    const typed = edit.value;
     edit.set('');
+    checking.current = true;
     setBusy(true);
     let r: CheckResult;
-    try { r = await checkPasscode(typed); } catch { r = { k: 'check' }; }
+    try { r = await checkPasscode(typed); } catch { r = { k: 'check' }; } finally { checking.current = false; }
     if (ep !== episode.current) return;
     setBusy(false);
     apply(r);
   };
-  const forget = () => { setForgetAsk(false); if (forgetHere({}) === 'failed') setLine({ k: 'forgetFailed' }); };
-  const left = tries && !tries.out ? MAX_TRIES - tries.n : null;
+  const forget = (terminal: boolean) => {
+    setForgetAsk(false);
+    if (forgetHere(terminal ? { terminal: true } : {}) === 'failed') setLine({ k: 'forgetFailed', terminal });
+  };
+  const left = stored && !stored.out ? MAX_TRIES - stored.n : null;
   let message: string | null = null;
-  if (line?.k === 'forgetFailed') message = t('notice.purgeBody');
+  if (failed) message = t('notice.purgeBody');
   else if (view.removed) message = t('lock.removedElsewhere');
   else if (view.noWebLocks) message = t('lock.noWebLocks');
   else if (view.record === 'malformed') message = t('lock.screen.noVerifier');
   else if (line?.k === 'check') message = t('lock.screen.check');
   else if (line?.k === 'again') message = t('lock.screen.again');
-  else if (left !== null && left <= 3) message = t('lock.screen.wrongLeft', { count: left });
+  else if (left !== null && left > 0 && left <= 3) message = t('lock.screen.wrongLeft', { count: left });
   else if (line?.k === 'wrong') message = t('lock.screen.wrong');
   return (
     <Layer
@@ -162,14 +227,19 @@ export function TermLock() {
       onKeyFirst={(raw) => {
         if (raw.eventType === 'release') return true;
         const k = hubKey(raw);
-        if (forgetAsk) {
-          if (k.key === 'y') forget();
+        if (asking.current) {
+          if (k.key === 'y') { if (askShown.current && !checking.current) forget(false); }
           else if (k.key === 'n' || k.key === 'Escape') setForgetAsk(false);
           return true;
         }
+        // The terminal path to finish: Enter tries it again as the terminal path. Nothing else here.
+        if (lockedOut) { if (k.key === 'Enter') forget(true); return true; }
+        // The passcode was turned off in another Hub: nothing on this screen can open it (quit and start again).
+        if (view.removed) return true;
         if (k.key === 'Enter') void submit();
-        else if (k.ctrlKey && k.name === 'f') setForgetAsk(true);
-        else if (!forgetOnly && !waiting && !busy) edit.onKey(k);
+        // Not while a passcode is being checked: its answer would land over the Forget's.
+        else if (k.ctrlKey && k.name === 'f') { if (!busy && !checking.current) setForgetAsk(true); }
+        else if (!forgetOnly && !waiting && !busy && !checking.current) edit.onKey(k);
         return true;
       }}
     >
@@ -180,8 +250,8 @@ export function TermLock() {
           <Mark size={mark} />
           <Text bold>{t('lock.screen.title')}</Text>
         </Box>
-        <Text colour="muted">{t('lock.screen.body')}</Text>
-        {!forgetOnly && (
+        {!noField && <Text colour="muted">{t('lock.screen.body')}</Text>}
+        {!noField && (
           <Box dir="column" width={40}>
             <Text colour="muted">{t('lock.field')}</Text>
             <LineView edit={edit} mask />
@@ -196,7 +266,9 @@ export function TermLock() {
             <Text colour="muted">{t('lock.forgot.body')}</Text>
             <Text colour="faint">{'y ' + t('lock.screen.forget') + ' · n ' + t('leave.stay')}</Text>
           </Box>
-        ) : (
+        ) : lockedOut ? (
+          <Text colour="faint">{`Enter ${t('notice.tryAgain')}`}</Text>
+        ) : view.removed ? null : (
           <Text colour="faint">{`Enter ${t('lock.screen.unlock')} · Ctrl+F ${t('lock.screen.forgotAsk')}`}</Text>
         )}
       </Box>

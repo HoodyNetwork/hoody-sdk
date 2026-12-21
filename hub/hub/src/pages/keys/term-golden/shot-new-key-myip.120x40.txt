@@ -27,8 +27,8 @@ On atlas ▾             │                                                    
 Account                │ [Add my IP] ✓ Added 203.0.113.7                                                              █
  Plans & Billing       │ ──────────────────────────────────────────────────────────────────────────────────────────   █
  Referrals             │                                                                                              █
-▌Keys and tokens       │ This key can make other keys    [□ off]                                                      █
- API                   │ Its keys never get more than                                                                 █
+▌Keys and tokens       │ This key can make other keys    [□ off]                                                      ▀
+ API                   │ Its keys never get more than
  Notifications      26 │ it has.
  Account               │
                        │
@@ -37,4 +37,4 @@ Account                │ [Add my IP] ✓ Added 203.0.113.7                    
  Support             2 │ Access
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │ Give the key a name.                        Only Personal · Full · Never  [Cancel]   Make key
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

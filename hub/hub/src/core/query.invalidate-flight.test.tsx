@@ -91,3 +91,24 @@ describe('invalidation while a read-back flight is out', () => {
     }
   });
 });
+
+describe('invalidation of a load out with no view', () => {
+  it('the query removed while that load is out: the cache listener it waited with goes too', async () => {
+    const key = ['test-invalidate-flight', 'removed'];
+    const pre = deferred<string>();
+    const opts = { queryKey: key, queryFn: () => pre.p, retry: false as const };
+    const cache = queryClient.getQueryCache();
+    const size = (): number => (cache as unknown as { listeners: Set<unknown> }).listeners.size;
+    void queryClient.fetchQuery(opts).catch(() => undefined);
+    await settle();
+    const before = size();
+    const inv = invalidateAfterChange((q) => q.queryKey[0] === key[0] && q.queryKey[1] === key[1]);
+    await settle();
+    expect(size()).toBe(before + 1);
+    cache.remove(cache.find({ queryKey: key, exact: true })!);
+    await settle();
+    expect(size(), 'the listener of a removed query stayed').toBe(before);
+    pre.resolve('late');
+    await inv;
+  });
+});

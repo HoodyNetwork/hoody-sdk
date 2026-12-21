@@ -7,12 +7,12 @@
  Domains               │  on 1 computer    Show          Show           Show
  Board                 │
  Demo                  │  / Search                   Filters ▾                     4 Bots  [↻ Refresh]  View options ▾█
- Vault                 │   ‖ SG a-computer-name-that-goes-on-and-on-and-on-to-sixty-three-chars ! Paused     [Resume] █
-                       │     12 more Bots · Paused after a sign-in change                                             █
-On atlas ▾             │  i a-computer-name-that-goes-on-and-on-and-on-to-sixty-three-chars: More Bots than the list  █
- Programs              │    can show.                                                                                 █
- Schedules             │  ────────────────────────────────────────────────────────────────────────────────────────────█
- Scripts               │  ! cinder-production-worker-eu-central-01: Couldn't read this computer's Bots.      Try again█
+ Vault                 │  !  cinder-production-worker-eu-central-01: The Hub couldn’t load    Open computer  Try again█
+                       │     this information.                                                                        █
+On atlas ▾             │   ‖ SG a-computer-name-that-goes-on-and-on-and-on-to-sixty-three-chars ! Paused     [Resume] █
+ Programs              │     12 more Bots · Paused after a sign-in change                                             █
+ Schedules             │  i a-computer-name-that-goes-on-and-on-and-on-to-sixty-three-chars: More Bots than the list  █
+ Scripts               │    can show.                                                                                 █
  Logs                  │  ────────────────────────────────────────────────────────────────────────────────────────────█
  Tunnels               │                                                                                              █
  Notes                 │  ▌ C Chief with a very long Bot name that keeps going past the…  ● Waiting for you [Answer] ⋯█

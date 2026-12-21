@@ -674,9 +674,10 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
     if (i >= 0) at = i;
     if (at !== cursor) setCursor(at);
   }
-  cursorId.current = rowItems[at]?.item.row.id;
   const live = useRef(at);
-  live.current = at;
+  // The cursor (index and row) is published at commit, as the table's keys are (keyLive): a render that waits (a switch
+  // to another table, deferred and suspended) never moves the cursor the shown table's keys read.
+  useLayoutEffect(() => { live.current = at; cursorId.current = rowItems[at]?.item.row.id; });
   const [menu, setMenuState] = useState<{ id: string; at: number } | null>(null);
   const searchHandle = useRef<Focusable | null>(null);
   const setMenu = (m: { id: string; at: number } | null) => setMenuState(m);
@@ -691,10 +692,25 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   const selected = selectedIds ?? new Set<string>();
   // Keys can arrive faster than renders: the next selection is counted from the latest one, not from this render's.
   const selLive = useRef<ReadonlySet<string>>(selected);
-  selLive.current = selected;
-  // Inside a locked Form no path changes the selection (the web's one guard): keys, the header box, Clear, the menu.
+  // Inside a locked Form no path changes the selection (the web's one guard): keys, the header box, a row's box, Clear,
+  // the menu. The lock read is the COMMITTED one (published at commit, as the selection is): a render React has not
+  // committed (a transition that unlocks the Form and suspends) never unlocks a press on what is still shown locked.
   const locked = useFieldLock(false);
-  const setSelected = (next: Set<string>) => { if (locked) return; selLive.current = next; onSelectionChange?.(next); };
+  const lockedLive = useRef(locked);
+  // The callbacks too are the committed ones: a key handler is kept from the latest render (the focus store's), so a
+  // switch to another table that waits (deferred, suspended) never sends the shown table's rows to the next one's.
+  const onSelectionLive = useRef(onSelectionChange);
+  const onPickConfirmLive = useRef(props.onPickConfirm);
+  const setSelected = (next: Set<string>) => { if (lockedLive.current) return; selLive.current = next; onSelectionLive.current?.(next); };
+  // The latest setSelected (its callback), for the kept header, which is not redrawn when only the lock changes.
+  const setSelectedLive = useRef(setSelected);
+  useLayoutEffect(() => {
+    selLive.current = selected;
+    lockedLive.current = locked;
+    onSelectionLive.current = onSelectionChange;
+    onPickConfirmLive.current = props.onPickConfirm;
+    setSelectedLive.current = setSelected;
+  });
   // A selection that empties (a bulk action done, the page clearing its picks, the last pick undone) ends selecting mode
   // too, as on the web: the next Enter opens a row again instead of checking it.
   const selCount = selected.size;
@@ -712,6 +728,9 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   // Select all takes the rows this page draws: a row of a group the table does not list is never drawn, never picked.
   const isDrawn = drawnMember<T>({ groupBy, groups, viewGroups: Boolean(viewGroups), parents });
   const allIds = visibleRows.filter((r) => isDrawn(r.original)).map((r) => r.id);
+  // The drawn rows as last committed, for the kept header's press: the listed groups can change with the rows the same.
+  const allIdsLive = useRef(allIds);
+  useLayoutEffect(() => { allIdsLive.current = allIds; });
   const allSelected = allIds.length > 0 && allIds.every((id) => selected.has(id));
   const someSelected = !allSelected && allIds.some((id) => selected.has(id));
   const listChecks = Boolean(selectable) && asList && (listSelecting || selected.size > 0 || pick);
@@ -867,7 +886,12 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
       const i = live.current;
       return { y: body.y - box.y + cursorLine(i) - topRef.current, height: cursorH(i) };
     },
-    onKey: (k) => {
+    // The committed handler (keyLive): the focus store keeps the latest render's, which may be one that waits.
+    onKey: (k) => keyLive.current(k),
+  });
+  // The table's keys act on the table SHOWN: this handler (its rows, cursor, mode, lock and callbacks) is published at
+  // commit, so a switch to another table that waits (deferred, suspended) never acts on that table's rows or callbacks.
+  const onTableKey = (k: Key): boolean => {
       const row = rowItems[live.current]?.item.row;
       if (k.ctrl || k.meta) return false;
       switch (isSpace(k) ? 'space' : k.name) {
@@ -877,7 +901,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
         case 'end': moveTo(rowItems.length - 1); return true;
         case 'pagedown': moveTo(live.current + pageStep); return true;
         case 'pageup': moveTo(live.current - pageStep); return true;
-        case 'return': case 'linefeed': if (!row) return false; if (pick) { toggle(row.id); if (pickOne && !locked) props.onPickConfirm?.(row.original); } else openRow(row); return true;
+        case 'return': case 'linefeed': if (!row) return false; if (pick) { toggle(row.id); if (pickOne && !lockedLive.current) onPickConfirmLive.current?.(row.original); } else openRow(row); return true;
         case 'o': if (!row || pick) return false; openRow(row); return true;
         case '/': if (!searchHandle.current) return false; searchHandle.current.focus(); return true;
         case 'space': case 'x': if (!row || !selectable) return false; toggle(row.id); return true;
@@ -899,8 +923,9 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
           return true;
         }
       }
-    },
-  });
+  };
+  const keyLive = useRef(onTableKey);
+  useLayoutEffect(() => { keyLive.current = onTableKey; });
   const focusBoxRef = useMemo(() => mergeRefs(focus.ref, focusBox), [focus.ref]);
   // A detail closed (ListPane.returnTo, n grows on each close): the row that was open gets the cursor and the focus,
   // also when this table was drawn again new (one pane). Nothing when the table already has the focus.
@@ -940,7 +965,11 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   }, [openAsk, rowItems]);
   // Esc with a selection clears it even when the table does not hold the focus (the bulk bar's Clear says "Esc"). Never a
   // one-of pick: its radio has nothing to clear, and a picker drawer around it must hear its Esc.
-  useKeys((k) => { if (k.name === 'escape' && !pickOne && (selected.size > 0 || listSelecting) && !focus.focused) { setSelected(new Set()); setListSelecting(false); return true; } return false; });
+  // Published at commit, as the table's own keys: the mode and selection read are the table's shown.
+  const escAround = (k: Key): boolean => { if (k.name === 'escape' && !pickOne && (selected.size > 0 || listSelecting) && !focus.focused) { setSelected(new Set()); setListSelecting(false); return true; } return false; };
+  const escAroundLive = useRef(escAround);
+  useLayoutEffect(() => { escAroundLive.current = escAround; });
+  useKeys((k) => escAroundLive.current(k));
 
   const lastClick = useRef<{ id: string; time: number } | null>(null);
   const clickRow = (i: number, row: Row<T>) => {
@@ -953,7 +982,9 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
       moveTo(i);
       toggle(row.id);
       // A one-of picker's double click picks the row and confirms it, as Enter does (the web's dblclick); once.
-      if (again && pickOne && !locked && props.onPickConfirm) { lastClick.current = null; props.onPickConfirm(row.original); }
+      // The committed lock and callback: a Form still shown locked (its unlock waiting) confirms nothing.
+      const confirm = onPickConfirmLive.current;
+      if (again && pickOne && !lockedLive.current && confirm) { lastClick.current = null; confirm(row.original); }
       return;
     }
     if (wasCursor || again) { live.current = i; cursorId.current = row.id; setCursor(i); openRow(row); return; }
@@ -1127,7 +1158,13 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
     <Box dir="row" height={1} shrink={0} sem={{ role: 'row', name: shown.map((c) => headerLabel(c.columnDef as ColumnDef<T, unknown>)).join(' ') }}>
       <TableMark width={LEAD}>{' '}</TableMark>
       {showChecks && (pickOne ? <TableMark width={CHECK_W}>{' '}</TableMark> : (
-        <Word label={allSelected ? '[x]' : someSelected ? '[-]' : '[ ]'} sem={{ role: 'checkbox', name: t('table.selectAll'), checked: allSelected ? true : someSelected ? 'mixed' : false }} width={CHECK_W} onPress={() => setSelected(allSelected ? new Set([...selected].filter((id) => !allIds.includes(id))) : new Set([...selected, ...allIds]))} />
+        <Word label={allSelected ? '[x]' : someSelected ? '[-]' : '[ ]'} sem={{ role: 'checkbox', name: t('table.selectAll'), checked: allSelected ? true : someSelected ? 'mixed' : false }} width={CHECK_W} onPress={() => {
+          // Read at the press: the drawn rows and the selection as they are now (two presses before a redraw toggle twice).
+          const now = selLive.current;
+          const ids = allIdsLive.current;
+          const all = ids.length > 0 && ids.every((id) => now.has(id));
+          setSelectedLive.current(all ? new Set([...now].filter((id) => !ids.includes(id))) : new Set([...now, ...ids]));
+        }} />
       ))}
       {indent > 0 && <TableMark width={indent}>{' '}</TableMark>}
       {renderExpanded && <TableMark width={2}>{' '}</TableMark>}
@@ -1155,7 +1192,8 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
   // What every drawn row reads, in one object that changes only when the layout does: a row is redrawn when this,
   // its item, or its own state (cursor, picked, open, menu) changes, never because the cursor moved elsewhere.
   const api = useRef({ clickRow, moveTo: (i: number) => {}, toggle, toggleExpanded, openMenu: (id: string) => {}, closeMenu: () => {}, focusTable: () => {}, cursorTo: (_id: string) => {}, fromGroup: (_key: string, _dir: 1 | -1): boolean => false });
-  api.current = {
+  // Published at commit: a row press acts on the table shown, never on a render that waits (a deferred switch).
+  useLayoutEffect(() => { api.current = {
     clickRow, moveTo, toggle, toggleExpanded,
     // ↓ on a group header: the cursor goes to the first row drawn under it (an open group's own rows), ↑ to the last
     // row above it, and the table takes the focus; no such row = not handled (the focus stays on the header). The header
@@ -1176,7 +1214,7 @@ function DataTableTerm<T>(props: Web.DataTableProps<T>): ReactElement {
     focusTable: () => focus.focus(),
     // A one-of pick's radio pressed: the cursor goes to its row, so Enter confirms the row the radio picked.
     cursorTo: (id: string) => { const i = rowItems.findIndex((x) => x.item.row.id === id); if (i >= 0 && i !== live.current) moveTo(i); },
-  };
+  }; });
   const rowCtx = useMemo<RowCtx<T>>(() => ({
     asList, shown, cells: plan.cells, sep: plan.sep, showChecks, pickOne, indent, renderExpanded: Boolean(renderExpanded), canExpand, expanded, listLayout, actionsWidth,
     inlineOf, menuOf, menuListOf, onMeta: reportMeta, onMetaLines: reportMetaLines, onFootLines: reportFootLines, footCols, onLines: reportLines, rail: Boolean(pane.rail), onWant: reportWant, statusW, onStatusW: reportStatusW, listGap, cardsAsRows,

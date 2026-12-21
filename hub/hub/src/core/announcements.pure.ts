@@ -156,19 +156,14 @@ export function isAnnouncementOfficialPageLink(url: unknown): url is string {
   return officialPageSite(url) !== null;
 }
 
-/** The platform this build is made for. Unless it is the production platform, it gets its home, docs and status hosts
- *  written relative to its name. */
-const BUILD_PLATFORM_DOMAIN = 'hoody.com';
 
 /**
  * The web hosts a link may open on a platform (the domain of the page's realm API, api.<platform>), as the API's
- * announcement link rule lists them: ANNOUNCEMENT_WEB_HOSTS, and on the second platform also its own home, docs and
- * status hosts. A first-match chain, production first, the second platform's hosts written relative to it: never a
- * list of platforms.
+ * announcement link rule lists them: ANNOUNCEMENT_WEB_HOSTS on the production platform and on any platform the chain
+ * does not name. A first-match chain, production first: never a list of platforms.
  */
 export function announcementWebHosts(platform: string): readonly string[] {
   if (platform === 'hoody.com') return ANNOUNCEMENT_WEB_HOSTS;
-  if (platform === BUILD_PLATFORM_DOMAIN) return Object.freeze([...ANNOUNCEMENT_WEB_HOSTS, platform, 'docs.' + platform, 'status.' + platform]);
   return ANNOUNCEMENT_WEB_HOSTS;
 }
 

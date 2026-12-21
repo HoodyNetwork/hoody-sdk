@@ -616,9 +616,11 @@ function request(route: Route, input: CallInput, held: { spent: SpentTickets | n
   const ifMatch: unknown = input.ifMatch;
   // An agent write with cas {via:'etag'} requires the read's quoted ETag: none is CAS_REQUIRED, a malformed one IF_MATCH_INVALID.
   const casEtag = route.cas?.via === 'etag';
-  if (casEtag && ifMatch == null) return Promise.reject(refusal('CAS_REQUIRED'));
+  // An optional cas etag route (routes.ts) sends a call that carries no ETag with no If-Match.
+  const casOptional = casEtag && route.cas?.via === 'etag' && route.cas.optional === true;
+  if (casEtag && ifMatch == null && !casOptional) return Promise.reject(refusal('CAS_REQUIRED'));
   if (route.ifMatch ? !(typeof ifMatch === 'string' && IF_MATCH.test(ifMatch))
-    : casEtag ? !(typeof ifMatch === 'string' && IF_MATCH_ETAG.test(ifMatch))
+    : casEtag ? !(casOptional && ifMatch == null) && !(typeof ifMatch === 'string' && IF_MATCH_ETAG.test(ifMatch))
     : route.etagMatch ? !(ifMatch == null || (typeof ifMatch === 'string' && IF_MATCH_ETAG.test(ifMatch)))
     : ifMatch != null) return Promise.reject(refusal('IF_MATCH_INVALID'));
   const sendIfMatch = route.ifMatch || (route.etagMatch && ifMatch != null) ? { ifMatch: ifMatch as string } : {};
@@ -665,7 +667,7 @@ function request(route: Route, input: CallInput, held: { spent: SpentTickets | n
     const pid = built.ids?.id;
     const a = admit(route, built, { target, realm, index: input.index, idem: idem as string | undefined, secret, maxBytes: input.maxBytes, guardCtx: input.guardCtx, asChange: mutation,
       tickets: given, sid: typeof pid === 'string' ? pid : null, ...(input.bind !== undefined ? { bind: input.bind } : {}),
-      ...(casEtag ? { ifMatch: ifMatch as string } : {}), ...(input.cwd !== undefined ? { cwd: input.cwd } : {}) });
+      ...(casEtag && ifMatch != null ? { ifMatch: ifMatch as string } : {}), ...(input.cwd !== undefined ? { cwd: input.cwd } : {}) });
     if ('refused' in a) {
       if (a.refused === 'FRAMED_ACTION_REFUSED') return Promise.reject(Object.assign({}, shared().framedRefusedError(), { kind: 'not_sent' }));
       return Promise.reject(refusal(a.refused));

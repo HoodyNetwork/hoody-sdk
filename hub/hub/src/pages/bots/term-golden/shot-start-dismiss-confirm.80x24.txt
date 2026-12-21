@@ -21,4 +21,4 @@
  ▸ What does the warning that privacy is on mean?                             █
  ▸ What does the Bot read in a group?
  ▸ Which model answers me, and which do the Bot's helpers use?
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

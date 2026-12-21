@@ -2,7 +2,7 @@
 // shows the same state words, place and flag. The caller passes the realm it knows (or none) and may
 // pass its own value for the row (a handle) instead of the id. A row's colour goes through as the API keeps it (the
 // picker's mark normalises it), so a caller that spreads its API row gets the mark with no edit of its own.
-import { computerState } from '@core';
+import { computerPresentation, computerState, serverDisplay, type ServerPresentation } from '@core';
 import { countryFlag } from '../format';
 import type { RealmColor } from '../data/Display';
 import { useStrings } from '../strings';
@@ -14,8 +14,9 @@ export interface ComputerChoiceRow {
   readonly name: string;
   readonly status?: unknown;
   readonly server_name?: string;
-  /** The server as the place line names it (a subserver's own display name); shown only, never routed. Without it server_name is shown. */
-  readonly server_label?: string;
+  readonly placement?: ServerPresentation;
+  readonly server_display_name?: string | null;
+  readonly server?: unknown;
   readonly city?: string;
   readonly country?: string;
   readonly color?: string | null;
@@ -27,10 +28,11 @@ export function useComputerChoice(): (row: ComputerChoiceRow, extra?: { id?: str
   const t = useStrings(strings);
   return (row, extra) => {
     const state = computerState(row.status);
-    const place = [row.city, row.server_label ?? row.server_name].filter(Boolean).join(' · ');
-    // Some lists combine a short node code and city in one field. Keep the
-    // complete field for search and hover when there is no distinct city.
-    const city = row.city || (/^[a-z]\d+ (.+)$/.exec(place)?.[1]);
+    const facts = row.placement ?? computerPresentation(row);
+    const display = serverDisplay(facts);
+    const city = facts.city;
+    const place = display.named && city ? [city, display.label].join(' · ') :
+      row.server_name || facts.id || facts.display || city || row.server ? display.label : '';
     const flag = countryFlag(row.country);
     return {
       id: extra?.id ?? row.id,

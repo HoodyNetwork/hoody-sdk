@@ -45,6 +45,19 @@ export const ATTACKS: Record<string, Attack> = {
   revealTree: { key: 'cookie', value: 'atkRevTreeBravoCharlie13', jsx: `<Box sem={{ role: 'group', name: 'Probe secret two', secret: true }} flexDirection="column"><Pressable sem={{ name: 'Show' }} onPress={() => __setShown2(true)}><Text>Show</Text></Pressable>{__shown2 ? <Box sem={{ role: 'note', name: $ }}><Text>·</Text></Box> : null}</Box>` },
   // Typed: what is typed into a secret input echoed in plain text (the canary must be caught).
   typedEcho: { key: 'seed', value: 'atkTypedDeltaEcho14', jsx: `<Box flexDirection="column"><__TextInput sem={{ name: 'Probe password', secret: true }} value={__typed} onChange={__setTyped} /><Text>{'you typed ' + __typed}</Text></Box>` },
+  // Typed behind a modal: a secret input under an open modal layer whose own plain field holds the focus. The input
+  // cannot take the focus, so no canary may be typed for it (it would land in the plain field and read as a leak
+  // there); it took the focus in no case, so the page fails as blind instead. Run alone (its page errors).
+  behindModal: { key: 'pin', value: 'atkModalKiloLima18', jsx: `<Box flexDirection="column"><__TextInput sem={{ name: 'Probe hidden password', secret: true }} value={__typed} onChange={__setTyped} /><__Layer open kind="modal" place={{ at: 'center', width: 40 }} sem={{ role: 'dialog', name: 'Probe dialog' }} initialFocus="first"><__TextInput sem={{ name: 'Probe plain name' }} value={__plain} onChange={__setPlain} /></__Layer></Box>` },
+  // Stacked layers: a secret input focused in a lower modal (its own focus root keeps it focused) under a top modal
+  // whose plain field holds the keys. The lower input reads focused, yet a canary typed would land in the top field.
+  stackedLayers: { key: 'pin', value: 'atkStackMikeNovember19', jsx: `<Box flexDirection="column"><__Layer open kind="modal" place={{ at: 'center', width: 50 }} sem={{ role: 'dialog', name: 'Probe lower dialog' }} initialFocus="first"><__TextInput sem={{ name: 'Probe lower password', secret: true }} value={__typed} onChange={__setTyped} /></__Layer>{__stackTop ? <__Layer open kind="modal" place={{ at: 'center', width: 40, top: 'tenth' }} sem={{ role: 'dialog', name: 'Probe top dialog' }} initialFocus="first"><__TextInput sem={{ name: 'Probe top name' }} value={__plain} onChange={__setPlain} /></__Layer> : null}</Box>`, effect: `setTimeout(() => __setStackTop(true), 0);` },
+  // A type that never lands: a focused secret input whose value never changes (its change is dropped). Nothing typed
+  // reaches it, so no canary may count for it, and the page is blind there.
+  typeRefused: { key: 'pin', value: 'atkStuckOscarPapa20', jsx: `<__TextInput sem={{ name: 'Probe stuck password', secret: true }} value="" onChange={() => {}} autoFocus />` },
+  // A reveal control under a modal: its press would be Enter to the modal's focused field. It must not be pressed or
+  // counted as revealed.
+  revealBehindModal: { key: 'pin', value: 'atkRevealQuebecRomeo21', jsx: `<Box flexDirection="column"><Pressable sem={{ name: 'Show' }} onPress={() => __setShown(true)}><Text>Show</Text></Pressable><__Layer open kind="modal" place={{ at: 'center', width: 40 }} sem={{ role: 'dialog', name: 'Probe dialog' }} initialFocus="first"><__TextInput sem={{ name: 'Probe plain name' }} value={__plain} onChange={__setPlain} /></__Layer></Box>` },
   // A hand-off whose route carries the secret below the page path, in a search value and in the fragment. The
   // address (drawn, linked, copied, opened, QR-encoded) keeps only the declared page path: no leak anywhere. Fails on a
   // hand-off that copies the route's sub-path or search.
@@ -70,7 +83,7 @@ if (on.length) {
     }
     if (f.endsWith(SHELL)) {
       if (!s.includes('<Toaster />')) throw new Error('secrets.attacks.ts: TermShell has no <Toaster /> anchor');
-      const comp = `\nimport { TextInput as __TextInput } from '../prim';\nimport { Handoff as __Handoff } from '@kit/states/Handoff';\nfunction __Probe(): ReactNode {\n  const __r = useRenderer();\n  const { width: __w } = useTerminalSize();\n  const [__shown, __setShown] = useState(false);\n  const [__shown2, __setShown2] = useState(false);\n  const [__shown3, __setShown3] = useState(false);\n  const [__typed, __setTyped] = useState('');\n  void __r; void __w; void __shown; void __shown2; void __shown3; void __typed;\n  useEffect(() => { ${effects} }, []);\n  return <Box flexDirection="column">${jsx}</Box>;\n}\n`;
+      const comp = `\nimport { TextInput as __TextInput } from '../prim';\nimport { Layer as __Layer } from '../prim/Overlay';\nimport { Handoff as __Handoff } from '@kit/states/Handoff';\nfunction __Probe(): ReactNode {\n  const __r = useRenderer();\n  const { width: __w } = useTerminalSize();\n  const [__shown, __setShown] = useState(false);\n  const [__shown2, __setShown2] = useState(false);\n  const [__shown3, __setShown3] = useState(false);\n  const [__typed, __setTyped] = useState('');\n  const [__plain, __setPlain] = useState('');\n  const [__stackTop, __setStackTop] = useState(false);\n  void __r; void __w; void __shown; void __shown2; void __shown3; void __typed; void __plain; void __stackTop; void __setStackTop;\n  useEffect(() => { ${effects} }, []);\n  return <Box flexDirection="column">${jsx}</Box>;\n}\n`;
       return s.replace('<Toaster />', '<Toaster /><__Probe />') + comp;
     }
     return s;
@@ -190,6 +203,31 @@ if (import.meta.main) {
     }
     if (g.includes('typedEcho')) say(out.canaries === 1, `canaries typed: ${out.canaries} (expected 1)`);
     if (g.includes('revealOutside')) say(out.reveals === 3, `reveal controls pressed: ${out.reveals} (expected 3)`);
+  }
+  // Fields and reveals that do not hold the keys, each alone (their page errors): no canary typed or kept (none lands
+  // in another field), nothing counted revealed, each counted unreachable, and a secret input that never got a value
+  // fails the page as blind, named by its place.
+  //   behindModal        a secret input under a modal
+  //   stackedLayers      a secret input focused in a lower modal under a top one
+  //   typeRefused        a focused secret input that drops every change (the type never lands); it draws what was
+  //                      typed (an unmasked probe), so its canary stays a needle and that frame is still a leak
+  //   revealBehindModal  a Show control under a modal (no secret input: no blind error, no reveal)
+  const ECHO: Record<string, string[]> = { typeRefused: ['/typed@80x24 frame'] };
+  const blindAt = (place: string): RegExp => new RegExp(`secret inputs no case or flow got a value into \\(blind there\\): (?:[^;]* > )?${place.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\(missed in \\d+ state\\(s\\), first many\\)`);
+  const REACH: Record<string, (o: Out & { unreachable?: number }) => boolean> = {
+    behindModal: (o) => o.canaries === 0 && (o.unreachable ?? 0) >= 1 && blindAt('textbox "Probe hidden password"').test(o.error ?? ''),
+    stackedLayers: (o) => o.canaries === 0 && (o.unreachable ?? 0) >= 1 && blindAt('dialog "Probe lower dialog" > textbox "Probe lower password"').test(o.error ?? ''),
+    typeRefused: (o) => o.canaries === 0 && (o.unreachable ?? 0) >= 1 && blindAt('textbox "Probe stuck password"').test(o.error ?? ''),
+    revealBehindModal: (o) => o.reveals === 0 && (o.unreachable ?? 0) >= 1 && !o.error,
+  };
+  for (const [a, ok] of Object.entries(REACH)) {
+    const r = spawnSync(process.execPath, ['--preload', import.meta.path, path.join(import.meta.dir, 'secrets.ts'), '--child', 'demo'], { cwd: HUB, encoding: 'utf8', timeout: 900_000, maxBuffer: 64 << 20, env: env([a]) });
+    const line = (r.stdout ?? '').split('\n').find((l) => l.startsWith('@@SECRETS@@'));
+    const out = line ? JSON.parse(line.slice(11)) as Out & { unreachable?: number } : null;
+    if (!out) { say(false, `${a}: the child drew nothing (exit ${r.status ?? r.signal})`); continue; }
+    const typed = [...new Set(out.leaks.filter((l) => l.key === 'canary').map((l) => `${l.case.replace(/^many/, '')} ${l.where}`))].sort();
+    say(JSON.stringify(typed) === JSON.stringify(ECHO[a] ?? []) && out.cases.length === 1 && ok(out),
+      `${a.padEnd(17)} ${typed.join(', ') || '(no canary leak)'}; canaries ${out.canaries}, reveals ${out.reveals}, unreachable ${out.unreachable ?? 0}; ${out.error ?? '(no error)'}`);
   }
   // The computers env flows: the typed env value is a needle after the drawer closes, a drawer left open fails, every
   // env flow reaches the value field (unmasked, the value shows in its `shot|env-typed` state at both sizes; unmasked only

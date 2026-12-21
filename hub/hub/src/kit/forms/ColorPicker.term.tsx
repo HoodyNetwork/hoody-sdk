@@ -40,6 +40,7 @@ export const ColorPicker: typeof Web.ColorPicker = ({ label, labelHidden, value,
     if (raw === shownText.current) return;
     shownText.current = raw;
     const next = normalizeHexColor(raw) ?? raw;
+    setEditing(true);
     setText(raw);
     setSeen(next);
     onChange(next);
@@ -86,6 +87,17 @@ export const ColorPicker: typeof Web.ColorPicker = ({ label, labelHidden, value,
             onChange={typed}
             onFocus={() => setEditing(true)}
             onBlur={() => { setEditing(false); setText(value); }}
+            // Enter on a colour that does not read yet shows the error now and submits nothing, as the web's (its native
+            // refusal reads the error the Enter just showed); a page's own error validates 'aria' and lets it go on.
+            onKeyDown={(e) => {
+              const raw = shownText.current.trim();
+              if (e.key === 'Enter' && !errorMessage && raw !== '' && !normalizeHexColor(raw) && !accepts?.(raw)) {
+                setEditing(false);
+                e.preventDefault();
+                return;
+              }
+              e.continuePropagation();
+            }}
             placeholder={t('cp.hexPlaceholder')}
             mono
             errorMessage={errorMessage ?? (hexBad ? t('cp.hexInvalid') : undefined)}

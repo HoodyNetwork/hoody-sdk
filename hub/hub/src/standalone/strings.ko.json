@@ -1,4 +1,5 @@
 {
+  "up.inviteOptional": "초대 코드는 대상이 되는 Free 요금제에 적용돼요. 유료 요금제에는 필요 없어요.",
   "doc.title": "{{title}} | Hoody",
   "choice.other": "기본 제공 Hoody 서버가 아니에요. 이 페이지에서는 {{host}}에 로그인해요.",
   "choice.useDefault": "기본 제공 서버 사용",
@@ -167,7 +168,6 @@
   "up.title": "계정 만들기",
   "up.lead": "이메일 주소를 인증할 링크를 보내요. 인증을 마친 뒤 여기서 로그인하세요.",
   "up.invite": "초대 코드",
-  "up.inviteLead": "무료 서버를 받으려면 Hoody 초대 코드가 필요해요. 나중에 추가할 수도 있어요.",
   "up.create": "계정 만들기",
   "up.sending": "계정을 만드는 중…",
   "up.passwordPlaceholder": "12자 이상",

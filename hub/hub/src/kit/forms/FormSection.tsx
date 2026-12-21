@@ -12,7 +12,10 @@
 //   - `kind="summary"` is the closing block (limits, what the action will do, where it is saved): always the last
 //     section, with a rule above it. In a Dialog or a Drawer, from 600 px wide, it stays whole above the footer while
 //     the fields scroll under it; on a phone, and in a form on the page, it scrolls with the form. `docked` makes that
-//     summary in a Drawer one plate flush with the footer, edge to edge (what the long create forms pin: "You get").
+//     summary in a Drawer one plate flush with the footer, edge to edge: only for a short summary the fields change as
+//     they are typed (Domains' "Edit records as text", Mail's compose summary). A long create form's review of the
+//     whole choice is a titled section in normal flow instead, never pinned (Get a computer's "You get"; HUB-GUIDE
+//     "What you get").
 //
 // Put sections side by side as direct children of the form's column. A section holds fields and their notes, never
 // another section. An untitled section is the leading group (a name, a kind); give it a `label`.

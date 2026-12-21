@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Get a computer                                                                       [× Close]
+▌Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
+ Email               3 │ │ (•) A new computer                         │ │ ( ) A copy of one of yours                 │
+ Domains               │ │     Start with Debian 13.                  │ │     Same files, on the same server.        │
+ Board                 │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘
+ Demo                  │
+ Vault                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+                       │
+On atlas ▾             │ Name                            │ plucky-ruby-cobra   [Suggest another name]
+ Programs              │ Leave this blank to use the
+ Schedules             │ suggested name.
+ Scripts               │
+ Logs                  │ Colour                          (•) ██ Coral  ( ) ██ Turquoise  ( ) ██ Sky blue  ( ) ██ Sage
+ Tunnels               │                                 ( ) ██ Cream  ( ) ██ Plum  ( ) ██ Mint  ( ) ██ Sunflower
+ Notes                 │                                 Hex code
+ AI                    │                                 │ #FF6B6B                      ████
+ VMs                   │
+                       │ Where it runs                    (•) SG Singapore · 16 dedicated cores · 64 GB RAM · 1 TB disk
+                       │ Your computers on this server        Swift Otter
+                       │ share its cores, memory and      ( ) DE Frankfurt · 4 vCPU · 8 GB RAM · 80 GB disk
+                       │ disk.                                Bright Lynx
+                       │                                  ( ) US Ashburn · 4 vCPU · 8 GB RAM · 160 GB disk
+                       │                                      Vivid Hawk
+Account                │                                 [+ Get a new server]
+ Plans & Billing       │
+ Referrals             │ Project and realm               │ █ Home base ▾
+ Keys and tokens       │ Project access rules apply.     [+ New project in this realm]
+ API                   │                                 Realm  █   Personal
+ Notifications      26 │                                        Added automatically
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │ ▸ More options  1 option changed
+ Support             2 │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │ Check the SSH key                                                      [Cancel]  Get computer
+ Page shortcuts paused

@@ -125,7 +125,7 @@
   "row.busy": "Attendi l'esito della modifica indicata sopra.",
   "take.heldReason": "Prima verifica se lo snapshot è già stato creato.",
   "take.fullReason": "Questo computer ha raggiunto il limite di snapshot. Prima eliminane uno.",
-  "glance.title": "In breve",
+  "glance.title": "Backup in breve",
   "glance.kept": "Snapshot conservati",
   "glance.kept.max": "{{count}} di {{max}}",
   "glance.kept.noMax": "{{count}}",

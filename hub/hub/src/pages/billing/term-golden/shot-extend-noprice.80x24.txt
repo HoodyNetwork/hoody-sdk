@@ -1,9 +1,9 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Plans & Billing            ! Wallet $42.50  Low · 1 unpaid server   Add funds
- See what’s due, pay for your servers and track Free AI.
-  Plans   Bare metal   Wallet & usage
+ Manage your servers, check your balance and track AI usage.
+  Plans   Bare metal   Wallet & usage   Documents
  ────┌────────────────────────────────────────────────────────────────────┐────
- │ ✗ │ Extend n12                                                   Esc × │ow]
+ │ ✗ │ Extend Swift Otter                                           Esc × │ow]
  ┌───│ ────────────────────────────────────────────────────────────────── │──┐█
  │   │ · Extension price unavailable                                      │  │█
  │   │   The price of an extension for this server can't                  │  │█
@@ -13,12 +13,12 @@
  │   │                                                            [Close] │  │
  │   └────────────────────────────────────────────────────────────────────┘  │
  │   Review AI usage                  │  │                                   │
- │                                    │  │ Paid servers 4 · Auto-renew on 2  │
- │   Reservation history              │  │                                   │
- └────────────────────────────────────┘  │ Manage subscriptions              │
-                                         └───────────────────────────────────┘
+ │                                    │  │ Manage servers and renewals       │
+ │   Reservation history              │  └───────────────────────────────────┘
+ └────────────────────────────────────┘
 
  ┌───────────────────────────────────────────────────────────────────────────┐
  │  GitHub bonus                                                             │
  │ Claim $10.00 in wallet credit.                                            │
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ │ [Claim bonus] GitHub account: @octocat                                    │
+ Page shortcuts paused

@@ -1,8 +1,11 @@
 // Vitest: the Support page's pure rules. The cleaning port gives the server's own results (the API's
 // own test cases, cleaning rules and script corpus); a possible match is a hint that needs the cleaned
 // text, an own message and a time inside the slack; the nav count is a number only when every page it read is whole.
-import { describe, expect, it } from 'vitest';
-import { MATCH_SLACK_MS, cleanText, noAccessOf, possibleMatch, quotaRefusal, duplicateRefusal, sendVerdict, textRefusal, unreadCount, waitUnit, type Message, type TicketPage, type Ticket } from './logic';
+import { describe, expect, it, vi } from 'vitest';
+import { installLanguage } from '@kit/lang';
+import { makeT } from '@kit/pure';
+import strings from './strings.en.json';
+import { browsingCountry, candidateTickets, CATEGORIES, CATEGORY_FALLBACK, categoryFallback, savedCategories, serverRequest, MATCH_SLACK_MS, cleanText, noAccessOf, possibleMatch, quotaRefusal, duplicateRefusal, sendVerdict, textRefusal, unreadCount, waitUnit, type Message, type TicketPage, type Ticket } from './logic';
 
 const body = (s: string) => cleanText(s, false);
 const subject = (s: string) => cleanText(s, true);
@@ -64,6 +67,28 @@ describe('a possible match is a hint', () => {
     expect(possibleMatch([mine('hello', start - MATCH_SLACK_MS - 1000)], 'hello', start)).toBeNull();
     expect(possibleMatch([mine('hello there', start)], 'hello', start)).toBeNull();
   });
+  it('a sales create may be saved as servers by an older API: both are candidates; no other category is', () => {
+    const at = new Date(start).toISOString();
+    const row = (id: string, category: string): Ticket => ({ id, subject: 'Custom server request', category, createdAt: at } as Ticket);
+    const rows = [row('a', 'sales'), row('b', 'servers'), row('c', 'billing')];
+    expect(candidateTickets(rows, 'sales', 'Custom server request', start).map((x) => x.id)).toEqual(['a', 'b']);
+    // The fallback is one way: a servers create never matches a sales ticket.
+    expect(candidateTickets(rows, 'servers', 'Custom server request', start).map((x) => x.id)).toEqual(['b']);
+    expect(savedCategories('sales')).toEqual(['sales', 'servers']);
+    expect(savedCategories('bug')).toEqual(['bug']);
+    expect({ ...CATEGORY_FALLBACK }).toEqual({ sales: 'servers' });
+    expect(CATEGORIES).toContain('sales');
+  });
+  it('the fallback table has own keys only: inherited names have no fallback', () => {
+    expect(Object.getPrototypeOf(CATEGORY_FALLBACK)).toBeNull();
+    expect(Object.isFrozen(CATEGORY_FALLBACK)).toBe(true);
+    for (const name of ['toString', '__proto__', 'constructor', 'hasOwnProperty', 'valueOf']) {
+      expect(categoryFallback(name)).toBeNull();
+      expect(savedCategories(name)).toEqual([name]);
+    }
+    expect(categoryFallback('sales')).toBe('servers');
+    expect(categoryFallback('servers')).toBeNull();
+  });
 });
 
 const page = (tickets: Partial<Ticket>[], nextCursor: string | null, dropped = 0): TicketPage => ({ tickets: tickets as Ticket[], nextCursor, dropped });
@@ -110,5 +135,65 @@ describe('send verdicts', () => {
     expect(waitUnit(1500)).toEqual({ unit: 'seconds', count: 2 });
     expect(waitUnit(5400_000)).toEqual({ unit: 'hours', count: 2 });
     expect(waitUnit(600_000)).toEqual({ unit: 'minutes', count: 10 });
+  });
+});
+
+describe('the Bare metal message', () => {
+  const t = makeT(strings);
+  const note = browsingCountry(t, 'DE');
+  const compose = (text: string, context = note) => serverRequest(text, context);
+
+  it('adds only the browsing context after the buyer’s trimmed plain text', () => {
+    expect(compose(' 16 cores, 64 GB RAM\r\nFrankfurt by Friday \n').draft).toEqual({
+      category: 'sales', subject: 'Custom server request',
+      body: '16 cores, 64 GB RAM\nFrankfurt by Friday\n\nBrowsing: Germany (DE)',
+    });
+    expect(browsingCountry(t, 'MF')?.label).toContain('(MF)');
+  });
+  it('localizes the drawer while keeping the ticket subject and country in English', () => {
+    installLanguage('fr', {}, ['fr']);
+    try {
+      const translated = makeT({ ...strings, 'server.browsing': 'Pays consulté : {{country}}', 'server.place': '{{code}} – {{name}}' });
+      const place = browsingCountry(translated, 'DE')!;
+      expect(translated('server.browsing', { country: place.label })).toBe('Pays consulté : DE – Allemagne');
+      expect(compose('{{slot}}', place).draft).toEqual({
+        category: 'sales', subject: 'Custom server request', body: '{{slot}}\n\nBrowsing: Germany (DE)',
+      });
+    } finally {
+      installLanguage('en', null, []);
+    }
+  });
+  it('uses just the valid country code if display names are unavailable', () => {
+    vi.stubGlobal('Intl', { ...Intl, DisplayNames: undefined });
+    try {
+      expect(browsingCountry(t, 'DE')).toEqual({ label: 'DE', note: 'Browsing: DE' });
+      expect(browsingCountry(t, 'ZZ')).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+  it.each(['', 'all', 'de', 'USA', 'DE,US', 'ZZ', 'EU', 'AA', 'DE\n'])('omits an absent or invalid country %j', (code) => {
+    expect(compose('  64 GB RAM  ', browsingCountry(t, code)).draft.body).toBe('64 GB RAM');
+  });
+  it.each(['', ' \r\n ', '\u200b\u200d\ufeff'])('never lets the country fill an empty field %j', (text) => {
+    const request = compose(text);
+    expect(request.problem).toBe('new.need.message');
+    expect(request.size.chars).toBe(0);
+    expect(request.draft.body).not.toContain('Browsing:');
+  });
+  it('checks the complete cleaned message at the character, line and individual line limits', () => {
+    const full = '🚀'.repeat(2000) + '\n' + 'a'.repeat(1975);
+    expect(compose(full).size.chars).toBe(3976);
+    expect(Array.from(compose(full).draft.body)).toHaveLength(4000);
+    expect(compose(full).problem).toBeNull();
+    expect(compose(full + 'a').problem).toBe('text.tooLong');
+    expect(compose('x\n'.repeat(198)).problem).toBeNull();
+    expect(compose('x\n'.repeat(199)).problem).toBe('text.tooManyLines');
+    expect(compose('🚀'.repeat(2001), null).problem).toBe('text.lineTooLong');
+  });
+  it('also enforces the raw transport bound on text that cleans down to one character', () => {
+    expect(compose('x' + '\u200b'.repeat(15999), null).problem).toBeNull();
+    expect(compose('x' + '\u200b'.repeat(16000), null).problem).toBe('text.tooLong');
+    expect(compose('x' + '\u200b'.repeat(15976)).problem).toBe('text.tooLong');
   });
 });

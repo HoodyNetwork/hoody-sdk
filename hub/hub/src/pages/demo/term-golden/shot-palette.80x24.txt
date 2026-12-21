@@ -21,4 +21,4 @@
   │ ↑↓ choose · Enter run · Esc close · Ctrl+K anytime                       │░
   └──────────────────────────────────────────────────────────────────────────┘░
  1–50 of 120 ‹ ›
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ ↑↓ choose · Enter run · Esc close · Ctrl+K anytime

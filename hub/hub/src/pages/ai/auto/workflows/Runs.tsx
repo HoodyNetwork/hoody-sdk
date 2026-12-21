@@ -10,8 +10,8 @@
 // the page shows another, nothing is sent or read from it. An action's store is kept per place and run for the page's
 // life, so a lost answer stays unsure when the detail is closed and opened again, and is never sent again from here.
 import {
-  ActionBar, Band, ConfirmDialog, DataTable, DetailBody, DetailHeader, Facts, FaqLink, Link, ListDetailPage, Outcome,
-  SegmentedControl, Stack, StatusPill, Tag, TextButton, Widget, When, createColumnHelper, leases,
+  ActionBar, Band, Checkbox, ConfirmDialog, DataTable, DetailBody, DetailHeader, Facts, FaqLink, Link, ListDetailPage, Outcome,
+  SegmentedControl, SrOnly, Stack, StatusPill, Tag, TextButton, Widget, When, createColumnHelper, leases,
   useDataView, useGo, useStrings, type LeaseHandle, type LeaseManager, type LeaseRef, type Tone,
 } from '@kit';
 import { capture, useCore, useCurrentComputer, type Ctx } from '@core';
@@ -51,6 +51,16 @@ const pill = (t: T, st: RunState) => (
     {stateWord(t, st)}
   </StatusPill>
 );
+/** A row's state. A run whose last step's outcome is unknown keeps its word, in the warning tone with the warning mark;
+ *  a press says what that means (the detail's sentence) and a screen reader hears it with the state. */
+const stateCell = (t: T, r: Run) => (r.unknownOutcome ? (
+  <>
+    <StatusPill tone="warn" icon="warn" tip={t('unknown.note')}>
+      {stateWord(t, r.state)}
+    </StatusPill>
+    <SrOnly>{t('unknown.mark')}</SrOnly>
+  </>
+) : pill(t, r.state));
 const when = (ms: number) => <When at={ms} />;
 const costText = (t: T, r: Run) => (r.cost === null ? t('cost.none') : r.cost < 0.01 ? t('cost.small') : usd.format(r.cost));
 
@@ -86,7 +96,7 @@ const col = createColumnHelper<Run>();
 function runColumns(t: T, chatHref: ChatHref | undefined, all: boolean) {
   return [
     ...(all ? [col.accessor('workflow', { header: t('col.workflow'), meta: { pinned: true, list: 'primary' } })] : []),
-    col.accessor('state', { header: t('col.state'), meta: { width: '140px', priority: 1, ...(all ? {} : { pinned: true, list: 'primary' as const }) }, cell: (c) => pill(t, c.getValue()) }),
+    col.accessor('state', { header: t('col.state'), meta: { width: '140px', priority: 1, ...(all ? {} : { pinned: true, list: 'primary' as const }) }, cell: (c) => stateCell(t, c.row.original) }),
     col.accessor('step', { header: t('col.step'), meta: { minWidth: 140, priority: 3 }, cell: (c) => c.getValue() ?? '' }),
     col.accessor('startedAt', { header: t('col.started'), meta: { width: '140px', priority: 2 }, cell: (c) => when(c.getValue()) }),
     ...(all ? [col.accessor((r) => r.cost ?? 0, { id: 'cost', header: t('col.cost'), meta: { width: '110px', priority: 4 }, cell: (c) => costText(t, c.row.original) })] : []),
@@ -300,6 +310,7 @@ export interface RunDetailProps {
 /** One run: its facts, its steps, and Cancel or Resume. */
 export function RunDetail({ run: r, runs, chatHref, onChanged, ask, onAsked, makeApi, manager, adopt = adoptResumeHold, newChatIo }: RunDetailProps) {
   const t = useStrings(strings);
+  const { byId } = pageFaq(useStrings(aiStrings));
   // The place the detail opened on: its actions belong to it. Calls go only while the page still shows it.
   const [opened] = useState(() => { const c = capture(); return { scope: scopeOf(c, r.realm), page: c.realm }; });
   useCore();
@@ -318,6 +329,11 @@ export function RunDetail({ run: r, runs, chatHref, onChanged, ask, onAsked, mak
   // The run's own chat refused for its state: the new chat stays offered for this run from here on.
   const chatRefused = v.phase === 'refused' && v.kind === 'resume' && CHAT_STATE.has(v.why);
   useEffect(() => { if (chatRefused) chats.want(); }, [chatRefused, chats]);
+  // The run ended on a step whose outcome is unknown (its row says so, or the agent refused a plain Resume for that, which
+  // the run's action store keeps for the page's life): its Resume asks the person to confirm they checked that step, and
+  // only that confirmation sends the acknowledgement. The page never sends it by itself.
+  const needsAck = r.unknownOutcome === true || store.ackNeeded();
+  const [ticked, setTicked] = useState(false);
   const [steps, setSteps] = useState<Detail | 'gone' | null | undefined>(undefined);
   // Read again whenever the listing shows the run changed (a running run's row changes with its step).
   useEffect(() => {
@@ -383,6 +399,18 @@ export function RunDetail({ run: r, runs, chatHref, onChanged, ask, onAsked, mak
   // No Resume while a new chat is being made or may have been made: one chain at a time.
   const canResume = !moved && resumable(r, runs) && storeOffers(store, 'resume') && chats.offers();
   const canNewChat = canResume && (chatRefused || chats.wanted()) && newChatFits(r, target);
+  // Each confirm opens with the tick empty, keyed on whether it shows: an earlier tick never stands for a later Resume.
+  const cancelShown = asking === 'cancel' && canCancel;
+  const resumeShown = asking === 'resume' && canResume;
+  const newChatShown = newAsk && canNewChat;
+  useEffect(() => { setTicked(false); }, [resumeShown, newChatShown]);
+  // Each confirm is bound to the offer that opened it: when its action stops being offered it closes (hidden in the same
+  // render, its tick cleared) and stays closed, so only a fresh press opens it once the action is offered again. Each
+  // confirm's handler takes the press only while that confirm shows: a closing dialog's button never sends.
+  useEffect(() => {
+    if ((asking === 'cancel' && !canCancel) || (asking === 'resume' && !canResume)) setAsking(null);
+  }, [asking, canCancel, canResume]);
+  useEffect(() => { if (newAsk && !canNewChat) setNewAsk(false); }, [newAsk, canNewChat]);
   // A row menu's ask opens the confirm here, once, when the action is offered.
   useEffect(() => {
     if (!ask) return;
@@ -397,26 +425,33 @@ export function RunDetail({ run: r, runs, chatHref, onChanged, ask, onAsked, mak
   };
   // `known` also takes the store's own read right before the send (fresher than the listing the detail showed), as this
   // attempt's snapshot: a later Stop tracking or Resume never adds this attempt's own run to it.
-  const resumeIn = (att: { hold: Hold | null }, sid?: string) => store.resume(r, place, {
+  // `ack`: the person ticked and confirmed that they checked the step whose outcome is unknown.
+  const resumeIn = (att: { hold: Hold | null }, sid?: string, ack = false) => store.resume(r, place, {
     ready: ready(att, sid),
     sending: (k) => { if (att.hold) att.hold.known = [...new Set([...att.hold.known, ...k])]; },
     ...(sid ? { chat: sid } : {}),
+    ...(ack ? { acknowledge: true as const } : {}),
   });
-  const send = (k: ActionKind) => {
+  const send = (k: ActionKind, ack = false) => {
     setAsking(null);
     store.clear();
     const att: { hold: Hold | null } = { hold: null };
     if (k === 'cancel') void store.cancel(r, place).then(settleHold(att));
-    else void resumeIn(att).then(settleHold(att));
+    else void resumeIn(att, undefined, ack).then(settleHold(att));
   };
   // Resume in a new chat: the create, then (only with the session id its own answer proved) the Resume into that chat.
   // The own chat's refusal stays shown until the Resume starts, so the offer survives a create that was refused.
-  const sendNew = () => {
+  const sendNew = (ack = false) => {
     setAsking(null);
     chats.clear();
     const att: { hold: Hold | null } = { hold: null };
-    void chats.make(r, place).then((sid) => (sid === null ? undefined : resumeIn(att, sid).then(settleHold(att))));
+    void chats.make(r, place).then((sid) => (sid === null ? undefined : resumeIn(att, sid, ack).then(settleHold(att))));
   };
+  // The deliberate confirmation a Resume of such a run asks: what the step may have done, and a tick that arms the button.
+  const ackProps = needsAck
+    ? { consequences: [t('unknown.note'), t('ack.again')], confirmDisabled: !ticked, confirmDisabledReason: t('ack.tickFirst') }
+    : {};
+  const ackTick = needsAck ? <Checkbox label={t('ack.tick')} isSelected={ticked} onChange={setTicked} /> : undefined;
   const facts = [
     { label: t('d.chat'), value: <ChatLink run={r} chatHref={chatHref} t={t} /> },
     ...(r.step ? [{ label: t('d.step'), value: <bdi>{r.step}</bdi> }] : []),
@@ -443,6 +478,11 @@ export function RunDetail({ run: r, runs, chatHref, onChanged, ask, onAsked, mak
       <DetailBody>
         <Stack gap={4}>
           {moved ? <Band tone="warn" size="table" /* noDetails: nothing was sent; the words say what changed */>{t('moved')}</Band> : null}
+          {r.unknownOutcome ? (
+            <Band tone="warn" size="table" actions={<FaqLink item={byId.workflowUnknown}>{t('unknown.more')}</FaqLink>} /* noDetails: the run's own record; the words say what to do */>
+              {t('unknown.note')}
+            </Band>
+          ) : null}
           <NewChatOutcome t={t} v={cv} store={chats} />
           <ActionOutcome t={t} v={v} store={store} here={here} chat={<ChatLink run={r} chatHref={chatHref} t={t} />} chatOf={chatHref ? (sid) => chatHref(sid, r.realm) : undefined} />
           <Facts items={facts} layout="spec" featured={0} />
@@ -467,33 +507,39 @@ export function RunDetail({ run: r, runs, chatHref, onChanged, ask, onAsked, mak
         </Stack>
       </DetailBody>
       <ConfirmDialog
-        isOpen={asking === 'cancel'}
+        isOpen={cancelShown}
         onOpenChange={(o) => !o && setAsking(null)}
         overlayId="ai-workflow-run-cancel"
         title={t('cancel.title', { name: r.workflow })}
         body={t('cancel.body')}
         confirmLabel={t('cancel.confirm')}
         tone="danger"
-        onConfirm={() => send('cancel')}
+        onConfirm={() => { if (cancelShown) send('cancel'); }}
       />
       <ConfirmDialog
-        isOpen={asking === 'resume'}
+        isOpen={resumeShown}
         onOpenChange={(o) => !o && setAsking(null)}
         overlayId="ai-workflow-run-resume"
         title={t('resume.title', { name: r.workflow })}
         body={t('resume.body')}
-        confirmLabel={t('resume.confirm')}
-        onConfirm={() => send('resume')}
-      />
+        confirmLabel={needsAck ? t('ack.confirm') : t('resume.confirm')}
+        {...ackProps}
+        onConfirm={() => { if (resumeShown && (!needsAck || ticked)) send('resume', needsAck); }}
+      >
+        {ackTick}
+      </ConfirmDialog>
       <ConfirmDialog
-        isOpen={newAsk && canNewChat}
+        isOpen={newChatShown}
         onOpenChange={(o) => !o && setNewAsk(false)}
         overlayId="ai-workflow-run-resume-new-chat"
         title={t('newChat.title', { name: r.workflow })}
         body={t('newChat.body')}
-        confirmLabel={t('newChat.confirm')}
-        onConfirm={() => { setNewAsk(false); sendNew(); }}
-      />
+        confirmLabel={needsAck ? t('ack.confirm') : t('newChat.confirm')}
+        {...ackProps}
+        onConfirm={() => { if (!newChatShown || (needsAck && !ticked)) return; setNewAsk(false); sendNew(needsAck); }}
+      >
+        {ackTick}
+      </ConfirmDialog>
     </div>
   );
 }
@@ -522,6 +568,8 @@ function refusedWords(t: T, kind: ActionKind, why: Extract<ActionView, { phase: 
       return t('out.superseded');
     case 'lineage':
       return t('out.lineage');
+    case 'unknownOutcome':
+      return t('out.unknownOutcome');
     case 'refused':
       return kind === 'cancel' ? t('out.refused.cancel') : t('out.refused.resume');
   }

@@ -10,8 +10,10 @@ describe('guide: the computers list read', () => {
   it('a 200 without a list is a read error with Try again, never "no computer"', async () => {
     await renderPage(page, { state: 'badBody', computer: false });
     // The first render of a file loads the page cold: up to 30 s for it to appear (the cold load can be slow on a busy machine).
-    expect(await screen.findByText(strings['rail.unknownShort'], undefined, { timeout: 30_000 })).toBeInTheDocument();
-    expect(screen.getByText(strings['links.error'])).toBeInTheDocument();
+    expect(await screen.findByText(strings['rail.listUnread'], undefined, { timeout: 30_000 })).toBeInTheDocument();
+    expect(screen.getByText(strings['links.needsList'])).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Details' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Try again' })).toHaveLength(1);
     expect(screen.queryByText(strings['links.none'])).toBeNull();
   }, 45_000);
 
@@ -21,7 +23,7 @@ describe('guide: the computers list read', () => {
     await act(async () => {
       await r.queryClient.refetchQueries();
     });
-    expect(await screen.findByText(strings['links.error'])).toBeInTheDocument();
+    expect(await screen.findByText(strings['links.needsList'])).toBeInTheDocument();
     expect(screen.queryByText(strings['links.none'])).toBeNull();
   });
 
@@ -35,7 +37,7 @@ describe('guide: the computers list read', () => {
       await new Promise((x) => setTimeout(x, 300));
     });
     expect(screen.getByText(new RegExp(strings['links.http'].replace('.', '\\.')))).toBeInTheDocument();
-    expect(screen.queryByText(strings['rail.unknownShort'])).toBeNull();
+    expect(screen.queryByText(strings['rail.listUnread'])).toBeNull();
   });
 
   it('one row on page 1 of 2 is not taken as the computer', async () => {

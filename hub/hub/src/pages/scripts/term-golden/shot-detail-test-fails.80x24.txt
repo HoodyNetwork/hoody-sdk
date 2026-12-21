@@ -11,7 +11,7 @@
  Method  Address                                                              █
  │ GET ▾ │ /orders/hub-probe                                                  █
                                                                               █
-  ▷ Send                                                                      █
+  ▷ Send  ✗ Failed · 404 120 ms                                               █
                                                                               ▀
  Test name
  │ ____________________________________________________________ [Save as test]

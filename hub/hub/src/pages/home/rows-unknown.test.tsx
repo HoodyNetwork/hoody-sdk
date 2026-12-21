@@ -16,6 +16,24 @@ beforeEach(() => resetActionHolds());
 const absent = () => screen.queryByText(/has no computers yet|You have no computers yet/);
 
 describe('home: the computers list read', () => {
+  it.each(['eligible', 'invite'])('keeps the %s invite and draft through invalidation and refresh', async (state) => {
+    const { queryClient } = await renderPage(page, { state, realm: 'all' });
+    const field = await screen.findByLabelText(strings['setup.invite.field']);
+    await userEvent.type(field, 'abc');
+    const setup = queryClient.getQueryCache().getAll().find(q => q.queryKey.includes('setup-state'))!;
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: setup.queryKey, refetchType: 'none' });
+      await new Promise(resolve => setTimeout(resolve, 10));
+    });
+    expect(setup.state.isInvalidated).toBe(true);
+    expect(screen.getByLabelText(strings['setup.invite.field'])).toBe(field);
+    expect(field).toHaveValue('abc');
+    await act(async () => { await queryClient.refetchQueries({ queryKey: setup.queryKey }); });
+    expect(setup.state.isInvalidated).toBe(false);
+    expect(screen.getByLabelText(strings['setup.invite.field'])).toBe(field);
+    expect(field).toHaveValue('abc');
+  });
+
   it('an empty realm read whole and fine says it has no computers (the control)', async () => {
     await renderPage(page, { state: 'emptyRealm' });
     await waitFor(() => expect(absent()).not.toBeNull());

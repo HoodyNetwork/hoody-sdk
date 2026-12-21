@@ -168,7 +168,8 @@ describe('kit.ownButtons: the ghost look is the kit Button\'s alone', () => {
     expect(read('forms/fields.tsx')).toMatch(/<IconButton icon="x" size="xs" label=\{t\('search\.clear'\)\}/);
     const ids = read('data/Ids.tsx');
     expect(ids).toMatch(/<IconButton icon=\{icon\} size=\{size\} label=\{label\}/);
-    expect(ids).toMatch(/<Button variant="ghost" size=\{size\} icon=\{icon\}/);
+    // CopyButton's labelled form: ghost, or secondary when the caller asks for `variant="secondary"`.
+    expect(ids).toMatch(/<Button variant=\{variant === 'secondary' \? 'secondary' : 'ghost'\} size=\{size\} icon=\{icon\}/);
     for (const f of ['states/Toast.tsx', 'data/Ids.tsx', 'forms/DatePickButton.tsx', 'forms/fields.tsx']) expect(read(f), f).not.toMatch(/\bAriaButton\b/);
   });
 });

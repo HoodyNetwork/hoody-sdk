@@ -39,6 +39,7 @@
   "list.count_one": "{{count}} Chat",
   "list.count_other": "{{count}} Chats",
   "list.partial": "Manche Chats fehlen möglicherweise",
+  "group.openComputer": "Computer öffnen",
   "group.notRead.stopped": "Nicht gelesen, weil der Computer gestoppt ist. Starte ihn, um seine Chats zu sehen.",
   "group.notRead.starting": "Noch nicht gelesen. Der Computer startet gerade.",
   "group.notRead.attention": "Nicht gelesen. Der Computer muss geprüft werden.",
@@ -79,5 +80,6 @@
   "main.pickBody": "Deine Chats auf {{computer}} sind nach der letzten Aktivität sortiert. Chats, die auf dich warten, stehen zuerst.",
   "main.back": "← Chats",
   "noComputer.title": "Computer wählen",
+  "noComputer.needs": "KI-Chats laufen auf einem Computer.",
   "noComputer.body": "Die KI läuft auf einem deiner Computer. Wähle oben in der Leiste einen aus."
 }

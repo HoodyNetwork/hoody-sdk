@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CAPTION_MAX, TALK_VIEW_START, talkViewStep as step, type TalkView } from './talkView';
+import { CAPTION_MAX, TALK_VIEW_START, ofThisConnection, talkViewStep as step, type TalkView } from './talkView';
 import type { ServerFrame } from './runner';
 
 const run = (...fs: ServerFrame[]): TalkView => fs.reduce(step, TALK_VIEW_START);
@@ -19,6 +19,17 @@ describe('what Talk shows from the frames', () => {
     expect(run({ type: 'transcript.final', utt: 1, text: '', rejected: 'frame_loss' }).utt).toEqual({ family: 'rejected', code: 'frame_loss' });
     expect(run({ type: 'transcript.final', utt: 1, text: '' }).utt).toEqual({ family: 'failed', code: '' });
     expect(run({ type: 'transcript.final', utt: 1, text: '' }).activity).toBe('listening');
+  });
+  it('a final of an earlier connection\'s utterance (conn named, another one) is not this connection\'s to show', () => {
+    const earlier: ServerFrame = { type: 'transcript.final', utt: 1, text: 'old words', conn: 'K', rejected: 'too_long' };
+    expect(ofThisConnection(earlier, 'K2')).toBe(false);
+    // Its own connection named, or none named, is this connection's.
+    expect(ofThisConnection({ ...earlier, conn: 'K2' }, 'K2')).toBe(true);
+    expect(ofThisConnection({ type: 'transcript.final', utt: 1, text: 'x' }, 'K2')).toBe(true);
+    // Other frames carry no connection of their own.
+    expect(ofThisConnection({ type: 'transcript.partial', utt: 1, text: 'x' }, 'K2')).toBe(true);
+    // Not live yet (no connection): a final naming one is not shown.
+    expect(ofThisConnection(earlier, undefined)).toBe(false);
   });
   it('a new vad.start clears the last outcome', () => {
     expect(run({ type: 'transcript.final', utt: 1, text: '', rejected: 'x' }, { type: 'vad.start', utt: 2 }).utt).toBeUndefined();

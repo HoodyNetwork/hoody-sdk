@@ -69,10 +69,13 @@ export interface ForkListView {
 /** The unconfirmed forks of `scope` while mounted, or null (no provider, no account, or the computer is not named). The list is read again after every
  *  fork change (forkChanged: a Check, Hide or fork settled on this page, or another tab's `storage` write); it is never a poll. */
 export function useForkList(scope: ForkScope | null, at: ShownComputer | null): ForkListView | null {
-  const account = useCore().account ?? '';
+  const core = useCore();
+  const account = core.account ?? '';
   const p = useSyncExternalStore(subscribe, current, current);
   useForkChanges();
-  const key = scope && at ? `${account}|${scope.computer}|${scope.realm}|${at.project}|${at.id}|${at.name}|${at.server ?? ''}` : '';
+  // The generation is in the key: a bump drops every agent connection made before it (ask/registry.ts onBump), so the
+  // list opens again on a connection of the new context; the old one answers every Check as stale.
+  const key = scope && at ? `${account}|${core.gen}|${scope.computer}|${scope.realm}|${at.project}|${at.id}|${at.name}|${at.server ?? ''}` : '';
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` names every input; the objects themselves may be rebuilt each render
   const ops = useMemo(() => (p && scope && at && account ? p.open(account, scope, at) : null), [p, key]);
   const check = useCallback(async (k1: string) => { try { return await ops!.check(k1); } finally { forkChanged(); } }, [ops]);

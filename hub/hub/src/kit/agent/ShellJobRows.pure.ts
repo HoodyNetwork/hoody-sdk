@@ -1,7 +1,7 @@
 // ShellJobRows.pure: which jobs Running now shows and the words of a row, shared by the web rows and the terminal rows.
 // What a Stop shows is only what its answer proved (see ShellJobRows.tsx).
 import type { useStrings } from '../strings';
-import { clean } from './code';
+import { clean, scrubSecrets } from './code';
 import type { JobRow } from './jobStop';
 import type { JobAttemptView, ShellJobStopsSnapshot } from './shellJobStop';
 
@@ -26,9 +26,19 @@ export type JobWords = ReturnType<typeof useStrings>;
 
 const SETTLED_WORDS = { stopped: 'sj.stopped', not_running: 'sj.notRunning', running: 'sj.stillRunning', not_sent: 'sj.notSent', gone: 'sj.gone' } as const;
 
-/** The job's command as a row names it: cleaned, bounded, on one line; the fixed words when it has none. */
+/** The job's command as a row names it: keys hidden (scrubSecrets, before clean as everywhere agent text is shown), cleaned,
+ *  bounded, on one line; the fixed words when it has none. */
 export function jobName(r: JobRow, t: JobWords): string {
-  return clean(r.command, NAME_MAX).text.replace(/\s+/g, ' ').trim() || t('sj.unnamed');
+  return clean(scrubSecrets(r.command), NAME_MAX).text.replace(/\s+/g, ' ').trim() || t('sj.unnamed');
+}
+
+const LINE_MAX = 400;
+
+/** The job's last output line as a row shows it: keys hidden, then cleaned as code output is (no escape, no bidi control or
+ *  mark, no unseen character) and bounded; a line cut at the bound ends with "…", so a cut never reads as the whole line. */
+export function jobLine(r: JobRow): string {
+  const c = clean(scrubSecrets(r.lastLine), LINE_MAX, { code: true });
+  return c.cut > 0 ? c.text + '…' : c.text;
 }
 
 export function stateWords(r: JobRow, now: number, t: JobWords): string {

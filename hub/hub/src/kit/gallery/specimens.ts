@@ -397,8 +397,8 @@ export const NO_SPECIMEN: readonly { readonly why: string; readonly names: reado
     ],
   },
   {
-    why: 'a column-fit or cut-cell tooltip helper (text measuring, the hover title, the fonts-loaded hook): it draws nothing itself; DataTable and the Logs list call it, and kit/data/DataTable*.fit.test.*, kit/data/pillMetrics.test.ts and pages/logs/list.*.test.tsx exercise it',
-    names: ['clearClipTitle', 'clipTitle', 'fitWidth', 'hoverPointer', 'textWidth', 'useFontsReady'],
+    why: 'a column-fit or cut-cell tooltip helper (text measuring and the face a cell or a Tag is measured in, the hover title, the fonts-loaded hook): it draws nothing itself; DataTable and the Logs list call it, and kit/data/DataTable*.fit.test.*, DataTable.fitType.test.tsx, DataTable.wordfloor.test.tsx, kit/data/pillMetrics.test.ts and pages/logs/list.*.test.tsx exercise it',
+    names: ['cellMetrics', 'clearClipTitle', 'clipTitle', 'fitWidth', 'hoverPointer', 'tagMetrics', 'textWidth', 'useFontsReady'],
   },
   {
     why: "a column-width hook: it measures kit Buttons in a hidden probe and draws nothing a page sees; a caller sizes its action column from it, and kit/controls/buttonMetrics.test.tsx and buttonMetrics.spec.ts exercise it",

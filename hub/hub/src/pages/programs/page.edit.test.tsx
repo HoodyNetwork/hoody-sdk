@@ -5,10 +5,10 @@
 // never sent twice.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as Core from '@core';
-import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { resetChanges } from '@core/changes';
 import { showToast } from '@kit';
-import { routes } from './data';
+import { routes, type useComputer } from './data';
 import { many } from './fixtures';
 import { editStore } from './parts/edit';
 import { opsStore } from './parts/ops';
@@ -29,7 +29,22 @@ const world = vi.hoisted(() => ({
   extra: [] as Record<string, unknown>[],
   /** While set, program reads wait for it. */
   gate: null as null | Promise<void>,
+  /** Reads of program 2 (api): each Edit drawer for it reads it once when it is drawn. */
+  apiReads: 0,
+  /** The computer reads as stopped (the page's own computer read, ./data useComputer) while set. */
+  stopped: false,
 }));
+// The page's computer read, as it is, except that a test can stop the computer.
+vi.mock('./data', async (orig) => {
+  const real = await orig<Record<string, unknown> & { useComputer: typeof useComputer }>();
+  return {
+    ...real,
+    useComputer: () => {
+      const r = real.useComputer();
+      return world.stopped && r.data ? { ...r, data: { ...r.data, running: false } } : r;
+    },
+  };
+});
 vi.mock('@core', async (orig) => {
   const real = await orig<typeof Core>();
   return {
@@ -60,7 +75,15 @@ vi.mock('@core', async (orig) => {
         // Only Edit's sends (the sandbox save carries `sandbox`, and stays the fixtures').
         { when: (req) => /\/programs\/edit\/1(?:\?.*)?$/.test(req.path) && !('sandbox' in ((req.body ?? {}) as object)) },
       );
-      return real.bootFixtureCore({ ...o, rules: [overview, program, edit, ...(o.rules ?? [])] });
+      const api = real.reply(
+        sandboxRoutes.program,
+        () => {
+          world.apiReads += 1;
+          return real.answers.ok({ success: true, program: { id: 2, name: 'api', command: 'python api.py', user: 'user', enabled: true, boot: false, hoody_kit: false, environment: {} } });
+        },
+        { when: (req) => /\/programs\/2(?:\?.*)?$/.test(req.path) },
+      );
+      return real.bootFixtureCore({ ...o, rules: [overview, program, api, edit, ...(o.rules ?? [])] });
     },
   };
 });
@@ -114,6 +137,8 @@ beforeEach(() => {
   world.apply = true;
   world.extra = [];
   world.gate = null;
+  world.apiReads = 0;
+  world.stopped = false;
   vi.mocked(showToast).mockClear();
 });
 
@@ -269,6 +294,89 @@ describe('programs: Edit a program you added', () => {
     await retype(within(drawer).getByDisplayValue('web'), taken);
     await save(drawer);
     await within(drawer).findByText(sbStrings['np.err.nameTaken']);
+    expect(world.sends).toEqual([]);
+  }, SLOW);
+
+  it('Back from a program with its Edit drawer open, then another program: no drawer comes back for the first one', async () => {
+    const { router } = await renderPage(page, { state: 'many', path: '/programs' });
+    await openEdit();
+    await act(async () => { router.history.back(); });
+    await waitFor(() => expect(screen.queryByDisplayValue('node server.js')).toBeNull(), { timeout: 10000 });
+    await act(async () => { router.history.push('/programs?sel=prog%3A2'); });
+    await screen.findByRole('region', { name: 'Details' });
+    await within(pane()).findAllByText('api');
+    await act(async () => { await new Promise((r) => setTimeout(r, 500)); });
+    expect(screen.queryByText(of('ed.title'))).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(world.sends).toEqual([]);
+  }, SLOW);
+
+  it('Back from api with its Edit drawer open to web, shown before it: api\'s drawer is never drawn under web, not even once', async () => {
+    const { router } = await renderPage(page, { state: 'many', path: '/programs?sel=prog%3A1' });
+    await screen.findByRole('region', { name: 'Details' }, { timeout: 10000 });
+    await within(pane()).findAllByText('web');
+    await act(async () => { router.history.push('/programs?sel=prog%3A2'); });
+    await within(pane()).findAllByText('api');
+    // api is the open program, so its row shows no main action: Edit comes from the inspector's More actions.
+    await userEvent.click(within(await moreActions()).getByRole('menuitem', { name: /^Edit api/ }));
+    await screen.findByDisplayValue('python api.py');
+    await act(async () => { await new Promise((r) => setTimeout(r, 300)); });
+    // Each Edit drawer for api reads api once when it is drawn: a drawer flashed under web would read it again.
+    const reads = world.apiReads;
+    expect(reads).toBeGreaterThan(0);
+    await act(async () => { router.history.back(); });
+    await within(pane()).findAllByText('web');
+    await act(async () => { await new Promise((r) => setTimeout(r, 500)); });
+    expect(screen.queryByDisplayValue('python api.py')).toBeNull();
+    expect(world.apiReads).toBe(reads);
+    expect(world.sends).toEqual([]);
+  }, SLOW);
+
+  it('Back to the Ports tab with the same program selected, then Running again: the drawer left open there does not come back', async () => {
+    const { router } = await renderPage(page, { state: 'many', path: '/programs?sel=prog%3A1&tab=ports' });
+    await act(async () => { router.history.push('/programs?sel=prog%3A1'); });
+    await screen.findByRole('region', { name: 'Details' }, { timeout: 10000 });
+    await within(pane()).findAllByText('web');
+    await userEvent.click(within(await moreActions()).getByRole('menuitem', { name: EDIT_WEB }));
+    await screen.findByDisplayValue('node server.js');
+    await act(async () => { router.history.back(); });
+    await waitFor(() => expect(screen.queryByDisplayValue('node server.js')).toBeNull(), { timeout: 10000 });
+    await act(async () => { router.history.push('/programs?sel=prog%3A1'); });
+    await screen.findByRole('region', { name: 'Details' }, { timeout: 10000 });
+    await within(pane()).findAllByText('web');
+    await act(async () => { await new Promise((r) => setTimeout(r, 500)); });
+    expect(screen.queryByDisplayValue('node server.js')).toBeNull();
+    expect(screen.queryByText(of('ed.title'))).toBeNull();
+    expect(world.sends).toEqual([]);
+  }, SLOW);
+
+  it('the computer stops with the drawer open, then runs again: the drawer does not come back', async () => {
+    const { router } = await renderPage(page, { state: 'many', path: '/programs?sel=prog%3A1' });
+    await screen.findByRole('region', { name: 'Details' }, { timeout: 10000 });
+    await within(pane()).findAllByText('web');
+    await userEvent.click(within(await moreActions()).getByRole('menuitem', { name: EDIT_WEB }));
+    await screen.findByDisplayValue('node server.js');
+    // The page draws again on an address change that moves nothing it reads (a parameter it ignores).
+    await act(async () => { world.stopped = true; router.history.push('/programs?sel=prog%3A1&redraw=1'); });
+    expect(await screen.findByText(strings['st.title.stopped'], {}, { timeout: 10000 })).toBeInTheDocument();
+    await act(async () => { world.stopped = false; router.history.push('/programs?sel=prog%3A1'); });
+    await screen.findByRole('region', { name: 'Details' }, { timeout: 10000 });
+    await within(pane()).findAllByText('web');
+    await act(async () => { await new Promise((done) => setTimeout(done, 500)); });
+    expect(screen.queryByDisplayValue('node server.js')).toBeNull();
+    expect(screen.queryByText(of('ed.title'))).toBeNull();
+    expect(world.sends).toEqual([]);
+  }, SLOW);
+
+  it('a move between two addresses that both draw Running (an unknown tab, no tab) keeps the drawer open', async () => {
+    const { router } = await renderPage(page, { state: 'many', path: '/programs?sel=prog%3A1&tab=legacy' });
+    await screen.findByRole('region', { name: 'Details' }, { timeout: 10000 });
+    await within(pane()).findAllByText('web');
+    await userEvent.click(within(await moreActions()).getByRole('menuitem', { name: EDIT_WEB }));
+    await screen.findByDisplayValue('node server.js');
+    await act(async () => { router.history.push('/programs?sel=prog%3A1'); });
+    await act(async () => { await new Promise((done) => setTimeout(done, 500)); });
+    expect(screen.getByDisplayValue('node server.js')).toBeInTheDocument();
     expect(world.sends).toEqual([]);
   }, SLOW);
 });

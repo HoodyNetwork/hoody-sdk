@@ -92,10 +92,11 @@ describe('RAID 0 on an owned dedicated server', () => {
     await user.click(link);
     await waitFor(() => expect(router.state.location.href).toBe('/support?new=1'));
     const p = takePrefill();
+    const reference = 'Server · Singapore · 64 cores · 256 GB · node-7 · bbbb…bbbb';
     expect(p).toEqual({
       category: 'servers',
-      subject: interpolate(detail['sd.raid.ticket.subject'], { server: 'node-7' }),
-      body: interpolate(detail['sd.raid.ticket.body'], { server: 'node-7', machine: 'AMD EPYC 7763 · 2 × 512 GB NVMe · Singapore' }),
+      subject: interpolate(detail['sd.raid.ticket.subject'], { server: reference }),
+      body: interpolate(detail['sd.raid.ticket.body'], { server: reference, machine: 'AMD EPYC 7763 · 2 × 512 GB NVMe · Singapore' }),
     });
     // The server's own name, literally, in the subject and the first sentence.
     expect(p?.subject).toContain('node-7');

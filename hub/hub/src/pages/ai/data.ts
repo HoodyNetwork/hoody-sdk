@@ -3,7 +3,7 @@
 // fixtures.ts. A read is a fresh refetch (never a cached answer), a change is one mutateAsync and never retried.
 // Fixtures reach this live module only through the core fixture seam (never the app fixture module: the terminal ship build
 // refuses a fixture module as an input, and the web build folds the seam away).
-import { commerce, coreSource, fixtureErrorKind, fixtureLatency, pageFixtures, defineRoute, isRealmId, providers, readLanes, realmsView, useCurrentComputer, type LaneReading, type Target } from '@core';
+import { savedServerName, serverDisplays, type ServerPresentation, commerce, coreSource, fixtureErrorKind, fixtureLatency, pageFixtures, defineRoute, isRealmId, providers, readLanes, realmsView, useCurrentComputer, useAllowanceNamesStale, type LaneReading, type Target } from '@core';
 import { useShellData } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GONE, type Api } from './api';
@@ -18,8 +18,27 @@ const balances = commerce.commerceRoutes.balancesRoute;
 const container = defineRoute({ method: 'GET', path: '/computers/:cid', scope: 'base' });
 // The account's Hoody AI allowance, per AI server (the read Billing's usage table and the Servers cards make).
 const aiUsage = defineRoute({ method: 'GET', path: '/users/me/free-ai-usage', scope: 'base' });
+const ALLOWANCE_FRESH_MS = 15_000;
 const rec = (x: unknown): Record<string, unknown> => (x && typeof x === 'object' ? (x as Record<string, unknown>) : {});
 const realmInput = (realm: string | null) => ({ realm: realm ?? undefined });
+
+export function allowanceOf(raw: unknown): Allowance {
+  const d = rec(rec(raw).data);
+  const servers: AllowanceServer[] = [];
+  const labels: ServerPresentation[] = [];
+  const seen = new Set<string>();
+  for (const r of Array.isArray(d.servers) ? d.servers : []) {
+    const x = rec(r);
+    const sv = rec(x.server);
+    if (typeof sv.id !== 'string' || !sv.id || seen.has(sv.id)) continue;
+    seen.add(sv.id);
+    const ok = x.status === 'ok';
+    labels.push({ id: sv.id, display: savedServerName(sv.display_name) });
+    servers.push({ id: sv.id, name: '', ok, lanes: ok ? readLanes(rec(x.lanes) as Parameters<typeof readLanes>[0]) : [] });
+  }
+  serverDisplays(labels).forEach((label, i) => { servers[i]!.name = label.label; });
+  return { servers, truncated: d.truncated === true };
+}
 
 // The page's one data source: live on a real page (every read names its declared route), the page's own
 // fixtures under the fixture transport. Changes go through coreApi (below), which keeps the unknown-outcome read-back.
@@ -46,22 +65,8 @@ const source = coreSource('ai', {
     // Each AI server's lanes by core's lane rule; a server the answer could not read is kept as unavailable, never 0.
     allowance: {
       route: aiUsage,
-      select: (raw): Allowance => {
-        const d = rec(rec(raw).data);
-        const servers: AllowanceServer[] = [];
-        const seen = new Set<string>();
-        for (const r of Array.isArray(d.servers) ? (d.servers as unknown[]) : []) {
-          const x = rec(r);
-          const sv = rec(x.server);
-          if (typeof sv.id !== 'string' || !sv.id || seen.has(sv.id)) continue;
-          seen.add(sv.id);
-          const ok = x.status === 'ok';
-          // The AI server's name labels its row of the allowance table (display only, never an address).
-          const shown: unknown = sv.name;
-          servers.push({ id: sv.id, name: typeof shown === 'string' ? shown : '', ok, lanes: ok ? readLanes(rec(x.lanes) as Parameters<typeof readLanes>[0]) : [] });
-        }
-        return { servers, truncated: d.truncated === true };
-      },
+      staleTime: ALLOWANCE_FRESH_MS,
+      select: allowanceOf,
     },
     container: {
       route: container,
@@ -265,8 +270,13 @@ function useLiveComputer(): Query<Computer> {
   const id = target?.container.id ?? '';
   const q = source.useQuery<{ id: unknown; realm_ids: unknown }, { cid: string }>('container', target ? { cid: id } : undefined, { enabled: !!target });
   const name = shell.computers.find((c) => c.id === id)?.name ?? '';
-  const realmIds = q.isError ? null : membershipOf(q.data, id);
-  const data = target && q.data ? { id, name, realmIds, selectedRealm: isRealmId(view.selected) ? view.selected : null } : undefined;
+  // One `data` object while nothing it is made of moves: callers memoize on it (parts/model.ts useAiModel), so a new object on
+  // every render would redo their work on every render.
+  const has = !!target;
+  const data = useMemo(
+    () => (has && q.data ? { id, name, realmIds: q.isError ? null : membershipOf(q.data, id), selectedRealm: isRealmId(view.selected) ? view.selected : null } : undefined),
+    [has, id, name, q.data, q.isError, view.selected],
+  );
   return { ...q, data, isPending: !!target && q.isPending, refetch: target ? q.refetch : () => Promise.resolve(q) } as unknown as Query<Computer>;
 }
 
@@ -351,7 +361,18 @@ export interface Allowance {
 
 /** The account's Hoody AI allowance (an account read: it does not wait for a computer). */
 export function useAllowance() {
-  return source.useQuery<Allowance>('allowance');
+  const read = source.useQuery<Allowance>('allowance');
+  const changed = useAllowanceNamesStale();
+  // The account-wide allowance includes servers outside this realm. Coalesce changes until the
+  // mounted read goes stale. A regular refresh also settles the change, and failures stay manual.
+  const { dataUpdatedAt, isSuccess, fetchStatus, refetch } = read;
+  useEffect(() => {
+    if (!changed || !isSuccess || fetchStatus !== 'idle') return;
+    const wait = Math.max(0, dataUpdatedAt + ALLOWANCE_FRESH_MS - Date.now());
+    const timer = setTimeout(() => void refetch({ cancelRefetch: false }), wait);
+    return () => clearTimeout(timer);
+  }, [changed, dataUpdatedAt, isSuccess, fetchStatus, refetch]);
+  return read;
 }
 
 /** The first load of the page's reads (each section reads its own part; one failing leaves the rest). */

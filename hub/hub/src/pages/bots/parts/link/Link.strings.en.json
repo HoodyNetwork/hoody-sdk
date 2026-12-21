@@ -4,6 +4,8 @@
   "off": "Link off",
   "gettingReady": "Getting ready",
   "problem": "Problem",
+  "working": "Online",
+  "notWorking": "Not working",
   "preview": "Suggested address",
   "copy": "Copy address",
   "unavailable": "Address unavailable",

@@ -9,6 +9,11 @@ export function moneyInWebHub(): boolean {
 }
 
 /** The hand-off of a money step to the web Hub. The web: none. */
-export function MoneyHandoff(): ReactElement | null {
+export function MoneyHandoff(_props: {
+  to?: '/billing?view=servers' | '/billing?view=plans' | '/billing?view=wallet' | '/billing?sheet=funds';
+  /** As kit Handoff: 'block' (default) stands in for a whole step and takes a free focus; 'line' is one row in a card and
+   *  never asks for the focus (a card that appears late must not take it from where the person tabbed to). */
+  size?: 'line' | 'block';
+}): ReactElement | null {
   return null;
 }

@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Add funds                                                                            [× Close]
+ Computers             │ You’ll finish payment on the provider’s site.
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Email                 │ Pay with
+ Domains               │ ┌────────────────────────────────────────────┐ ┌────────────────────────────────────────────┐
+ Board                 │ │ (•) Card                                   │ │ ( ) Crypto                                 │
+ Demo                  │ │     Pay on the provider's page. Your       │ │     Choose the coin on the provider's      │
+ Vault                 │ │     wallet gets exactly what you pay once  │ │     page. Credited after the network       │
+                       │ │     the provider confirms.                 │ │     confirms it; the settled amount can    │
+On this computer       │ │                                            │ │     differ slightly after fees.            │
+ Programs              │ └────────────────────────────────────────────┘ └────────────────────────────────────────────┘
+ Schedules             │
+ Scripts               │ Amount
+ Logs                  │ │ $ 20                                                                                     USD
+ Tunnels               │ From $5.00 to $10,000.00.
+ Notes                 │
+ AI                    │ [$10] [✓ $20] [$50] [$100]
+ VMs                   │
+                       │
+                       │   Payment method                                                               Balance after
+                       │   Card                                                                         $20.00
+                       │
+                       │ You add                                                                                 $20.00
+                       │ Wallet balance now                                                                       $0.00
+Account                │ ──────────────────────────────────────────────────────────────────────────────────────────────
+▌Plans & Billing       │ Balance after                                                                           $20.00
+ Referrals             │
+ Keys and tokens       │ ▸ How does adding funds work?
+ API                   │
+ Notifications      26 │ │
+ Account               │ │  Your wallet gets the full amount once the card payment is confirmed. By continuing you
+                       │ │  agree to the Terms of Service and the Privacy Policy.
+ + Rent servers        │ │
+ Guide                 │
+ Support             2 │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │                                                              [Cancel]   Continue to payment ⇗
+ Page shortcuts paused

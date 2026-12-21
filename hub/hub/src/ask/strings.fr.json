@@ -1,4 +1,5 @@
 {
+  "ask.computerNeeded": "Choisissez un ordinateur pour démarrer un chat.",
   "ask.retrySuperseded": "Une autre tâche a déjà été lancée depuis. Consultez les derniers messages.",
   "ask.retryBusy": "Cette conversation est occupée. Consultez les derniers messages.",
   "ask.retryUnavailable": "Impossible de vérifier si ce message peut être renvoyé sans risque. Consultez les derniers messages.",
@@ -133,7 +134,6 @@
   "ask.noComputers": "Aucun ordinateur dans {{realm}} pour le moment",
   "ask.computersNotLoaded": "Impossible de charger les ordinateurs de {{realm}}",
   "ask.computersNotLoadedBody": "Réessayez dans un instant.",
-  "ask.noComputersBody": "Le premier est gratuit.",
   "ask.getComputer": "Obtenir un ordinateur",
   "ask.thisRealm": "Cet espace",
   "ask.provisioning": "Configuration de {{computer}} · 1 à 2 minutes en général",
@@ -446,5 +446,15 @@
   "ask.skipQuestion": "Si vous envoyez un message, vous passez cette question.",
   "ask.skipTurnEnd": "Si vous envoyez un message, vous passez cette question. Claude Code lira votre message à la fin de cette réponse.",
   "ask.queuedTurnEnd": "Votre message attend la fin de cette réponse.",
-  "ask.questionChanged": "La question a changé avant l’envoi de votre réponse."
+  "ask.questionChanged": "La question a changé avant l’envoi de votre réponse.",
+  "ask.reviewCorrected": "La revue automatique a envoyé ses constats à l’agent. La réponse ci-dessous est celle de l’agent après ces constats ; sa première réponse figure avec les étapes.",
+  "ask.reviewFix": "Une revue que vous avez demandée a envoyé ses constats à l’agent pour qu’il les corrige.",
+  "ask.reviewChecked": "L’agent a été invité à vérifier son travail ici. La réponse ci-dessous est celle qu’il a donnée ensuite ; sa réponse précédente figure avec les étapes.",
+  "ask.reviewRefused": "La revue automatique ne peut pas s’exécuter avec les réglages qu’elle utiliserait sur cet ordinateur. Désactivez-la dans Options pour démarrer sans elle.",
+  "ask.maybeReviewFix": "Il s’agit peut-être des constats de la revue que vous avez demandée, envoyés à l’agent pour qu’il les corrige, et non d’un message de votre part.",
+  "ask.reviewSentFindings": "La revue automatique a envoyé ici ses constats à l’agent. Sa réponse d’avant figure avec les étapes.",
+  "ask.reviewNoAnswer": "La revue automatique a envoyé ses constats à l’agent, et l’échange s’est terminé avant que l’agent réponde à nouveau. Sa réponse précédente figure avec les étapes.",
+  "ask.reviewAnswerMissing": "La revue automatique a remplacé cette réponse, et la réponse corrigée n’a pas atteint cette page. Ce que l’agent a écrit figure avec les étapes.",
+  "ask.rejectedWithheld": "Le fournisseur a refusé ou filtré une réponse pendant cet échange, et cette page n’a pas pu savoir de quel texte il s’agissait. La dernière réponse reçue figure avec les étapes ; elle n’est pas affichée comme la réponse.",
+  "ask.uncheckedWithheld": "Cette page a manqué une partie de cet échange, elle n’a donc pas pu vérifier sa dernière réponse. Cette réponse figure avec les étapes ; elle n’est pas affichée comme la réponse."
 }

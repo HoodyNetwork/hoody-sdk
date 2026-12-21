@@ -1,3 +1,4 @@
+import { rentalPresentation, serverDisplay } from './server-display';
 // commerce.ts: the Market, plans, wallet and subscriptions behaviour.
 // No DOM. The sections read these models and call these actions; the money rules are commerce-pure.ts's.
 //
@@ -108,7 +109,7 @@ const dict = <T>(): Record<string, T> => Object.create(null) as Record<string, T
 /** Every commerce answer is the standard envelope. */
 export interface Env { data?: unknown; total?: unknown }
 type Cents = number;
-interface ReserveBody { days: number; max_charge_cents: Cents; idempotency_key: string }
+interface ReserveBody { days: number; max_charge_cents: Cents; idempotency_key: string; auto_renew?: boolean; auto_renew_max_cents?: Cents }
 interface RentBody { rental_days: number; max_charge_cents: Cents }
 interface TransferBody { amount: string; idempotency_key: string; expected_fee_bps?: number }
 interface CheckoutBody { amount: string; idempotency_key: string }
@@ -119,7 +120,7 @@ interface ExtendBody { additional_days: number; expected_rental_end: string; max
 
 const offersRoute = defineRoute<Env>({ method: 'GET', path: '/offers', scope: 'base' });
 const stockRoute = defineRoute<Env>({ method: 'GET', path: '/servers/available', scope: 'base' });
-const reserveRoute = defineRoute<Env, ReserveBody>({ method: 'POST', path: '/offers/:id/reserve', scope: 'base', body: ['days', 'max_charge_cents', 'idempotency_key'] });
+const reserveRoute = defineRoute<Env, ReserveBody>({ method: 'POST', path: '/offers/:id/reserve', scope: 'base', body: ['days', 'max_charge_cents', 'idempotency_key', 'auto_renew', 'auto_renew_max_cents'] });
 const rentRoute = defineRoute<Env, RentBody>({ method: 'POST', path: '/servers/:id/rent', scope: 'base', body: ['rental_days', 'max_charge_cents'] });
 const reservationsRoute = defineRoute<Env>({ method: 'GET', path: '/reservations', scope: 'base', query: ['limit', 'offset'] });
 const reservationRoute = defineRoute<Env>({ method: 'GET', path: '/reservations/:id', scope: 'base' });
@@ -148,6 +149,9 @@ const quoteRoute = defineRoute<Env>({ method: 'GET', path: '/subserver-subscript
 const payRoute = defineRoute<Env, MoneyBody>({ method: 'POST', path: '/subserver-subscriptions/:id/pay', scope: 'realm', body: ['idempotency_key', 'max_charge_cents'] });
 const upgradeRoute = defineRoute<Env, MoneyBody>({ method: 'POST', path: '/subserver-subscriptions/:id/upgrade', scope: 'realm', body: ['plan_id', 'idempotency_key', 'max_charge_cents'] });
 const autoRenewRoute = defineRoute<Env, { auto_renew: boolean }>({ method: 'PUT', path: '/subserver-subscriptions/:id/auto-renew', scope: 'realm', body: ['auto_renew'] });
+// A dedicated rental's wallet renewal switch (nothing is charged by it; renewals are paid later from the wallet only).
+// Money: the terminal hands it to the web Hub with the other money routes.
+const rentalAutoRenewRoute = defineRoute<Env, { auto_renew: boolean }>({ method: 'PUT', path: '/rentals/:id/auto-renew', scope: 'base', body: ['auto_renew'] });
 // The billing term the next renewal bills (nothing is charged by it): one PUT, read back like auto-renew.
 const billingTermRoute = defineRoute<Env, { term_months: number }>({ method: 'PUT', path: '/subserver-subscriptions/:id/billing-term', scope: 'realm', body: ['term_months'], codes: ['BILLING_TERM_NOT_AVAILABLE'] });
 const subsListRoute = defineRoute<Env>({ method: 'GET', path: '/subserver-subscriptions', scope: 'realm', query: ['limit', 'offset', 'locale'] });
@@ -158,7 +162,7 @@ export const commerceRoutes = Object.freeze({
   offersRoute, stockRoute, reserveRoute, rentRoute, reservationsRoute, reservationRoute, rentalsRoute, extendRoute, meRoute, balancesRoute,
   availabilityRoute, bonusRoute, cardIntentRoute, cryptoIntentRoute, transferRoute, claimRoute, checkoutRoute, invoiceRoute,
   catalogueRoute, plansRoute, buyQuoteRoute, buyRoute, regionsRoute, quoteRoute, payQuoteRoute: quoteRoute, payRoute, upgradeQuoteRoute: quoteRoute, upgradeRoute, autoRenewRoute,
-  billingTermRoute, switchQuoteRoute: quoteRoute, subsListRoute, subRoute,
+  billingTermRoute, switchQuoteRoute: quoteRoute, subsListRoute, subRoute, rentalAutoRenewRoute,
 });
 
 // ---- outcome classes ----
@@ -319,7 +323,7 @@ export function freeServerName(ctx: Ctx): Promise<string | null> {
     for (const x of list as unknown[]) {
       const xr = asRec(x), sv = asRec(xr.server), cap = sv.computer_capacity as { used?: unknown; max?: unknown } | null | undefined;
       const free = x && (xr.is_free_tier === true || !!(cap && typeof cap.used === 'number' && typeof cap.max === 'number'));
-      if (free) return String(sv.name || xr.server_id || '') || null;
+      if (free && xr.status !== 'terminated' && xr.status !== 'expired') return serverDisplay({ ...rentalPresentation(x), kind: 'free' }).label;
     }
     return null;
   });
@@ -514,6 +518,11 @@ const MKT_PENDING = 'hub_market_pending';
  *  keep it. The deadline also goes on the kept entry itself (retry_until), so every tab's resend waits it out. */
 const marketRetryUntil = new Map<string, number>();
 export interface MarketPending { user_id: string; offer_id: string; days: string; ceiling: number; key: string; at: number; name?: string | null;
+  /** The order asked for automatic renewal from the wallet (sent as auto_renew: true). Part of the request: a resend of
+   *  this key carries it again, so the server's replay check sees the same intent. */
+  auto_renew?: true;
+  /** The renewal price the person confirmed, in cents (sent as auto_renew_max_cents); only with auto_renew. */
+  auto_renew_max?: number;
   /** The server's Retry-After for this key ran out at this time (ms); a resend from any tab waits until then. */
   retry_until?: number;
   /** The person confirmed Start a new purchase on this request at this time (ms) (marketPendingAbandon): a tombstone.
@@ -553,6 +562,8 @@ function validMk(eIn: unknown): eIn is MarketPending {
     && typeof e.offer_id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(e.offer_id) && typeof e.days === 'string' && /^[0-9]{1,4}$/.test(e.days)
     && isCount(e.ceiling) && typeof e.key === 'string' && /^[\w-]{16,128}$/.test(e.key) && typeof e.at === 'number' && isFinite(e.at)
     && (e.name == null || (typeof e.name === 'string' && e.name.length <= 200))
+    && (e.auto_renew === undefined || e.auto_renew === true)
+    && (e.auto_renew_max === undefined || (e.auto_renew === true && isCount(e.auto_renew_max)))
     && (e.retry_until === undefined || (typeof e.retry_until === 'number' && isFinite(e.retry_until)))
     && (e.abandoned_at === undefined || (typeof e.abandoned_at === 'number' && isFinite(e.abandoned_at)))
     && (e.flights === undefined || (Array.isArray(e.flights) && e.flights.length <= 16 && e.flights.every(validFlight)))
@@ -569,8 +580,12 @@ function readMk(): MarketPending[] | null {
 function writeMk(list: MarketPending[]): boolean {
   try { if (list.length) localStore().setItem(MKT_PENDING, JSON.stringify(list)); else localStore().removeItem(MKT_PENDING); return true; } catch { return false; }
 }
-function sameMk(e: MarketPending, user: string, id: string, days: string, ceiling: number): boolean {
-  return e.user_id === user && e.offer_id === id && e.days === String(days) && e.ceiling === ceiling;
+/** An order's automatic renewal choice: on, with the renewal price the person confirmed (null: none was needed). */
+export interface MarketRenew { maxCents: number | null }
+const sameRenew = (e: MarketPending, renew: MarketRenew | null): boolean =>
+  (e.auto_renew === true) === (renew !== null) && (e.auto_renew_max ?? null) === (renew?.maxCents ?? null);
+function sameMk(e: MarketPending, user: string, id: string, days: string, ceiling: number, renew: MarketRenew | null): boolean {
+  return e.user_id === user && e.offer_id === id && e.days === String(days) && e.ceiling === ceiling && sameRenew(e, renew);
 }
 /** The entry with this key goes (an authoritative outcome; the person's Start a new purchase is marketPendingAbandon). Under the
  *  cross-tab pending lock, like admitReserve's check and write, so a drop never lands between them. A drop writes only
@@ -650,18 +665,21 @@ function unresolvedMk(user: string, id: string): boolean | null {
   return list && list.some((e) => e.user_id === user && e.offer_id === String(id) && openMk(e));
 }
 // A fresh key for a new reserve intent, persisted and read back; null when storage did not keep exactly this entry.
-function persistNewKey(user: string, row: MarketRow, id: string, days: string, ceiling: number, written?: (key: string) => void): string | null {
+function persistNewKey(user: string, row: MarketRow, id: string, days: string, ceiling: number, renew: MarketRenew | null, written?: (key: string) => void): string | null {
   const key = M.newIdemKey(), read = readMk();
   if (!read) return null;
   const now = Date.now();
   const list = read.filter((e) => openMk(e) || now - (e.abandoned_at as number) < MK_TOMBSTONE_MS);
-  list.push({ user_id: user, offer_id: id, days: String(days), ceiling, key, at: Date.now(), name: typeof row.name === 'string' ? row.name.slice(0, 200) : null });
+  list.push({
+    user_id: user, offer_id: id, days: String(days), ceiling, key, at: Date.now(), name: typeof row.name === 'string' ? row.name.slice(0, 200) : null,
+    ...(renew ? { auto_renew: true as const, ...(renew.maxCents !== null ? { auto_renew_max: renew.maxCents } : {}) } : {}),
+  });
   if (!writeMk(list)) return null;
   // The write landed: the key may be in the store even when the read-back below cannot prove it (unreadable, other bytes).
   written?.(key);
   const back = (readMk() || []).filter((e) => e.key === key);
   const b = back[0];
-  return back.length === 1 && b && sameMk(b, user, id, days, ceiling) ? key : null;
+  return back.length === 1 && b && sameMk(b, user, id, days, ceiling, renew) ? key : null;
 }
 export type MarketAbandon = 'dropped' | 'absent' | 'inflight' | 'unreadable' | 'failed';
 /** The person's confirmed "Start a new purchase" on a kept reservation. Under the
@@ -1075,6 +1093,10 @@ function admitUnderLock<T, L>(fn: () => T, late: L): Promise<T | L> {
   });
 }
 
+/** A reserve's renewal choice on the wire: auto_renew, and the confirmed renewal price when one was needed. */
+const renewBody = (r: MarketRenew | null): { auto_renew?: boolean; auto_renew_max_cents?: Cents } =>
+  r ? { auto_renew: true, ...(r.maxCents !== null ? { auto_renew_max_cents: r.maxCents as Cents } : {}) } : {};
+
 // ---- the Market purchase machine (rent / reserve) ----
 // The driver of commerce-pure's transition table (purchaseTransition), headless: the four invariants of today's
 // Market hold (canClose false only while posting/reconciling; nothing leaves a terminal by itself; op tokens
@@ -1084,11 +1106,16 @@ export interface PurchaseOptions {
   requote?: { days: string; totalCents: number } | null;
   /** An unresolved reserve intent of this user (marketPendingFor): start at outcome unknown with the stored request. */
   recover?: MarketPending | null;
+  /** A reserve: also ask for automatic renewal from the wallet, with the renewal price confirmed (part of the intent:
+   *  another choice is another request, under a new key). Ignored on a rent and on a recovered request (which keeps its own). */
+  renew?: MarketRenew | null;
   onChange?: (s: PurchaseSnapshot) => void;
 }
 export interface Failure {
   code: string | null; status: unknown; /** The rejection's allow-listed facts (errorInfo), for Details. */ info?: ErrorInfo; requiredCents?: number | null; availableCents?: number | null; requote?: boolean;
   requoteCents?: number; requoteRentalCents?: number | null; requoteFeeCents?: number | null; availableDays?: Record<string, true> | null;
+  /** AUTO_RENEW_CONFIRMATION_REQUIRED: the renewal price the server asks the person to confirm (cents), null when unsaid. */
+  renewCents?: number | null;
 }
 export interface PurchaseSnapshot {
   state: string; mode: string | null; rail: 'rent' | 'reserve'; canClose: boolean; notice: string | null; owner: string | null;
@@ -1122,6 +1149,8 @@ interface PM {
   rentAttempt: string | null;
   advisoryKind: string | null; advisory: boolean; lateHint: boolean; autoReplayUsed: boolean;
   retryAfterS: number | null; retryArmedAt: number; reconfirm: boolean; notice: string | null; failure: Failure | null;
+  /** A reserve's automatic renewal choice as sent (or kept, for a recovered request); null: none. */
+  renew: MarketRenew | null;
 }
 
 /** `proven`: core itself decided this answer is a definite pre-commit refusal (the 500 PRICING_INVALID of a fresh rent
@@ -1144,6 +1173,9 @@ function failureOf(err: unknown, proven = false): Failure {
     }
   }
   if (e && e.code === 'INVALID_DURATION') f.availableDays = M.readAvailableDays(d);
+  // Asked for auto-renew without confirming a renewal price that differs from the first payment: nothing was charged,
+  // and the drawer shows the price for the person to confirm (a new intent, under a new key).
+  if (e && e.code === 'AUTO_RENEW_CONFIRMATION_REQUIRED') f.renewCents = isCount(d.auto_renew_price_cents) ? d.auto_renew_price_cents : null;
   return f;
 }
 
@@ -1177,7 +1209,7 @@ export function createPurchase(row: MarketRow, days: string, o: PurchaseOptions 
     state: 'idle', mode: null, op: 0, rail: row.kind === 'stock' ? 'rent' : 'reserve', days, ceiling: null, idemKey: null, own: null,
     attemptAt: null, receipt: null, replayed: false, err: null, entry: null, rentAttempt: null, advisoryKind: null, advisory: false, lateHint: false,
     autoReplayUsed: false, retryAfterS: null, retryArmedAt: 0, reconfirm: false,
-    notice: dialogOwn && dialogOwn.live() ? null : 'accountChanged', failure: null,
+    notice: dialogOwn && dialogOwn.live() ? null : 'accountChanged', failure: null, renew: null,
   };
   let disposed = false;
   let retryAdmitting = false; // a manual Retry waiting on its admission under the pending lock
@@ -1197,6 +1229,8 @@ export function createPurchase(row: MarketRow, days: string, o: PurchaseOptions 
   const rec = o.recover;
   if (rec && pm.rail === 'reserve' && dialogOwn && dialogOwn.live() && rec.user_id === dialogOwn.owner && rec.offer_id === rowId && rec.days === String(days)) {
     pm.state = 'indeterminate'; pm.mode = 'replay'; pm.idemKey = rec.key; pm.ceiling = rec.ceiling; pm.own = dialogOwn;
+    // The kept request's own renewal choice: a resend carries exactly what was sent.
+    pm.renew = rec.auto_renew ? { maxCents: rec.auto_renew_max ?? null } : null;
     pm.attemptAt = new Date(rec.at).toISOString();
     const until = marketRetryUntilFor(rec.key);
     if (until !== undefined && until > Date.now()) { pm.retryAfterS = Math.ceil((until - Date.now()) / 1000); pm.retryArmedAt = Date.now(); }
@@ -1263,6 +1297,7 @@ export function createPurchase(row: MarketRow, days: string, o: PurchaseOptions 
     if (pm.rail === 'rent' && rentHeld(dialogOwn.owner, rowId) && !c.rentAgainAnyway) { pm.notice = 'unresolvedRent'; changed(); return { ok: false, reason: 'unresolved' }; }
     pm.notice = null;
     pm.ceiling = ceiling;
+    pm.renew = pm.rail === 'reserve' && o.renew ? { maxCents: o.renew.maxCents } : null;
     pm.own = dialogOwn; // before apply: a rent's hold is written at posting, under this owner
     admittingRent = pm.rail === 'rent';
     try { apply('confirm'); } finally { admittingRent = false; }
@@ -1357,7 +1392,7 @@ export function createPurchase(row: MarketRow, days: string, o: PurchaseOptions 
       // send and drop the key before this tab's answer, and an admission waiting behind it must still see a hold.
       // This admission releases it itself, in its answer, only by sending or dropping its
       // own proved key; meanwhile the kept key holds the offer anyway, so the hold refuses nothing new.
-      const k = persistNewKey(owner, row, rowId as string, pm.days, ceiling, (key) => {
+      const k = persistNewKey(owner, row, rowId as string, pm.days, ceiling, pm.renew, (key) => {
         saved = true;
         reserveUnknown.set(ruId(owner, rowId as string, heldDays), { since: heldSince, key });
       });
@@ -1415,7 +1450,7 @@ export function createPurchase(row: MarketRow, days: string, o: PurchaseOptions 
       ? viaOwner(pm.own, rentRoute, { ...common, params: { id }, body: { rental_days: parseInt(pm.days, 10), max_charge_cents: pm.ceiling as number } })
       : marketFlightAdd(owner, key, flight as string).then((ok) => {
         flown = ok;
-        return viaOwner(pm.own, reserveRoute, { ...common, still: ok ? marketSendGate(owner, key, flight as string) : () => false, params: { id }, body: { days: parseInt(pm.days, 10), max_charge_cents: pm.ceiling as number, idempotency_key: key } });
+        return viaOwner(pm.own, reserveRoute, { ...common, still: ok ? marketSendGate(owner, key, flight as string) : () => false, params: { id }, body: { days: parseInt(pm.days, 10), max_charge_cents: pm.ceiling as number, idempotency_key: key, ...renewBody(pm.renew) } });
       });
     if (flight) posting.then(() => marketFlightDone(key, flight), (err: unknown) => { if (flightEnded(err)) marketFlightDone(key, flight); });
     withDeadline(posting, budgets.postingMs, lateSettlement, fence).then((resp) => {
@@ -1576,7 +1611,7 @@ export function createPurchase(row: MarketRow, days: string, o: PurchaseOptions 
       // The kept request must still be the one confirmed: another tab may have settled, dropped or replaced it
       // while this admission waited. Gone or changed sends nothing.
       const kept = list.find((e) => e.key === key);
-      if (!kept || !openMk(kept) || !sameMk(kept, owner, rowId as string, pm.days, ceiling)) return false;
+      if (!kept || !openMk(kept) || !sameMk(kept, owner, rowId as string, pm.days, ceiling, pm.renew)) return false;
       // An admission is not a send: the send point checks the kept request again (marketSendGate), however late.
       return !(kept.retry_until !== undefined && kept.retry_until > Date.now());
     }, false).then((ok) => {
@@ -2691,8 +2726,9 @@ export function topUpHeldFor(ctx: Ctx | null | undefined): TopUpHeld | null {
 }
 /** Remove all local data (local-wipe.ts) wipes every account's records in this browser, so it runs only while no
  *  payment's outcome is open here. 'settled': every stored payment list (buy and pay, upgrade, Market, rent, top-up)
- *  is absent or an empty list, no checkout return or resume marker is kept (top-up return, buy and Market resume),
- *  and this tab's memory holds no rent or top-up hold or send. 'held': any of them holds something, for any account.
+ *  is absent or an empty list (the Market's may hold tombstones only), no checkout return or resume marker is kept
+ *  (top-up return, buy and Market resume), and this tab's memory holds no rent, reserve or top-up hold or send.
+ *  'held': any of them holds something, for any account.
  *  'unreadable': a list or marker could not be read, or is not a list where one is stored (never taken for empty).
  *  Read only. */
 export function paymentsSettled(): 'settled' | 'held' | 'unreadable' {
@@ -2703,7 +2739,9 @@ export function paymentsSettled(): 'settled' | 'held' | 'unreadable' {
       if (raw === null) continue;
       const v: unknown = JSON.parse(raw);
       if (!Array.isArray(v)) return 'unreadable';
-      if (v.length) heldAny = true;
+      // A Market tombstone (Start a new purchase, kept up to 24 h) holds nothing: no tab sends it and no view offers
+      // it. Every other row, one this tab cannot read included, holds.
+      if (k === MKT_PENDING ? v.some((e) => !validMk(e) || openMk(e)) : v.length) heldAny = true;
     } catch {
       return 'unreadable';
     }
@@ -2715,7 +2753,7 @@ export function paymentsSettled(): 'settled' | 'held' | 'unreadable' {
       return 'unreadable';
     }
   }
-  if (rentMarks.size || rentQueued.size || topUpPending.size || topUpSending.size) heldAny = true;
+  if (rentMarks.size || rentQueued.size || topUpPending.size || topUpSending.size || reserveUnknown.size) heldAny = true;
   return heldAny ? 'held' : 'settled';
 }
 const topUpListeners = new Set<() => void>();

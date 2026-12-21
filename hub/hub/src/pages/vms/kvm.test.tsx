@@ -215,6 +215,19 @@ describe('KVM on computers', () => {
     expect(screen.queryByText(strings['host.title'])).toBeNull();
   });
 
+  it('a computer being copied or claimed reads as starting, as on the Computers page, not as needing a look', async () => {
+    changeKvmComputer(fixtureWorld.computer('cedar').id, { status: 'copying' });
+    changeKvmComputer(fixtureWorld.computer('granite').id, { status: 'claiming' });
+    await renderPage(page, { state: 'kvm-tab', path: '/vms?view=kvm', realm: 'all' });
+    const table = await screen.findByRole('table', { name: strings['kvm.tab.label'] }, WAIT);
+    await within(table).findByText('cedar', undefined, WAIT);
+    for (const name of ['cedar', 'granite']) {
+      const row = within(table).getByText(name).closest('tr') as HTMLElement;
+      expect(within(row).getByText(strings['kvm.status.starting'])).toBeInTheDocument();
+      expect(within(row).queryByText(strings['kvm.status.other'])).toBeNull();
+    }
+  });
+
   it("a row's Turn on KVM runs the flow for that computer: a stopped one changes at once", async () => {
     await renderPage(page, { state: 'kvm-tab', path: '/vms?view=kvm' });
     const table = await screen.findByRole('table', { name: strings['kvm.tab.label'] }, WAIT);

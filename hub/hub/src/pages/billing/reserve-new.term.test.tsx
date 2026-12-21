@@ -19,9 +19,11 @@ test('the button opens its confirm, and the confirm starts the new purchase with
   await t.settle();
   t.mockInput.pressEnter();
   const open = await t.settle();
-  // The danger confirm is up: its title, and what a second purchase can do.
+  // The danger confirm is up: its title, and what a second purchase can do. The words are the page's own until the
+  // terminal App has installed its terminal wording (src/term/app/termWords.json), which stays installed for the rest
+  // of the test process: run after a page test, this confirm reads "could charge you twice" instead.
   expect(open).toContain('Start a new purchase?');
-  expect(open.replace(/\s+/g, ' ')).toContain('pay twice');
+  expect(open.replace(/\s+/g, ' ')).toMatch(/pay twice|charge you twice/);
   expect(started).toEqual([]);
   t.renderer.destroy();
 });

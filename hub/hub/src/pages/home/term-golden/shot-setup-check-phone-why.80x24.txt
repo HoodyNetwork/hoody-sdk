@@ -9,16 +9,16 @@
  ⇗ A short check in a browser is needed to claim your free server. Open       █
  the Hub in a browser and sign in.                                            █
  [c Copy link] [r QR code]                                                    █
- https://hub.example.test/auth/home?realm=all#/home?setup=1                   █
+ https://hub.example.test/auth/home?realm=all#/home?setup=1
 
  ▾ Why do we ask this?
    This helps prevent bulk sign-ups for free servers. No phone
    number needed.
    Learn more
- ─────────────────────────────────────────────────────────────────────────────
- Your own computers in the cloud, each with an                        [× Hide]
- AI agent. Reach them from anywhere.
 
- ⇗ Open the web Hub to take the tour.  [c Copy link] [r QR code]
- https://hub.example.test/auth/home?realm=all#/onboarding
+ Choose a shared plan to get started, or rent a whole server with bare
+ metal.
+ [View shared plans] [Bare metal] [Add funds]
+ Adding funds tops up your wallet. Choose a server separately.
+ ─────────────────────────────────────────────────────────────────────────────
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -34,6 +34,8 @@ function samples(): string[] {
         // checkoutFor's ticket shapes: a plan buy and both item kinds (rent, reserve), with check.
         ...['buy', 'rent', 'reserve'].map((kind) => [{ kind, item: 'i', sub: 's', days: 3 }, { check: true }]),
         [{ kind: 'pay', item: null, sub: 's', days: null }, { check: true, held: '0123456789abcdef' }],
+        // documents' shape: one document opened.
+        [{ doc: 'dc0000000000000000000001' }],
       ] as unknown[][]) {
         try {
           const r = (v as (...a: unknown[]) => unknown)(...args);
@@ -66,5 +68,11 @@ describe('billing links', () => {
   it('plansFor marks one plan, and an empty plan is the plain plans section', () => {
     expect(links.plansFor('fam-pro')).toBe('/billing?view=plans&plan=fam-pro');
     expect(links.plansFor('')).toBe(links.plans);
+  });
+
+  it('documents opens the Documents view, and one document by its id (a key the page reads)', () => {
+    expect(links.documents()).toBe('/billing?view=documents');
+    expect(links.documents({ doc: 'dc0000000000000000000001' })).toBe('/billing?view=documents&docsel=dc0000000000000000000001');
+    expect(reads('docsel')).toBe(true);
   });
 });

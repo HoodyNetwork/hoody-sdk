@@ -64,20 +64,8 @@ function SharedAccessNotice() {
   return (
     <SettingsPage
       header={{ title: t('title'), subtitle: t('subtitle') }}
-      sections={[{ id: 'access', title: t('token.section'), content: <NoAccessState title={t('token.title')} body={t('token.body')} action={<SignOutAction />} /> }]}
+      sections={[{ id: 'access', title: t('token.section'), content: <NoAccessState title={t('token.title')} body={t('token.body')} signOut /> }]}
     />
-  );
-}
-
-/** The way out of a shared-access session: the shell's own Sign out, or nothing when the shell has none (as Vault's). */
-function SignOutAction() {
-  const t = useStrings(strings);
-  const { signOut } = useShellData();
-  if (!signOut) return null;
-  return (
-    <Button icon="logout" onPress={signOut}>
-      {t('token.signOut')}
-    </Button>
   );
 }
 

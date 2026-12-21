@@ -37,6 +37,12 @@ const CHOOSER_ANTHROPIC: readonly ActStep[] = [
 ];
 
 export default [
+  { name: 'buyer', state: 'buyer', realm: 'all', computer: false, path: '/models' },
+  { name: 'buyer-new', state: 'buyer', realm: 'all', computer: false, path: '/new' },
+  { name: 'eligible-new', state: 'eligible', realm: 'all', computer: false, path: '/new' },
+  { name: 'availability-unread-new', state: 'availabilityUnread', realm: 'all', computer: false, path: '/new' },
+  { name: 'eligible', state: 'eligible', realm: 'all', computer: false, path: '/models' },
+  { name: 'availability-unread', state: 'availabilityUnread', realm: 'all', computer: false, path: '/models' },
   { name: 'default', path: '/models' },
   { name: 'empty', state: 'empty', path: '/models' },
   { name: 'loading', state: 'loading', path: '/models' },

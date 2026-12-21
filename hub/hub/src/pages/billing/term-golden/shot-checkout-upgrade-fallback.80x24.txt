@@ -3,12 +3,13 @@
  ──────────────────────────────────────────────────────────────────────────────
                                                                               █
    ↑ New plan                                                    Charged now  █
-   Upgrade n12 to Pro                                            $17.20       █
+   Upgrade Swift Otter to Pro                                    $17.20       █
    Plan rate · $25.00 / month                                                 █
    This plan doesn't offer yearly billing. Your current rate runs until Nov   █
    22, 2026; after that it renews monthly ($59.00 at today's rate).           █
-   n12 stops, changes and starts again. That takes a few minutes.             █
-   Upgrades can't be undone: n12 can't move back to a smaller plan later.     █
+   Swift Otter stops, changes and starts again. That takes a few minutes.     █
+   Upgrades can't be undone: Swift Otter can't move back to a smaller plan    █
+   later.                                                                     █
                                                                               █
                                                                               █
  Charged now                                                            $17.20█
@@ -16,9 +17,8 @@
                                                                               █
  ▸ What you get                                                               █
                                                                               █
- This pays the difference until Nov 22, 2026. Then $59.00 a month from your   █
- wallet.                                                                      █
- n12 stays in Singapore. A server's location can't be changed.
-
+ This pays the difference until Nov 22, 2026. Then $59.00 a month from your
+ wallet.
+ Swift Otter stays in Singapore. A server's location can't be changed.
  ──────────────────────────────────────────────────────────────────────────────
  Tick the box to agree to the terms first.          [Cancel]   Upgrade and pay

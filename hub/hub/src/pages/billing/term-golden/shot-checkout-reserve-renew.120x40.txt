@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Reserve a server                                                                     [× Close]
+ Computers             │ 1 Review │ 2 Confirm
+ Files                 │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Bots                  │
+ Email               3 │
+ Domains               │   Your purchase                                                                First payment
+ Board                 │   Singapore M for 30 days                                                      $39.00
+ Demo                  │   Singapore, SG
+ Vault                 │   This adds a new server. Your free server Vivid Hawk stays as it is.
+                       │
+On atlas ▾             │
+ Programs              │ Rental                                                                                  $35.00
+ Schedules             │ One-time setup fee                                                                       $4.00
+ Scripts               │ Total first payment                                                                     $39.00
+ Logs                  │ Wallet balance                                                                          $42.50
+ Tunnels               │
+ Notes                 │ This charges at most $39.00. If the price goes up, you are asked again.
+ AI                    │ If a pre-order cannot be delivered, Hoody may return the payment as Hoody wallet credit while
+ VMs                   │ the reservation is still pending.
+                       │
+                       │ [x] Renew automatically from my wallet
+                       │     Renews at $35.00 every 30 days after the first term, from your wallet. We never charge
+                       │     your card, so add funds before each renewal.
+                       │
+                       │ [ ] I understand this purchase is not eligible for a customer-requested refund, and I agree to
+Account                │     the Terms of Service and Privacy Policy.
+▌Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │ Tick the box to agree to the terms first.                          [Cancel]   Confirm and pay
+ Page shortcuts paused

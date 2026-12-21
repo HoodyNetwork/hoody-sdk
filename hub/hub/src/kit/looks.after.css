@@ -1,0 +1,72 @@
+/* The conditions of kit/tokens.css, set again over every look (shell/looks.ts, kit/themes/<name>.css).
+   A look's rules (:root[data-hx-look="<name>"], with [data-hx-theme="dark"]) outrank tokens.css's :root rules under a
+   coarse pointer, a phone-width window, reduced motion and performance mode, so a look that sets one of those tokens
+   (its row height, its shadows, its motion) would undo the condition. Loaded after every look (app/main.tsx,
+   standalone/entry.tsx), these copies outrank them again: the same declarations as tokens.css, on html carrying a look
+   (and, for the media copies, the theme attribute, which fouc.js and prefs.ts always set). The default look sets no
+   attribute, so nothing here applies to it. A look's highlight rules may not set these tokens (they would outrank the
+   copies). app/conformance.looks.test.ts keeps every block equal to its tokens.css original. */
+
+@media (pointer: coarse) {
+  :root[data-hx-look][data-hx-theme] { --ctl-h: 44px; --row-h: 48px; --row-h-dense: 44px; --row-h-2line: 64px; --row-h-2line-dense: 64px; --icon-hit: 44px; --tabs-h: 44px; --touch-min: 44px; --touch-gap: 8px; --card-level-rows: 8; --pop-row-h: 44px; }
+}
+
+@media (pointer: coarse) {
+  :root[data-hx-look][data-hx-theme] { --tb-ctl-h-default: 44px; }
+}
+
+@media (width < 600px) {
+  :root[data-hx-look][data-hx-theme] {
+    --tabs-h: 44px;
+    --topbar-h: 48px;
+    --t-title: 650 22px/28px var(--font-head);
+    --t-display: 650 28px/32px var(--font-head);
+    --pad-card-y: var(--sp-3);
+    --pad-drawer: var(--sp-4);
+    --tabs-gap: var(--sp-5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-hx-look][data-hx-theme] {
+    --dur-0: 0ms;
+    --dur-1: 0ms;
+    --dur-2: 0ms;
+    --dur-3: 0ms;
+    --dur-4: 0ms;
+    --dur-press: 0ms;
+    --dur-hover: 0ms;
+    --dur-enter: 0ms;
+    --dur-exit: 0ms;
+    --dur-loop: 0ms;
+    --dur-pulse: 0ms;
+    --dur-blink: 0ms;
+    --dur-tour-topic: 0ms;
+    --dur-tour-stripe: 0ms;
+  }
+}
+
+:root[data-hx-look][data-hx-perf="on"] {
+  --sh-feature-top: 0 0 #0000;
+  --sh-feature-plate: 0 0 #0000;
+  --sh-2: 0 0 #0000;
+  --sh-pop: 0 0 #0000;
+  --sh-drawer: 0 0 #0000;
+  --sh-tog: 0 0 #0000;
+  --sh-control: 0 0 #0000;
+  --sh-surface: 0 0 #0000;
+  --dur-0: 0ms;
+  --dur-1: 0ms;
+  --dur-2: 0ms;
+  --dur-3: 0ms;
+  --dur-4: 0ms;
+  --dur-press: 0ms;
+  --dur-hover: 0ms;
+  --dur-enter: 0ms;
+  --dur-exit: 0ms;
+  --dur-loop: 0ms;
+  --dur-pulse: 0ms;
+  --dur-blink: 0ms;
+  --dur-tour-topic: 0ms;
+  --dur-tour-stripe: 0ms;
+}

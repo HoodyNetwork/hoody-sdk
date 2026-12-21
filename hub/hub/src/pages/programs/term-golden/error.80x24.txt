@@ -3,9 +3,9 @@
  On atlas
   Running programs   Apps   Ports & aliases
  ━━━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────────
- ✗ This didn't load
-   Couldn't read the programs on atlas.
-   [Try again]
+ !  Couldn't read the programs on atlas.                     Try again  Details
+    The server had a problem. Try again in a moment.
+
 
 
 

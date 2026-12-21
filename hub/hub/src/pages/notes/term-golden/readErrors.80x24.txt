@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Notes                                      [Use with your agent]   + New note
+ The notes on your computers. Everyone who opens Notes on a computer
+ shares the same notes.
+ !  ▸ 1 computer didn’t answer in time. 3 computers have  Retry failed requests
+      an unavailable service.
+ / Search               Filters ▾                   [↻ Refresh]  View options ▾
+
+ ✗ Notes
+   Notes couldn't be read on 4 computers.
+   ▸ Details
+
+
+
+
+
+
+
+
+
+
+
+
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

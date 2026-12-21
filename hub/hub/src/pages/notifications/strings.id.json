@@ -1,7 +1,6 @@
 {
   "token.title": "Notifikasi tersimpan di akun",
   "token.body": "Masuk dengan akun Anda untuk membuka notifikasi. Notifikasi tidak tersedia jika Anda menggunakan kunci akses.",
-  "token.signOut": "Keluar",
   "lead": "Pesan tentang akun Anda: komputer, sewa, login, dan kunci.",
   "which": "Pilih notifikasi",
   "unread": "Belum dibaca",
@@ -279,7 +278,7 @@
   "action.computers": "Buka Komputer",
   "action.projects": "Buka Proyek",
   "action.servers": "Buka Server",
-  "action.setup": "Lanjutkan penyiapan",
+  "action.viewStatus": "Lihat status",
   "action.reservations": "Lihat reservasi",
   "action.subscriptions": "Buka Penagihan",
   "action.wallet": "Buka dompet",

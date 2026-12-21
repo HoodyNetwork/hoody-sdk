@@ -1,7 +1,8 @@
 // Account and Notifications words a terminal cannot keep from the web.
 // - After a password change every session is ended. On the web the way on is "Sign in again" (the page reloads to the
 //   sign-in page). A terminal Hub has no sign-in page to reload to: the same action leaves the Hub, and the next start
-//   signs in. It carries the name the terminal already uses for that action (token.signOut).
+//   signs in. It carries the name the terminal already uses for that action (the kit's
+//   recipe.noAccess.leave, the Leave button of every no-access state).
 // - The web shows the unread count on a bell. A terminal has no bell: the count is beside Notifications in the
 //   sidebar.
 // - The local-data check names this device, as the rest of that dialog does.
@@ -25,7 +26,7 @@ const webOf = (name: string) => JSON.parse(readFileSync(path.resolve(import.meta
 
 test('after a password change the way on is the terminal\'s own leave action, by one name', () => {
   const web = webOf(ACCOUNT), term = TERM_WORDS[ACCOUNT]!;
-  const leave = term['token.signOut'];
+  const leave = kitStates['recipe.noAccess.leave'];
   expect(leave).toBe('Leave the Hub');
   for (const key of ['pw.signIn', 'pw.signInAgain']) {
     expect({ key, web: web[key] }).toEqual({ key, web: 'Sign in again' });

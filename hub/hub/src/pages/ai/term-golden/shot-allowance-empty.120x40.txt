@@ -6,35 +6,35 @@
  Email                 │  ‹ 2   Claude Code   Antigravity   Hoody AI allowance   Spending   Advanced   Questions
  Domains               │  ─────────────────────────────────━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────
  Board                 │  ── Hoody AI allowance ───────────────────────────────────────────────────────────────────
- Demo                  │  Each server you own has its own free AI allowance, shared by every
+ Demo                  │  Each server you own has its own Hoody AI allowance, shared by every
  Vault                 │  computer on it.
                        │
 On this computer       │  Your servers
- Programs              │  · No server yet
- Schedules             │    You don't own a server yet, so there is no
- Scripts               │    allowance to show. A server plan comes with its
- Logs                  │    own free AI.
- Tunnels               │    [See server plans]
- Notes                 │
-▌AI                    │  AI credit
- VMs                   │  Not available yet. AI credit is planned; for more AI today, take a bigger server plan.
-                       │  See server plans
+ Programs              │  · No server allowance to show yet.
+ Schedules             │    AI allowance is shown for each server you own.
+ Scripts               │  [See server plans]
+ Logs                  │
+ Tunnels               │  AI credit
+ Notes                 │  Credit unavailable
+▌AI                    │  Paid AI uses your AI credit. Adding funds tops up your wallet separately.
+ VMs                   │
                        │
-                       │
-                       │  ── Spending ─────────────────────────────────────────────────────────────────────────────▄
-                       │  What each model has cost, as this computer recorded it.                                  █
-                       │  (•) 7 days  ( ) 30 days  ( ) All time                                                    █
-Account                │  Recorded total No cost recorded. Your provider's own bill is the final word. · Credit    █
- Plans & Billing       │  unavailable                                                                              █
+                       │  ── Spending ─────────────────────────────────────────────────────────────────────────────
+                       │  What each model has cost, as this computer recorded it.
+                       │  (•) 7 days  ( ) 30 days  ( ) All time
+                       │  Recorded total No cost recorded. Your provider's own bill is the final word. · Credit    █
+                       │  unavailable                                                                              █
+Account                │                                                                                           █
+ Plans & Billing       │  · No AI calls recorded in this period.                                                   █
  Referrals             │                                                                                           █
- Keys and tokens       │  · No AI calls recorded in this period.                                                   █
- API                   │                                                                                           █
- Notifications         │                                                                                           █
- Account               │  ── Advanced ─────────────────────────────────────────────────────────────────────────────█
-                       │  ▸ Show advanced                                                                          ▀
+ Keys and tokens       │                                                                                           █
+ API                   │  ── Advanced ─────────────────────────────────────────────────────────────────────────────█
+ Notifications         │  ▸ Show advanced                                                                          █
+ Account               │                                                                                           █
+                       │                                                                                           █
  + Rent servers        │
- Guide                 │
- Support               │
-                       │  Questions
-hub.example.test       │  ▸ What changes when I pick a default model?
+ Guide                 │  Questions
+ Support               │  ▸ What changes when I pick a default model?
+                       │  ▸ Where is my key kept, and can I see it again?
+hub.example.test       │  ▸ Can I use my own Claude plan?
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

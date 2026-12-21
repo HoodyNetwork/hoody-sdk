@@ -4,7 +4,6 @@ import {
   ActionCards,
   AnatomySection,
   EmptyState,
-  ErrorState,
   Link,
   PageLinkTo,
   RowNote,
@@ -57,7 +56,7 @@ interface SectionProps {
   lede?: string;
   /** The section's own links, in its head: the page it is about, its docs. */
   actions?: SectionActions;
-  /** Optional AnatomySection data state (loading / notHere / ready). */
+  /** Optional AnatomySection data state (loading / notHere / readFailed / ready). */
   state?: SectionState;
   /** One closing line under the body. */
   note?: string;
@@ -136,13 +135,15 @@ export function ConnectSection({ facts, door, onDoor }: DoorsProps) {
   );
 }
 
-export function LinksSection({ facts, failed, onRetry }: { facts: GuideFacts | undefined; failed: boolean; onRetry: () => void }) {
+export function LinksSection({ facts, error, onRetry }: { facts: GuideFacts | undefined; error: unknown; onRetry: () => void }) {
+  const failed = Boolean(error);
   const t = useStrings(strings);
   const c = facts?.computer;
   const rows = facts && c ? LINKS.map(([key, slug, instance, , open]) => ({ key, open, url: kitUrl(facts, slug, instance) })).filter((r) => r.url !== '') : [];
   const shown = !failed && Boolean(facts) && Boolean(c) && rows.length > 0;
+  // The computer list could not be read: the section's read-failure state (the kit's one notice where the body goes).
   const state: SectionState | undefined = failed
-    ? undefined
+    ? { kind: 'readFailed', failures: [{ id: 'inventory', inventory: true, context: t('links.needsList'), error, retry: onRetry }] }
     : !facts
       ? { kind: 'loading', rows: 4 }
       : !c
@@ -155,9 +156,7 @@ export function LinksSection({ facts, failed, onRetry }: { facts: GuideFacts | u
   const web = hostEnv().browserPage === true;
   return (
     <Section id="links" title={t('links.title')} lede={lede} state={state}>
-      {failed ? (
-        <ErrorState size="compact" title={t('links.error')} onRetry={onRetry} />
-      ) : c ? (
+      {!failed && c ? (
         web ? (
           <ul className={s.list}>
             {rows.map((r) => (

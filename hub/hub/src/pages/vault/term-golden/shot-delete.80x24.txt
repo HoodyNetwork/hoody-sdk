@@ -21,4 +21,4 @@
  ▸ How is the value read, and what about encrypted values?
 
 
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

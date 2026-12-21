@@ -8,9 +8,17 @@ import strings from '../strings.en.json';
 import type { T } from './Bits';
 
 /** What the resend may cost, as one sentence: a purchase's ceiling, or a top-up's payment page. */
-export function resendSentence(t: T, what: { maxCents: number | null; place?: string | null } | { topUpAmount: string | null }): string {
+export function resendSentence(
+  t: T,
+  what: { maxCents: number | null; place?: string | null; renew?: { maxCents: number | null } | null } | { topUpAmount: string | null },
+): string {
   if ('topUpAmount' in what)
     return what.topUpAmount ? t('co.resendTopUpHint', { amount: usd(what.topUpAmount) }) : t('co.resendTopUpHintNoAmount');
+  // A kept reservation that asked for auto-renew asks again: its own sentence names that too, with the renewal price.
+  if (what.renew && what.maxCents != null)
+    return what.renew.maxCents != null
+      ? t('co.resendHintRenew', { max: cents(what.maxCents), price: cents(what.renew.maxCents) })
+      : t('co.resendHintRenewNoPrice', { max: cents(what.maxCents) });
   // A kept plan purchase that named a location is sent again for that same location: the sentence says where.
   if (what.place) return what.maxCents != null ? t('co.resendHintIn', { max: cents(what.maxCents), place: what.place }) : t('co.resendHintInNoMax', { place: what.place });
   return what.maxCents != null ? t('co.resendHint', { max: cents(what.maxCents) }) : t('co.resendHintNoMax');

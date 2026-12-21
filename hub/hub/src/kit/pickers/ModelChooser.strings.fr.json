@@ -135,7 +135,7 @@
   "leave.unsaved": "Les modifications non enregistrées dans {{sections}} seront perdues. Enregistrez-les d’abord ou quittez sans les conserver.",
   "leave.stay": "Rester",
   "leave.go": "Quitter",
-  "mc.account.switchTitle": "Utiliser ChatGPT sur {{computer}} ?",
+  "mc.account.switchTitle": "Utiliser ChatGPT sur {{computer}} ?",
   "mc.account.chatgpt": "Utiliser votre compte ChatGPT",
   "mc.via.chatgpt": "Connexion à ChatGPT",
   "mc.account.unavailable": "Indisponible pour l’agent de cet ordinateur",

@@ -1,7 +1,6 @@
 {
   "token.title": "通知保存在账号中",
   "token.body": "使用账号登录后可以查看通知。使用访问密钥无法查看。",
-  "token.signOut": "退出登录",
   "lead": "关于账号的消息，涉及电脑、租用、登录和密钥。",
   "which": "通知筛选",
   "unread": "未读",
@@ -279,7 +278,7 @@
   "action.computers": "打开电脑页",
   "action.projects": "打开项目页",
   "action.servers": "打开服务器页",
-  "action.setup": "继续设置",
+  "action.viewStatus": "查看状态",
   "action.reservations": "查看预订",
   "action.subscriptions": "打开方案与账单",
   "action.wallet": "打开钱包",

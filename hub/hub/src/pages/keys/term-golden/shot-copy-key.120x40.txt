@@ -37,4 +37,4 @@ Account                │
  Support             2 │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                          [Cancel]   Make copy
- Typing · Esc leaves the field · Ctrl+K commands
+ Typing · page shortcuts paused

@@ -54,6 +54,7 @@ export default [
   { name: 'detail-code-conflict', state: 'conflict', path: `${sel}&tab=code`, act: [{ click: 'role=button[name=/Preview/] >> nth=0' }, { click: 'role=button[name="Restore this version"]' }] },
   { name: 'detail-test', path: `${orders}&tab=test` },
   { name: 'detail-test-fails', state: 'testFails', path: `${orders}&tab=test`, act: [{ click: 'Send' }] },
+  { name: 'detail-test-pending', state: 'testPending', path: `${orders}&tab=test`, act: [{ click: 'Send' }] },
   { name: 'detail-test-answer', path: `${orders}&tab=test`, act: [{ click: 'Send' }, { waitFor: 'role=button[name="Show body"]' }] },
   { name: 'detail-test-body', path: `${orders}&tab=test`, act: [{ click: 'Send' }, { click: 'Show body' }, { waitFor: 'role=button[name="Hide body"]' }] },
   { name: 'detail-settings', path: `${orders}&tab=settings`, extra: ['1350-light', '1350-dark', '768-dark', '390-dark'] },

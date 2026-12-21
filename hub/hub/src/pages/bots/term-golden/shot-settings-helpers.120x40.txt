@@ -37,4 +37,4 @@ Account                │                             │   available.
  Support             2 │                             │   ── Hoody model settings ───────────────────────────────────
                        │                             │
 hub.example.test       │                             │   Model from the AI page          [Open the AI page ›]
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

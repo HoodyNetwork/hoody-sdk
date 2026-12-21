@@ -139,6 +139,7 @@ describe('tunnels: read failures never render as empty', () => {
   it('401/403: Not allowed, with the way to the access settings', async () => {
     await renderPage(page, { state: 'forbidden' });
     expect(await screen.findByText(strings['st.title.forbidden'])).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Details' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: strings['st.openAccess'] })).toBeInTheDocument();
     expect(screen.queryByText(strings['st.idle'])).toBeNull();
   });
@@ -148,7 +149,7 @@ describe('tunnels: read failures never render as empty', () => {
     const tb = await table();
     expect(await within(tb).findByText('127.0.0.2:5432')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Refresh' }));
-    expect(await screen.findByText(/^Could not read this computer's tunnels\. Showing what was read/)).toBeInTheDocument();
+    expect(await screen.findByText(/^Showing what was read/)).toBeInTheDocument();
     expect(within(await table()).getByText('127.0.0.2:5432')).toBeInTheDocument();
     expect(screen.queryByText(strings['st.idle'])).toBeNull();
   });
@@ -164,7 +165,7 @@ describe('tunnels: a refresh that fails keeps the last complete read', () => {
     const tb = await table();
     expect(await within(tb).findByText('127.0.0.2:5432')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Refresh' }));
-    expect(await screen.findByText(/^Could not read this computer's tunnels\. Showing what was read/)).toBeInTheDocument();
+    expect(await screen.findByText(/^Showing what was read/)).toBeInTheDocument();
     expect(within(await table()).getByText('127.0.0.2:5432')).toBeInTheDocument();
     expect(screen.queryByText(strings['st.idle'])).toBeNull();
   });
@@ -185,7 +186,7 @@ describe('tunnels: a refresh that fails keeps the last complete read', () => {
     await act(async () => {
       vi.advanceTimersByTime(15_000);
     });
-    expect(await screen.findByText(/^Could not read this computer's tunnels\. Showing what was read/)).toBeInTheDocument();
+    expect(await screen.findByText(/^Showing what was read/)).toBeInTheDocument();
     expect(within(await table()).getByText('127.0.0.2:5432')).toBeInTheDocument();
     expect(screen.queryByText(strings['st.idle'])).toBeNull();
   });
@@ -195,7 +196,7 @@ describe('tunnels: a refresh that fails keeps the last complete read', () => {
     const tb = await table();
     expect(await within(tb).findByText('127.0.0.2:5432')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Refresh' }));
-    expect(await screen.findByText(/^Could not read this computer's tunnels\. Showing what was read/)).toBeInTheDocument();
+    expect(await screen.findByText(/^Showing what was read/)).toBeInTheDocument();
     expect(within(await table()).getByText('127.0.0.2:5432')).toBeInTheDocument();
   });
 
@@ -222,6 +223,7 @@ describe('tunnels: the overview gate beyond running/stopped', () => {
   it('an overview refused by the access settings: Not allowed, with the way to them', async () => {
     const { queryClient } = await renderPage(page, { state: 'daemon-forbidden' });
     expect(await screen.findByText(strings['st.forbiddenDaemon'])).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Details' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: strings['st.openAccess'] })).toBeInTheDocument();
     expect(screen.queryByText(strings['st.daemon'])).toBeNull();
     await settle();

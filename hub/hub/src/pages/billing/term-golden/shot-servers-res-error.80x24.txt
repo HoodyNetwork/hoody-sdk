@@ -1,10 +1,10 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Plans & Billing           ! Wallet $250.00  Low · 1 unpaid server   Add funds
  Open a reservation for delivery details and a receipt.
-  Plans   Bare metal   Wallet & usage
+  Plans   Bare metal   Wallet & usage   Documents
  ────────━━━━━━━━━━━━──────────────────────────────────────────────────────────
- │ ✗ fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)           [Pay now]
- ( ) Rent a server  (•) Your reservations
+ │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)     [Pay now]
+ ( ) Rent a server  (•) Your reservations  Manage servers and renewals
  / Find an order        Filters ▾                                   [↻ Refresh]
 
  ✗ Your reservations

@@ -6,7 +6,7 @@ import type strings from './strings.en.json';
 
 type T = Translate<typeof strings>;
 type Id = 'defaultModel' | 'keyKept' | 'claudeCode' | 'agents' | 'skillTrust' | 'instructionsMemory' | 'autoKinds' | 'workflowRuns' | 'rulesHooks' | 'connections' | 'settle'
-  | 'autoRun' | 'autoCancel' | 'autoUnsure' | 'autoNotSent' | 'loopChange' | 'forkUnconfirmed' | 'strictApprovals';
+  | 'autoRun' | 'autoCancel' | 'autoUnsure' | 'autoNotSent' | 'loopChange' | 'forkUnconfirmed' | 'strictApprovals' | 'workflowUnknown';
 
 export function pageFaq(t: T): { items: FaqItem[]; byId: Record<Id, FaqItem> } {
   const items = [
@@ -28,11 +28,12 @@ export function pageFaq(t: T): { items: FaqItem[]; byId: Record<Id, FaqItem> } {
     { id: 'loopChange', q: t('faq.loopChange.q'), a: t('faq.loopChange.a') },
     { id: 'forkUnconfirmed', q: t('faq.forkUnconfirmed.q'), a: t('faq.forkUnconfirmed.a') },
     { id: 'strictApprovals', q: t('faq.strictApprovals.q'), a: t('faq.strictApprovals.a') },
+    { id: 'workflowUnknown', q: t('faq.workflowUnknown.q'), a: t('faq.workflowUnknown.a') },
   ];
   return {
     items,
     byId: { defaultModel: items[0]!, keyKept: items[1]!, claudeCode: items[2]!, agents: items[3]!, skillTrust: items[4]!, instructionsMemory: items[5]!, autoKinds: items[6]!, workflowRuns: items[7]!, rulesHooks: items[8]!, connections: items[9]!, settle: items[10]!,
-      autoRun: items[11]!, autoCancel: items[12]!, autoUnsure: items[13]!, autoNotSent: items[14]!, loopChange: items[15]!, forkUnconfirmed: items[16]!, strictApprovals: items[17]!,
+      autoRun: items[11]!, autoCancel: items[12]!, autoUnsure: items[13]!, autoNotSent: items[14]!, loopChange: items[15]!, forkUnconfirmed: items[16]!, strictApprovals: items[17]!, workflowUnknown: items[18]!,
     },
   };
 }

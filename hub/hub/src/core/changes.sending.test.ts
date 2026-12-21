@@ -189,6 +189,23 @@ describe('sendingChanges: a stamp that goes stale', () => {
     expect(result.current).toBe(0);
     expect(C.heldChanges('computer.lifecycle', { realm: R1 })).toHaveLength(1);
   });
+  // The store turned corrupt and the stamp's row is among what cannot be read: the stamp still goes stale, so the
+  // change is held (may have gone through), and the re-read is not armed again every 50 ms.
+  it('a corrupt store that lost the stamp\'s row: held at expiry, no 50 ms re-read loop', async () => {
+    vi.useFakeTimers({ now: 10_000 });
+    await out(C.realmScoped('s'));
+    reload();
+    expect(C.sendingChanges('computer.lifecycle', { realm: R1 })).toHaveLength(1);
+    localStorage.setItem(CHANGE_STORE_KEY, JSON.stringify([{ not: 'a record' }]));
+    announce();
+    expect(C.sendingChanges('computer.lifecycle', { realm: R1 })).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(SENDING_STALE_MS + 200);
+    expect(C.sendingChanges('computer.lifecycle', { realm: R1 })).toEqual([]);
+    expect(C.heldChanges('computer.lifecycle', { realm: R1 })).toHaveLength(1);
+    const reads = vi.spyOn(localStorage, 'getItem');
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(reads.mock.calls.filter(([k]) => k === CHANGE_STORE_KEY).length, 'the stale re-read kept firing').toBeLessThan(3);
+  });
 });
 
 describe('sendingChanges: the lock, and what a page gets', () => {

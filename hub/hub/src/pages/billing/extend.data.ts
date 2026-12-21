@@ -21,7 +21,11 @@ export const EXTEND_LOCK = 'billing-extend';
 /** The server rows another page shows from GET /rentals (the computers page's Servers list and server panel): read
  *  again once an extension is proved, so the panel's Paid until, time left and status follow the new end at once. */
 const SERVER_ROWS = sourceReads('computers', ['servers', 'serverFacts']);
+const BILLING_ROWS = sourceReads('billing', ['kinds']);
 const serverRows = { invalidate: () => queryClient.invalidateQueries({ predicate: (q) => SERVER_ROWS(q.queryKey) }) };
+// Keep the wallet's other read of GET /rentals current even when the dialog
+// has been closed or the page changed by the time a held send is proved.
+const billingRows = { invalidate: () => queryClient.invalidateQueries({ predicate: (q) => BILLING_ROWS(q.queryKey) }) };
 /** The server panel's rows read again (its Paid until and status), after any extension that went through. */
 export const serverRowsChanged = (): void => void serverRows.invalidate().catch(() => undefined);
 
@@ -45,7 +49,7 @@ const table: SourceTable = {
       // A 2xx proves the extension only when it names this rental and its new end; anything else may have gone through.
       settles: (raw, v: ExtendVars) => extendDoneOf(raw, v.id) !== null,
       reads: ['extendRentals'],
-      coreReads: [serverRows],
+      coreReads: [serverRows, billingRows],
       lock: EXTEND_LOCK,
       lockKey: (v: ExtendVars) => ({ id: v.id }),
       acrossRealms: true,

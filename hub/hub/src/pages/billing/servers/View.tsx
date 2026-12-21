@@ -1,3 +1,6 @@
+import { FreePlanAvailability } from '@kit';
+import { useFreePlanStatus } from '@core';
+import { availabilityLinks } from '../links';
 import { CatalogueIntro, MachineCard, listingPlace, listingTags } from './parts/Catalogue';
 import shop from '../concept/Showroom.module.css';
 // The Bare metal view of Plans & billing: the servers for rent and pre-order (table, inspector in side mode) and your
@@ -16,12 +19,15 @@ import {
   usePresentation,
   useContainerNarrow,
   useIsPhone,
+  lazyPanel,
+  Link,
   ListDetailPage,
   MarkCell,
   Panel,
   type PageHeaderProps,
   type PageViews,
   Popover,
+  Row,
   RowNote,
   SegmentedControl,
   StatStrip,
@@ -39,12 +45,14 @@ import {
   usePageLink,
   useSearchParam,
   useStrings,
+  type ViewFilter,
 } from '@kit';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { listingRules } from '@core';
+import { capture, listingRules, useCan, useCore, type Ctx } from '@core';
+import { loadServerRequest } from '../../support/links';
 import { links as billing } from '../links';
 import { refusedHere } from '../logic';
-import { useIdentity, useUnknownCheckouts } from '../data';
+import { useIdentity, usePaysForServer, useUnknownCheckouts } from '../data';
 import { HeldServerBands, BannedBand, ReturnBand, UnknownBands } from '../parts/Bands';
 import { HeaderBalance } from '../parts/HeaderBalance';
 import { HeldTopUpSlot } from '../parts/HeldTopUp';
@@ -82,7 +90,7 @@ import { Detail, OrderFooter } from './parts/Detail';
 import { sellsInstant, whyStats } from './parts/Detail.pure';
 import { placeMeta } from './parts/placeMeta';
 import { nameCell } from './parts/NameCell';
-import { OVERVIEW_FIRST } from './parts/overviewOrder';
+import { OVERVIEW_FIRST, REQUEST_SLOT } from './parts/overviewOrder';
 import { modelFloor, widestFloor } from './parts/widestFloor';
 import { ReservationDetail, ReservationFooter } from './parts/ReservationDetail';
 import { reservationPlace, reservationStatus, useReservationView } from './parts/ReservationRows';
@@ -91,6 +99,7 @@ import strings from './strings.en.json';
 import css from './View.module.css';
 
 const col = createColumnHelper<Listing>();
+const ServerRequest = lazyPanel(loadServerRequest, 'ServerRequest');
 
 const FROM = billing.servers();
 const NOT_LISTED_TEXT = listingRules.factText(listingRules.NOT_LISTED);
@@ -121,11 +130,17 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
   const t = useStrings(strings);
   const bt = useStrings(billingStrings);
   const identity = useIdentity();
+  const availability = useFreePlanStatus();
+  const pays = usePaysForServer();
   const unknown = useUnknownCheckouts();
   const go = useGo();
   const billingLink = usePageLink('billing');
   const computersLink = usePageLink('computers');
   const accountLink = usePageLink('account');
+  const supportLink = usePageLink('support');
+  const member = useCan('account');
+  const core = useCore();
+  const [request, setRequest] = useState<{ ctx: Ctx; country: string } | null>(null);
   const toAccount = accountLink ? () => followPageLink(accountLink, go) : null;
   const account = useAccount();
   const list = useListings();
@@ -238,13 +253,11 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
   );
 
   const railFailed = (list.data?.failed.length ?? 0) > 0;
-  const view = useDataView<Listing>({
-    rows: all,
-    columns,
-    getRowId: (l) => l.id,
-    pageSize: 50,
-    search: (l) => searchWords(l, countryName(l.country)),
-    filters: [
+  const places = useMemo(() => countries(all ?? [], countryName), [all]);
+  // Stable between renders (the kit's contract, DataTableView.ts): matches and every chip's counts are worked out again
+  // only when the rows, the words or the rails change.
+  const search = useMemo(() => (l: Listing) => searchWords(l, countryName(l.country)), []);
+  const filters = useMemo<readonly ViewFilter<Listing>[]>(() => [
       ...(!railFailed
         ? [
             {
@@ -263,7 +276,7 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
         id: 'country',
         label: t('filter.country'),
         value: (l) => l.country,
-        options: countries(all ?? [], countryName).map((c) => ({ value: c.code, label: flagged(c.code, c.name) })),
+        options: places.map((c) => ({ value: c.code, label: flagged(c.code, c.name) })),
       },
       { id: 'cores', label: t('filter.cores'), kind: 'range', value: (l) => l.cores, range: { ...CORES_RANGE, format: (n) => t('cores.n', { n }) } },
       { id: 'ram', label: t('filter.ram'), kind: 'range', value: (l) => l.ramGb, range: { ...RAM_RANGE, format: (n) => t('ram.n', { size: formatMemory(n) }) } },
@@ -275,13 +288,19 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
       { id: 'traffic', label: t('filter.traffic'), kind: 'range', value: trafficValue, range: { ...TRAFFIC_RANGE, format: (n) => t('traffic.n', { n }) } },
       { id: 'unlimited', label: t('filter.unlimited'), value: (l) => (l.trafficUnlimited ? 'yes' : 'no'), options: [{ value: 'yes', label: t('filter.unlimited.yes') }] },
       { id: 'price', label: t('filter.budget'), kind: 'range', value: (l) => fromDollars(l) ?? Number.MAX_SAFE_INTEGER, range: { ...PRICE_RANGE, format: (n) => t('price.n', { n }) } },
-    ],
+  ], [t, railFailed, places]);
+  const view = useDataView<Listing>({
+    rows: all,
+    columns,
+    getRowId: (l) => l.id,
+    pageSize: 50,
+    search,
+    filters,
     isLoading: list.isPending,
     error: list.error,
   });
   // Partition controls only. The single view still owns every value, match, URL key and reset.
   const quick = ['price', 'kind', 'cores', 'ram'];
-  const places = useMemo(() => countries(all ?? [], countryName), [all]);
   const country = view.filterValue('country');
   const selectedCountry = country?.kind === 'single' ? country.value : '';
   const showPlaces = separate && places.length > 1 && places.length <= 5 && (!selectedCountry || places.some((place) => place.code === selectedCountry));
@@ -464,10 +483,20 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
   );
   const toolbar = (
     <>
+      {/* A settled new-API answer (or a failed read with no answer), for an account that pays for no server yet. */}
+      {tab === 'listings' && !banned && availability.active && pays === false &&
+        (availability.status ? availability.status.policy !== 'legacy' && !availability.status.holding && !availability.status.offer : availability.failed) &&
+        <FreePlanAvailability compact here="servers" destinations={availabilityLinks} onRefresh={availability.refresh}
+          mode={!availability.status ? 'unknown' : availability.status.next?.kind === 'replacing' ? 'replacing' : availability.status.policy === 'unavailable' ? 'unavailable' : 'choices'} />}
       {tab === 'listings' && !banned ? failedNote : null}
       {tab === 'listings' && !banned && OVERVIEW_FIRST ? overview : null}
       <div className={shop.controls} ref={pane}>
-        <div className={shop.selector}>{lists}</div>
+        {/* The link to your servers sits beside the tab switch (as on Plans), never on a line of its own: on an 80x24
+            terminal a line more pushes listings off the first screen. */}
+        <Row gap={4} wrap>
+          <div className={shop.selector}>{lists}</div>
+          <Link href={billing.subscriptions} variant="nav">{bt('overview.manage')}</Link>
+        </Row>
         {!sortInTable && (tab === 'reservations' ? !separate : !offers) ? listSort : null}
         {tab === 'listings' && !banned && showPlaces && (
           <div className={css.places}>
@@ -498,9 +527,25 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
       {tab === 'reservations' && !banned ? moreNote : null}
     </>
   );
+  // An incomplete read can still offer real rows, but cannot prove the catalogue is empty.
+  const eligible = !!supportLink && member && !!core.account && !core.loggingOut && !core.identity?.banned && !banned &&
+    tab === 'listings' && !selectedId && !!all && !list.error && (!railFailed || all.length > 0);
+  const open = eligible && !!request && request.ctx.account === core.account && request.ctx.gen === core.gen;
+  useEffect(() => {
+    if (request && !open) setRequest(null);
+  }, [open, request]);
+  const share = () => setRequest({ ctx: capture(), country: selectedCountry });
+  const slot = !eligible ? null : !all.length && !view.isFiltered ? 'empty' : REQUEST_SLOT;
+  const prompt = (
+    <Band size="table" live="off" lead={t('request.title')} actions={<Button size="sm" onPress={share}>{t('request.open')}</Button>}>
+      {t('request.hint')}
+    </Band>
+  );
+  const fromNote = bareFrom !== null ? <RowNote>{t('servers.from', { amount: money(bareFrom) })}</RowNote> : undefined;
   const withOverview = (body: ReactNode) => (
     <div className={css.withOverview}>
       <div className={css.tableArea} ref={tableArea}>{body}</div>
+      {slot === 'after' && prompt}
       {OVERVIEW_FIRST ? null : overview}
     </div>
   );
@@ -541,13 +586,19 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
       countLabel={(count) => t('count', { count })}
       onRetry={() => void list.refetch()}
       onRefresh={() => void list.refetch()}
-      toolbarNote={!OVERVIEW_FIRST && bareFrom !== null ? <RowNote>{t('servers.from', { amount: money(bareFrom) })}</RowNote> : undefined}
+      toolbarNote={slot === 'toolbar' ? (
+        <Row gap={3} wrap>
+          {fromNote}
+          <TextButton onPress={share}>{t('request.open')}</TextButton>
+        </Row>
+      ) : fromNote}
       empty={
         <EmptyState
           icon="market"
           title={t('empty.title')}
           body={t('empty.body')}
           size="sm"
+          secondary={slot === 'empty' ? <Button variant="secondary" onPress={share}>{t('request.open')}</Button> : undefined}
           action={
             <Button variant="secondary" onPress={() => go(billing.servers({ tab: 'reservations' }))}>
               {t('empty.reservations')}
@@ -596,7 +647,7 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
   const term = current ? termFor(current, days) : null;
   const sel = current ? billing.servers({ sel: current.id }) : FROM;
 
-  return (
+  const catalogue = (
     <ListDetailPage
       mode="side"
       className={browsing ? css.browse : undefined}
@@ -664,6 +715,14 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
         )
       }
     />
+  );
+  return (
+    <>
+      {catalogue}
+      {open && (
+        <ServerRequest ctx={request.ctx} country={request.country} onClose={() => setRequest(null)} />
+      )}
+    </>
   );
 }
 

@@ -4,7 +4,7 @@
  A VM inside atlas.
  ── Overview ──────────────────────────────────────────────────────────────────
  This VM is being created. Its settings show once it exists.
- Creating                 8 GB of 20 GB
+ Creating      ████░░░░░░ 8 GB of 20 GB
  ──────────────────────────────────────
 
 

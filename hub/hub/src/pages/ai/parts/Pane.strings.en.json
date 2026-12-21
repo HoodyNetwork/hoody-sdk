@@ -39,6 +39,7 @@
   "list.count_one": "{{count}} chat",
   "list.count_other": "{{count}} chats",
   "list.partial": "Some chats may not be shown",
+  "group.openComputer": "Open computer",
   "group.notRead.stopped": "Not read: it is stopped. Start it to see its chats.",
   "group.notRead.starting": "Not read yet: it is starting.",
   "group.notRead.attention": "Not read: it needs attention.",
@@ -79,5 +80,6 @@
   "main.pickBody": "Your chats on {{computer}} are listed by when they were last active. Chats waiting for you come first.",
   "main.back": "← Chats",
   "noComputer.title": "Pick a computer",
+  "noComputer.needs": "AI chats run on a computer.",
   "noComputer.body": "AI runs on one of your computers. Pick one in the top bar."
 }

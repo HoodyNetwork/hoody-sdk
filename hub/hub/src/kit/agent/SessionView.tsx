@@ -3,11 +3,10 @@
 // at the end; under it, pinned, the working bar (what the newest turn is doing, with the host's Stop). It draws what the source's
 // snapshot says and nothing else: a gate card decides only when the source is active and `can('decide' | 'answer')` says so.
 // The same view serves the AI tab, the dock and tiles; the size class sets the column width.
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Button, LinkButton, cx } from '../controls/Button';
 import { Link, TextButton } from '../controls/Link';
 import { Disclosure } from '../controls/Disclosure';
-import { SR_ONLY } from '../controls/SrOnly';
 import { formatDateTime } from '../format';
 import { Icon } from '../icons';
 import { Heading } from '../layouts/anatomy/Heading';
@@ -33,6 +32,8 @@ import { gateIdOf, isActive, type ActiveSource, type ConversationSource, type Co
 import { turnPhase, type TurnPhase } from './turnPhase';
 import { useWhy } from './why';
 import { useElapsedWords } from './elapsed';
+import { useSteadyPhase, type BarPhase } from './steadyPhase';
+import { StatusSlot } from './StatusSlot';
 import { ReviewStrip } from './ReviewStrip';
 import type { SizeClass } from './useSizeClass';
 import strings from './SessionView.strings.en.json';
@@ -155,13 +156,13 @@ function Block({ b, turnMenu, row, onReview, ownTime, moveRetry, onSwitchModel, 
                 <Prose text={b.text} marks />
               </Disclosure>
             </>
-          ) : <Prose text={b.text} caret={b.streaming} marks />}
+          ) : <Prose text={b.text} caret={b.streaming} unfinished={b.unfinished} marks />}
           {b.cut && <p className={s.muted}>{b.cut}</p>}
-          {b.final && !b.streaming && <ResultRow text={b.text} files={b.files} onReview={onReview} />}
+          {b.final && !b.streaming && !b.unfinished && <ResultRow text={b.text} files={b.files} onReview={onReview} />}
           {/* When the answer was finished is in the Agent's header row over the turn (answeredAt), as "You" and its time are over a
               sent message: the foot keeps the actions and the cost. An earlier finished reply of the same turn keeps its own
               time in its foot (ownTime), so no time the data carries is lost. */}
-          {b.final && !b.streaming && <ReplyFooter text={b.text} cost={b.cost} at={ownTime ? b.at : null} menu={turnMenu && b.turn !== undefined ? turnMenu({ key: b.key, turn: b.turn, version: row?.source.snapshot().historyVersion, reply: b.text }) : undefined} />}
+          {b.final && !b.streaming && !b.unfinished && <ReplyFooter text={b.text} cost={b.cost} at={ownTime ? b.at : null} menu={turnMenu && b.turn !== undefined ? turnMenu({ key: b.key, turn: b.turn, version: row?.source.snapshot().historyVersion, reply: b.text }) : undefined} />}
         </ReplyBox>
       );
     case 'decided': return <div className={s.ledger}><DecidedLine d={b.d} /></div>;
@@ -304,8 +305,9 @@ function turnClock(blocks: readonly ConvBlock[]): { since: number | undefined; s
 
 
 /** The pinned phase status and Stop. Timing and step counts stay outside the live region. A new snapshot
- *  resets the time since the last update. */
-function WorkBar({ phase, stop, since, steps, mark, quietWords }: { phase: Exclude<TurnPhase, { k: 'idle' }>; stop?: ConvStop | null; since?: number; steps: number; mark: unknown; quietWords: boolean }) {
+ *  resets the time since the last update. One element for the whole run (useSteadyPhase): its words change in place, and it
+ *  opens and closes in a slot that grows and shrinks (`leaving`), so the log above it moves smoothly, never by a jump. */
+function WorkBar({ phase, stop, since, steps, mark, leaving }: { phase: BarPhase; stop?: ConvStop | null; since?: number; steps: number; mark: unknown; leaving: boolean }) {
   const t = useStrings(strings);
   const time = useElapsedWords();
   const now = useNow(true);
@@ -318,12 +320,12 @@ function WorkBar({ phase, stop, since, steps, mark, quietWords }: { phase: Exclu
   const still = seen.mark === mark ? now - seen.at : 0;
   const quiet = EXPECTS_UPDATES.has(phase.k) && still >= QUIET_AFTER_MS ? t('sv.work.quiet', { time: time(still) }) : null;
   const count = phase.k === 'working' && steps > 0 ? t('sv.work.stepN', { n: steps }) : null;
-  if (quietWords && !elapsed && !count && !quiet && !stop) return <span className={SR_ONLY} role="status">{words}</span>;
   return (
+    <StatusSlot leaving={leaving} data-work-slot="">
     <div className={s.work} data-work-bar data-phase={phase.k}>
       <span className={s.workMark}>{phase.k === 'lost' ? <Icon name="info" size="sm" className={s.infoMark} /> : phase.k === 'waiting' ? <Icon name="clock" size="sm" className={s.infoMark} /> : <HoodyLoader size="md" />}</span>
       <div className={s.workBody}>
-        <span className={quietWords ? SR_ONLY : s.workWords} role="status">{words}</span>
+        <span className={s.workWords} role="status">{words}</span>
         {phase.k === 'catching_up' && <span className={s.workStep}>{t('sv.work.catchingUpWhy')}</span>}
         {phase.k === 'working' && phase.doing === 'compacting' && <span className={s.workStep}>{t('sv.work.compactingWhy')}</span>}
         {(elapsed || count || quiet) && (
@@ -334,8 +336,9 @@ function WorkBar({ phase, stop, since, steps, mark, quietWords }: { phase: Exclu
           </span>
         )}
       </div>
-      {stop && <span className={s.workEnd}><StopButton stop={stop} /></span>}
+      {stop && !leaving && <span className={s.workEnd}><StopButton stop={stop} /></span>}
     </div>
+    </StatusSlot>
   );
 }
 
@@ -368,7 +371,7 @@ function turnsOf(blocks: readonly ConvBlock[]): ConvBlock[][] {
 function answeredAt(turn: readonly ConvBlock[]): number | undefined {
   for (let i = turn.length - 1; i >= 0; i -= 1) {
     const b = turn[i] as ConvBlock;
-    if (b.k === 'reply' && b.final && !b.streaming && b.at !== null) return b.at;
+    if (b.k === 'reply' && b.final && !b.streaming && !b.unfinished && b.at !== null) return b.at;
   }
   return undefined;
 }
@@ -385,6 +388,16 @@ function retryPlacement(turn: readonly ConvBlock[], row: RowCtx) {
 
 /** How near the end counts as the end: about one line of text. */
 const FOLLOW_LINE = 24;
+/** How long after a turn was seen at work a change of the saved history waits to be judged (see workedAt in SessionView). */
+const FILED_MS = 15_000;
+/** Whether a saved block says what a block this visit draws live says (the same kind, the same text): the saved copy of a turn the
+ *  person watched, not news. */
+function shownLive(log: HTMLElement, saved: HTMLElement): boolean {
+  const k = saved.getAttribute('data-k'), text = (saved.textContent ?? '').trim();
+  if (!text) return false;
+  return Array.from(log.querySelectorAll<HTMLElement>('[data-k]:not([data-saved-message])'))
+    .some((b) => b.getAttribute('data-k') === k && (b.textContent ?? '').trim() === text);
+}
 
 // The follow rule's whole memory: the content height, viewport height and scrollTop at the view's last move (a follow, Jump
 // to newest) or at the last scroll event that moved the position. No scroll event, key, wheel or pointer is read for intent.
@@ -435,6 +448,17 @@ export function SessionView({ source, size, typing = false, empty, top, turnMenu
   const [behind, setBehind] = useState(false);
   const previousHistory = useRef(snap.historyVersion);
   const [above, setAbove] = useState(false);
+  // When this view last showed a turn at work (sending, working, waiting on a card, stopping). The saved history that changes
+  // during a turn or soon after it ends mostly files what the person watched here, which is not "updated above" (the line came
+  // and went after every reply, moving the log by its height). So such a change is judged once that time is over (owedAbove),
+  // and then only news counts: a newest saved block that this visit does not show live (another device's turn).
+  const workedAt = useRef(0);
+  const owedAbove = useRef(false);
+  const [aboveTick, recheckAbove] = useReducer((n: number) => n + 1, 0);
+  const live = turnPhase(snap, {});
+  useLayoutEffect(() => {
+    if (live.k === 'sending' || live.k === 'working' || live.k === 'waiting' || live.k === 'stopping') workedAt.current = Date.now();
+  });
   const latestSaved = useCallback(() => {
     const saved = scroller.current?.querySelectorAll<HTMLElement>('[data-saved-message]');
     return saved?.[saved.length - 1];
@@ -463,13 +487,34 @@ export function SessionView({ source, size, typing = false, empty, top, turnMenu
     const version = previousHistory.current;
     previousHistory.current = snap.historyVersion;
     if (!version || version === snap.historyVersion) return;
+    if (Date.now() - workedAt.current < FILED_MS) { owedAbove.current = true; return; }
     const el = scroller.current, last = latestSaved();
     setAbove(!!last && !!el && last.getBoundingClientRect().bottom <= el.getBoundingClientRect().top);
   }, [snap.historyVersion, latestSaved]);
+  // A change held while the turn was at work: judged when that time is over (a later turn moves it on).
+  useEffect(() => {
+    if (!owedAbove.current) return undefined;
+    // (Each new version and each wake asks again; a turn started meanwhile moves the time on.)
+    const left = workedAt.current + FILED_MS - Date.now();
+    if (left > 0) {
+      const id = setTimeout(recheckAbove, left + 1);
+      return () => clearTimeout(id);
+    }
+    owedAbove.current = false;
+    const el = scroller.current, last = latestSaved();
+    if (!el || !last || last.getBoundingClientRect().bottom > el.getBoundingClientRect().top) return undefined;
+    if (!shownLive(el, last)) setAbove(true);
+    return undefined;
+  }, [aboveTick, snap.historyVersion, latestSaved]);
   useEffect(() => {
     const el = scroller.current;
     if (!el) return undefined;
-    const mo = typeof MutationObserver === 'undefined' ? null : new MutationObserver(() => { sync(); follow(); });
+    // Observed again only when a block comes or goes (a child list of the log or of its thread): words written into a block
+    // resize it, which the resize observer already follows, so a streaming reply does not re-observe every block per commit.
+    const mo = typeof MutationObserver === 'undefined' ? null : new MutationObserver((records) => {
+      if (records.some((r) => r.type === 'childList' && (r.target === el || r.target.parentNode === el))) sync();
+      follow();
+    });
     mo?.observe(el, { childList: true, subtree: true, characterData: true });
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(follow);
     const sync = () => {
@@ -521,7 +566,9 @@ export function SessionView({ source, size, typing = false, empty, top, turnMenu
   // The host hands a Stop only while a turn can be stopped: with it the bar is never away, whatever else the snapshot says.
   const read = turnPhase(snap, { stopping: !!stop?.busy && !stop.unknown });
   const phase: TurnPhase = read.k === 'idle' && stop ? { k: 'working' } : read;
-  const writing = phase.k === 'working' && phase.writing && snap.blocks.some(b => b.k === 'reply' && b.streaming && !!b.text);
+  // The working bar, steady: one element per run whose words change in place (steadyPhase.ts). The Needs-you bar takes its place
+  // at once: one pinned row speaks at a time.
+  const bar = useSteadyPhase<BarPhase>(!needsBar && phase.k !== 'idle' && (phase.k !== 'waiting' || !!stop) ? phase : null, workWord, needsBar);
   const row: RowCtx = { source, onTakeBack, takeBackFiles };
   const nothing = snap.blocks.length === 0 && snap.gates.length === 0;
   const drawn = queuedAfterCards(snap.blocks, snap.gates.length > 0);
@@ -543,6 +590,20 @@ export function SessionView({ source, size, typing = false, empty, top, turnMenu
   }, [afterKey, measureGate]);
   // Nothing shown yet while the source still reads the chat: say so, never the empty (first use) state of a chat with no messages.
   const reading = nothing && snap.facts.state === 'loading';
+  const turns = reading || nothing ? [] : turnsOf(drawn.before);
+  // The newest message's entrance plays once, when a message new to this view opens a turn: never when the chat first shows, and
+  // never again when a message already shown is drawn anew under another key (the saved copy of a finished turn is drawn in place
+  // of, or beside, the live one, which remounts it, and may put an older message last). New: a key and words this view has not shown.
+  const heads = [...turns.map((x) => x[0] as ConvBlock), ...(reading ? [] : drawn.after)].filter((b): b is Extract<ConvBlock, { k: 'user' }> => b.k === 'user');
+  const [arrive, setArrive] = useState<{ keys: ReadonlySet<string>; texts: ReadonlySet<string>; key: string | null } | null>(null);
+  if (arrive === null) setArrive({ keys: new Set(heads.map((b) => b.key)), texts: new Set(heads.map((b) => b.text)), key: null });
+  else if (heads.some((b) => !arrive.keys.has(b.key))) {
+    const newest = heads.at(-1);
+    // The first content after an empty or still-reading view is the chat showing, not a message arriving.
+    const fresh = arrive.keys.size > 0 && newest && !arrive.keys.has(newest.key) && !arrive.texts.has(newest.text) ? newest.key : arrive.key;
+    setArrive({ keys: new Set([...arrive.keys, ...heads.map((b) => b.key)]), texts: new Set([...arrive.texts, ...heads.map((b) => b.text)]), key: fresh });
+  }
+  const arriving = (key: string) => arrive?.key === key ? '' : undefined;
   const gateCard = (g: GateEntry) => {
     const action = g.gate.kind === 'confirm' ? 'decide' : 'answer';
     // The capability is the one truth: a card whose action is refused cannot act, whatever else the card knows, and says why.
@@ -596,24 +657,28 @@ export function SessionView({ source, size, typing = false, empty, top, turnMenu
           {snap.older.map(b => <div className={s.blk} key={b.key}><Block b={b} row={{ source }} ownTime={false} /></div>)}
         </details> : null}
         {snap.gapTop && <p className={s.line}>{t('sv.gap')}</p>}
-        {reading ? <div className={s.reading}><p className={s.line}>{t('sv.reading')}</p><Skeleton variant="text" rows={4} /></div> : nothing ? empty : turnsOf(drawn.before).map((turn, n, all) => {
+        {reading ? <div className={s.reading}><p className={s.line}>{t('sv.reading')}</p><Skeleton variant="text" rows={4} /></div> : nothing ? empty : turns.map((turn, n, all) => {
           const first = turn[0] as ConvBlock;
           const recovery = retryPlacement(turn, row);
-          return <section key={first.key} className={s.turn} data-turn data-latest={n === all.length - 1 && !drawn.after.length ? '' : undefined} data-section={first.k === 'line' && first.heading ? '' : undefined}>
-            {turn.map((b, i) => (
-              <Fragment key={b.key}>
-                {/* Who answers: once per turn, above the Agent's first block (its steps, its reply, an outcome line). */}
-                {b.k !== 'user' && b.k !== 'summary' && b.k !== 'review' && !(b.k === 'line' && (b.heading || b.key.startsWith('ask.visit'))) && (i === 0 || (turn[i - 1] as ConvBlock).k === 'user') && <div className={s.blk} data-k="author"><Author who="agent" name={agentName(snap.meta)} at={answeredAt(turn)} fallbackTime={b.area === 'recent' && !i ? t('sv.earlier') : undefined} /></div>}
-                <div className={s.blk} data-k={b.k} data-saved-message={b.key.startsWith('saved-') || undefined} aria-busy={b.k === 'reply' && b.streaming ? true : undefined}><Block b={b} turnMenu={turnMenu} row={row} onReview={onReview} onSwitchModel={onSwitchModel} upgradeHref={upgradeHref} ownTime={b.k === 'reply' && b.at !== answeredAt(turn)} moveRetry={b === recovery?.message} /></div>
-                {recovery && b === recovery.failure && <div className={s.turnRecovery}><RowActions b={recovery.message} row={row} on={['retry']} /></div>}
-              </Fragment>
-            ))}
+          const latest = n === all.length - 1 && !drawn.after.length;
+          return <section key={first.key} className={s.turn} data-turn data-latest={latest ? '' : undefined} data-arrive={latest ? arriving(first.key) : undefined} data-section={first.k === 'line' && first.heading ? '' : undefined}>
+            {/* One flat list of keyed rows, so the row of who answers has a key of its own (below). */}
+            {turn.flatMap((b, i) => [
+              // Who answers: once per turn, above the Agent's first block (its steps, its reply, an outcome line). Keyed by the
+              // message it answers, not by that first block: when the Agent's first block changes (a note, then a step list drawn
+              // first), the row stays, and its entrance does not play again.
+              b.k !== 'user' && b.k !== 'summary' && b.k !== 'review' && !(b.k === 'line' && (b.heading || b.key.startsWith('ask.visit'))) && (i === 0 || (turn[i - 1] as ConvBlock).k === 'user')
+                ? <div key={`author:${i === 0 ? '' : (turn[i - 1] as ConvBlock).key}`} className={s.blk} data-k="author"><Author who="agent" name={agentName(snap.meta)} at={answeredAt(turn)} fallbackTime={b.area === 'recent' && !i ? t('sv.earlier') : undefined} /></div>
+                : null,
+              <div key={b.key} className={s.blk} data-k={b.k} data-saved-message={b.key.startsWith('saved-') || undefined} aria-busy={b.k === 'reply' && b.streaming ? true : undefined}><Block b={b} turnMenu={turnMenu} row={row} onReview={onReview} onSwitchModel={onSwitchModel} upgradeHref={upgradeHref} ownTime={b.k === 'reply' && b.at !== answeredAt(turn)} moveRetry={b === recovery?.message} /></div>,
+              recovery && b === recovery.failure ? <div key={`recovery:${b.key}`} className={s.turnRecovery}><RowActions b={recovery.message} row={row} on={['retry']} /></div> : null,
+            ])}
           </section>;
         })}
         {snap.gates.map((g) => <div key={gateIdOf(g)} className={s.gate} data-gate-key={gateIdOf(g)} {...(g === waiting[0] ? { 'data-gate-wrap': '' } : {})}>{gateCard(g)}</div>)}
         {/* Messages queued while a card waits come after it: the agent reads them once the card is answered. */}
         {!reading && drawn.after.map((b, n) => (
-          <section key={b.key} className={s.turn} data-turn data-queued="" {...(n === drawn.after.length - 1 ? { 'data-latest': '' } : {})}>
+          <section key={b.key} className={s.turn} data-turn data-queued="" {...(n === drawn.after.length - 1 ? { 'data-latest': '', 'data-arrive': arriving(b.key) } : {})}>
             <div className={s.blk} data-k={b.k}><Block b={b} turnMenu={turnMenu} row={{ source, onTakeBack, takeBackFiles }} onReview={onReview} /></div>
           </section>
         ))}
@@ -625,7 +690,7 @@ export function SessionView({ source, size, typing = false, empty, top, turnMenu
       {behind && !(needsBar && showIsNewest) && <JumpToNewest onPress={toNewest} />}
       {needsBar
         ? <NeedsBar gates={waiting} onShow={showGate} end={stop ? <StopButton stop={stop} /> : undefined} />
-        : phase.k !== 'idle' && (phase.k !== 'waiting' || !!stop) && <WorkBar phase={phase} stop={stop} {...turnClock(snap.blocks)} mark={snap} quietWords={!!writing} />}
+        : bar.phase && <WorkBar phase={bar.phase} leaving={bar.leaving} stop={stop} {...turnClock(snap.blocks)} mark={snap} />}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 {
   "title": "Anweisungen",
-  "subtitle": "Hier legst du den zusätzlichen Anweisungstext für die Agenten dieses Realms auf diesem Computer fest und schaltest ihn ein oder aus.",
+  "subtitle": "Lege die Hinweise fest, die die Agenten dieses Realms auf diesem Computer erhalten.",
   "allRealms.title": "Ein Realm wählen",
   "allRealms.body": "Jedes Realm hat eigene Anweisungen. Wähle oben im Realm-Menü ein Realm, um sie anzusehen und zu ändern. Auf dem Smartphone öffnest du das Menü über das quadratische Realm-Symbol.",
   "loading": "Anweisungen werden gelesen",
@@ -14,7 +14,7 @@
   "effect.off": "Aus. Künftig zusammengestellte Anweisungen enthalten diesen Text nicht. Der Text bleibt erhalten.",
   "effect.blank": "Das Textfeld ist leer. Dieses Feld liefert keinen zusätzlichen Text für künftige Anweisungen.",
   "text.label": "Anweisungstext",
-  "effect.running": "Ein Chat übernimmt eine Änderung beim nächsten Gesprächsschritt. Ein bereits laufender Hilfsagent oder Workflow-Schritt behält die Version, mit der er gestartet ist.",
+  "effect.running": "Chats übernehmen deine Änderungen beim nächsten Gesprächsschritt. Bereits laufende Hilfsagenten und Workflow-Schritte behalten ihre ursprünglichen Anweisungen.",
   "refresh": "Erneut lesen",
   "refreshFailed": "Die Anweisungen konnten nicht erneut gelesen werden ({{code}}). Du siehst den zuletzt gelesenen Stand. Dein Text ist unverändert.",
   "refreshFailed.retry": "Erneut versuchen",

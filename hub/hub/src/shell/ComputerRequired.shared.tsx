@@ -7,6 +7,7 @@ import { Button } from '@kit/controls/Button';
 import type { PageHeaderProps } from '@kit/layouts/PageHeader';
 import { useGo } from '@kit/nav';
 import { EmptyState, ErrorState, Skeleton } from '@kit/states/States';
+import { FreePlanAvailability } from '@kit/states/FreePlanAvailability';
 import { type Translate, useStrings } from '@kit/strings';
 import { type ShellData, useInShell, useShellData } from './context';
 import { followPageLink, type PageLink, usePageLink } from './pageLinks';
@@ -102,7 +103,7 @@ export function useComputerRequiredContent(props: ComputerRequiredProps): ReactN
   const none = inShell && shell.computers.length === 0 ? noComputersYet(t, shell, mayCreate, computers, go) : null;
   // With a computer to pick, the way out is the pick itself, in place.
   const pick = action === undefined && canPick ? <Button onPress={openComputerSwitcher}>{t('cr.pickComputer')}</Button> : undefined;
-  return (
+  const fallback = (
     <EmptyState
       icon="computer"
       title={none ? none.title : (title ?? t('cr.none.title'))}
@@ -110,6 +111,7 @@ export function useComputerRequiredContent(props: ComputerRequiredProps): ReactN
       action={none ? (none.way ? <Button variant="primary" onPress={none.way.press}>{none.way.label}</Button> : undefined) : action === undefined ? pick : (action ?? undefined)}
     />
   );
+  return none && mayCreate ? <FreePlanAvailability compact={props.inline} title={props.inline ? title : undefined}>{fallback}</FreePlanAvailability> : fallback;
 }
 
 /** The known computer list is empty: what the top bar lists has no computer at all. In one realm that says only that

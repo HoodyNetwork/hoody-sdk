@@ -2,6 +2,21 @@
 import type { Shots } from '@app/shots.types';
 
 export default [
+  { name: 'buyer', state: 'buyer', realm: 'all', computer: false, extra: ['390-dark'] },
+  { name: 'buyer-setup', state: 'buyer', realm: 'f3f3f3f3f3f3f3f3f3f3f3f3', computer: false, path: '?setup=1' },
+  { name: 'eligible-setup', state: 'eligible', realm: 'f3f3f3f3f3f3f3f3f3f3f3f3', computer: false, path: '?setup=1' },
+  { name: 'availability-unread-setup', state: 'availabilityUnread', realm: 'f3f3f3f3f3f3f3f3f3f3f3f3', computer: false, path: '?setup=1' },
+  { name: 'buyer-intro', state: 'buyer', realm: 'f3f3f3f3f3f3f3f3f3f3f3f3', computer: false, path: '?intro=1', lang: 'de' },
+  { name: 'eligible-intro', state: 'eligible', realm: 'f3f3f3f3f3f3f3f3f3f3f3f3', computer: false, path: '?intro=1', lang: 'de' },
+  { name: 'availability-unread-intro', state: 'availabilityUnread', realm: 'f3f3f3f3f3f3f3f3f3f3f3f3', computer: false, path: '?intro=1', lang: 'de' },
+  { name: 'eligible', state: 'eligible', realm: 'all', computer: false },
+  { name: 'old-api', state: 'oldApi', realm: 'all', computer: false },
+  { name: 'availability-unread', state: 'availabilityUnread', realm: 'all', computer: false },
+  { name: 'replacing', state: 'replacing', realm: 'all', computer: false },
+  { name: 'reserved', state: 'paidReserved', realm: 'all', computer: false },
+  { name: 'buyer-widgets', state: 'buyerWidgets', realm: 'all' },
+  { name: 'eligible-widgets', state: 'eligibleWidgets', realm: 'all' },
+  { name: 'availability-unread-widgets', state: 'unreadWidgets', realm: 'all' },
   { name: 'many', extra: ['1350-light', '1350-dark', '390-dark'] },
   { name: 'customize', path: '?customize=1' },
   { name: 'loading', state: 'loading' },

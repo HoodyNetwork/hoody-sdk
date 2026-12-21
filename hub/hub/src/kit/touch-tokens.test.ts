@@ -7,6 +7,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { conditionCopiesHold } from '../app/conformance/lookTokens';
 
 const KIT = import.meta.dirname;
 const read = (p: string) => readFileSync(join(KIT, p), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -67,6 +68,8 @@ describe('touch tokens', () => {
     const setters: string[] = [];
     for (const f of cssFiles(join(KIT, '..'))) {
       let css = readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+      // The coarse block again over the looks (app/conformance.looks.test.ts): allowed only as the exact copy.
+      if (f === join(KIT, 'looks.after.css') && conditionCopiesHold(css)) continue;
       if (f === join(KIT, 'tokens.css')) {
         // The two allowed places: the :root defaults and the coarse block's :root.
         css = css.replace(coarseBlock(css), '');

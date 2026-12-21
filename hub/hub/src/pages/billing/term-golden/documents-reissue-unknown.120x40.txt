@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Plans & Billing                           ! Wallet $42.50  Low · 1 unpaid server   Add funds
+ Computers             │  Your billing details, invoices and receipts.
+ Files                 │
+ Bots                  │   Plans   Bare metal   Wallet & usage   Documents
+ Email               3 │  ──────────────────────────────────────━━━━━━━━━━━────────────────────────────────────────────
+ Domains               │  │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)                    [Pay now]
+ Board                 │
+ Demo                  │  ⇗ Billing details, document details and PDFs, new invoices and replacements are in the web
+ Vault                 │  Hub: open Plans & Billing there and select Documents.
+                       │  [c Copy link] [r QR code]
+On atlas ▾             │  https://hub.example.test/auth/home#/billing
+ Programs              │
+ Schedules             │
+ Scripts               │  Documents
+ Logs                  │  Invoices for purchases, receipts for top-ups and credit notes.
+ Tunnels               │
+ Notes                 │  / Search by number         Type ▾  Status ▾                         29 documents  [↻ Refresh]
+ AI                    │
+ VMs                   │    Number                Type                Issued ↓          Status                Amount
+                       │    INV-20261217-000001   Invoice             Dec 17, 2026      ✓ Paid                $34.90  █
+                       │    RCPT-20261216-000001  Receipt             Dec 16, 2026      ✓ Paid                $50.00  █
+                       │    CN-20261215-000001    Credit note         Dec 15, 2026      i Issued               $5.00  █
+                       │    INV-20261214-000002   Invoice             Dec 14, 2026      ✓ Paid                $20.00  █
+                       │    INV-20261212-000004   Invoice             Dec 12, 2026      ✓ Paid                $12.00  █
+                       │    INV-20261208-000003   Invoice             Dec 8, 2026       · Void                $12.00  █
+Account                │    RCPT-20261207-000100  Receipt             Dec 7, 2026       ✓ Paid                $10.00  █
+▌Plans & Billing       │    RCPT-20261206-000101  Receipt             Dec 6, 2026       ✓ Paid                $11.00  █
+ Referrals             │    RCPT-20261205-000102  Receipt             Dec 5, 2026       ✓ Paid                $12.00  █
+ Keys and tokens       │    RCPT-20261204-000103  Receipt             Dec 4, 2026       ✓ Paid                $13.00  █
+ API                   │    RCPT-20261203-000104  Receipt             Dec 3, 2026       ✓ Paid                $14.00  █
+ Notifications      26 │    RCPT-20261202-000105  Receipt             Dec 2, 2026       ✓ Paid                $15.00  █
+ Account               │    RCPT-20261201-000106  Receipt             Dec 1, 2026       ✓ Paid                $16.00  █
+                       │    RCPT-20261130-000107  Receipt             Nov 30, 2026      ✓ Paid                $17.00  █
+ + Rent servers        │    RCPT-20261129-000108  Receipt             Nov 29, 2026      ✓ Paid                $18.00  ░
+ Guide                 │    RCPT-20261128-000109  Receipt             Nov 28, 2026      ✓ Paid                $19.00  ░
+ Support             2 │    RCPT-20261127-000110  Receipt             Nov 27, 2026      ✓ Paid                $20.00  ░
+                       │
+hub.example.test       │  1–20 of 29 ‹ ›
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

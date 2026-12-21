@@ -40,7 +40,7 @@ const guided = async () => {
   return screen.findByRole('dialog', { name: interpolate(strings['gdel.title'], { name: 'cedar' }) }, { timeout: 8000 });
 };
 const typed = (name: string) => screen.findByRole('alertdialog', { name: interpolate(strings['delete.title'], { name }) }, { timeout: 8000 });
-const why = (code: string) => strings[`mkdef.why.${code}` as keyof typeof strings];
+const why = (code: string) => code === 'NO_BASE_FREE_SERVER' ? strings['mkdef.noBase'] : strings[`mkdef.why.${code}` as keyof typeof strings];
 const block = (code: string) => strings[`delblock.${code}` as keyof typeof strings];
 const BLOCKS = ['LAST_COMPUTER_ON_FREE_SERVER', 'SUBSERVER_DORMANT', 'COMPUTER_SERVER_MISSING', 'COMPUTER_QUARANTINED', 'COMPUTER_FINALIZING'] as const;
 const SWITCH = ['NO_BASE_FREE_SERVER', 'DEFAULT_SUPPORT_REQUIRED', 'DEFAULT_BEING_PREPARED'] as const;

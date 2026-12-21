@@ -17,8 +17,8 @@ On a-computer-with-a-r…│  │ Bots                    [Which folders take up
  Tunnels               │  │ Keyboard                terminals, displays, browsers and files.
  Notes                 │  │ Look                    ▌AI chats
  AI                    │                             Coding agents   Paste this into an AI that can open links. It
- VMs                   │                             CLI             can guide you through connecting Hoody.
-                       │                             SDK
+ VMs                   │   [j] [k] move between      CLI             can guide you through connecting Hoody.
+                       │   sections                  SDK
                        │                             HTTP API        AI chats
                        │                             SSH             1. Paste into your AI
                        │                             Browser          @https://hoody.com Connect to Hoody    ⧉ copy

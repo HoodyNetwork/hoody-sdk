@@ -4,8 +4,9 @@
  │ Everything ▾                                                        [More ▾]
  │ Computer · Not loaded ▾ Result ▾  When: 1 hour │ / Search
                                                      [□ off] Live [Refresh] [⋯]
- ! Some of these logs could not be read. The rows below are only    [Try again]
-   the changes made to this computer.
+ !  Some of these logs could not be read. The rows below     Try again  Details
+    are only the changes made to this computer.
+    The server had a problem. Try again in a moment.
    Time     Result   From    What happened
    ── Today ──
  ▌ 08:35:00          Changes Computer started
@@ -15,7 +16,6 @@
    ── Yesterday ──
    23:55:00          Changes Computer stopped
    21:45:00          Changes Program started
-
 
 
 

@@ -75,6 +75,8 @@ export interface RawSub {
   state: string;
   server_id?: string;
   server_name?: string;
+  server_display_name?: string | null;
+  serverLabel?: string;
   plan_id?: string;
   plan?: PlanTerms;
   paid_through?: string | null;
@@ -96,7 +98,7 @@ export interface UsageLane {
 }
 
 export interface UsageServer {
-  server?: { id?: string; name?: string };
+  server?: { id?: string; name?: string; display_name?: string | null };
   status?: string;
   as_of?: string;
   lanes?: Record<string, UsageLane | undefined>;

@@ -326,7 +326,7 @@
   "launch.title": "Jalankan aplikasi",
   "launch.close": "Tutup",
   "launch.also": "Juga tersedia dari",
-  "launch.subtitle": "Jalankan program di {{computer}}. Program terbuka di jendela, terminal, atau tab browser.",
+  "launch.subtitle": "Jalankan program di {{computer}}.",
   "launch.subtitleHere": "Program berjalan di {{folder}}.",
   "launch.thisComputer": "komputer ini",
   "launch.mode": "Tindakan",

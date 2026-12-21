@@ -37,4 +37,4 @@ Account                │  ▸ Which storage can I connect, and how do I sign i
  Support             2 │
                        │
 hub.example.test       │
- Typing · Esc leaves the field · Ctrl+K commands
+ Typing · page shortcuts paused

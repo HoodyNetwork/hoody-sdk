@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Plans & Billing                                                     Wallet $0.00   Add funds
+ Computers             │  Manage your servers, check your balance and track AI usage.
+ Files                 │
+ Bots                  │   Plans   Bare metal   Wallet & usage   Documents
+ Email                 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
+ Domains               │
+ Board                 │  ┌──────────────────────────────────────────────────────────────────────────────────────────┐█
+ Demo                  │  │                                                                                          │█
+ Vault                 │  │    Available balance                                                                     │█
+                       │  │   $0.00                                                                                  │█
+On this computer       │  │                                                                                          │█
+ Programs              │  │                                                                                          │█
+ Schedules             │  │   Use your balance for servers and renewals.                                             │█
+ Scripts               │  │   Review AI usage Reservation history                                                    │█
+ Logs                  │  └──────────────────────────────────────────────────────────────────────────────────────────┘█
+ Tunnels               │                                                                                              █
+ Notes                 │                                                                                              █
+ AI                    │  Your servers                                                                                █
+ VMs                   │                                                                                              █
+                       │  No servers to manage                                                                        █
+                       │  We couldn’t check Free plan availability.                                                   █
+                       │  [View shared plans] [Bare metal] [Add funds]                                                █
+                       │  Adding funds tops up your wallet. Choose a server separately.                               █
+                       │  Try again                                                                                   █
+                       │  Your reservations                                                                           █
+Account                │                                                                                              █
+▌Plans & Billing       │                                                                                              █
+ Referrals             │  AI usage & limits                                                                           █
+ Keys and tokens       │  Computers on the same server share its Hoody AI allowance. Where the allowance comes from   █
+ API                   │                                                                                              █
+ Notifications      26 │  · No server allowance to show yet.                                                          ▀
+ Account               │    AI allowance is shown for each server you own.
+                       │    [↻ Refresh usage]
+ + Rent servers        │
+ Guide                 │
+ Support             2 │  Questions
+                       │  ▸ How does adding funds work?
+hub.example.test       │  ▸ What does "Stop tracking" do?
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

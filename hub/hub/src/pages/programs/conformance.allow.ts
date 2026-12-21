@@ -23,7 +23,7 @@ export const allow: PageAllow = {
     'sandbox/SandboxEditor.tsx overlay:programs-sandbox-remove': 1,
   },
   'layout.state': {
-    'view.tsx': 3,
+    'view.tsx': 2,
   },
   'layout.text': {
     'parts/OpNote.tsx': 1,

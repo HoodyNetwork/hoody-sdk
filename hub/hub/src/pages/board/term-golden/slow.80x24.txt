@@ -1,4 +1,4 @@
- ≡  ▐━┓ HOODY  Board          ◆ Personal ▾  … Loading computers… ▾  [A]  ^K · ?
+ ≡  ▐━┓ HOODY  Board            ◆ Personal ▾  Loading computers… ▾  [A]  ^K · ?
  ┌────────────────────────────────────────────────────────────────────────────┐
  │ ⇗ The Board shows live programs and web pages side by side in browser      │
  │ frames, which a terminal cannot draw.                                      │

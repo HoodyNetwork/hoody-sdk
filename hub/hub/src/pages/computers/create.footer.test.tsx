@@ -90,7 +90,7 @@ const settle = () => new Promise((r) => setTimeout(r, 200));
 /** Opens Get a computer in `state` and makes a project named `name` (the POST is sent). */
 async function makeProject(state: string, name = 'Night jobs') {
   const d = await openCreate(state);
-  await waitFor(() => expect(within(d).queryByText(strings['create.projectsLoading'])).toBeNull(), T);
+  await waitFor(() => expect(within(d).queryByText(strings['create.waitProjects'])).toBeNull(), T);
   const before = projectButton(d).textContent ?? '';
   await userEvent.click(await offer(d));
   await userEvent.type(within(d).getByRole('textbox', { name: strings['newp.name'] }), name);
@@ -124,10 +124,10 @@ describe('Get computer waits for a project made here', () => {
     expect(projectButton(d).textContent).toBe(before);
     const go = goOf(d);
     expect(isOff(go)).toBe(true);
-    expect(footerOf(d)).toHaveTextContent(strings['create.projectsLoading']);
+    expect(footerOf(d)).toHaveTextContent(strings['create.waitProjects']);
     go.focus();
     expect(document.activeElement).toBe(go);
-    expect(described(go)).toContain(strings['create.projectsLoading']);
+    expect(described(go)).toContain(strings['create.waitProjects']);
     await userEvent.keyboard('{Enter}');
     await userEvent.click(go);
     await settle();
@@ -137,7 +137,7 @@ describe('Get computer waits for a project made here', () => {
     await waitFor(() => expect(projectButton(d)).toHaveTextContent('Night jobs'), T);
     await waitFor(() => expect(goOf(d)).toBeEnabled(), T);
     expect(goOf(d)).not.toHaveAttribute('aria-disabled', 'true');
-    expect(footerOf(d)).not.toHaveTextContent(strings['create.projectsLoading']);
+    expect(footerOf(d)).not.toHaveTextContent(strings['create.waitProjects']);
     await userEvent.click(goOf(d));
     await waitFor(() => expect(st.calls).toHaveLength(1), T);
     expect(st.calls[0]!.project).toBe(E0);
@@ -175,7 +175,7 @@ describe('Get computer waits for a project made here', () => {
   it('a read that answers without the new project ends the wait: the row asks for a pick, and the project shown before can be picked again', async () => {
     const { d, before } = await makeProject('projectCreateUnlisted');
     await waitFor(() => expect(within(d).getByText(strings['create.error.projectGone'])).toBeInTheDocument(), T);
-    expect(footerOf(d)).not.toHaveTextContent(strings['create.projectsLoading']);
+    expect(footerOf(d)).not.toHaveTextContent(strings['create.waitProjects']);
     expect(isOff(goOf(d))).toBe(true);
     const shown = (await import('@core')).fixtureWorld.projects.map((p) => p.name).find((x) => before.includes(x))!;
     await pickProject(d, shown);
@@ -190,7 +190,7 @@ describe('Get computer waits for a project made here', () => {
     const { d } = await makeProject('projectCreateReadFails');
     const retry = await within(d).findByRole('button', { name: kitStrings['action.retry'] }, T);
     await waitFor(() => expect(footerOf(d)).toHaveTextContent(strings['create.sum.projectsUnread']), T);
-    expect(footerOf(d)).not.toHaveTextContent(strings['create.projectsLoading']);
+    expect(footerOf(d)).not.toHaveTextContent(strings['create.waitProjects']);
     expect(isOff(goOf(d))).toBe(true);
     expect(described(goOf(d))).toContain(strings['create.sum.projectsUnread']);
     createdRead.fail = false;
@@ -205,19 +205,19 @@ describe('Get computer waits for a project made here', () => {
   it('while POST /projects is out, Get computer says the project is being made; then that the list is read; then it sends to the new one', async () => {
     const { d } = await makeProject('projectCreatePostHeld');
     await waitFor(() => expect(held.waiting).toBeGreaterThan(0), T);
-    await waitFor(() => expect(footerOf(d)).toHaveTextContent(strings['create.projectMaking']), T);
+    await waitFor(() => expect(footerOf(d)).toHaveTextContent(strings['create.makingProject']), T);
     expect(footerOf(d)).not.toHaveTextContent(formStrings['form.unsaved']);
     const go = goOf(d);
     expect(isOff(go)).toBe(true);
-    expect(described(go)).toContain(strings['create.projectMaking']);
+    expect(described(go)).toContain(strings['create.makingProject']);
     go.focus();
     await userEvent.keyboard('{Enter}');
     await settle();
     expect(st.calls).toEqual([]);
     // The answer comes back: the list read for it is held next.
     held.release();
-    await waitFor(() => expect(footerOf(d)).toHaveTextContent(strings['create.projectsLoading']), T);
-    expect(footerOf(d)).not.toHaveTextContent(strings['create.projectMaking']);
+    await waitFor(() => expect(footerOf(d)).toHaveTextContent(strings['create.waitProjects']), T);
+    expect(footerOf(d)).not.toHaveTextContent(strings['create.makingProject']);
     await waitFor(() => expect(held.waiting).toBeGreaterThan(0), T);
     held.release();
     await waitFor(() => expect(projectButton(d)).toHaveTextContent('Night jobs'), T);
@@ -235,13 +235,13 @@ describe('a held create: no draft reason, no unsaved changes', () => {
       vi.stubGlobal('matchMedia', mm(pred));
       const d = await openCreate();
       // The servers and projects are in: the form says what is missing (the plate, and on a phone the footer too).
-      await waitFor(() => expect(d.textContent).toContain(strings['create.sum.notReady']), T);
-      expect(d.textContent).not.toContain(strings['create.sum.loading']);
+      await waitFor(() => expect(d.textContent).toContain(strings['create.needProject']), T);
+      expect(d.textContent).not.toContain(strings['create.waitServers']);
       await setHeld({ project: 'p1', name: 'birch' });
       await within(d).findByRole('button', { name: strings['held.check'] }, T);
       const footer = footerOf(d);
       expect(within(d).queryByRole('button', { name: strings['create.go'] })).toBeNull();
-      for (const words of [strings['create.sum.notReady'], strings['create.sum.loading'], formStrings['form.unsaved']]) {
+      for (const words of [strings['create.needProject'], strings['create.waitServers'], formStrings['form.unsaved']]) {
         expect(footer).not.toHaveTextContent(words);
       }
     }, 40000);

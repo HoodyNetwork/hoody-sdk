@@ -35,11 +35,11 @@ describe('Billing plan rows = core planFacts', () => {
     const one = { ...plan, resources: { ...(plan.resources as object), ai_multiplier: 1 } } as unknown as RawPlan;
     expect(planRows(one).some((r) => r.id === 'ai')).toBe(false);
     // The multiple in the cards' translated words ("4×"), never a hard-coded sign.
-    expect(planRows(plan).find((r) => r.id === 'ai')?.value).toEqual({ k: 'plans.aiMult', v: { n: 4 } });
+    expect(planRows(plan).find((r) => r.id === 'ai')?.value).toEqual({ k: 'plans.aiMultStandard', v: { n: 4 } });
     expect(comparison([one]).groups[0]?.rows[0]).toMatchObject({ id: 'ai', cells: [{ kind: 'ai', tier: 'plus', mult: null }] });
   });
   it('the AI usage lede claims no bigger allowance for bigger plans', () => {
-    expect(T['aiu.lede']).not.toMatch(/bigger|more/i);
-    expect(T['aiu.lede']).toMatch(/own free AI allowance/);
+    expect(T['aiu.shared']).not.toMatch(/bigger|more/i);
+    expect(T['aiu.shared']).toMatch(/share its Hoody AI allowance/);
   });
 });

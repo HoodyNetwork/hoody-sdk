@@ -5,7 +5,9 @@ export * from './index.live';
 // The one sample world (ONE FIXTURE WORLD) and the fixture boot for page tests and the dev server.
 export { fixtureWorld, manyNames, manyComputers, WORLD_NOW, type WorldComputer, type WorldRealm, type WorldServer, type WorldBot, type WorldProject } from './world';
 export { worldColours } from './world';
-export { lifecycleFixtures } from './fixtures';
+export { buyerFixtures, lifecycleFixtures } from './fixtures';
 export { bootFixtureCore, fixtureSession, realmsFixture, type FixtureBootOptions, type FixtureSessionSpec } from './fixture-boot';
 // Fixture data only (pages' fixtures.ts): a launch answered by the SDK's kit fake on every run-open route.
 export { runOpenFixture, type RunOpenFixture } from './run-open/fixtureKits';
+// Fixture data only: the facts input of every Market fixture listing, shared by the Market and Billing fixtures.
+export { SAMPLE_FACTS } from './listing-facts.samples';

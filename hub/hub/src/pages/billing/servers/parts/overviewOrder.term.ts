@@ -3,3 +3,6 @@
 import type * as Web from './overviewOrder';
 
 export const OVERVIEW_FIRST: typeof Web.OVERVIEW_FIRST = false;
+
+// The price note already has a row. Share it even on a miss, since the table fills its pane.
+export const REQUEST_SLOT: typeof Web.REQUEST_SLOT = 'toolbar';

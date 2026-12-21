@@ -1,4 +1,6 @@
 {
+  "tag.hoody": "Hoody AI",
+  "empty.computer": "Auf einem Computer laufen deine Apps, Agenten und Bots.",
   "tab.text": "Text und Tasten",
   "tab.feedback": "Kompakte Statusmeldungen und Toasts",
   "sec.keys": "Tastaturhinweise",
@@ -80,7 +82,6 @@
   "stats.alertsDetail": "brauchen dich",
   "sec.tags": "Tags, Symbole und Listeneinträge",
   "sec.tagsDesc": "Ein Tag beschriftet eine Zeile und bleibt unverändert. Ein laufend aktualisierter Status erscheint als Statuschip. Ein Monogramm ersetzt das Anbieterlogo. Jede Listenzeile ist eine Schaltfläche. Sie enthält ein Symbol in einem festen Feld, den unveränderten Namen und dezente Angaben am Ende. Beim Darüberfahren und bei Fokus färbt sich die ganze Zeile ein, wie in den Anbieterlisten der Modellauswahl.",
-  "tag.provider": "OpenRouter",
   "tag.included": "Inklusive",
   "tag.current": "Aktuell",
   "tag.needsKey": "Schlüssel erforderlich",
@@ -130,7 +131,6 @@
   "compact.errorDefault": "Standardtext",
   "sec.emptyPage": "Leere Seite",
   "empty.title": "Hier findest du deine Computer",
-  "empty.body": "Auf einem Computer laufen deine Apps, Agenten und Bots. Der erste ist kostenlos.",
   "empty.action": "Computer erstellen",
   "empty.guide": "So funktionieren Computer",
   "empty.hint": "um einen zu erstellen",

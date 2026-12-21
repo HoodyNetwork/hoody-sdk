@@ -6,7 +6,7 @@
 // from fixtures. The page shows the Bots of every running computer of the selected realm: one list
 // read per computer (useBotLists), joined in useBots. Agent routes go to the Bot's own computer's
 // agent, Bot URL routes to the Hoody API.
-import { alive, api, download, save, projectReadRoute, budgetedStream, capture, hostEnv, outcomeOf, coreSource, refreshFresh, FIXTURE_TARGET, botsListRoute, botWaiting, routingNode, myIpRoute, computerLifecycle, heldChanges, changeHoldRefs, useChangesVersion, sourceReads, containersRoute, computerState, defineRoute, useCurrentComputer, fixtureModeActive, fixtureComputer, useLockedChange, useRealms as useCoreRealms, realmLabel, realmDomain, providers, agent, computerBotsRead, noteBotTarget, versionRoute, stringOrEmpty as str, type HeldChange, type HoldRef, type BotList, type Target, type Ctx as PressCtx, pageFixtures } from '@core';
+import { computerPresentation, type ServerPresentation, alive, api, download, save, projectReadRoute, budgetedStream, capture, hostEnv, outcomeOf, coreSource, refreshFresh, FIXTURE_TARGET, botsListRoute, botWaiting, routingNode, myIpRoute, computerLifecycle, heldChanges, changeHoldRefs, useChangesVersion, sourceReads, containersRoute, computerDisplayState, defineRoute, useCurrentComputer, fixtureModeActive, fixtureComputer, useLockedChange, useRealms as useCoreRealms, realmLabel, realmDomain, providers, agent, computerBotsRead, noteBotTarget, versionRoute, stringOrEmpty as str, type HeldChange, type HoldRef, type BotList, type Target, type Ctx as PressCtx, pageFixtures } from '@core';
 import { agentSignedOut, countryFlag, ipDetailsFrom, type IpDetails, type OutcomeKind } from '@kit';
 import { attach, botMessageByKey, classifyBotMessage } from '@ask/io';
 import { FILE_COUNT, FILE_MAX, filePolicyKept, filePolicyOf, fileRefOf, fileRefsOf, fileUsageOf, leadFilesOf, manifestOf, receiptMatches, type BotFileRef, type FileManifest, type FilePolicy, type FileUsage, type InlineFile, type LeadFiles } from './files.logic';
@@ -26,7 +26,7 @@ import { BOT_PROOFS, CLOSED_PROOF_PAGE, closedPagesFor, isBotKeyId, rawDelegateI
 export type BotStatus = 'waiting' | 'working' | 'queued' | 'paused' | 'idle';
 export type LinkStatus = 'active' | 'disabled' | 'detached' | 'frozen' | 'unknown';
 export type KeyStatus = 'active' | 'paused' | 'expired';
-export type ComputerState = 'running' | 'stopped' | 'starting';
+export type ComputerState = 'running' | 'stopped' | 'starting' | 'attention';
 export type ListState = 'ok' | 'failed' | 'other_realm';
 
 export interface Computer {
@@ -34,6 +34,7 @@ export interface Computer {
   name: string;
   /** Server display name and its flag (an emoji or a short code). */
   server: string;
+  placement?: ServerPresentation;
   flag: string;
   /** The server's city, when the API gives it (the computer picker's place). */
   city?: string;
@@ -44,6 +45,9 @@ export interface Computer {
   state: ComputerState;
   /** What reading this computer's Bots gave. */
   listState: ListState;
+  readError?: unknown;
+  readAt?: number;
+  reading?: boolean;
   /** The Bots read failed because the agent there is signed out (kit agentSignedOut): a sign-in, not a retry, brings them back. */
   agentOut?: true;
   /** Bots paused after a sign-in change; Resume brings them back. */
@@ -769,16 +773,17 @@ export const modelRowLabel = (m: Raw, spec: string): string => providers.publicN
 
 export function computerOf(c: Raw): Computer {
   const sv = obj(c?.server);
-  const st = computerState(c?.status);
+  const st = computerDisplayState(c?.status);
   return {
     id: str(c?.id),
     name: str(c?.name),
-    server: str(sv?.name) || str(c?.server_name),
+    server: routingNode(c),
+    placement: computerPresentation(c),
     flag: countryFlag(sv?.country),
     ...(str(sv?.city) ? { city: str(sv?.city) } : {}),
     ...(Array.isArray(c?.realm_ids) ? { realmIds: strs(c?.realm_ids) } : {}),
     ...(typeof c?.color === 'string' ? { color: c.color } : {}),
-    state: st === 'attention' ? 'stopped' : st,
+    state: st === 'paused' ? 'stopped' : st === 'running' || st === 'starting' || st === 'stopped' ? st : 'attention',
     listState: 'ok',
     suspended: 0,
     hasMore: false,
@@ -1958,6 +1963,8 @@ export function useShownComputer(computers: readonly Computer[]): string | undef
 /** What reading one running computer's Bots gave. */
 interface ListEntry {
   data: ComputerBots | undefined;
+  error?: unknown;
+  at?: number;
   failed: boolean;
   agentOut: boolean;
   /** Reads this computer's Bots again: true when they read now. */
@@ -1970,12 +1977,50 @@ export function readFailure(q: { isError: boolean; data: unknown; error: unknown
   return { failed, agentOut: failed && agentSignedOut(q?.error) };
 }
 
+/** A read's state, the part readFailure and heldFailure look at. */
+interface ReadState {
+  isError: boolean;
+  isPending: boolean;
+  data: unknown;
+  error: unknown;
+  errorUpdatedAt: number;
+}
+
+/** A failed read that is being sent again stays failed until it answers. TanStack puts a query that holds no data back
+ *  to pending (its error cleared) at every fetch, so without this a computer whose Bots read fails would flip to
+ *  "loading" at each 15 s poll: the whole list blinked to its loading shape and the computer's note went away and
+ *  came back. The held error is that same query's last one (`errorUpdatedAt` unchanged since), so a read of another
+ *  realm or account never takes it. `held` is the caller's memory per computer id: set on a failure, cleared on an answer. */
+export function heldFailure<Q extends ReadState>(q: Q | undefined, held: Map<string, { at: number; error: unknown }>, id: string): Q | ReadState | undefined {
+  if (!q) return q;
+  if (q.isError) {
+    held.set(id, { at: q.errorUpdatedAt, error: q.error });
+    return q;
+  }
+  const h = held.get(id);
+  if (q.data !== undefined || !h || h.at !== q.errorUpdatedAt) {
+    held.delete(id);
+    return q;
+  }
+  return q.isPending ? { ...q, isError: true, isPending: false, error: h.error } : q;
+}
+
 /** One read of Bots per running computer of the realm, by computer id (live; fixtures answer 'bots' whole). */
 function useBotLists(computers: readonly Computer[] | undefined): Readonly<Record<string, ListEntry>> {
   const ids = fixtureModeActive() ? [] : (computers ?? []).filter((c) => c.state === 'running' && targets.has(c.id)).map((c) => c.id);
   const qs = source.useQueries<BotList, string>('computerBots', ids);
-  // The refusal's kind is in the key too: a never-read failure can turn signed out (or back) with status and dataUpdatedAt unchanged.
-  const sig = `${ids.join()}|${qs.map((q) => `${q.status}${q.dataUpdatedAt}${readFailure(q).agentOut ? 'o' : ''}`).join()}`;
+  const { gen, account, realm } = capture();
+  const held = useMemo(() => new Map<string, { at: number; error: unknown }>(), [gen, account, realm]);
+  for (const id of [...held.keys()]) if (!ids.includes(id)) held.delete(id);
+  const shown = qs.map((q, i) => {
+    const read = heldFailure(q, held, ids[i] ?? '');
+    const state = readFailure(read);
+    return state.failed ? { ...state, error: read?.error, at: read?.errorUpdatedAt } : state;
+  });
+  // A new rejection can have a different reason even with no data and unchanged status.
+  // A held rejection keeps its original stamp and count while the next request is out.
+  const sig = JSON.stringify([gen, account, realm, ids, qs.map((q, i) =>
+    [shown[i]?.failed ? 'failed' : q.status, q.dataUpdatedAt, q.errorUpdatedAt, q.errorUpdateCount])]);
   const entry = (id: string, l: BotList | undefined): ComputerBots | undefined => (l ? { rows: l.items.map((b) => rowOf(b, id)), suspended: l.suspended, hasMore: l.hasMore } : undefined);
   return useMemo(
     () =>
@@ -1986,7 +2031,7 @@ function useBotLists(computers: readonly Computer[] | undefined): Readonly<Recor
             const r = await q?.refetch();
             return r !== undefined && !r.isError && r.data !== undefined;
           };
-          return [id, { data: entry(id, q?.data), ...readFailure(q), reread }];
+          return [id, { data: entry(id, q?.data), ...(shown[i] ?? readFailure(undefined)), reread }];
         }),
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1998,19 +2043,28 @@ function useBotLists(computers: readonly Computer[] | undefined): Readonly<Recor
 export function useComputers() {
   const q = source.useQuery<Computer[]>('computers');
   const feed = useBotLists(q.data);
-  const data = useMemo(() => {
+  const data = useMemo<Computer[] | undefined>(() => {
     if (fixtureModeActive() || !q.data) return q.data;
     return q.data.map((c) => {
       const f = feed[c.id];
       // A running computer with no address (no flat server_name, see registerTargets) is never read: its Bots are unknown,
       // so it shows as a failed read (Try again rereads the computers), never as read with no Bots.
-      if (!f && c.state === 'running' && !targets.has(c.id)) return { ...c, listState: 'failed' as const };
-      return f ? { ...c, listState: f.failed ? ('failed' as const) : c.listState, ...(f.agentOut ? { agentOut: true as const } : {}), suspended: f.data?.suspended ?? 0, hasMore: f.data?.hasMore ?? false } : c;
+      if (!f && c.state === 'running' && !targets.has(c.id)) return { ...c, listState: 'failed' as const, readError: { kind: 'not_sent', code: 'NO_AGENT_URL' } };
+      return f ? {
+        ...c,
+        ...(f.failed ? { listState: 'failed' as const, readError: f.error, readAt: f.at } : {}),
+        ...(f.agentOut ? { agentOut: true as const } : {}),
+        ...(!f.failed && !f.data ? { reading: true } : {}),
+        suspended: f.data?.suspended ?? 0, hasMore: f.data?.hasMore ?? false,
+      } : c;
     });
   }, [q.data, feed]);
   // A sign-in's own read of the page (AgentSignIn's reread): the computer's Bots, read again now.
   const rereadBots = (computerId: string) => feed[computerId]?.reread() ?? Promise.resolve(false);
-  return { ...q, data, rereadBots };
+  // A missing address can only be fixed by rereading the inventory. Do not refresh
+  // unrelated Bot lists (some may be waiting out a rate limit).
+  const retryBots = (id: string) => feed[id]?.reread ?? (fixtureModeActive() ? undefined : q.refetch);
+  return { ...q, data, rereadBots, retryBots };
 }
 
 /** After a Bot-to-Bot change: the Bots' links (a permission can give the answering Bot its first link), views and logs are read
@@ -2041,7 +2095,11 @@ export function useBots() {
     });
   }, [base, links.data, realms.data]);
   if (!live) return { ...q, data };
-  const waiting = computers.isPending || (computers.data ?? []).some((c) => c.state === 'running' && targets.has(c.id) && feed[c.id]?.data === undefined && feed[c.id]?.failed !== true);
+  // Only the first unanswered set gets a skeleton. A single slow computer must not hide
+  // rows, a failed read or a computer that has no usable address.
+  const running = (computers.data ?? []).filter((c) => c.state === 'running');
+  const waiting = computers.isPending || (running.length > 0 && running.every((c) =>
+    targets.has(c.id) && !feed[c.id]?.data && !feed[c.id]?.failed));
   return { data, isPending: waiting, isError: computers.isError, error: computers.error, refetch: () => source.invalidate(['computerBots']) };
 }
 
@@ -2547,10 +2605,11 @@ export const LOG_POLL_MS = 5000;
 export const LOG_POLL_LIVE_MS = 30000;
 
 /** The Bot's log. With `stream` (the Bot pane), the log's stream wakes a read on each frame while the page is visible, and the
- *  poll slows to LOG_POLL_LIVE_MS while it is live; whenever it is not live the poll keeps LOG_POLL_MS. */
-export function useLog(key: string | undefined, o: { stream?: boolean } = {}) {
+ *  poll slows to LOG_POLL_LIVE_MS while it is live; whenever it is not live the poll keeps LOG_POLL_MS. With `poll: false` (a
+ *  tile off screen) the rows read stay and nothing is read again on a timer. */
+export function useLog(key: string | undefined, o: { stream?: boolean; poll?: boolean } = {}) {
   const [live, setLive] = useState(false);
-  const q = source.useQuery<Record<string, LogPage>, string>('log', key ?? '', { ...on(key), refetchInterval: live ? LOG_POLL_LIVE_MS : LOG_POLL_MS });
+  const q = source.useQuery<Record<string, LogPage>, string>('log', key ?? '', { ...on(key), refetchInterval: o.poll === false ? false : live ? LOG_POLL_LIVE_MS : LOG_POLL_MS });
   const page = key && q.data ? q.data[key] : undefined;
   const view = source.useQuery<Record<string, BotView>, string>('view', key ?? '', { enabled: false });
   useLogStream(o.stream ? key : undefined, page, q.refetch, view.refetch, setLive);

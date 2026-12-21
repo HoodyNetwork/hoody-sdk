@@ -184,6 +184,16 @@ describe('rules: a rules-only view', () => {
     expect(created).toBe(0);
   });
 
+  it('the table search keeps the rules whose text matches (never an empty table for a word that is there)', async () => {
+    await show();
+    const card = await rulesCard();
+    expect(await within(card).findByText('Never run rm -rf')).toBeInTheDocument();
+    await userEvent.type(within(card).getByRole('searchbox'), 'tests');
+    await flush();
+    expect(within(card).getByText('Run the tests before saying done')).toBeInTheDocument();
+    expect(within(card).queryByText('Never run rm -rf')).toBeNull();
+  });
+
   it('says how the settings chat is used in the card\'s own FAQ answer, not on the card', async () => {
     await show();
     const card = await rulesCard();

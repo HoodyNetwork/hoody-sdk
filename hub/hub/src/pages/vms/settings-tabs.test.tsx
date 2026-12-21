@@ -31,6 +31,9 @@ const footerOf = (d: HTMLElement): HTMLElement => {
   if (!f) throw new Error('no failed footer');
   return f;
 };
+/** A read-only fact's value, by its label. */
+const factValue = (label: string): string | null | undefined =>
+  screen.getAllByText(label).find((el) => el.tagName === 'DT')?.nextElementSibling?.textContent;
 async function typeInto(el: HTMLElement, text: string) {
   await userEvent.clear(el);
   await userEvent.type(el, text);
@@ -176,6 +179,15 @@ describe('Settings', () => {
     expect(await screen.findByText(strings['settings.chg.why.notStopped'], undefined, WAIT)).toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: strings['settings.cpus'] })).toBeNull();
     expect(screen.getByText(strings['settings.cpus'])).toBeInTheDocument();
+  });
+
+  it('a running VM that shares files: its quota reads as a size, never a raw slot', async () => {
+    const web = settingsVms.saved.find((v) => v.name === 'web-1')!;
+    Object.assign(web.spec as Record<string, unknown>, { file_sharing: true, share_quota_bytes: 10 * 1024 ** 3 });
+    await renderPage(page, { state: 'settings-saved', path: '/vms/web-1?tab=settings' });
+    await screen.findByText(strings['settings.chg.why.notStopped'], undefined, WAIT);
+    expect(factValue(strings['settings.shareQuota'])).toBe(say('settings.readOnly.quota', { size: 10 }));
+    expect(document.body.textContent).not.toContain('{{');
   });
 
   it('settings-saved: only the changed field is sent, once, and "Saved" shows', async () => {

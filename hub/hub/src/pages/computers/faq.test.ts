@@ -14,7 +14,8 @@ describe('computers pageFaq', () => {
     expect(items.map((i) => i.id)).toEqual([...IDS]);
     for (const i of items) {
       expect(i.q).toBe(strings[`faq.${i.id}.q` as keyof typeof strings]);
-      expect(i.a).toBe(strings[`faq.${i.id}.a` as keyof typeof strings]);
+      // First project's answer promises no starter project, so its words live under their own key.
+      expect(i.a).toBe(strings[(i.id === 'firstProject' ? 'faq.firstProject.a.default' : `faq.${i.id}.a`) as keyof typeof strings]);
     }
   });
 

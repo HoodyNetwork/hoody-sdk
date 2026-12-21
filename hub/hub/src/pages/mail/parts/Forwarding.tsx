@@ -7,10 +7,10 @@ import {
 } from '@kit';
 import { useEffect, useMemo, useState } from 'react';
 import { source, useAllPages, useWrite, type RuleVars } from '../data';
-import { DEST_STATES, FWD_MODES, ROUTING_DOMAIN_STATES, allows, destPaused, destRestart, destSuppressed, ruleEditWidens, type Address, type Destination, type Domain, type FwdMode, type FwdRule, type Paged } from '../logic';
+import { DEST_STATES, FWD_MODES, ROUTING_DOMAIN_STATES, allows, destPaused, destRestart, destSuppressed, receiveOnly, ruleEditWidens, type Address, type Destination, type Domain, type FwdMode, type FwdRule, type Paged } from '../logic';
 import strings from '../strings.en.json';
 import { manageOff, sendOff } from './access.pure';
-import { HeldWrites, LimitBand, NotIncluded, StoppedBand, limitReason, sameSet, tell, useMailCtx, when } from './common';
+import { HeldWrites, LimitBand, NotIncluded, ReceiveOnlyBand, StoppedBand, limitReason, receiveOnlyText, sameSet, tell, useFreeServerWay, useMailCtx, when } from './common';
 
 const dcol = createColumnHelper<Destination>();
 const rcol = createColumnHelper<FwdRule>();
@@ -78,6 +78,7 @@ export function Forwarding() {
   const dview = useDataView<Destination>({ rows: dests.data?.items, columns: dcols, getRowId: (r) => r.id, search: ['address'], sort: 'address', pageSize: 50, isLoading: dests.isPending, error: dests.error ?? undefined,
     filters: [{ id: 'state', label: t('filter.state'), value: (r) => r.state, options: DEST_STATES.map((s) => ({ value: s, label: t(`fwd.state.${s}`) })) }] });
   const rview = useDataView<FwdRule>({ rows: rules.data?.items, columns: rcols, getRowId: (r) => r.id, search: (r) => [sourceName(r), ...r.destinationIds.map(destName)], sort: 'source', pageSize: 50, isLoading: rules.isPending, error: rules.error ?? undefined });
+  const freeGo = useFreeServerWay();
   if (ctx.realmLimited)
     return (
       <TablePage header={{ title: t('tab.forwarding') }}>
@@ -92,8 +93,13 @@ export function Forwarding() {
         <NoAccessState icon="forward" title={t('fwd.soonTitle')} body={t('rollout.forwarding')} action={<Button onPress={() => go('/mail')}>{t('empty.openInbox')}</Button>} />
       </TablePage>
     );
-  const planOff = !!ctx.usage && !allows(ctx.usage, 'forwarding_allowed');
-  if (planOff && dests.data?.items.length === 0 && rules.data?.items.length === 0) return (
+  // Receive only (the person's sending mode is none) stops forwarding too, whatever the forwarding setting says (the API
+  // refuses it): what was set up stays visible and can be narrowed, paused or removed, never started again or widened.
+  // The plan's forwarding comes first: off, it says the plan's words (receive only is not the reason then: the free
+  // server's plan has no forwarding either). On, with sending mode none: the receive-only words, and nothing new starts.
+  const featureOff = !!ctx.usage && !allows(ctx.usage, 'forwarding_allowed');
+  const noSending = !!ctx.usage && receiveOnly(ctx.usage);
+  if (featureOff && dests.data?.items.length === 0 && rules.data?.items.length === 0) return (
       <TablePage header={{ title: t('tab.forwarding') }}>
         <NotIncluded feature="forwarding_allowed" />
       </TablePage>
@@ -102,7 +108,7 @@ export function Forwarding() {
   // still includes forwarding (what was set up before stays visible and can be paused or removed). A paused account
   // says so before the key's words (the shared manageOff/sendOff order).
   const manageWhy = manageOff(t, ctx);
-  const sendWhy = manageWhy ?? sendOff(t, ctx) ?? (planOff ? t('ent.forwarding_allowed.off') : undefined);
+  const sendWhy = manageWhy ?? sendOff(t, ctx) ?? (featureOff ? t('ent.forwarding_allowed.off') : noSending ? receiveOnlyText(t, ctx.usage, freeGo) : undefined);
   // A new confirmation was requested (Resend, or Confirm again on a paused address): said with the address, as the row
   // only reads "Waiting for confirmation".
   const resent = (address: string) => showToast({ id: 'mail-fwd-resent', tone: 'ok', title: t('fwd.resent', { address }) /* noDetails: the confirmation was requested; nothing failed */ });
@@ -171,6 +177,9 @@ export function Forwarding() {
             <HeldWrites write={resend} text={t('held.resend')} overlay="mail-fwdresend-held" />
             <HeldWrites write={removeD} text={t('held.setting')} overlay="mail-fwddestremove-held" />
             <StoppedBand />
+            {/* Forwarding in the plan but nothing can be sent: receive only, with the way to the free server (the band
+                says nothing when a free server would not help). */}
+            {!featureOff && noSending ? <ReceiveOnlyBand /> : null}
             {/* The rules' first step needs the forwarding addresses: when they did not load, say so with Try again (the
                 empty list then has nothing to offer, and the header's button waits for them). */}
             {tab === 'rules' && dests.error && dests.data === undefined ? (
@@ -198,8 +207,8 @@ export function Forwarding() {
           </AnatomySection>
         )}
       </TablePage>
-      {adding === 'destination' && <AddDestination onClose={closeAdd} onAdded={() => { setToDests(true); closeAdd(); }} />}
-      {adding === 'rule' && <AddRule destinations={(dests.data?.items ?? []).filter((d) => d.state === 'confirmed')} onClose={closeAdd} />}
+      {adding === 'destination' && <AddDestination onClose={closeAdd} onAdded={() => { setToDests(true); closeAdd(); }} off={sendWhy} />}
+      {adding === 'rule' && <AddRule destinations={(dests.data?.items ?? []).filter((d) => d.state === 'confirmed')} onClose={closeAdd} off={sendWhy} />}
       {editing && <EditRule rule={editing} destinations={dests.data?.items ?? []} widenOff={sendWhy} onClose={() => setEditing(null)} />}
       <ConfirmDialog overlayId="mail-forwarding-confirm-1"
         confirmIcon={resuming ? "play" : "trash"}
@@ -233,7 +242,9 @@ function PausedBand({ d, onOpen }: { d: Destination; onOpen: (() => void) | unde
   );
 }
 
-function AddDestination({ onClose, onAdded }: { onClose: () => void; onAdded: () => void }) {
+/** `off`: why nothing new may start (receive only, the plan, the key, a paused account): the drawer opened from its
+ *  address still opens, and Add says why it can't. */
+function AddDestination({ onClose, onAdded, off }: { onClose: () => void; onAdded: () => void; off?: string }) {
   const t = useStrings(strings);
   const [address, setAddress] = useState('');
   const add = useWrite<{ address: string }>('destinationAdd');
@@ -253,8 +264,8 @@ function AddDestination({ onClose, onAdded }: { onClose: () => void; onAdded: ()
   };
   return (
     <Drawer resizeKey="mail-fwd-dest" overlayId="mail-fwd-dest" size="sm" height="fit" isOpen onOpenChange={(o) => (o ? undefined : onClose())} title={t('fwd.addDest')} subtitle={t('fwd.confirmNote')} dirty={address !== ''} busy={add.running}
-      reasonIcon="info" reason={ok || add.held.length > 0 ? undefined : (bad ?? t('need.address'))}
-      primary={<Button variant="primary" busy={add.running} isDisabled={!ok || add.held.length > 0} disabledReason={add.held.length > 0 ? t('held.create') : ok ? undefined : (bad ?? t('need.address'))} onPress={() => void submit()}>{t('fwd.addGo')}</Button>}
+      reasonIcon="info" reason={add.held.length > 0 ? undefined : (off ?? (ok ? undefined : (bad ?? t('need.address'))))}
+      primary={<Button variant="primary" busy={add.running} isDisabled={!ok || add.held.length > 0 || off !== undefined} disabledReason={add.held.length > 0 ? t('held.create') : (off ?? (ok ? undefined : (bad ?? t('need.address'))))} onPress={() => void submit()}>{t('fwd.addGo')}</Button>}
     >
       <HeldWrites write={add} text={t('held.create')} overlay="mail-fwddest-held" />
       <FormSection>
@@ -264,7 +275,8 @@ function AddDestination({ onClose, onAdded }: { onClose: () => void; onAdded: ()
   );
 }
 
-function AddRule({ destinations, onClose }: { destinations: readonly Destination[]; onClose: () => void }) {
+/** `off`: why no rule may start (as AddDestination's). */
+function AddRule({ destinations, onClose, off }: { destinations: readonly Destination[]; onClose: () => void; off?: string }) {
   const t = useStrings(strings);
   const ctx = useMailCtx();
   const owned = (ctx.mailboxes ?? []).filter((m) => m.role === 'owner');
@@ -298,7 +310,7 @@ function AddRule({ destinations, onClose }: { destinations: readonly Destination
   const [allowOnly, setAllowOnly] = useState(false);
   const add = useWrite<RuleVars>('fwdRuleAdd');
   const fpd = ctx.usage?.items.get('forwards_per_day');
-  const why = !src ? t('need.source') : kind === 'tag' && !tag ? t('need.tag') : to.length === 0 ? t('need.destination') : undefined;
+  const why = off ?? (!src ? t('need.source') : kind === 'tag' && !tag ? t('need.tag') : to.length === 0 ? t('need.destination') : undefined);
   const submit = async () => {
     // A +tag rule's source is the mailbox the tag belongs to.
     const sourceId = src ?? '';

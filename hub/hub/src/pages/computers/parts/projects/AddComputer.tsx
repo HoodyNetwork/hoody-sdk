@@ -46,6 +46,8 @@ export function AddComputer({ project, computers, realms, onClose }: {
       onProjectsRetry={() => projects.refetch({ cancelRefetch: false })}
       servers={ready ? place.data : undefined}
       serversError={place.isError}
+      serverError={place.error}
+      onServersRetry={() => void refresh()}
       computers={computers}
       canCopy={account}
       realms={realms}

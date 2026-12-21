@@ -17,6 +17,7 @@
   "rental": "Kiralama {{number}}",
   "rentalState": "Kiralama · {{state}}",
   "partial": "Tüm abonelikler yüklenemedi. Faturalandırmayı ve ücretli sunucuları kontrol etmek için yenileyin.",
+  "unresolvedLink": "Bu bağlantıyı tek bir sunucuyla eşleştiremedik. Listeden bir sunucu seçin.",
   "serversFailed": "Sunucu listesi yüklenemedi",
   "items_one": "{{count}} kayıt",
   "items_other": "{{count}} kayıt",

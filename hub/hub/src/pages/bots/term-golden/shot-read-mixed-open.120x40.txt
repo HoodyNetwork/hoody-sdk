@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Bots                                                                    [Use with your agent]
+ Computers             │  Answer requests, follow tasks and choose who can reach your Bots.
+ Files                 │
+▌Bots                  │  !  ▾ 1 computer is starting. 1 computer needs attention. 1 computer     Retry failed requests
+ Email               3 │       received too many requests. And 1 other computer.
+ Domains               │       atlas: This computer is starting. Give it a moment.
+ Board                 │       daring-jaguar: Check this computer’s status in      Open computer
+ Demo                  │       Computers.
+ Vault                 │       daring-puffin: Too many         Open computer  Try again  Details
+                       │       requests. Try again in 30 s.
+On atlas ▾             │       sunny-panda: The Hub couldn’t   Open computer  Try again  Details
+ Programs              │       load this information.
+ Schedules             │
+ Scripts               │
+ Logs                  │  · No Bot lists available
+ Tunnels               │    The Hub couldn’t check any of the running computers for Bots.
+ Notes                 │
+ AI                    │
+ VMs                   │  Questions
+                       │  ▸ What is a Bot, and where does it run?
+                       │  ▸ What is the default Bot of a realm?
+                       │  ▸ What is a link, and what do keys do?
+                       │  ▸ What do Other websites (CORS) and the call limits mean?
+                       │  ▸ What does Allow everything do, and what does mixed mean?
+                       │  ▸ Who becomes the owner of a chat app, and how do others join?
+Account                │  ▸ What does the warning that privacy is on mean?
+ Plans & Billing       │  ▸ What does the Bot read in a group?
+ Referrals             │  ▸ Which model answers me, and which do the Bot's helpers use?
+ Keys and tokens       │  ▸ Can a Bot run on Claude Code instead of a Hoody AI model?
+ API                   │  ▸ What is the file that Save as HTML makes?
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -29,6 +29,7 @@
   "st.deferred": "Una richiesta di approvazione in sospeso ha impedito il cambio. Riprova al termine della risposta.",
   "st.agent": "Agente",
   "st.agentUnknown": "Non indicato",
+  "st.newAgent": "Nuovo agente",
   "st.agentsFailed": "Impossibile leggere gli agenti su questo computer. Al momento non puoi cambiare agente da qui.",
   "st.thatAgent": "l'agente di questa chat",
   "st.effort": "Livello di ragionamento",

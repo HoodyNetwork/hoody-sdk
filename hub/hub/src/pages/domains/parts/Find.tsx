@@ -9,7 +9,7 @@
 // whose check was refused shows "Not checked yet" until Try again. With no ending on sale a name typed alone is not sent
 // at all: the full names typed with it are checked, and the page says why.
 import {
-  Band, Button, CellLines, DataTable, DetailPage, Form, Icon, Lead, PageLinkTo, Row, RowNote, Stack, StatusPill, SubSection, TextField, createColumnHelper, formatDate, statusPillMetrics, useDataView, useDrawerParam, useGo, useStrings,
+  Band, Button, CellLines, DataTable, DetailPage, Form, Icon, Lead, PageLinkTo, Row, RowNote, Stack, StatusPill, SubSection, TextField, createColumnHelper, formatDate, statusPillMetrics, useDataView, useDrawerParam, useGo, useStrings, type ViewFilter,
 } from '@kit';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { runCursor, useCheckRun, useTlds, useWrite, type BuyVars } from '../data';
@@ -290,19 +290,21 @@ export function Find() {
     ],
     [t, privacyKnown, tlds.data, lowestName],
   );
+  // All | Available only: the names that can be bought now (a name still being checked joins once it answers
+  // Available). Load more still checks more endings while only the available names show. Stable between renders (the
+  // kit's contract): the view recounts only when the words change.
+  const filters = useMemo<readonly ViewFilter<FindRow>[]>(() => [{
+    id: 'only', label: t('find.filter.show'), display: 'segmented', required: true, defaultValue: 'all',
+    value: (r) => (!r.pending && r.status === 'available' ? ['all', 'available'] : ['all']),
+    options: [{ value: 'all', label: t('find.filter.all') }, { value: 'available', label: t('find.filter.availableOnly') }],
+  }], [t]);
   const view = useDataView<FindRow>({
     rows,
     columns,
     getRowId: (r) => r.name,
     // The names typed just above and their endings: a second box would only filter them.
     search: false,
-    // All | Available only: the names that can be bought now (a name still being checked joins once it answers
-    // Available). Load more still checks more endings while only the available names show.
-    filters: [{
-      id: 'only', label: t('find.filter.show'), display: 'segmented', required: true, defaultValue: 'all',
-      value: (r) => (!r.pending && r.status === 'available' ? ['all', 'available'] : ['all']),
-      options: [{ value: 'all', label: t('find.filter.all') }, { value: 'available', label: t('find.filter.availableOnly') }],
-    }],
+    filters,
     sort: 'status',
     // Every name asked so far shows (each appears at once as "Checking…"); Load more asks the next ones.
     isLoading: false,

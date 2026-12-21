@@ -31,7 +31,8 @@ export function freeOnly(serversRaw: unknown, subsRaw: unknown): FreeVerdict {
       continue;
     }
     if (typeof r.status === 'string' && ENDED_RENTAL.has(r.status)) continue;
-    if (r.is_free_tier === true) live += 1;
+    if (r.is_free_tier === true && r.status !== 'active') unknown = true;
+    else if (r.is_free_tier === true) live += 1;
     else paid = true;
   }
   for (const row of b.data) {
@@ -46,7 +47,7 @@ export function freeOnly(serversRaw: unknown, subsRaw: unknown): FreeVerdict {
   if (paid) return 'paid';
   if (unknown) return 'unknown';
   const total = b.total;
-  if (typeof total !== 'number' || total > b.data.length) return 'unknown';
+  if (total !== b.data.length || (b.offset != null && b.offset !== 0) || (s.total != null && s.total !== s.data.length)) return 'unknown';
   return live > 0 ? 'free' : 'none';
 }
 

@@ -58,9 +58,6 @@ export const allow: PageAllow = {
     'parts/SubscriptionsSection.tsx': 1,
     'parts/UsageSection.tsx': 1,
   },
-  'layout.screens': {
-    'page.ts': 1,
-  },
   'layout.slot': {
     'parts/Bits.tsx': 1, // debt until billing writes no value directly into a slot that takes no text: such a value must be one the check can read
     'parts/CheckoutDrawer.tsx': 5, // a value written directly in a slot that takes no text must be one the check can read
@@ -78,7 +75,6 @@ export const allow: PageAllow = {
     'parts/ExtendDialog.tsx': 4, // the dialog's own Skeleton, ErrorState and EmptyState for the rentals read and a rental with nothing to extend: a dialog holds no Section state (as the term switch dialog)
     'parts/Funds.tsx': 3,
     'parts/PlansSection.tsx': 3,
-    'parts/SubscriptionsSection.tsx': 1,
     'parts/TermSwitchDialog.tsx': 5, // the dialog's own Skeleton, ErrorState and EmptyState for the subscriptions read and the switch quote: a dialog holds no Section state
     'parts/UsageSection.tsx': 3,
     'parts/WalletRail.tsx': 2,
@@ -91,7 +87,7 @@ export const allow: PageAllow = {
     'parts/FreeBadge.tsx': 1,
     'parts/Funds.tsx': 2,
     'parts/HeldTopUp.tsx': 3,
-    'parts/UsageSection.tsx': 6,
+    'parts/UsageSection.tsx': 5,
     'servers/parts/Detail.tsx': 1,
     'widget.tsx': 1,
   },

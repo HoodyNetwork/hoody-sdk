@@ -27,7 +27,7 @@ describe('programs: a computer that does not answer', () => {
 
   it('a computer that answered with an error keeps the page error (reachable)', async () => {
     await renderPage(page, { state: 'error' });
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(await screen.findByText(strings['st.failed'].replace('{{name}}', 'atlas'))).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: /isn't reachable right now$/ })).toBeNull();
     expect(strings['st.failed']).toBeTruthy();
   });

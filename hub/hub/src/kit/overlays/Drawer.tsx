@@ -187,6 +187,8 @@ function DrawerView({
   // Focus before the ask, restored by Keep editing (the ask's buttons leave the DOM).
   const beforeAsk = useRef<Element | null>(null);
   const askOpen = useRef(false);
+  // The ask as last set (withdrawAsk reads it outside a render).
+  const askNow = useRef<Ask | null>(null);
   // Counts every request for the ask: each one mounts the ask afresh (scroll into view, focus, flash).
   const [askPulse, setAskPulse] = useState(0);
   // Keep the discard guard's dedicated height until its controls have left the drawer.
@@ -207,6 +209,7 @@ function DrawerView({
     // A second ask over an open one keeps the field focused before the first (its buttons hold focus now).
     if (next && !askOpen.current) beforeAsk.current = document.activeElement;
     askOpen.current = next !== null;
+    askNow.current = next;
     if (next) setAskPulse((n) => n + 1);
     setAskState(next);
   }, []);
@@ -237,14 +240,24 @@ function DrawerView({
   asksRef.current = asks;
   useOverlayStack('drawer', isOpen);
   useFocusReturn(isOpen, returnFocus, closeFocus);
-  useCloseOnContextEnd(isOpen, () => {
+  // A leave question withdrawn with no answer (the drawer closed, or nothing left to discard) tells the router's guard
+  // so (reset): left untold, the step it holds never settles and the app stops following the browser's address.
+  const withdrawAsk = useCallback(() => {
+    const current = askNow.current;
+    if (current?.kind === 'nav') current.reset();
     setAsk(null);
+  }, [setAsk]);
+  useCloseOnContextEnd(isOpen, () => {
+    withdrawAsk();
     onOpenChange(false);
   });
 
   useEffect(() => {
-    if (!isOpen || !asks) setAsk(null);
-  }, [isOpen, asks, setAsk]);
+    if (!isOpen || !asks) withdrawAsk();
+  }, [isOpen, asks, withdrawAsk]);
+  // A drawer the page unmounts (or hides in an Activity) with its question open withdraws it too (withdrawAsk is
+  // stable: this cleanup runs only then). After Discard the ask is already cleared, so nothing is reset.
+  useEffect(() => () => withdrawAsk(), [withdrawAsk]);
 
   // A navigation refused while a change runs: say why until it settles (never a Discard then).
   const [busyRefused, setBusyRefused] = useState(false);
@@ -374,7 +387,9 @@ function DrawerView({
   const footRef = useRef<HTMLElement>(null);
   // Measured only while nothing else lays the footer out narrow (the drawn width, or the mirrored primary): there the
   // buttons are already stretched, so a measure would read the stretched widths as the need and never let go.
-  const footStack = useFootStack(footRef, isOpen && !phone && footer === undefined && !ask && resize.shown >= NARROW_BELOW && !footPrimary);
+  // `hasFooter` in it: a footer that first appears after opening (a primary passed once data loads) turns it on, so it
+  // is measured and watched from then on.
+  const footStack = useFootStack(footRef, hasFooter && isOpen && !phone && footer === undefined && !ask && resize.shown >= NARROW_BELOW && !footPrimary);
 
   return (
     <ModalOverlay

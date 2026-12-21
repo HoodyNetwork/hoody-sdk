@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY                   ◆ All realms ▾  No computers yet ▾  [A]  ^K · ?
+ Welcome, Ada
+ ■ All realms
+
+ ── Enter your invite code ───────────────────────────────────────────────────█
+ An invite code lets you request the Free plan. You can buy a server          █
+ without a code.                                                              █
+                                                                              █
+ Invite code                                                                  █
+ │ ___________________________________________  Redeem code                   █
+                                                                              █
+ Choose a shared plan to get started, or rent a whole server with bare        █
+ metal.                                                                       ▀
+ [View shared plans] [Bare metal] [Add funds]
+ Adding funds tops up your wallet. Choose a server separately.
+ ─────────────────────────────────────────────────────────────────────────────
+ Your own computers in the cloud, each with an                        [× Hide]
+ AI agent. Reach them from anywhere.
+
+ ⇗ Open the web Hub to take the tour. (on your Hub's web address)
+ [c Copy link]
+ /auth/home?realm=all#/onboarding
+
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

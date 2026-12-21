@@ -34,7 +34,7 @@ afterEach(resetExtendFixture);
 
 async function open(state?: string, id?: string) {
   await renderPage(page, { ...(state ? { state } : {}), path: path(id) });
-  return screen.findByRole('dialog', { name: fill(ext['ext.titleOf'], { server: 'n12' }) }, T);
+  return screen.findByRole('dialog', { name: fill(ext['ext.titleOf'], { server: 'Swift Otter' }) }, T);
 }
 const confirm = (d: HTMLElement) => within(d).findByRole('button', { name: ext['ext.confirm'] }, T);
 const radio = (d: HTMLElement, days: number) =>
@@ -54,14 +54,14 @@ describe('Extend rental', { timeout: 90_000 }, () => {
     await waitFor(() => expect(send).not.toHaveAttribute('aria-disabled', 'true'));
     // Two presses in a row: one send.
     await userEvent.dblClick(send);
-    await toasted(/^Extended\. n12 is now rented until .*, and \$35\.00 was charged\.$/);
+    await toasted(/^Extended\. Swift Otter is now rented until .*, and \$35\.00 was charged\.$/);
     expect(extendSent).toHaveLength(1);
     expect(body().additional_days).toBe(30);
     expect(body().max_charge_cents).toBe(3500);
     expect(Number.isNaN(Date.parse(body().expected_rental_end))).toBe(false);
     expect(Object.keys(body()).sort()).toEqual(['additional_days', 'expected_rental_end', 'max_charge_cents']);
     // Done closes the dialog.
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: fill(ext['ext.titleOf'], { server: 'n12' }) })).toBeNull(), T);
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: fill(ext['ext.titleOf'], { server: 'Swift Otter' }) })).toBeNull(), T);
   });
 
   it('a quarter picked sends 90 days at the quarter\'s price', async () => {
@@ -119,7 +119,7 @@ describe('Extend rental', { timeout: 90_000 }, () => {
     await userEvent.click(send);
     await within(d).findByText(ext['ext.unknown'], undefined, T);
     await userEvent.click(await within(d).findByRole('button', { name: /Check again/ }, T));
-    await toasted(/^Extended\. n12 is now rented until /);
+    await toasted(/^Extended\. Swift Otter is now rented until /);
     expect(extendSent).toHaveLength(1);
   });
 
@@ -139,7 +139,7 @@ describe('Extend rental', { timeout: 90_000 }, () => {
     expect(await within(d).findByText(ext['ext.ended'], undefined, T)).toBeInTheDocument();
     expect(within(d).queryByRole('button', { name: ext['ext.confirm'] })).toBeNull();
     await renderPage(page, { path: path('5e0000000000000000000003') });
-    const free = await screen.findByRole('dialog', { name: fill(ext['ext.titleOf'], { server: 'ash-3' }) }, T);
+    const free = await screen.findByRole('dialog', { name: fill(ext['ext.titleOf'], { server: 'Vivid Hawk' }) }, T);
     expect(await within(free).findByText(ext['ext.free'], undefined, T)).toBeInTheDocument();
     expect(within(free).queryByRole('button', { name: ext['ext.confirm'] })).toBeNull();
     // A free server has no end to state (its row carries a far-off placeholder end).

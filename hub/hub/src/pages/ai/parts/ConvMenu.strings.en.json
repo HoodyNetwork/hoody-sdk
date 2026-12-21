@@ -116,5 +116,7 @@
   "review.err.notSaved": "The setting could not be saved. Try again.",
   "review.err.gone": "Send a message to wake this chat first.",
   "review.err.other": "The agent did not accept this. Nothing changed.",
-  "autoReview.src.settings.chatOn": "Off on this computer. Switch off to clear this chat's own On."
+  "autoReview.src.settings.chatOn": "Off on this computer. Switch off to clear this chat's own On.",
+  "review.err.changed": "These settings changed elsewhere since they were read. Nothing was changed: check them and save again.",
+  "review.appliesUnconfirmed": "Applies now; its save wasn't confirmed, so a restart may undo it."
 }

@@ -2,6 +2,18 @@
 import type { Shots } from '@app/shots.types';
 
 export default [
+  { name: 'buyer', state: 'buyer', realm: 'all', computer: false, extra: ['390-dark'] },
+  { name: 'buyer-addresses', state: 'buyer', realm: 'all', computer: false, path: '/addresses' },
+  { name: 'eligible-addresses', state: 'eligible', realm: 'all', computer: false, path: '/addresses' },
+  { name: 'availability-unread-addresses', state: 'availabilityUnread', realm: 'all', computer: false, path: '/addresses' },
+  { name: 'buyer-mailbox', state: 'buyer', realm: 'all', computer: false, path: '/addresses?new=mailbox' },
+  { name: 'eligible-mailbox', state: 'eligible', realm: 'all', computer: false, path: '/addresses?new=mailbox' },
+  { name: 'availability-unread-mailbox', state: 'availabilityUnread', realm: 'all', computer: false, path: '/addresses?new=mailbox' },
+  { name: 'buyer-usage', state: 'buyer', realm: 'all', computer: false, path: '/usage' },
+  { name: 'eligible-usage', state: 'eligible', realm: 'all', computer: false, path: '/usage' },
+  { name: 'availability-unread-usage', state: 'availabilityUnread', realm: 'all', computer: false, path: '/usage' },
+  { name: 'eligible', state: 'eligible', realm: 'all', computer: false },
+  { name: 'availability-unread', state: 'availabilityUnread', realm: 'all', computer: false },
   { name: 'many', waitForText: 'Your invoice for October' },
   // An open conversation, drawn on the web and in the terminal alike (no step a terminal lacks).
   { name: 'thread', path: '?sel=7b0000000000000000000001%2Ft0002', waitForText: "Name doesn't match the address" },

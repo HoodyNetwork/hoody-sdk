@@ -20,6 +20,7 @@
   "rental": "Noleggio {{number}}",
   "rentalState": "Noleggio · {{state}}",
   "partial": "Impossibile caricare tutti gli abbonamenti. Aggiorna la pagina per controllare fatturazione e server a pagamento.",
+  "unresolvedLink": "Non siamo riusciti ad associare questo link a un solo server. Scegli un server dall'elenco.",
   "serversFailed": "Impossibile caricare l'elenco dei server",
   "items_one": "{{count}} voce",
   "items_many": "{{count}} di voci",

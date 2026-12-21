@@ -195,12 +195,12 @@ function useEngineWipe(wipe: unknown, node: { current: { editBuffer: { clearHist
 }
 
 /** A bracketed paste as the engine hands it to an editor. */
-type PasteEvent = { bytes: Uint8Array; preventDefault(): void };
+export type PasteEvent = { bytes: Uint8Array; preventDefault(): void };
 
 /** A paste into an engine editor, inserted as editorText makes it, never the raw bytes (the engine's own insert would
  *  keep C1 controls, bidi overrides and any ESC its stripper leaves). TABs stay. The one-line input drops line ends
  *  itself, as it always did; its maxLength holds. */
-function enginePaste(n: { insertText(text: string): void; isDestroyed: boolean } | null, e: PasteEvent): void {
+export function enginePaste(n: { insertText(text: string): void; isDestroyed: boolean } | null, e: PasteEvent): void {
   e.preventDefault();
   if (!n || n.isDestroyed) return;
   const text = editorText(new TextDecoder().decode(e.bytes).replace(ANSI, ''));

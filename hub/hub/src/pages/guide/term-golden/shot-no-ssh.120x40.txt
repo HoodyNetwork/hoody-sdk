@@ -17,8 +17,8 @@ On atlas ▾             │  │ Bots                     SDK
  Tunnels               │  │ Keyboard                                 This computer has no SSH address yet.
  Notes                 │  │ Look
  AI                    │
- VMs                   │
-                       │                            ── Skills ────────────────────────────────────────────────────────
+ VMs                   │   [j] [k] move between
+                       │   sections                 ── Skills ────────────────────────────────────────────────────────
                        │                            A skill is a file that teaches a coding agent how Hoody's HTTP API
                        │                            works: which calls exist and how to make them. It gives no access
                        │                            by itself; a key or a sign-in does that.

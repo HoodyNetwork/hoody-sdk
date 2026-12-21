@@ -37,4 +37,4 @@ Account                │                             │   │ (•) Claude ac
  Support             2 │ ✗ Didn't go through
                        │ The agent did not take this change. Check the choices and try        [Discard] [Cancel]  Save
 hub.example.test       │ again.
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

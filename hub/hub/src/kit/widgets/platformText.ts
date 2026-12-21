@@ -11,9 +11,6 @@ export interface PlatformHosts {
   hub: string;
 }
 
-/** The platform this build is made for. Unless it is the production platform, it gets its hosts
- *  written relative to its name. */
-const BUILD_PLATFORM_DOMAIN = 'hoody.com';
 
 const COM: PlatformHosts = { root: 'hoody.com', api: 'api.hoody.com', install: 'install.hoody.com', sdk: 'sdk.hoody.com', hub: 'hub.hoody.com' };
 
@@ -23,7 +20,6 @@ const COM: PlatformHosts = { root: 'hoody.com', api: 'api.hoody.com', install: '
  */
 function knownHosts(domain: string): PlatformHosts | undefined {
   if (domain === 'hoody.com') return COM;
-  if (domain === BUILD_PLATFORM_DOMAIN) return { root: domain, api: 'api.' + domain, install: 'install.' + domain, sdk: 'sdk.' + domain, hub: 'hub.' + domain };
   return undefined;
 }
 

@@ -1,6 +1,6 @@
 {
   "title": "Instruksi",
-  "subtitle": "Teks yang disertakan dalam instruksi agen ranah ini di komputer ini, beserta status aktif atau nonaktifnya.",
+  "subtitle": "Atur panduan yang diterima agen ranah ini di komputer ini.",
   "allRealms.title": "Pilih satu ranah",
   "allRealms.body": "Setiap ranah memiliki instruksi sendiri. Pilih ranah dari menu ranah di bagian atas untuk melihat dan mengubah instruksinya. Di ponsel, ketuk kotak ranah.",
   "loading": "Membaca instruksi",
@@ -14,7 +14,7 @@
   "effect.off": "Nonaktif. Instruksi yang disusun mulai sekarang tidak menyertakan teks ini. Teks tetap disimpan.",
   "effect.blank": "Belum ada teks. Instruksi yang disusun mulai sekarang tidak mengambil teks dari sini.",
   "text.label": "Teks instruksi",
-  "effect.running": "Chat menggunakan perubahan pada giliran berikutnya. Agen bantu atau langkah alur kerja yang sudah berjalan tetap memakai versi awalnya.",
+  "effect.running": "Chat memakai perubahan Anda pada giliran berikutnya. Agen bantu dan langkah alur kerja yang sudah berjalan tetap memakai instruksi awalnya.",
   "refresh": "Baca lagi",
   "refreshFailed": "Instruksi gagal dibaca lagi ({{code}}). Yang ditampilkan berasal dari pembacaan terakhir, dan teks Anda tetap sama.",
   "refreshFailed.retry": "Coba lagi",

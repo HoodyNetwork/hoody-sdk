@@ -1,8 +1,9 @@
-// Device preferences of the shell: sidebar expanded/rail and theme. Stored per device in
+// Device preferences of the shell: sidebar expanded/rail, theme and look. Stored per device in
 // localStorage only, never a cookie, a server or the account (best effort; refused storage only means
-// the choice isn't remembered). The theme key is hub_theme_v1, which fouc.js reads
+// the choice isn't remembered). The theme key is hub_theme_v1 and the look key hub_look_v1, which fouc.js reads
 // before the first paint. The Ask dock's state lives in @kit/ask (pages open it too).
 import { useSyncExternalStore } from 'react';
+import { DEFAULT_LOOK, lookOf, type LookName } from './looks';
 
 /** The theme drawn (data-hx-theme). */
 export type Theme = 'light' | 'dark';
@@ -16,11 +17,22 @@ interface Prefs {
   theme: Theme;
   /** The theme chosen: a saved light or dark, else system (nothing saved, or anything else saved). */
   choice: ThemeChoice;
+  /** The look (shell/looks.ts): a saved offered look, else the default (nothing saved, or anything else saved). */
+  look: LookName;
 }
 
 const KEY = 'hub.v3.shell';
 const THEME_KEY = 'hub_theme_v1';
+const LOOK_KEY = 'hub_look_v1';
 const DARK = '(prefers-color-scheme: dark)';
+
+function savedLook(): LookName {
+  try {
+    return lookOf(window.localStorage.getItem(LOOK_KEY));
+  } catch {
+    return DEFAULT_LOOK;
+  }
+}
 
 function savedChoice(): ThemeChoice {
   try {
@@ -44,31 +56,44 @@ function read(): Prefs {
     /* defaults */
   }
   const choice = savedChoice();
-  return { collapsed, theme: drawn(choice), choice };
+  return { collapsed, theme: drawn(choice), choice, look: savedLook() };
 }
 
-let prefs: Prefs = typeof window === 'undefined' ? { collapsed: undefined, theme: 'light', choice: 'system' } : read();
+let prefs: Prefs = typeof window === 'undefined' ? { collapsed: undefined, theme: 'light', choice: 'system', look: DEFAULT_LOOK } : read();
 // A fixture's ?theme= (main.tsx): drawn as given, the device's scheme not followed, nothing saved.
 let pinned = false;
 const listeners = new Set<() => void>();
 
+/** The look on <html>: data-hx-look names it; the default sets none (the Hub as it always was). */
+function drawLook(): void {
+  const root = document.documentElement;
+  if (prefs.look === DEFAULT_LOOK) root.removeAttribute('data-hx-look');
+  else root.setAttribute('data-hx-look', prefs.look);
+}
+
 function draw(): void {
   document.documentElement.setAttribute('data-hx-theme', prefs.theme);
+  drawLook();
   for (const l of listeners) l();
 }
 
-function commit(next: Partial<Pick<Prefs, 'collapsed' | 'choice'>>): void {
+function commit(next: Partial<Pick<Prefs, 'collapsed' | 'choice' | 'look'>>): void {
   prefs = { ...prefs, ...next };
   if (next.choice) prefs.theme = drawn(next.choice);
   try {
-    window.localStorage.setItem(KEY, JSON.stringify({ collapsed: prefs.collapsed }));
+    // A look pick writes the look key only: another tab's sidebar choice in KEY is left as it is.
+    if (!next.look) window.localStorage.setItem(KEY, JSON.stringify({ collapsed: prefs.collapsed }));
     if (next.choice) window.localStorage.setItem(THEME_KEY, next.choice);
+    if (next.look) window.localStorage.setItem(LOOK_KEY, next.look);
   } catch {
     /* not remembered */
   }
   if (next.choice) {
     pinned = false;
     draw();
+  } else if (next.look) {
+    drawLook();
+    for (const l of listeners) l();
   } else for (const l of listeners) l();
 }
 
@@ -101,6 +126,20 @@ export function applyTheme(): void {
   watchDevice();
   draw();
 }
+/** Draws the saved look now, whatever fouc.js drew before the first paint: a cached fouc.js older than this bundle
+ *  leaves out a look its own list did not have yet, and the Style rows would show that look checked over the default. */
+export function applyLook(): void {
+  drawLook();
+}
+/** The page's first draw of the preferences, before anything renders (app/main.tsx). Fixtures mode takes the theme from
+ *  the URL (?theme=light|dark) so shots are deterministic: pinned, the device's scheme not followed; without it (fixtures,
+ *  where fouc.js does not run) the Hub's own choice applies, system by default. A built Hub: fouc.js drew the theme and
+ *  the look before the first paint, and the saved look is drawn again (applyLook) for a cached older fouc.js. */
+export function startPrefs({ fixtures, theme }: { fixtures: boolean; theme: string | null }): void {
+  if (fixtures && (theme === 'light' || theme === 'dark')) pinTheme(theme);
+  else if (fixtures) applyTheme();
+  else applyLook();
+}
 /** Draws `theme` and keeps it (a fixture's ?theme=, so shots are deterministic): the device's scheme is not followed
  *  and nothing is saved, until the person picks a theme. */
 export function pinTheme(theme: Theme): void {
@@ -116,6 +155,8 @@ export function useShellPrefs() {
     ...p,
     setCollapsed: (collapsed: boolean) => commit({ collapsed }),
     setTheme: (choice: ThemeChoice) => commit({ choice }),
+    /** Picks a look (an offered one; anything else is the default), saves it and draws it at once. */
+    setLook: (look: LookName) => commit({ look: lookOf(look) }),
   };
 }
 

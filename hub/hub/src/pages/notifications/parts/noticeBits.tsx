@@ -57,10 +57,6 @@ export function hintRow(hint: ReactNode): ReactNode {
   return <div className={s.hintRow}>{hint}</div>;
 }
 
-/** Whether an access-key session's one action (Sign out) starts focused. Not in the browser: a page that moved the
- *  focus on load would take it from wherever the reader is. The terminal's copy says yes. */
-export const FIRST_FOCUS = false as boolean;
-
 /** Whether the reply box draws its label over the box. The terminal's copy says no: the section is titled "Reply"
  *  already, and the box keeps its name for a screen reader. */
 export const REPLY_LABEL_DRAWN = true as boolean;

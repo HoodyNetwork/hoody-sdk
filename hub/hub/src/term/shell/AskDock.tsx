@@ -20,6 +20,7 @@ import { useStrings } from '@kit/strings';
 import { Box, FocusRegion, PaneSize, Text, useFocusControl, useFocusable, useFocusedNode, useKeys, type FocusControl, type FocusId } from '../prim';
 import type { BoxRenderable } from '../prim/otui';
 import { Layer, useEnteredKeys, useGlobalKey, useLayerCount } from '../prim/Overlay';
+import { useKeyHint } from '../prim/hintScope';
 import { hubKey } from './hubKey';
 import type { ShellKeymap } from './keymap';
 import strings from './strings.en.json';
@@ -69,6 +70,15 @@ export { useAskDockFrame, type AskDockFrame } from './askDockFrame';
 /** Hands the dock root's focus control out. */
 function CtlInto({ into }: { into: RefObject<FocusControl | null> }): null {
   into.current = useFocusControl();
+  return null;
+}
+
+/** In the dock's root, on its own key source (hintScope.ts): what the status line says while the dock has the keys.
+ *  In the pane Esc goes back to the page and only Alt+J closes (the neutral "Esc close" would be wrong); in the sheet
+ *  Esc closes. Both forward Ctrl+K to the shell (ShellChords), so the line names it. */
+function DockHint({ pane }: { pane: boolean }): null {
+  const tt = useStrings(strings);
+  useKeyHint({ keys: [tt(pane ? 'dock.hint' : 'dock.hintSheet')], typing: [tt('dock.hintTyping')] });
   return null;
 }
 
@@ -273,6 +283,7 @@ export function AskDockSlot({ width, side, keymap, pageFocus }: AskDockSlotProps
   const inner = (
     <AskDockFrameCtx value={frame}>
       <CtlInto into={ctl} />
+      <DockHint pane={pane} />
       <ShellChords keymap={keymap} />
       {pane && <EnterOnFocus entered={entered} enter={() => setEntered(true)} />}
       {pane && <RegionKeys out={(by, region) => { out(by, region); }} />}

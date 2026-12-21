@@ -21,4 +21,4 @@
  ── A└────────────────────────────────────────────────────────────────────┘───
  The AI providers this computer can use, and how each one connects.
  / Search                                              2 accounts  [↻ Refresh]
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

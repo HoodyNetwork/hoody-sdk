@@ -64,7 +64,7 @@ export function useDefaultMenu(projects: readonly Project[] | undefined, onActio
       const item = { id: 'makeDefault', label: t('menu.makeDefault'), icon: 'check' as const, onAction: () => onAction(c, 'makeDefault') };
       if (md.kind === 'none') return { badge, ...off };
       if (md.kind === 'on') return { badge, entry: item, ...off };
-      const why = md.kind === 'loading' ? t('mkdef.checking') : md.kind === 'unread' ? t('mkdef.unread') : t(`mkdef.why.${md.reason}`);
+      const why = md.kind === 'loading' ? t('mkdef.checking') : md.kind === 'unread' ? t('mkdef.unread') : (md.reason === 'NO_BASE_FREE_SERVER' ? t('mkdef.noBase') : t(`mkdef.why.${md.reason}`));
       return { badge, entry: { ...item, isDisabled: true, disabledReason: why }, ...off };
     },
     [projects, uid, place, data, isError, t, onAction],
@@ -77,7 +77,7 @@ function useRefusedWords(o: OutcomeLike | undefined): OutcomeLike | undefined {
   const t = useStrings(strings);
   if (!o || o.kind !== 'failed' || !o.code) return o;
   const r = reasonOf(o.code);
-  return r === 'other' ? o : { ...o, message: t(`mkdef.why.${r}`) };
+  return r === 'other' ? o : { ...o, message: (r === 'NO_BASE_FREE_SERVER' ? t('mkdef.noBase') : t(`mkdef.why.${r}`)) };
 }
 
 /** The one make-default runner: one default change at a time for the account, whichever computer it names. */
@@ -108,7 +108,7 @@ export function MakeDefaultConfirm({ c, onClose }: { c: Computer | null; onClose
   const old = data?.current && data.current.id !== c?.id ? data.current : null;
   const oldRow = old ? data?.rows.find((r) => r.id === old.id) : undefined;
   const body = !old ? t('mkdef.bodyNone', { name }) : oldRow?.deleteBlocked ? t('mkdef.bodyKept', { old: old.name }) : t('mkdef.body', { old: old.name });
-  const off = md.kind === 'off' ? t(`mkdef.why.${md.reason}`) : md.kind === 'unread' ? t('mkdef.unread') : md.kind === 'loading' ? t('mkdef.checking') : undefined;
+  const off = md.kind === 'off' ? (md.reason === 'NO_BASE_FREE_SERVER' ? t('mkdef.noBase') : t(`mkdef.why.${md.reason}`)) : md.kind === 'unread' ? t('mkdef.unread') : md.kind === 'loading' ? t('mkdef.checking') : undefined;
   const heldName = run.held ? String(run.held.name ?? '') : '';
   const refused = useRefusedWords(run.outcome);
   return (
@@ -213,7 +213,7 @@ export function DefaultDelete({ c, opening, onClose, onDelete, onGet, refused }:
   const why = (s: GuidedStep | null): string | null => {
     if (!s || s.kind !== 'stop') return null;
     if ('delete' in s.why) return `${t(after ? 'gdel.after' : 'gdel.noDelete', { name })} ${t(`delblock.${s.why.delete}`)}`;
-    return `${t('gdel.noSwitch')} ${t(`mkdef.why.${s.why.switch}`)}`;
+    return `${t('gdel.noSwitch')} ${(s.why.switch === 'NO_BASE_FREE_SERVER' ? t('mkdef.noBase') : t(`mkdef.why.${s.why.switch}`))}`;
   };
   const said =
     run.held ? null

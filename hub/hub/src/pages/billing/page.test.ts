@@ -31,6 +31,16 @@ describe('billing page', () => {
     expect(await screen.findAllByRole('table')).not.toHaveLength(0);
   });
 
+  it('Documents is a view of its own: billing details, the documents and Past purchases; a command opens it', async () => {
+    await renderPage(page, { path: '/billing?view=documents' });
+    expect(await screen.findByRole('heading', { name: strings['doc.profile.title'] }, { timeout: 8000 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: strings['doc.buy.title'] }, { timeout: 8000 })).toBeInTheDocument();
+    expect(await screen.findByText('INV-20261217-000001', undefined, { timeout: 8000 })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: strings.plans })).toBeNull();
+    const cmd = page.commands?.find((c) => c.id === 'documents');
+    expect(cmd?.to).toBe('/billing?view=documents');
+  });
+
   it('shows an error state with a retry', async () => {
     await renderPage(page, { state: 'error' });
     expect((await screen.findAllByRole('alert')).length).toBeGreaterThan(0);

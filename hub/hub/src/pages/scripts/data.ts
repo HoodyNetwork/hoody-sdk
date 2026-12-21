@@ -338,11 +338,11 @@ function useLiveOverview(exec: number) {
     const origin = target ? buildPortUrl(target.project, target.container, 'exec', exec) : '';
     const base = { id: cid, name, handle, state, serverName: str(row.server_name), realmIds: arr(row.realm_ids).map(str), origin, ...(typeof row.color === 'string' ? { color: row.color } : {}) };
     if (state !== 'on') return { computers: [{ ...base, err: null, caps: null, agent: NO_AGENT, rows: [], summary: {}, instances: {}, aliases: [], deleted: null }] };
-    if (health.isPending || list.isPending) return undefined;
     if (list.isError) {
       const forbidden = (list.error as { kind?: string } | null)?.kind === 'forbidden';
-      return { computers: [{ ...base, err: forbidden ? 'private' : 'unreachable', caps: null, agent: NO_AGENT, rows: [], summary: {}, instances: {}, aliases: [], deleted: null }] };
+      return { computers: [{ ...base, readError: list.error, err: forbidden ? 'private' : 'unreachable', caps: null, agent: NO_AGENT, rows: [], summary: {}, instances: {}, aliases: [], deleted: null }] };
     }
+    if (health.isPending || list.isPending) return undefined;
     const rows = listedRows(list.data, exec) ?? [];
     const sums: Record<string, Summary> = {};
     for (const x of arr(summary.data, 'scripts').map(rec)) if (str(x.scriptPath)) sums[str(x.scriptPath)] = x as unknown as Summary;

@@ -39,6 +39,9 @@ interface Row {
 }
 
 const word = (t: T, k: string): string => t(k as never);
+/** What the table's search box matches: the rule text it shows (the columns are display columns, so a list of column
+ *  ids would give the search nothing to read and every typed word would empty the table). */
+const searchOf = (r: Row): readonly string[] => [r.rule.text];
 
 /** The words of a list, "a, b, c". */
 const listText = (xs: readonly string[]): string => xs.join(', ');
@@ -293,7 +296,7 @@ function Listing({ at, block, hold, change, waiting, t, res, setRes, saved, setS
       { id: 'remove', label: t('remove'), icon: 'trash', tone: 'danger', isDisabled: off, ...(why ? { disabledReason: why } : {}), onAction: () => { setDlg({ kind: 'remove', row }); } },
     ];
   };
-  const view = useDataView({ rows, columns, getRowId: (r: Row) => r.id, search: [], param: 'rules', pageSize: 6, more: true });
+  const view = useDataView({ rows, columns, getRowId: (r: Row) => r.id, search: searchOf, param: 'rules', pageSize: 6, more: true });
   const addReason = waiting ? t('waiting') : addScopes.length === 0 && reasons[0] ? word(t, `readonly.reasonShort.${reasons[0]}`) : undefined;
   const confirmed = saved !== null && saved.place === place && block.complete && block.revisions[saved.scope] === saved.revision;
 

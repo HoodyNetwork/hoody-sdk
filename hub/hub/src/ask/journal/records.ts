@@ -207,12 +207,21 @@ export class Records {
     return out;
   }
 
-  list(): JRec[] {
+  /** The chats with their evidence. `pick` chooses the records before any evidence is read (it sees the stored record: identity and
+   *  state, no evidence fields), so a caller that wants a few reads no entries for the rest. The entries of a computer are read once
+   *  per call, however many of its chats are listed: the dock reads this on every paint while a reply streams. */
+  list(pick?: (r: JRec) => boolean): JRec[] {
     const d = this.docSure() ?? {};
     // A marked key's chat is no chat here, wherever its record is (one kept at its session because it holds a turn included): no engine
     // reads it, so none can send another turn to it.
     const keys = markedKeys(d), sids = markedSids(d);
-    return Object.values(d).filter((r) => !barred(keys, sids, r)).map((r) => ({ ...this.attach(r.h, r), h: r.h }));
+    const read = new Map<string, readonly Entry[]>();
+    const entriesOf = (h: string): readonly Entry[] => {
+      let es = read.get(h);
+      if (!es) { es = this.evidence(h); read.set(h, es); }
+      return es;
+    };
+    return Object.values(d).filter((r) => !barred(keys, sids, r) && (!pick || pick(r))).map((r) => ({ ...this.attachFrom(entriesOf(r.h), r.h, r), h: r.h }));
   }
   find(h: string, realm: string, sid: string): JRec | null {
     const d = this.docSure() ?? {};
@@ -775,7 +784,7 @@ export class Records {
       // its writes are refused before anything is stored.
       read: (account: string): AskStore => {
         if (!account || account !== currentAccount()) return { v: 1, a: {} };
-        const recs = this.list().filter((r) => r.h === h && r.r === realm && r.s === sid);
+        const recs = this.list((r) => r.h === h && r.r === realm && r.s === sid);
         seen = new Set(recs.map((r) => r.k1));
         return { v: 1, a: recs.length && account ? { [account]: recs.map(({ h: _h, ...r }) => r as AskRecord) } : {} };
       },

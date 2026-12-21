@@ -44,5 +44,13 @@
   "det.helper": "richiesta dell'agente ausiliario “{{name}}”",
   "det.helperAnon": "richiesta di un agente ausiliario",
   "det.show": "Mostra",
-  "det.files": "Modifiche ai file"
+  "det.files": "Modifiche ai file",
+  "det.tab.reviews": "Revisioni",
+  "det.reviews.reading": "Lettura delle revisioni di questa chat…",
+  "det.reviews.failed": "Impossibile leggere le revisioni di questa chat",
+  "det.reviews.none": "Ancora nessuna revisione",
+  "det.reviews.kept": "Il computer conserva i report delle ultime 16 revisioni di questa chat.",
+  "det.reviews.asked": "Hai richiesto questa revisione · terminata {{when}}",
+  "det.reviews.auto": "Revisione automatica · terminata {{when}}",
+  "det.reviews.again": "Leggi di nuovo"
 }

@@ -459,6 +459,31 @@ describe('browse and search', () => {
     expect(screen.queryByRole('searchbox')).toBeNull();
   });
 
+  it('the projects search matches the folder the name cell shows, not only the name', async () => {
+    await show();
+    expect(await screen.findByText('shop')).toBeInTheDocument();
+    const bodyRows = () => screen.getAllByRole('row').filter((r) => r.closest('tbody'));
+    expect(bodyRows()).toHaveLength(2);
+    // "ada/projects" is only in the shop project's folder, never in a name.
+    await user.type(screen.getByRole('searchbox'), 'ada/projects');
+    await flush();
+    await waitFor(() => expect(bodyRows()).toHaveLength(1));
+    expect(screen.getByText('shop')).toBeInTheDocument();
+    expect(screen.queryByText(strings['p.wide'])).toBeNull();
+  });
+
+  it('a lesson confidence (kept 0..1) reads as a percent in its row and in its details', async () => {
+    store.set('7', { ID: 7, Content: 'Ask before rotating keys', Confidence: 0.9, UpdatedAt: '2026-10-25T00:00:00Z' });
+    await show(`/ai/knowledge/memory?project=${P}&kind=lesson&sel=7`);
+    expect((await screen.findAllByText('Ask before rotating keys')).length).toBeGreaterThan(0);
+    await flush();
+    const pct = interpolate(strings['confidence.pct'], { n: '90' });
+    expect(pct).toBe('90%');
+    // The row and the opened record's facts both say 90%; the raw 0..1 reading ("0.9") shows nowhere.
+    expect(screen.getAllByText(pct).length).toBe(2);
+    expect(screen.queryByText('0.9')).toBeNull();
+  });
+
   it('a project this realm does not hold says so, and its library still opens (nothing listed by mistake as gone)', async () => {
     await show('/ai/knowledge/memory?project=gone');
     expect(await screen.findByText(interpolate(strings['p.unknown.band'], { name: 'gone' }))).toBeInTheDocument();

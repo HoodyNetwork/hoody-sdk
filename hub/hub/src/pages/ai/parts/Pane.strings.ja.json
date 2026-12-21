@@ -38,6 +38,7 @@
   "list.noMatch": "一致するチャットがありません",
   "list.count_other": "チャット{{count}}件",
   "list.partial": "一部のチャットが表示されていない可能性があります。",
+  "group.openComputer": "コンピューターを開く",
   "group.notRead.stopped": "コンピューターが停止中のため読み取れません。チャットを表示するには起動してください。",
   "group.notRead.starting": "コンピューターが起動中のため、まだ読み取れません。",
   "group.notRead.attention": "読み取れませんでした。コンピューターの状態を確認してください。",
@@ -78,5 +79,6 @@
   "main.pickBody": "{{computer}}のチャットを最終アクティブ日時が新しい順に表示します。対応待ちのチャットが先に表示されます。",
   "main.back": "← チャット",
   "noComputer.title": "コンピューターを選択",
+  "noComputer.needs": "AIチャットはコンピューター上で動作します。",
   "noComputer.body": "AIはいずれか1台のコンピューターで動きます。上部バーで1台選んでください。"
 }

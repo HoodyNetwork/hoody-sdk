@@ -4,7 +4,7 @@
  Files                 │
  Bots                  │  ‹ Computers  Esc
  Email               3 │  atlas  ● Running  Current computer                                      [Open terminal ⇗] [⋯]
- Domains               │  SG n12 · Singapore · Home base · █  Personal
+ Domains               │  SG Swift Otter · Singapore · Home base · █  Personal
  Board                 │
  Demo                  │  ‹ 3   Ports & addresses   Desktop   Network   Run   Programs   Backups   Storage
  Vault                 │  ───────────────────────────────────━━━━━━━━━─────────────────────────────────────────────────
@@ -22,8 +22,8 @@ On atlas ▾             │  │ ✓Internet access Allowed                    
                        │  ── Where your traffic comes out ────────────────────────────────────── [Use another exit…] ─█
                        │  Sites see the exit, not you. A change applies to everyone who uses                          █
                        │  atlas's proxy.                                                                              █
-                       │  ✗ Could not read atlas's exit setting. The server had a problem. Try   · [Try again] Details█
-                       │    again in a moment.                                                                        █
+                       │  !  Could not read atlas's exit setting.                                   Try again  Details█
+                       │     The server had a problem. Try again in a moment.                                         █
 Account                │                                                                                              █
  Plans & Billing       │                                   Exit                                The internet
  Referrals             │    Your app  →  atlas's proxy  →  Can't tell                          websites and services

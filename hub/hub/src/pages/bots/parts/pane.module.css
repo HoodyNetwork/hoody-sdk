@@ -342,7 +342,11 @@
    box: the header, the pinned notices and the tab strip stay in place as plain rows and the body scrolls under them. On
    a phone the page still scrolls as one (the header goes, the tab strip sticks) and the tab takes the height left on
    screen at the page's end (--chat-h, activityScroll.ts fitThread). The terminal keeps the one-scroll layout (its CSS
-   translator reads @supports as false; activityScroll.term.ts keeps its own scroll). */
+   translator reads @supports as false; activityScroll.term.ts keeps its own scroll).
+   Each scroll box here is the containing block of what it holds, as the kit's .detailScroll is. .pane is one (its size
+   container), so an absolute box in the thread (a visually hidden status line: Copy beside an address, a checkbox's input)
+   would be placed against it, at its unscrolled place far down a long thread, outside the thread's scroll: the detail pane
+   then scrolled that far past the chat box, and fitThread opened it at that end, the header and tabs scrolled away. */
 @supports (overflow: clip) {
   .activity {
     display: flex;
@@ -351,6 +355,7 @@
   }
 
   .thread {
+    position: relative;
     display: flex;
     flex: 1 1 0;
     flex-direction: column;
@@ -389,6 +394,7 @@
     }
 
     .paneBody {
+      position: relative;
       min-height: 0;
       overflow-y: auto;
     }

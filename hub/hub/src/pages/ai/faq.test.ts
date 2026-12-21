@@ -1,4 +1,4 @@
-// Vitest: the AI tab's questions. One list for the whole tab: eighteen questions in a fixed order,
+// Vitest: the AI tab's questions. One list for the whole tab: nineteen questions in a fixed order,
 // each answered from its own strings, and the answers keep what the shortened lines on the screens gave up.
 import { describe, expect, it } from 'vitest';
 import { pageFaq } from './faq';
@@ -7,14 +7,14 @@ import strings from './strings.en.json';
 
 const IDS = [
   'defaultModel', 'keyKept', 'claudeCode', 'agents', 'skillTrust', 'instructionsMemory', 'autoKinds', 'workflowRuns', 'rulesHooks', 'connections', 'settle',
-  'autoRun', 'autoCancel', 'autoUnsure', 'autoNotSent', 'loopChange', 'forkUnconfirmed', 'strictApprovals',
+  'autoRun', 'autoCancel', 'autoUnsure', 'autoNotSent', 'loopChange', 'forkUnconfirmed', 'strictApprovals', 'workflowUnknown',
 ] as const;
 const t = (k: keyof typeof strings) => strings[k] as string;
 
 describe('ai pageFaq', () => {
   const { items, byId } = pageFaq(t as never);
 
-  it('lists the eighteen questions in order, each id once, each read from its own strings', () => {
+  it('lists the nineteen questions in order, each id once, each read from its own strings', () => {
     expect(items.map((i) => i.id)).toEqual([...IDS]);
     for (const i of items) {
       expect(i.q).toBe(strings[`faq.${i.id}.q` as keyof typeof strings]);
@@ -133,6 +133,15 @@ describe('ai pageFaq', () => {
     s('Hide only hides the row; the fork still holds its reply.');
     s('At most 8 forks per account wait like this.');
     expect(byId.forkUnconfirmed.a).not.toMatch(/only reads|sends nothing|the reply is freed|can block a late one, it frees/);
+  });
+
+  it('the unknown-outcome answer says what the mark means and how a resume goes, as the runs pages do', () => {
+    const s = (x: string) => expect(byId.workflowUnknown.a).toContain(x);
+    // runs.ts unknownOutcome; Runs.tsx stateCell (the list's mark) and the detail's note.
+    s('the run is marked Outcome unknown: the step may have changed files or other things before it stopped.');
+    // Runs.tsx: the Resume confirm's consequence (ack.again) and its tick (ack.tick), which alone sends the acknowledgement.
+    s('Resuming runs that step again, so first check what it did, for example in the run\'s chat.');
+    s('Resume then asks you to tick that you checked; nothing resumes without it.');
   });
 
   it('the loop form note keeps its link to the loop basics, which already say the cap and the restart (f.memory)', () => {

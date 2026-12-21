@@ -221,7 +221,7 @@ export function Palette({ pages, open, onClose, go, recents, onAsk }: PalettePro
       {/* Draw nothing: they read what each page's view leaves out now. */}
       <SearchHideProbes pages={pages} onHide={onHide} />
       {typed !== '' && <NavItemsProbes pages={pages} onItems={onItems} />}
-      <Modal onKey={onKey} title={t('palette.label')} width={76} onClose={onClose} footer={tt('palette.hint')}>
+      <Modal onKey={onKey} title={t('palette.label')} width={76} onClose={onClose} footer={items.length > 0 ? tt('palette.hint') : undefined}>
         <LineView edit={edit} placeholder={t('palette.placeholder')} />
         {items.length === 0 ? <Text colour="muted">{'  ' + t('palette.empty')}</Text> : <PickList items={items} active={at} onPick={runAt} onHover={setActive} rows={Math.max(3, Math.min(16, height - 8 - MODAL_HEAD_ROWS))} />}
       </Modal>

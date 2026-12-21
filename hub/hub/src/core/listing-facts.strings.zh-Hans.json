@@ -1,4 +1,11 @@
 {
+  "server.paid": "付费",
+  "server.free": "Free",
+  "server.dedicated": "独享",
+  "server.server": "服务器",
+  "server.vcpu": "{{count}} vCPU",
+  "server.cores_other": "{{count}} 核",
+  "server.dedicatedCores_other": "{{count}} 个独享核心",
   "fact.cpu": "处理器",
   "fact.cores": "核",
   "fact.score": "CPU 跑分",

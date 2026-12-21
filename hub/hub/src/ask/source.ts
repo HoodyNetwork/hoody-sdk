@@ -58,7 +58,9 @@ function userBlock(key: string, m: C.UserMsg, id?: { req?: PendingRef; actions: 
   const n = (m.state === 'refused' || (m.state === 'notSent' && (m.reason === 'ask.questionChanged' || m.reason === 'ask.attImgLater'))) && m.reason ? { key: m.reason as Key, bad: true as const }
     : m.state === 'queued' ? { key: queuedWords(m, gate) as Key }
       : m.state === 'notSent' && m.reason === 'ask.withdrawn' ? { key: 'ask.withdrawn' as Key }
-        : NOTE[m.state];
+        // A message no client tagged, right after a requested review sent its findings: it may be those findings.
+        : m.state === 'sent' && m.reason === 'ask.maybeReviewFix' ? { key: 'ask.maybeReviewFix' as Key }
+          : NOTE[m.state];
   const note = n ? { text: t(n.key), ...(n.bad ? { bad: true } : {}) } : m.state === 'sent' && !m.text && !m.pics?.length ? { text: t('ask.reachedAgent') } : undefined;
   return {
     k: 'user', key, text: clean(m.text, 8000).text, at: m.at, ...(files.length ? { files } : {}), ...(note ? { note } : {}),
@@ -114,7 +116,9 @@ export function blocksOf(bs: readonly C.Block[], ctx: { createKey?: string; now?
           b.text === '[response failed: context_overflow]';
         out.push({ k: 'reply', key: b.key, text,
           ...(overflow ? { explanation: { text: failureWords('context_overflow'), ...failureLink('context_overflow') } } : {}),
-          streaming: b.streaming && !ctx.gate, final: b.final, cost: b.cost, at: b.at, ...(b.underReview ? { underReview: true as const } : {}), ...(b.cut ? { cut: t('ask.replyCut') } : {}), ...(b.turn !== undefined ? { turn: b.turn } : {}), ...(b.files ? { files: b.files } : {}) });
+          streaming: b.streaming && !ctx.gate, final: b.final, cost: b.cost, at: b.at, ...(b.underReview ? { underReview: true as const } : {}),
+          // (still unfinished while an approval waits: the caret goes, the turn has not ended)
+          ...(b.unfinished ? { unfinished: true as const } : {}), ...(b.cut ? { cut: t('ask.replyCut') } : {}), ...(b.turn !== undefined ? { turn: b.turn } : {}), ...(b.files ? { files: b.files } : {}) });
         break;
       }
       case 'review': out.push({ k: 'review', key: b.key, review: b.review, ...(b.since !== null ? { since: b.since } : {}), ...(b.lost ? { lost: true as const } : {}) }); break;
@@ -358,7 +362,7 @@ export function convSnapshot(s: Snapshot, host: Host, now: number, at?: string |
   if (why) blocks.unshift(why);
   // A review a person asked for is the session's, never a turn's: it stands after the conversation.
   const rq = s.requestedReview;
-  if (rq) blocks.push({ k: 'review', key: 'rq:' + rq.review.turnId, review: rq.review, ...(rq.since !== null ? { since: rq.since } : {}), ...(rq.stop ? { stop: rq.stop } : {}) });
+  if (rq) blocks.push({ k: 'review', key: 'rq:' + rq.review.turnId, review: rq.review, ...(rq.since !== null ? { since: rq.since } : {}), ...(rq.stop ? { stop: rq.stop } : {}), ...(rq.lost ? { lost: true as const } : {}) });
   if (s.dormant) blocks.push({ k: 'line', key: 'dormant', text: t('ask.dormant'), tone: 'muted' });
   // A decision refused because the chat is marked bound elsewhere: one line says why the card stays (never "not kept").
   if (s.decision.elsewhere) blocks.push({ k: 'line', key: 'elsewhere', text: t('ask.chatElsewhere'), tone: 'info' });
@@ -370,6 +374,7 @@ export function convSnapshot(s: Snapshot, host: Host, now: number, at?: string |
     blocks,
     gates: gatesOf(s.gates),
     ...(s.conv.saved ? { historyVersion: s.conv.saved.version } : {}),
+    ...(s.reviewsRev ? { reviewsRev: s.reviewsRev } : {}),
     ...(s.conv.gapTop ? { gapTop: true } : {}),
     ...runningTurnOf(s.conv),
     ...(turnConfirmed(s) ? { turnConfirmed: true as const } : {}),

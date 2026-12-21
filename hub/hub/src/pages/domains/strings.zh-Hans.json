@@ -644,7 +644,6 @@
   "list.search": "搜索域名",
   "empty.currentTitle": "暂无当前域名",
   "empty.currentBody": "已结束的域名位于“全部”中。",
-  "token.signOut": "退出登录",
   "close": "关闭",
   "price.lateTip": "域名刚过期不久、仍处于可续费期间时的续费。",
   "price.restoreTip": "在续费窗口关闭后、域名释放前，用于恢复域名的一次性费用。",

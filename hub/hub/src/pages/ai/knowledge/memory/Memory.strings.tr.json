@@ -63,6 +63,7 @@
   "col.tool": "Araç",
   "col.strength": "Güç",
   "col.confidence": "Güven",
+  "confidence.pct": "%{{n}}",
   "col.updated": "Güncellendi",
   "col.when": "Ne zaman",
   "strength": "Güç: {{n}} / 10",

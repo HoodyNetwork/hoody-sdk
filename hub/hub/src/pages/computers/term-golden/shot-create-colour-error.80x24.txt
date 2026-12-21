@@ -1,0 +1,24 @@
+ Get a computer                                                       [× Close]
+ ──────────────────────────────────────────────────────────────────────────────
+
+ Name                            │ plucky-ruby-cobra   [Suggest another name]
+ Leave this blank to use the
+ suggested name.
+                                                                              █
+ Colour                          ( ) ██ Coral  ( ) ██ Turquoise               █
+                                 ( ) ██ Sky blue  ( ) ██ Sage  ( ) ██ Cream   █
+                                 ( ) ██ Plum  ( ) ██ Mint  ( ) ██ Sunflower   █
+                                 Hex code                                     █
+                                 ┃ #xyz                                       █
+                                 ✗ Use a hex colour such as                   █
+                                   #4ECDC4.                                   █
+                                                                              █
+ Where it runs                   ▌(• SG Singapore · 16 dedicated cores · 64 G…█
+ Your computers on this server   )                                            █
+ share its cores, memory and          Swift Otter
+ disk.                            ( ) DE Frankfurt · 4 vCPU · 8 GB RAM · 80 G…
+                                      Bright Lynx
+                                  ( ) US Ashburn · 4 vCPU · 8 GB RAM · 160 GB…
+                                      Vivid Hawk
+ ──────────────────────────────────────────────────────────────────────────────
+ Check the colour                                       [Cancel]  Get computer

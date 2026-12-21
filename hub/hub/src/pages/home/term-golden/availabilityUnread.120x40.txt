@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+▌Home                  │  Welcome, Ada
+ Computers             │  ■ All realms
+ Files                 │
+ Bots                  │
+ Email                 │
+ Domains               │  ✗ Could not check your account's setup
+ Board                 │    Home could not read whether your first computer is being set up.
+ Demo                  │
+ Vault                 │    [Try again]
+                       │    ▸ Details
+On this computer       │
+ Programs              │                  We couldn’t check Free plan availability.
+ Schedules             │                  [View shared plans] [Bare metal] [Add funds]
+ Scripts               │                  Adding funds tops up your wallet. Choose a server separately.
+ Logs                  │
+ Tunnels               │  ─────────────────────────────────────────────────────────────────────────────────────────────
+ Notes                 │  HOW HOODY FITS TOGETHER
+ AI                    │
+ VMs                   │  1. Realms
+                       │     Separate spaces for work, a client or a project. The menu at the top picks one.
+                       │
+                       │  2. Computers
+                       │     Real Linux machines that you own, each with its own address.
+                       │
+                       │  3. On each computer
+Account                │     Programs at their own link, a terminal, scripts, schedules and an AI agent that works
+ Plans & Billing       │     there.
+ Referrals             │
+ Keys and tokens       │  4. Bots
+ API                   │     Assistants that work on your computers, reached by link, Telegram, Slack, Discord or the
+ Notifications      26 │     API. They can ask you before risky steps.
+ Account               │
+                       │  Read the 2-minute Guide
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -3,24 +3,24 @@
  Computers             │  Publish an app from your device through atlas, or give atlas access to a
  Files                 │  service on your device.
  Bots                  │
- Email                 │
- Domains               │  ✗ Could not read this computer's tunnels
- Board                 │    The tunnel program gave no answer the Hub could read. Try again in a
- Demo                  │    moment.
+ Email                 │  !  Could not read this computer's tunnels                                  Try again  Details
+ Domains               │     The tunnel program gave no answer the Hub could read. Try again in a
+ Board                 │     moment.
+ Demo                  │
  Vault                 │
-                       │    [Try again]
-On this computer       │    ▸ Details
- Programs              │
- Schedules             │
- Scripts               │  Questions
- Logs                  │  ▸ What is a tunnel for?
-▌Tunnels               │  ▸ Should I publish my app or give my Hoody computer private access to a service?
- Notes                 │  ▸ Which port on the computer should I use?
- AI                    │  ▸ Which ports does the Hub warn about?
- VMs                   │  ▸ When do I tick the password box?
-                       │  ▸ Why did my tunnel fail to open?
-                       │  ▸ Why doesn't a web address load?
-                       │  ▸ What does "Reconnecting or closing" mean?
+                       │  Questions
+On this computer       │  ▸ What is a tunnel for?
+ Programs              │  ▸ Should I publish my app or give my Hoody computer private access to a service?
+ Schedules             │  ▸ Which port on the computer should I use?
+ Scripts               │  ▸ Which ports does the Hub warn about?
+ Logs                  │  ▸ When do I tick the password box?
+▌Tunnels               │  ▸ Why did my tunnel fail to open?
+ Notes                 │  ▸ Why doesn't a web address load?
+ AI                    │  ▸ What does "Reconnecting or closing" mean?
+ VMs                   │
+                       │
+                       │
+                       │
                        │
                        │
                        │

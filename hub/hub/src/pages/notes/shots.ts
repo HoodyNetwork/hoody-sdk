@@ -7,6 +7,9 @@ const CREATE = { click: 'role=button[name="Create"]' } as const;
 const SEND = [NEW, TITLE, CREATE] as const;
 
 export default [
+  { name: 'buyer', state: 'buyer', realm: 'all', computer: false, extra: ['390-dark'] },
+  { name: 'eligible', state: 'eligible', realm: 'all', computer: false, extra: ['390-dark'] },
+  { name: 'availability-unread', state: 'availabilityUnread', realm: 'all', computer: false, extra: ['390-dark'] },
   { name: 'default', extra: ['1024-light'] },
   { name: 'agent-hint', act: [{ click: 'role=button[name="Use with your agent"]' }] },
   { name: 'refusals', state: 'refusals' },
@@ -19,6 +22,7 @@ export default [
   { name: 'empty', state: 'empty' },
   { name: 'loading', state: 'loading' },
   { name: 'error', state: 'error' },
+  { name: 'read-errors', state: 'readErrors', act: [{ click: 'role=button[name=/1 computer didn’t answer in time/]' }] },
   { name: 'no-computers', state: 'none' },
   { name: 'only-stopped', state: 'onlyStopped', act: [{ waitFor: 'cedar' }] },
   { name: 'no-place', state: 'noPlace' },

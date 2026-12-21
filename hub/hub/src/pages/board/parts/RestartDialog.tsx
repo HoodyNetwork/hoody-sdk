@@ -23,7 +23,7 @@
 //     Check again. A definite refusal or a send that never left shows why and gives Restart back.
 //   - A restart that went through reloads the frames that still show terminal-N (onChanged, by computer and session).
 import { outcomeOf } from '@core';
-import { Button, Dialog, showToast, type OutcomeLike } from '@kit';
+import { ComputerReads, Dialog, showToast, type OutcomeLike } from '@kit';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { readSessionsChecked, type TermSession } from '../termSessions';
 import { afterRestart, replaced, restartSession, restartShell, type ShellAt, type ShellTarget } from './shellChange';
@@ -65,7 +65,7 @@ export function RestartDialog({ target, onClose, onChanged }: RestartDialogProps
   const [again, setAgain] = useState(0);
   const readKey = `${key}|${again}`;
   // What a read found for this opening: undefined while reading, null when it failed.
-  const [read, setRead] = useState<{ k: string; rows: readonly TermSession[] | null } | null>(null);
+  const [read, setRead] = useState<{ k: string; rows: readonly TermSession[] | null; error?: unknown } | null>(null);
   const [note, setNote] = useState<{ k: string; on: Kept | undefined; o: OutcomeLike } | null>(null);
   // The terminal this dialog shows now ('' while closed): a settle from the sticky notice closes nothing.
   const shown = useRef('');
@@ -75,7 +75,7 @@ export function RestartDialog({ target, onClose, onChanged }: RestartDialogProps
     const ac = new AbortController();
     readSessionsChecked(target.computer, ac.signal).then(
       (got) => { if (!ac.signal.aborted) setRead({ k: readKey, rows: got.rows }); },
-      () => { if (!ac.signal.aborted) setRead({ k: readKey, rows: null }); },
+      (error) => { if (!ac.signal.aborted) setRead({ k: readKey, rows: null, error }); },
     );
     return () => ac.abort();
     // readKey names the terminal and the read; the target object changes with every list read.
@@ -102,7 +102,7 @@ export function RestartDialog({ target, onClose, onChanged }: RestartDialogProps
     : rows === undefined
       ? 'restart.reading'
       : rows === null
-        ? 'restart.readFailed'
+        ? 'restart.unread'
         : !now
           ? 'restart.notListed'
           : !now.offered
@@ -174,7 +174,9 @@ export function RestartDialog({ target, onClose, onChanged }: RestartDialogProps
       onCheck={unknown ? check : undefined}
       {...(why && why !== 'restart.reading' ? {} : { primaryLabel: t('restart.go'), onPrimary: () => { void restart(); }, primaryDisabled: !!why })}
     >
-      {why === 'restart.readFailed' && <Button variant="secondary" onPress={() => setAgain((x) => x + 1)}>{t('restart.readAgain')}</Button>}
+      {why === 'restart.unread' && (
+        <ComputerReads failures={[{ id: target.computer.id, error: read?.error, retry: () => setAgain((x) => x + 1) }]} />
+      )}
     </Dialog>
   );
 }

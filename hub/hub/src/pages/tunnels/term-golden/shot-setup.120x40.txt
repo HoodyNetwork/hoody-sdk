@@ -37,4 +37,4 @@ Account                │     │ Open a terminal on your device. Run each line
  Support             2 │     │  $ hoody --computer c0a7…00a1 tunnel expose 3000                              ⧉ copy  │
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                                        [Close]
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

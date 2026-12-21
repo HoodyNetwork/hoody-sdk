@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  Computers                                                               [Use with your agent]
+▌Computers             │  Your computers: start them, open a terminal, and manage access.
+ Files                 │   Computers   Servers   Projects
+ Bots                  │  ━━━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+ Email                 │
+ Domains               │
+ Board                 │  · Choose a server
+ Demo                  │    The Free plan isn’t available for your account or region right now. Paid
+ Vault                 │    plans are available.
+                       │    Choose a shared plan to get started, or rent a whole server with bare
+On this computer       │    metal.
+ Programs              │
+ Schedules             │     View shared plans  [Bare metal] [Add funds]
+ Scripts               │    Adding funds tops up your wallet. Choose a server separately.
+ Logs                  │
+ Tunnels               │
+ Notes                 │  Questions
+ AI                    │  ▸ What does a new computer come with?
+ VMs                   │  ▸ What are realms and projects?
+                       │  ▸ What does First project mean?
+                       │  ▸ How do People and Access rules work together?
+                       │  ▸ What can I do in a project shared with me?
+                       │  ▸ Why is a project marked “Not in this realm”?
+                       │  ▸ Who can open my computer's programs?
+                       │  ▸ How does the firewall work, and what does No internet block?
+Account                │  ▸ How do I use a computer as a proxy, and what is an exit?
+ Plans & Billing       │  ▸ How do I use my own domain for a web address?
+ Referrals             │  ▸ How do I get a shell on my computer?
+ Keys and tokens       │  ▸ What is the difference between a snapshot and a zip backup?
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

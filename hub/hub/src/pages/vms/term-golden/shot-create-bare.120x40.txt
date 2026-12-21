@@ -25,7 +25,7 @@ On atlas ▾             │ 2 GB RAM · 2 cores · 20 GB disk · BIOS (this com
                        │ Sets the starting sizes and what the system needs to start.
                        │
 Account                │ (•) Linux
- Plans & Billing       │     2 GB RAM · 2 CPUs · 20 GB disk · UEFI
+ Plans & Billing       │     2 GB RAM · 2 CPUs · 20 GB disk · BIOS
  Referrals             │ ( ) Windows 11 (unavailable)
  Keys and tokens       │     Needs UEFI, which this computer does not have.
  API                   │ ( ) Windows Server (unavailable)
@@ -37,4 +37,4 @@ Account                │ (•) Linux
  Support             2 │ What goes on the disk
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                                           [Cancel]  Create VM
- Typing · Esc leaves the field · Ctrl+K commands
+ Typing · page shortcuts paused

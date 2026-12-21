@@ -2,10 +2,9 @@
  Tunnels                            [+ Connect a device]  [Use with your agent]
  Publish an app from your device through atlas, or give atlas access to a
  service on your device.
- ✗ Could not tell whether the tunnel program runs
-   This computer did not say which programs it runs. Try again in a moment.
-   [Try again]
-   ▸ Details
+ !  Could not tell whether the tunnel program runs           Try again  Details
+    This computer did not say which programs it runs. Try
+    again in a moment.
 
  Questions
  ▸ What is a tunnel for?
@@ -17,6 +16,7 @@
  ▸ Why did my tunnel fail to open?
  ▸ Why doesn't a web address load?
  ▸ What does "Reconnecting or closing" mean?
+
 
 
 

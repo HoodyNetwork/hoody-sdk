@@ -30,7 +30,8 @@ describe('computers: Overview facts carry ids', () => {
     expect(within(project).queryByRole('button', { name: COPY })).toBeNull();
 
     const server = await fact(strings['fact.server']);
-    expect(server).toHaveTextContent(atlas!.server_name);
+    expect(server).toHaveTextContent(atlas!.server_display_name);
+    expect(server).not.toHaveTextContent(atlas!.server_name);
     expect(server).not.toHaveTextContent(maskId(atlas!.server_id));
     expect(within(server).getByRole('button', { name: strings['copy.what'].replace('{{what}}', strings['fact.serverId']) })).toBeInTheDocument();
     expect(within(server).queryByRole('button', { name: COPY })).toBeNull();

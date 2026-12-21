@@ -21,4 +21,4 @@
    ember This computer needs a│     Open computer                            │█
    fjord This computer is stop│──────────────────────────────────────────────│█
    granite Notes here is too o│     Delete note…                             │░
- Tab move · Enter open · Ctrl+└──────────────────────────────────────────────┘
+ Page shortcuts paused        └──────────────────────────────────────────────┘

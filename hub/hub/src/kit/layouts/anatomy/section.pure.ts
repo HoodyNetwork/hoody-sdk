@@ -3,7 +3,7 @@
 import { isLinkSpec, type AnyAction, type EmptySpec, type SectionState } from './types';
 
 /** The kinds that keep the primary action off: nothing whole has been read yet (or nothing can be read here). */
-const NOT_READ: ReadonlySet<SectionState['kind']> = new Set(['loading', 'unknown', 'failed', 'notHere']);
+const NOT_READ: ReadonlySet<SectionState['kind']> = new Set(['loading', 'unknown', 'failed', 'readFailed', 'notHere']);
 
 /** The primary as the head shows it: disabled with a reason while the section has not been read. A link primary becomes
  * a reason button too (a link cannot be disabled), with the same id, so it cannot navigate before the read. */

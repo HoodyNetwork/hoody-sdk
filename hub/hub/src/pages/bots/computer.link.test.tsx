@@ -91,7 +91,7 @@ describe('the Bot header', () => {
     const chip = within(h).getByText(/atlas/).closest('a') as HTMLElement;
     expect(hrefOf(chip)).toMatch(new RegExp(`${ATLAS.replace(/[?.]/g, '\\$&')}$`));
     const pop = await hosting(h);
-    const server = within(pop).getByText(/n12 Singapore/).closest('a') as HTMLElement;
+    const server = within(pop).getByText(/Swift Otter/).closest('a') as HTMLElement;
     expect(hrefOf(server)).toMatch(new RegExp(`${computerLinks.servers}$`));
   });
 
@@ -103,8 +103,8 @@ describe('the Bot header', () => {
     const pop = await hosting(h);
     // The realm chip stays a link (it goes to this page's own list); the computer and the server do not.
     expect(within(pop).queryByRole('link', { name: 'atlas' })).toBeNull();
-    expect(within(pop).getByText(/n12 Singapore/).closest('a')).toBeNull();
-    expect(within(pop).getByText(/n12 Singapore/)).toBeInTheDocument();
+    expect(within(pop).getByText(/Swift Otter/).closest('a')).toBeNull();
+    expect(within(pop).getByText(/Swift Otter/)).toBeInTheDocument();
     expect(within(pop).getByText((_, el) => el?.tagName === 'P' && el.textContent === strings['bot.hostingBody'].replace('{{computer}}', 'atlas'))).toBeInTheDocument();
   });
 });

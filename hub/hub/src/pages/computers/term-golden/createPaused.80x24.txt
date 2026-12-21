@@ -1,0 +1,24 @@
+ Get a computer                                                       [× Close]
+ ──────────────────────────────────────────────────────────────────────────────
+ ┌────────────────────────────────────┐ ┌────────────────────────────────────┐█
+ │ (•) A new computer                 │ │ ( ) A copy of one of yours         │█
+ │     Start with Debian 13.          │ │     Same files, on the same        │█
+ │                                    │ │     server.                        │█
+ └────────────────────────────────────┘ └────────────────────────────────────┘█
+                                                                              █
+ ─────────────────────────────────────────────────────────────────────────────█
+                                                                              █
+ Name                            ┃ plucky-ruby-cobra   [Suggest another name] █
+ Leave this blank to use the                                                  █
+ suggested name.                                                              █
+
+ Colour                          ( ) ██ Coral  ( ) ██ Turquoise
+                                 ( ) ██ Sky blue  ( ) ██ Sage  ( ) ██ Cream
+                                 ( ) ██ Plum  ( ) ██ Mint  (•) ██ Sunflower
+                                 Hex code
+                                 │ #F7DC6F                      ████
+
+ Where it runs                    (  SG Singapore · 16 vCPU · 64 GB RAM · 1 T…
+ Computers on a server share     )
+ ──────────────────────────────────────────────────────────────────────────────
+ Server space needed                                    [Cancel]  Get computer

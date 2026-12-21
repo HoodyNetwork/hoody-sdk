@@ -28,4 +28,8 @@ export { Measure, type MeasureProps } from './Measure';
 export { CardFrame, CardNest, FRAME_MIN_COLS, useCardFramed, useInCard, type CardFrameProps, type CardTone as CardFrameTone } from './CardFrame';
 // The shell's content pane on the screen (a side sheet stays inside it).
 export { usePaneRect, type PaneRect } from './paneRect';
+// What the status line says the keys do while a kit surface has them (a dialog, a drawer, a menu, a table).
+export { useKeyHint, type KeyHint } from './hintScope';
 export { GLYPH, MEASURE, PAGE_STRIP_MIN, TAB_FRAME_CELLS, TAB_LEAD_CELLS, tabUnder, tabRuleText } from './look';
+// One press per read (a dialog's primary, the button of a drawer's primary slot).
+export { useOncePerRead } from './paint';

@@ -14,7 +14,7 @@ import {
   AnatomySection, Band, Button, Checkbox, ChoiceCards, ComputerPicker, ConfirmDialog, CopyField, Facts, Form, FormFooter, FormSection, HeldBand, NumberField, PickerField, Stack,
   StaticTable, StatusPill, formatDateTime, useComputerChoice, useStrings,
 } from '@kit';
-import { computerHandle, computerHref, useComputersAll } from '@core';
+import { computerPresentation, computerHandle, computerHref, useComputersAll } from '@core';
 import { useEffect, useMemo, useState } from 'react';
 import { invalidate, useLimits, useRecords, useTlds, useWrite, type PointVars, type UnpointVars } from '../data';
 import { abuseHeld, pointConflicts, recordData, rowRef, tldFor, type DnsRecord, type Domain, type PointAnswer, type RecordInput } from '../logic';
@@ -70,7 +70,7 @@ export function PointTab({ d, readAt }: { d: Domain; readAt: number }) {
   ]);
   const waiting = held.length > 0;
   const rows = useMemo(
-    () => (computers.rows ?? []).filter((c) => isHex(c.id) && typeof c.name === 'string').map((c) => ({ id: c.id as string, name: c.name as string, status: c.status, ...(typeof c.server_name === 'string' ? { server_name: c.server_name } : {}) })),
+    () => (computers.rows ?? []).filter((c) => isHex(c.id) && typeof c.name === 'string').map((c) => ({ id: c.id as string, name: c.name as string, status: c.status, placement: computerPresentation(c), ...(typeof c.server_name === 'string' ? { server_name: c.server_name } : {}) })),
     [computers.rows],
   );
   const choices = useMemo(() => rows.map((r) => choice(r)), [rows, choice]);
@@ -360,6 +360,7 @@ export function PointTab({ d, readAt }: { d: Domain; readAt: number }) {
             ) : null}
           </FormSection>
           <FormFooter
+            /* noDetails: a refused save is the RefusalBand above the form (words from its code, with the API's Details), an unknown one its HeldBand */
             dirty={d.point ? !unchanged : Boolean(computer) || Number.isFinite(port) || apex || replace}
             requireDirty={Boolean(d.point)}
             submitDisabled={Boolean(off)}

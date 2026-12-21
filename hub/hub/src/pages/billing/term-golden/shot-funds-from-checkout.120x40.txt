@@ -37,4 +37,4 @@ Account                │ Wallet balance now                                   
  Support             2 │ │  agree to the Terms of Service and the Privacy Policy.
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │                                                    [Back to checkout]   Continue to payment ⇗
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

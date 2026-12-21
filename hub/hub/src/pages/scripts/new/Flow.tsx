@@ -8,7 +8,7 @@
 import { minted, canTake, stepsOf } from './Flow.pure';
 export { DRAFT_ID, newDraftId, draftHref, mintDraft, NewScriptEntry, canTake, stepsOf } from './Flow.pure';
 import { AnatomySection, Button, ComputerRequired, ConfirmDialog, InlineActions, EmptyState, ErrorState, LeaveGuard, DetailPage, ReasonButton, Skeleton, WizardFooter, WizardPage, useComputerChoice, useSearchParam, useStrings, useWizardStep, type WizardStep } from '@kit';
-import { EXEC_DEFAULT, capture, chooseComputer, execRoot, keepsChanges, onBump, useComputersAll } from '@core';
+import { computerPresentation, EXEC_DEFAULT, capture, chooseComputer, execRoot, keepsChanges, onBump, useComputersAll } from '@core';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { bindingOfRecord, compIdOf, ExecFolderProvider, useCommentsParse, useCommentsPrint, useCommentsSchema, useFolder, useResolve, useScriptsTarget, type Binding } from '../data';
 import { clearDrafts, getDraft, keepOnly, newDraft, putDraft, type Draft, type StepId } from './draft';
@@ -447,7 +447,7 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
     if (typeof id !== 'string') return [];
     const c = computers.find((x) => x.id === id);
     // The colour goes through as the API keeps it: the kit draws a mark only for a hex value.
-    const row = { id, name: typeof label === 'string' ? label : id, status: typeof state === 'string' ? state : 'stopped', ...(typeof server === 'string' ? { server_name: server } : {}), ...(typeof color === 'string' ? { color } : {}) };
+    const row = { id, placement: computerPresentation(r), name: typeof label === 'string' ? label : id, status: typeof state === 'string' ? state : 'stopped', ...(typeof server === 'string' ? { server_name: server } : {}), ...(typeof color === 'string' ? { color } : {}) };
     return [choice(row, c && !canTake(c) ? { disabledReason: t('flow.where.cantTake') } : undefined)];
   });
 
@@ -472,11 +472,15 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
   // A discarded draft leaves the flow once the guard below is down (nothing is left to lose).
   const [discarded, setDiscarded] = useState(false);
   useEffect(() => { if (discarded) onCancel(); }, [discarded, onCancel]);
+  // The person confirmed leaving the flow (the leave dialog's Leave): the page may stay drawn while the next one loads, and
+  // a send that answers meanwhile asks for no public link.
+  const leftFlow = useRef(false);
   const live = useLive({
     way, b: d.binding, draftId, computer: compName, compId, route: d.route, snap,
     verdict: checker.check.k === 'ready' ? checker.check.v : null, idea: d.idea, fields: d.fields, link: d.link && link.valid ? link.name : null, linkRows: comp?.aliases ?? [],
     attempt: d.attempt, recordBinding: recover.k === 'yes' || recover.k === 'confirm' ? recover.binding : recover.k === 'unknown' ? 'unknown' : null,
     onLoginRefused: () => { if (compId) rereadAgentStatus(compId); },
+    left: () => leftFlow.current,
   });
   const liveDone = live.live.k === 'done' ? live.live : null;
   // Once live the draft is spent: whatever step the address names (the browser's Back, a typed ?step), the receipt is what
@@ -494,7 +498,13 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
   const baseline = guardBaseline(recover, d.attempt);
   const lostWhat = liveDone || discarded || live.live.k === 'discarded' ? null : draftLost(d, baseline, settingsPending ? ['settings'] : []);
   useDraftSwitchGuard(lostWhat ? d : null, baseline, settingsPending ? ['settings'] : []);
-  const openLive = (tab: 'test' | 'overview' | null) => { if (comp && liveDone) onOpen(comp.handle, liveDone.path, tab); };
+  // The receipt is the deployed record's: it names the computer the script went live on and opens it there (Try it, Open,
+  // Done), never the editable draft's computer, which another tab may have moved it from. Its public link, when this tab
+  // made one, went to that same computer (useLive: only this tab's own first send asks).
+  const doneId = liveDone ? liveDone.compId : compId;
+  const doneComp = computers.find((c) => c.id === doneId);
+  const doneName = doneId === compId ? compName : doneComp?.name ?? rowName(doneId);
+  const openLive = (tab: 'test' | 'overview' | null) => { if (doneComp && liveDone) onOpen(doneComp.handle, liveDone.path, tab); };
   let body: ReactNode = null;
   let primary: ReactNode = null;
   // The footer's one line: what the primary does next, or why it is closed. The primary points at it (aria-describedby).
@@ -621,14 +631,15 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
       <StepLive
         api={live}
         route={d.route}
-        computer={compName}
-        compId={compId}
+        computer={doneName}
+        compId={doneId}
         linkName={d.link && link.valid ? link.name : null}
         linkFaq={pageFaq(t).byId.publicLink}
         schedule={way === 'idea' ? null : schedule}
         ownSchedule={way === 'idea' && !!idea?.schedulable}
         off={way !== 'idea' && !!snap && header(snap.bytes).d.enabled === false}
         link={d.link}
+        linkUnsure={d.restored && !d.linkAcknowledged}
         onAction={(a) => {
           if (a === 'changeAddress') { live.again(); go(ids.indexOf('where')); }
           else if (a === 'checkCode') { live.again(); checker.again(); go(ids.indexOf('check')); }
@@ -736,7 +747,7 @@ function FlowIn({ draftId, computers, read, taken, onCancel, onAnother, onOpen, 
         body={t('flow.leave.body', { what: lossWords(t as never, lostWhat ?? []) })}
         confirmLabel={t('flow.leave.go')}
         cancelLabel={t('flow.leave.stay')}
-        onConfirm={() => { leaving?.proceed(); setLeaving(null); }}
+        onConfirm={() => { leftFlow.current = true; leaving?.proceed(); setLeaving(null); }}
       />
     </>
   );

@@ -3,7 +3,7 @@
 export { definePage, hidesTail, matchScreen } from './page';
 export type { PageManifest, PageScreen, ScreenMatch, PageLayout, PageStatus, PageCommand, PageWidget, PageGuideTopic, PageTileView, NavGroup, NavCount, PageNavCount, PageSearchHide, SearchHide } from './page';
 
-export { useStrings, useStringParts, makeT, interpolate } from './strings';
+export { useStrings, useStringParts, makeT, interpolate, unisolateShown } from './strings';
 export { chooseLanguage, languageChangeReloads } from './chooseLanguage';
 export { HUB_LANGUAGES, byLocale, compareNatural, hubDir, hubLanguage, hubLanguagesBuilt, hubLocale, languageName, type HubLanguage } from './lang';
 export type { PartVars } from './strings';
@@ -26,6 +26,7 @@ export { useSearch, useSearchParam, usePathname, useLocationHash, useGo, useHidd
 export { useRenameRealms, type OpenRenameRealms } from './realmRename';
 
 export { Skeleton, EmptyState, ErrorState, OutcomeBanner, Spinner } from './states/States';
+export { FreePlanAvailability } from './states/FreePlanAvailability';
 export { HoodyLoader, type HoodyLoaderProps } from './states/HoodyLoader';
 export { lazyPanel, type LazyPanelOptions } from './lazyPanel';
 export { LoadScreen, type LoadAsk, type LoadCard, type LoadScreenProps, type LoadStage, type LoadStageState, type LoadTopic, type LoadTourProps, type TourAction, type TourChip, type TourPlay, type TourTile } from './states/LoadScreen';
@@ -59,6 +60,8 @@ export type { DetailTab, SettingsSection, WizardStep } from './layouts/Layouts';
 export { DataTable } from './data/DataTable';
 export type { DataTableMarkTone, DataTableProps } from './data/DataTable';
 export { Picture, type PictureProps } from './data/Picture';
+export type { ComputerReadFailure, ReadWords } from './data/computerRead';
+export { ComputerReads, type ComputerReadsProps } from './data/ComputerReads';
 export { GroupNotes, type GroupNote, type GroupNoteAction, type GroupNotesProps } from './data/GroupNotes';
 export { FilterChips } from './data/FilterChips';
 export type { FilterChip, FilterOption } from './data/FilterChips';
@@ -73,6 +76,9 @@ export type { ColumnDef, SortingState } from '@tanstack/react-table';
 
 export { TextField, SearchField, Switch, Checkbox, CheckboxGroup, Fieldset } from './forms/fields';
 export type { CheckboxGroupProps, FieldsetProps } from './forms/fields';
+// An input method's keys (a candidate's Enter): one check for every Enter a page handles itself.
+export { isComposing, isComposingEnter, isOwnEnter } from './forms/ime';
+export type { ComposingKey } from './forms/ime';
 export { DOCKED_SCROLLS, FormSection } from './forms/FormSection';
 export { AddressListField, isMailAddress, splitAddresses, type AddressListFieldProps } from './forms/AddressListField';
 export type { FormSectionProps } from './forms/FormSection';
@@ -326,6 +332,8 @@ export { createShellJobStops, type JobAttemptView, type ChatRef, type JobStopTar
 export { evidenceOfRead, evidenceOfStop, parseJobList, parseJobStopReply, type JobRow, type JobStopReply, type ParsedStop, type StopEvidence } from './agent/jobStop';
 export { reduceShellJobs, MAX_SHELL_JOBS, type ShellJobRow } from './agent/shellJobs';
 export { RateLimitChip, type RateLimitChipProps } from './agent/RateLimitChip';
+export { useSteadyPhase } from './agent/steadyPhase';
+export { StatusSlot, type StatusSlotProps } from './agent/StatusSlot';
 export { parseRateLimit, rateLimitSupersedes, type RateLimitReading } from './agent/rateLimit';
 export { approvers } from './agent/approver-live';
 export { createApproverManager, tabHolder, tix, approverRefusalOf, useApproverWords, type ApproverHandle, type ApproverManager, type ApproverPhase, type ApproverRef, type ApproverState } from './agent/approver';

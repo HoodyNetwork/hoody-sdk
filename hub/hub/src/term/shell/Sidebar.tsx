@@ -75,9 +75,11 @@ export function useTermNavTotals(pages: readonly PageManifest[]): ReturnType<typ
 
 /** One page row. A count is muted like the web's neutral count; only one that waits on the person (`urgent`: Bots
  *  waiting, the web's accent) is drawn in the warn colour, so Email's or Support's count never reads as a waiting Bot. */
-function Item({ label, current, badge, urgent = false, onPress }: { label: string; current: boolean; badge?: string; urgent?: boolean; onPress: () => void }) {
+function Item({ label, name = label, current, badge, urgent = false, onPress }: { label: string; /** The accessible name, when the label carries a mark ("+ "). */ name?: string; current: boolean; badge?: string; urgent?: boolean; onPress: () => void }) {
   return (
-    <Pressable dir="row" height={1} onPress={onPress}>
+    // Named by the page alone (the current mark and the count are drawn, not part of the name); the current page says so
+    // as a state, the count as its description.
+    <Pressable dir="row" height={1} onPress={onPress} sem={{ name, ...(current ? { current: 'page' } : {}), ...(badge ? { description: badge } : {}) }}>
       {({ focused, hovered }) => {
         // The plate is the row's, not the words': the whole row is filled to the rule (a plate under the label alone
         // left a ragged right edge, a different width on every page).
@@ -145,7 +147,7 @@ export function Sidebar({ pages, current, go }: { pages: readonly PageManifest[]
           {group('account')}
           {(rent || help.length > 0) && (
             <Box dir="column">
-              {rent && <Item label={'+ ' + t('nav.rent')} current={current === 'market'} onPress={() => go(rent.href)} />}
+              {rent && <Item label={'+ ' + t('nav.rent')} name={t('nav.rent')} current={current === 'market'} onPress={() => go(rent.href)} />}
               {help.map((p) => <Item key={p.id} label={navLabel(p)} current={p.id === current} badge={badge(p)} onPress={() => go(p.path)} />)}
             </Box>
           )}

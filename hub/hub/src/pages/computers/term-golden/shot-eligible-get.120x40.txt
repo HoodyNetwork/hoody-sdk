@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                        ◆ All realms ▾  No computers yet ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │ Get a computer                                                                       [× Close]
+▌Computers             │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Files                 │
+ Bots                  │ ──────────────────────────────────────────────────────────────────────────────────────────────
+ Email                 │
+ Domains               │ Name                            ┃ plucky-ruby-cobra   [Suggest another name]
+ Board                 │ Leave this blank to use the
+ Demo                  │ suggested name.
+ Vault                 │
+                       │ Colour                          ( ) ██ Coral  ( ) ██ Turquoise  ( ) ██ Sky blue  ( ) ██ Sage
+On this computer       │                                 ( ) ██ Cream  ( ) ██ Plum  ( ) ██ Mint  (•) ██ Sunflower
+ Programs              │                                 Hex code
+ Schedules             │                                 │ #F7DC6F                      ████
+ Scripts               │
+ Logs                  │ Where it runs                   i You have no server yet
+ Tunnels               │                                 [+ Get a new server]
+ Notes                 │
+ AI                    │ Project                         ! Create a project for this      [+ New project]
+ VMs                   │                                   computer.
+                       │
+                       │
+                       │
+                       │ ▸ More options  Software, startup, SSH key, realms, note and variables
+                       │
+                       │
+Account                │
+ Plans & Billing       │
+ Referrals             │
+ Keys and tokens       │
+ API                   │
+ Notifications      26 │
+ Account               │
+                       │
+ + Rent servers        │
+ Guide                 │
+ Support             2 │
+                       │ ──────────────────────────────────────────────────────────────────────────────────────────────
+hub.example.test       │ Server needed                                                          [Cancel]  Get computer
+ Typing · page shortcuts paused

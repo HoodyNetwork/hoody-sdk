@@ -49,10 +49,10 @@ const row = (o: Record<string, unknown> = {}, sv: Record<string, unknown> = {}) 
   remaining_days: 38,
   server_id: SID,
   is_free_tier: false,
-  server: { id: SID, name: 'node-7', country: 'SG', city: 'Singapore', datacenter: 'SIN-DC1', is_vm: false, kvm_supported: true, specs: { cpu: { cores: 64 } }, ...sv },
+  server: { id: SID, name: 'node-7', display_name: 'Swift Otter', country: 'SG', city: 'Singapore', datacenter: 'SIN-DC1', is_vm: false, kvm_supported: true, specs: { cpu: { cores: 64 } }, ...sv },
   ...o,
 });
-const server: Server = { id: SID, name: 'node-7', place: 'Singapore', cc: 'SG', cpu: null, ram: null, disk: null, free: false, days: 38, status: 'active', cap: null };
+const server: Server = { id: SID, name: 'node-7', displayName: 'Swift Otter', place: 'Singapore', cc: 'SG', cpu: null, ram: null, disk: null, free: false, days: 38, status: 'active', cap: null };
 const computer = (id: string, name: string, server_id: string): Computer => ({ id, name, status: 'running', project_id: 'p', server_id }) as Computer;
 const computers = [computer('0123456789abcdef0000a1b2', 'atlas', SID), computer('0123456789abcdef0000c3d4', 'borealis', SID)];
 
@@ -118,7 +118,7 @@ const goOf = (kind: Kind) => detail[`sd.cmd.reboot.${kind}.confirm.go`];
 const forcedGo = goOf('forced');
 /** A Run the panel offers but will not act on: it stays focusable and says why (kit ReasonButton). */
 const isOff = (el: HTMLElement) => el.getAttribute('aria-disabled') === 'true';
-const held = (name: string = reboot.name) => screen.queryByText(interpolate(detail['sd.cmd.held'], { command: name, server: 'node-7' }));
+const held = (name: string = reboot.name) => screen.queryByText(interpolate(detail['sd.cmd.held'], { command: name, server: 'Swift Otter' }));
 
 beforeEach(() => {
   cleanup();
@@ -181,8 +181,8 @@ describe('server control', () => {
       await mount();
       await press(btnOf(kind));
       const dialog = await screen.findByRole('alertdialog');
-      expect(within(dialog).getByText(interpolate(detail[`sd.cmd.reboot.${kind}.confirm.title`], { server: 'node-7' }))).toBeInTheDocument();
-      expect(within(dialog).getByText(interpolate(detail[`sd.cmd.reboot.${kind}.confirm.body`], { server: 'node-7' }))).toBeInTheDocument();
+      expect(within(dialog).getByText(interpolate(detail[`sd.cmd.reboot.${kind}.confirm.title`], { server: 'Swift Otter' }))).toBeInTheDocument();
+      expect(within(dialog).getByText(interpolate(detail[`sd.cmd.reboot.${kind}.confirm.body`], { server: 'Swift Otter' }))).toBeInTheDocument();
       expect(within(dialog).getByText(interpolate(detail['sd.cmd.confirm.on_other'], { count: 2 }))).toBeInTheDocument();
       expect(within(dialog).getByRole('button', { name: goOf(kind) })).toBeInTheDocument();
       expect(posts()).toHaveLength(0);
@@ -214,7 +214,7 @@ describe('server control', () => {
       expect(posts()[0]?.url).toContain(`/servers/${SID}/reboot/${kind}`);
       expect(posts()[0]?.body).toBeNull();
       expect(calls.some((c) => c.url.includes('/execute-command'))).toBe(false);
-      expect(await screen.findByText(interpolate(detail[`sd.cmd.reboot.${kind}.started`], { server: 'node-7' }))).toBeInTheDocument();
+      expect(await screen.findByText(interpolate(detail[`sd.cmd.reboot.${kind}.started`], { server: 'Swift Otter' }))).toBeInTheDocument();
       expect(held(nameOf(kind))).toBeNull();
     }
   });
@@ -240,8 +240,8 @@ describe('server control', () => {
       queryClient.clear();
       serve();
       await sendRebootLost(reply, 'forced');
-      expect(await screen.findByText(interpolate(detail['sd.cmd.held'], { command: forced.name, server: 'node-7' }))).toBeInTheDocument();
-      expect(screen.queryByText(interpolate(detail['sd.cmd.reboot.forced.started'], { server: 'node-7' }))).toBeNull();
+      expect(await screen.findByText(interpolate(detail['sd.cmd.held'], { command: forced.name, server: 'Swift Otter' }))).toBeInTheDocument();
+      expect(screen.queryByText(interpolate(detail['sd.cmd.reboot.forced.started'], { server: 'Swift Otter' }))).toBeNull();
     }
   });
 
@@ -256,7 +256,7 @@ describe('server control', () => {
       queryClient.clear();
       serve();
       await sendRebootLost(reply);
-      expect(await screen.findByText(interpolate(detail['sd.cmd.held'], { command: reboot.name, server: 'node-7' }))).toBeInTheDocument();
+      expect(await screen.findByText(interpolate(detail['sd.cmd.held'], { command: reboot.name, server: 'Swift Otter' }))).toBeInTheDocument();
       expect(screen.queryByText(/did not accept|did not start|Nothing was run/)).toBeNull();
       expect(isOff(screen.getByRole('button', { name: restartBtn }))).toBe(true);
       expect(isOff(screen.getByRole('button', { name: gracefulBtn }))).toBe(true);
@@ -269,10 +269,10 @@ describe('server control', () => {
 
   it('the hold is still there after the panel is closed and opened again, and offers no second send', async () => {
     await sendRebootLost({ status: 500, body: { message: 'x' } });
-    expect(await screen.findByText(interpolate(detail['sd.cmd.held'], { command: reboot.name, server: 'node-7' }))).toBeInTheDocument();
+    expect(await screen.findByText(interpolate(detail['sd.cmd.held'], { command: reboot.name, server: 'Swift Otter' }))).toBeInTheDocument();
     cleanup();
     await mount();
-    expect(await screen.findByText(interpolate(detail['sd.cmd.held'], { command: reboot.name, server: 'node-7' }))).toBeInTheDocument();
+    expect(await screen.findByText(interpolate(detail['sd.cmd.held'], { command: reboot.name, server: 'Swift Otter' }))).toBeInTheDocument();
     expect(isOff(screen.getByRole('button', { name: restartBtn }))).toBe(true);
     expect(posts()).toHaveLength(1);
   });
@@ -283,7 +283,7 @@ describe('server control', () => {
     const ask = await screen.findByRole('alertdialog');
     // The warning names the command and the server it concerns, not only "this".
     expect(within(ask).getByText(interpolate(detail['sd.cmd.dismiss.title'], { command: reboot.name }))).toBeInTheDocument();
-    expect(within(ask).getByText(interpolate(detail['sd.cmd.dismiss.body'], { command: reboot.name, server: 'node-7' }))).toBeInTheDocument();
+    expect(within(ask).getByText(interpolate(detail['sd.cmd.dismiss.body'], { command: reboot.name, server: 'Swift Otter' }))).toBeInTheDocument();
     expect(held()).not.toBeNull();
     await userEvent.click(within(ask).getByRole('button', { name: detail['sd.cmd.stopGo'] }));
     await act(flush);
@@ -349,7 +349,7 @@ describe('server control', () => {
     function Other() { m = other.useMutation<unknown, RunVars>('reboot'); return null; }
     world.reboot = () => ({ status: 500, body: { message: 'x' } });
     render(<QueryClientProvider client={queryClient}><Other /></QueryClientProvider>);
-    await act(async () => { await m.mutateAsync({ serverId: SID, rentalId: RID, serverName: 'node-7', commandId: FORCED, commandName: forced.name, slug: forced.slug, readOnly: false, params: {} }); await flush(); });
+    await act(async () => { await m.mutateAsync({ serverId: SID, rentalId: RID, serverName: 'Swift Otter', commandId: FORCED, commandName: forced.name, slug: forced.slug, readOnly: false, params: {} }); await flush(); });
     await mount();
     expect(await screen.findByText(interpolate(strings['held.elsewhere'], { page: strings['held.from.other'] }))).toBeInTheDocument();
     expect(held()).toBeNull();
@@ -400,7 +400,7 @@ describe('server control', () => {
   it('a reboot the server did not start says so (nothing stopped, not counted) and is not held; nor is any other refusal', async () => {
     world.reboot = () => ({ status: 409, body: { statusCode: 409, error: 'SERVER_REBOOT_NOT_STARTED', code: 'SERVER_REBOOT_NOT_STARTED', message: 'no', data: {} } });
     await sendRebootLost(world.reboot('graceful'), 'graceful');
-    expect(await screen.findByText(interpolate(detail['sd.cmd.reboot.notStarted'], { server: 'node-7' }))).toBeInTheDocument();
+    expect(await screen.findByText(interpolate(detail['sd.cmd.reboot.notStarted'], { server: 'Swift Otter' }))).toBeInTheDocument();
     expect(held(graceful.name)).toBeNull();
     expect(isOff(screen.getByRole('button', { name: gracefulBtn }))).toBe(false);
     cleanup();
@@ -414,7 +414,7 @@ describe('server control', () => {
 
   it('a daily-limit refusal of a reboot says only that it cannot be rebooted yet (never that it was rebooted, never "today"), with the wait the API named', async () => {
     await sendRebootLost({ status: 409, body: { statusCode: 409, error: 'SERVER_COMMAND_RATE_LIMITED', code: 'SERVER_COMMAND_RATE_LIMITED', message: 'limit', data: { retry_after_seconds: 7200 } }, headers: { 'Retry-After': '7200' } });
-    expect(await screen.findByText(interpolate(detail['sd.cmd.reboot.refused.notYetIn'], { server: 'node-7', wait: '2 hours' }))).toBeInTheDocument();
+    expect(await screen.findByText(interpolate(detail['sd.cmd.reboot.refused.notYetIn'], { server: 'Swift Otter', wait: '2 hours' }))).toBeInTheDocument();
     expect(screen.queryByText(/today|was rebooted|too many times/)).toBeNull();
     expect(held()).toBeNull();
     cleanup();
@@ -422,14 +422,14 @@ describe('server control', () => {
     queryClient.clear();
     serve();
     await sendRebootLost({ status: 409, body: { statusCode: 409, error: 'SERVER_COMMAND_RATE_LIMITED', code: 'SERVER_COMMAND_RATE_LIMITED', message: 'limit', data: {} } });
-    expect(await screen.findByText(interpolate(detail['sd.cmd.reboot.refused.notYet'], { server: 'node-7' }))).toBeInTheDocument();
+    expect(await screen.findByText(interpolate(detail['sd.cmd.reboot.refused.notYet'], { server: 'Swift Otter' }))).toBeInTheDocument();
     expect(screen.queryByText(/Try again in about/)).toBeNull();
   });
 
   it('a cooldown refusal of a reboot takes its wait from the answer, never from the pressed row', async () => {
     // A forced press 12 minutes after a graceful reboot still waits 13 minutes, not the forced row's 10.
     await sendRebootLost({ status: 409, body: { statusCode: 409, error: 'SERVER_COMMAND_COOLDOWN', code: 'SERVER_COMMAND_COOLDOWN', message: 'wait', data: { retry_after_seconds: 780 } } });
-    expect(await screen.findByText(interpolate(detail['sd.cmd.reboot.refused.notYetIn'], { server: 'node-7', wait: '13 minutes' }))).toBeInTheDocument();
+    expect(await screen.findByText(interpolate(detail['sd.cmd.reboot.refused.notYetIn'], { server: 'Swift Otter', wait: '13 minutes' }))).toBeInTheDocument();
     expect(screen.queryByText(/was rebooted|a short time ago/)).toBeNull();
     expect(screen.queryByText(/10 minutes\. Nothing was run/)).toBeNull();
     expect(held()).toBeNull();
@@ -438,7 +438,7 @@ describe('server control', () => {
     queryClient.clear();
     serve();
     await sendRebootLost({ status: 409, body: { statusCode: 409, error: 'SERVER_COMMAND_COOLDOWN', code: 'SERVER_COMMAND_COOLDOWN', message: 'wait', data: {} } });
-    expect(await screen.findByText(interpolate(detail['sd.cmd.reboot.refused.notYet'], { server: 'node-7' }))).toBeInTheDocument();
+    expect(await screen.findByText(interpolate(detail['sd.cmd.reboot.refused.notYet'], { server: 'Swift Otter' }))).toBeInTheDocument();
     expect(screen.queryByText(/Try again in about/)).toBeNull();
   });
 
@@ -446,7 +446,7 @@ describe('server control', () => {
     world.exec = () => ({ status: 200, network: true });
     await mount();
     await press(runBtn('Uptime'));
-    expect(await screen.findByText(interpolate(detail['sd.cmd.held'], { command: 'Uptime', server: 'node-7' }))).toBeInTheDocument();
+    expect(await screen.findByText(interpolate(detail['sd.cmd.held'], { command: 'Uptime', server: 'Swift Otter' }))).toBeInTheDocument();
     expect(posts()).toHaveLength(1);
   });
 
@@ -497,7 +497,7 @@ describe('server control', () => {
     for (const name of ['Low asks', 'Medium quiet']) {
       await press(runBtn(name));
       const dialog = await screen.findByRole('alertdialog');
-      expect(within(dialog).getByText(interpolate(detail['sd.cmd.confirm.title'], { command: name, server: 'node-7' }))).toBeInTheDocument();
+      expect(within(dialog).getByText(interpolate(detail['sd.cmd.confirm.title'], { command: name, server: 'Swift Otter' }))).toBeInTheDocument();
       expect(posts()).toHaveLength(0);
       await userEvent.click(within(dialog).getByRole('button', { name: (n, el) => /^(Cancel|Close)$/.test(n) && !el.hasAttribute('data-dialog-close') }));
       await act(flush);
@@ -603,7 +603,7 @@ describe('server control', () => {
     cleanup();
     await mount();
     await press(runBtn('Uptime'));
-    expect(await screen.findByText(interpolate(detail['sd.cmd.inFlight'], { command: 'Uptime', server: 'node-7' }))).toBeInTheDocument();
+    expect(await screen.findByText(interpolate(detail['sd.cmd.inFlight'], { command: 'Uptime', server: 'Swift Otter' }))).toBeInTheDocument();
     // It says the earlier run may have finished, and sends the person to look before running again.
     expect(screen.getByText(/It may have finished since\..*before running anything again/)).toBeInTheDocument();
     expect(screen.queryByText(/was not sent/)).toBeNull();
@@ -680,7 +680,7 @@ describe('server control', () => {
 
   it('a held run is never freed by a read, even one that shows the server just restarted, and Check again sends nothing; only the warned Dismiss frees it', async () => {
     await sendRebootLost({ status: 500, body: { message: 'x' } });
-    expect(await screen.findByText(interpolate(detail['sd.cmd.held'], { command: reboot.name, server: 'node-7' }))).toBeInTheDocument();
+    expect(await screen.findByText(interpolate(detail['sd.cmd.held'], { command: reboot.name, server: 'Swift Otter' }))).toBeInTheDocument();
     // The runtime now reads as a fresh boot, collected well after the send: nothing here can say that this send did it.
     world.uptime = 45;
     world.ts = world.t0 + 300_000;
@@ -723,17 +723,17 @@ describe('server control', () => {
     await act(async () => { await new Promise((r) => setTimeout(r, 3100)); });
     await act(flush);
     expect(posts()).toHaveLength(1);
-    expect(screen.queryAllByText(interpolate(detail['sd.cmd.inFlight'], { command: reboot.name, server: 'node-7' })).length).toBeGreaterThan(0);
+    expect(screen.queryAllByText(interpolate(detail['sd.cmd.inFlight'], { command: reboot.name, server: 'Swift Otter' })).length).toBeGreaterThan(0);
   });
 
   it('a held run on one server does not hold, or show on, the panel of another server', async () => {
     await sendRebootLost({ status: 500, body: { message: 'x' } });
-    expect(await screen.findByText(interpolate(detail['sd.cmd.held'], { command: reboot.name, server: 'node-7' }))).toBeInTheDocument();
+    expect(await screen.findByText(interpolate(detail['sd.cmd.held'], { command: reboot.name, server: 'Swift Otter' }))).toBeInTheDocument();
     cleanup();
     const SID2 = 'cccccccccccccccccccccccc';
-    world.rows = [row(), row({ id: 'dddddddddddddddddddddddd', server_id: SID2 }, { id: SID2, name: 'node-8' })];
+    world.rows = [row(), row({ id: 'dddddddddddddddddddddddd', server_id: SID2 }, { id: SID2, name: 'node-8', display_name: 'Bright Lynx' })];
     world.info = { id: SID2, name: 'node-8', is_ready: true, rental_status: 'rented', commands_available: true };
-    render(<QueryClientProvider client={queryClient}><ServerDetailBody server={{ ...server, id: SID2, name: 'node-8' }} computers={[]} subs={[]} /></QueryClientProvider>);
+    render(<QueryClientProvider client={queryClient}><ServerDetailBody server={{ ...server, id: SID2, name: 'node-8', displayName: 'Bright Lynx' }} computers={[]} subs={[]} /></QueryClientProvider>);
     await act(flush);
     expect(isOff(await screen.findByRole('button', { name: restartBtn }))).toBe(false);
     expect(held()).toBeNull();
@@ -809,7 +809,7 @@ describe('server control layout and words', () => {
     };
     await tipOf(forced.name, detail['sd.cmd.reboot.forced.tip']);
     await tipOf(graceful.name, detail['sd.cmd.reboot.graceful.tip']);
-    await tipOf('Odd', interpolate(detail['sd.cmd.asksTip'], { server: 'node-7' }));
+    await tipOf('Odd', interpolate(detail['sd.cmd.asksTip'], { server: 'Swift Otter' }));
   });
 
   it('rate words come from the answer: each reboot row its own wait and no daily limit; a reading keeps the generic words', async () => {
@@ -888,7 +888,7 @@ describe('server control layout and words', () => {
     world.exec = () => ({ status: 500, body: { message: 'x' } });
     await mount();
     await press(runBtn('Uptime'));
-    expect(await screen.findByText(interpolate(detail['sd.cmd.held'], { command: 'Uptime', server: 'node-7' }))).toBeInTheDocument();
+    expect(await screen.findByText(interpolate(detail['sd.cmd.held'], { command: 'Uptime', server: 'Swift Otter' }))).toBeInTheDocument();
     expect(screen.getByRole('button', { name: restartBtn })).toHaveAccessibleDescription(detail['sd.cmd.why.held']);
   });
 
@@ -906,7 +906,7 @@ describe('server control layout and words', () => {
     world.commands = [graceful, forced, uptime];
     await mount();
     await press(runBtn('Uptime'));
-    const band = await screen.findByText(interpolate(detail['sd.cmd.held'], { command: 'Uptime', server: 'node-7' }));
+    const band = await screen.findByText(interpolate(detail['sd.cmd.held'], { command: 'Uptime', server: 'Swift Otter' }));
     const sec = screen.getByRole('heading', { name: detail['sd.control'] }).closest('section') as HTMLElement;
     expect(sec.contains(band)).toBe(true);
     expect(before(band, rowOf('Uptime'))).toBe(true);
@@ -916,12 +916,12 @@ describe('server control layout and words', () => {
     world.exec = () => ({ status: 500, body: { message: 'x' } });
     await mount();
     await press(runBtn('Uptime'));
-    await screen.findByText(interpolate(detail['sd.cmd.held'], { command: 'Uptime', server: 'node-7' }));
+    await screen.findByText(interpolate(detail['sd.cmd.held'], { command: 'Uptime', server: 'Swift Otter' }));
     cleanup();
     queryClient.removeQueries({ predicate: (q) => JSON.stringify(q.queryKey).includes('serverCommands') });
     onFetch((c) => (c.url.includes('/available-commands') ? { status: 500, body: { message: 'down' } } : c.url.includes('/runtime') ? { status: 409, body: {} } : { status: 200, body: { data: world.rows } }));
     await mount();
     expect(await screen.findByText(kitStrings['state.errorTitle'])).toBeInTheDocument();
-    expect(screen.getByText(interpolate(detail['sd.cmd.held'], { command: 'Uptime', server: 'node-7' }))).toBeInTheDocument();
+    expect(screen.getByText(interpolate(detail['sd.cmd.held'], { command: 'Uptime', server: 'Swift Otter' }))).toBeInTheDocument();
   });
 });

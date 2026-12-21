@@ -22,12 +22,18 @@
 //   - reportNoPhone() sends POST /challenges/claim/no-phone once (the person has no phone for the phone step); a
 //     done answer reads the setup state again.
 //   - One run per account: an account change or a sign-out (a bump that does not keep account state) ends it and
-//     forgets everything; nothing one account started is shown to another.
+//     forgets everything; nothing one account started is shown to another. A realm switch or fallback does not end
+//     it: the poll goes on in the context shown now, and a start whose context ended that way reads as a lost answer
+//     (unavailable). Any other ending of the context (a suspension, a late answer, a lost session) stops the poll.
+//   - A no-phone report stays sending (noPhoneSending, whatever a poll or a reset of the check shows) until an answer
+//     read in its own context; one its context did not live to read leaves it sending (its outcome is unknown, so it
+//     is never sent again from here; an account change or sign-out forgets it). Its answer ends only the run it was
+//     sent for.
 //   - A token session never starts a check (can('account') is false), nor does a framed page (core refuses changes
 //     there unsent) or a host without a browser (the terminal Hub): the pages show a line instead of the buttons.
 import { useSyncExternalStore } from 'react';
 import { api, type HubError } from './api';
-import { alive, capture, onBump, snapshot, type Ctx } from './ctx';
+import { alive, capture, loggingOut, onBump, snapshot, type Ctx } from './ctx';
 import { keepsChanges } from './changes';
 import { hostEnv } from './host-env';
 import { hubSiteOrigin } from './origin';
@@ -52,7 +58,7 @@ export interface ClaimCheckView {
   readonly noPhoneSending?: boolean;
 }
 
-const CODES = ['CLAIM_CHECK_OFF', 'CLAIM_CHECK_UNAVAILABLE', 'CLAIM_SETTINGS_UNAVAILABLE', 'CLAIM_CHECK_STATE', 'CLAIM_CHECK_FAILED', 'CLAIM_CHECK_EXPIRED', 'CLAIM_CHECK_PENDING', 'RATE_LIMITED'] as const;
+const CODES = ['FREE_TIER_NOT_ELIGIBLE', 'FREE_SERVER_REPLACEMENT_PENDING', 'FREE_TIER_STATUS_UNAVAILABLE', 'CLAIM_CHECK_OFF', 'CLAIM_CHECK_UNAVAILABLE', 'CLAIM_SETTINGS_UNAVAILABLE', 'CLAIM_CHECK_STATE', 'CLAIM_CHECK_FAILED', 'CLAIM_CHECK_EXPIRED', 'CLAIM_CHECK_PENDING', 'RATE_LIMITED'] as const;
 export const claimStartRoute = defineRoute<unknown>({ method: 'POST', path: '/challenges/claim', scope: 'base', baseOnly: true, body: [], secret: true, codes: CODES });
 export const claimPollRoute = defineRoute<unknown, { token: string; secret: string }>({ method: 'POST', path: '/challenges/claim/poll', scope: 'base', baseOnly: true, body: ['token', 'secret'], secret: true, codes: CODES });
 export const claimNoPhoneRoute = defineRoute<unknown>({ method: 'POST', path: '/challenges/claim/no-phone', scope: 'base', baseOnly: true, body: [], secret: true, codes: CODES });
@@ -111,6 +117,10 @@ interface Run {
   deadline: number;
   stopped: boolean;
   wake: (() => void) | null;
+  /** The poll's wait, cleared when the run ends. */
+  timer: ReturnType<typeof setTimeout> | null;
+  /** The bump counts when its context was taken (carries). */
+  since: Since;
 }
 let run: Run | null = null;
 let view: ClaimCheckView = Object.freeze({ phase: 'idle' });
@@ -121,18 +131,41 @@ const ownerKey = (): string => snapshot().account ?? ACCOUNTLESS;
 
 function show(owner: string, v: ClaimCheckView): void {
   viewOwner = owner;
-  view = Object.freeze({ ...v });
+  const { noPhoneSending: _drop, ...rest } = v;
+  void _drop;
+  view = Object.freeze(reporting && reporting.owner === owner ? { ...rest, noPhoneSending: true } : rest);
   for (const l of [...listeners]) { try { l(); } catch { /* the listener's own */ } }
 }
 function endRun(): void {
   if (!run) return;
+  run.check = null;
   run.stopped = true;
+  if (run.timer) { clearTimeout(run.timer); run.timer = null; }
   run.wake?.();
   run = null;
 }
-onBump((reason) => { if (!keepsChanges(reason)) resetClaimCheck(); });
+// Bumps that keep account state, counted: realm switches and fallbacks (`switches`), and the others, a suspension or
+// a late answer (`halts`).
+let halts = 0, switches = 0;
+interface Since { readonly halts: number; readonly switches: number }
+const sinceNow = (): Since => ({ halts, switches });
+// A start or run whose context ended carries on only when a realm switch or fallback ended it: the same account still
+// shown, no sign-out under way, no other bump since, at least one switch or fallback since, and the context shown now
+// alive (a lost session is no switch). The check is the account's, on the base host, so it is not that context's to end.
+const carries = (owner: string, since: Since): boolean =>
+  ownerKey() === owner && !loggingOut() && halts === since.halts && switches > since.switches && alive(capture());
+onBump((reason) => {
+  if (!keepsChanges(reason)) { reporting = null; resetClaimCheck(); }
+  else if (reason === 'switch' || reason === 'fallback') switches++;
+  else halts++;
+});
+// The no-phone report out, per account: while it is out the view says noPhoneSending, whatever a poll or a reset of the
+// check shows meanwhile. An answer its context did not live to read leaves it sending: its outcome is unknown, so
+// nothing here sends it again (only an account change or sign-out forgets it). `id` binds its answer to it.
+let reporting: { owner: string; id: number } | null = null;
+let reports = 0;
 
-const rereadSetup = (): Promise<void> => queryClient.invalidateQueries({ predicate: (q) => q.queryKey.includes('setup-state') });
+const rereadSetup = (): Promise<void> => queryClient.invalidateQueries({ predicate: (q) => q.queryKey.includes('setup-state') || q.queryKey.includes('GET base /users/me/free-tier-status') });
 const codeOf = (e: unknown): string => { const x = e as HubError | null; return x && typeof x.code === 'string' ? x.code : ''; };
 const statusOf = (e: unknown): number => { const x = e as HubError | null; return x && typeof x.status === 'number' ? x.status : 0; };
 function retryAtOf(e: unknown): string | undefined {
@@ -143,6 +176,8 @@ function retryAtOf(e: unknown): string | undefined {
 // A refusal of the API's own words for the start and no-phone sends (null: none of them).
 function refusalOf(e: unknown): ClaimCheckView | 'moved' | null {
   const code = codeOf(e), status = statusOf(e);
+  if ((status === 403 && code === 'FREE_TIER_NOT_ELIGIBLE') || (status === 409 && code === 'FREE_SERVER_REPLACEMENT_PENDING') ||
+      (status === 503 && code === 'FREE_TIER_STATUS_UNAVAILABLE')) return 'moved';
   if (code === 'CLAIM_CHECK_OFF') return { phase: 'off' };
   if (code === 'CLAIM_CHECK_STATE') return 'moved';
   if (code === 'CLAIM_CHECK_UNAVAILABLE' || code === 'CLAIM_SETTINGS_UNAVAILABLE') return { phase: 'unavailable' };
@@ -167,7 +202,7 @@ export async function startClaimCheck(): Promise<void> {
   const ctx = capture();
   // The check page lives on the API's own origin: this page's in served mode, the chosen Hoody's in the one-file Hub.
   const origin = hubSiteOrigin() || null;
-  const me: Run = { owner, ctx, check: null, deadline: Date.now() + MAX_RUN_MS, stopped: false, wake: null };
+  const me: Run = { owner, ctx, check: null, deadline: Date.now() + MAX_RUN_MS, stopped: false, wake: null, timer: null, since: sinceNow() };
   run = me;
   show(owner, { phase: 'starting' });
   const got: { check: Check | null } = { check: null };
@@ -180,14 +215,25 @@ export async function startClaimCheck(): Promise<void> {
       if (d && typeof d === 'object') for (const k of ['token', 'secret', 'verification_url']) if (k in d) d[k] = null;
     } });
   } catch (e) {
-    if (me.stopped || !alive(ctx)) return;
+    if (me.stopped) return;
+    if (!alive(ctx)) {
+      // Its context ended with the same account shown: the answer is not read in it, so the start is unavailable (a
+      // start whose answer is lost; Try again is safe). Anything else (an account change, a sign-out) ends the run there.
+      if (carries(owner, me.since)) { run = null; show(owner, { phase: 'unavailable' }); }
+      return;
+    }
     run = null;
     const r = refusalOf(e);
     if (r === 'moved') { show(owner, { phase: 'idle' }); await rereadSetup(); return; }
     show(owner, r ?? { phase: 'unavailable' });
     return;
   }
-  if (me.stopped || !alive(ctx)) return;
+  if (me.stopped) return;
+  if (!alive(ctx)) {
+    if (!carries(owner, me.since)) return;
+    me.ctx = capture();
+    me.since = sinceNow();
+  }
   const check = got.check;
   if (!check) { run = null; show(owner, { phase: 'unavailable' }); return; }
   me.check = check;
@@ -196,8 +242,19 @@ export async function startClaimCheck(): Promise<void> {
   void follow(me);
 }
 
+/** The run goes on: not stopped, and its context alive, or ended by a realm switch or fallback (carries; then the poll
+ *  carries on in the context shown now). False: the run is over for this account. */
+function carriedOn(me: Run): boolean {
+  if (me.stopped) return false;
+  if (alive(me.ctx)) return true;
+  if (!carries(me.owner, me.since)) return false;
+  me.ctx = capture();
+  me.since = sinceNow();
+  return true;
+}
+
 async function follow(me: Run): Promise<void> {
-  const nap = (ms: number) => new Promise<void>((res) => { me.wake = res; setTimeout(res, ms); });
+  const nap = (ms: number) => new Promise<void>((res) => { me.wake = res; me.timer = setTimeout(() => { me.timer = null; res(); }, ms); });
   let phone = false;
   for (;;) {
     const c = me.check;
@@ -206,7 +263,7 @@ async function follow(me: Run): Promise<void> {
     if (left <= 0) { endRun(); show(me.owner, { phase: 'expired', phone }); return; }
     let waitMs = c.intervalMs;
     await nap(Math.min(waitMs, left));
-    if (me.stopped || !alive(me.ctx)) return;
+    if (!carriedOn(me)) return;
     try {
       const a = await api(claimPollRoute, { body: { token: c.token, secret: c.secret }, ctx: me.ctx, recovers: true, scrub: () => {} });
       if (me.stopped) return;
@@ -214,9 +271,12 @@ async function follow(me: Run): Promise<void> {
       if (p?.kind === 'moved') { endRun(); show(me.owner, { phase: 'idle' }); await rereadSetup(); return; }
       if (p?.kind === 'pending' && p.phone !== phone) { phone = p.phone; show(me.owner, { phase: 'running', matchCode: c.matchCode, phone }); }
     } catch (e) {
-      if (me.stopped || !alive(me.ctx)) return;
+      if (me.stopped) return;
+      // The poll's context ended by a realm switch or fallback: a lost poll, read as any other (its wait included); the
+      // next round goes in the context shown now. Any other ending stops the run here.
+      if (!alive(me.ctx) && !carriedOn(me)) return;
       const code = codeOf(e), status = statusOf(e);
-      if (code === 'CLAIM_CHECK_EXPIRED' || status === 410) { endRun(); show(me.owner, { phase: 'expired', phone }); return; }
+      if (status === 410) { endRun(); show(me.owner, { phase: 'expired', phone }); await rereadSetup(); return; }
       if (code === 'CLAIM_CHECK_FAILED') { endRun(); show(me.owner, { phase: 'failed', phone }); return; }
       // A busy or rate-limited Hoody named its wait: the next round waits at least that long.
       const x = e as HubError | null;
@@ -230,23 +290,33 @@ async function follow(me: Run): Promise<void> {
 export async function reportNoPhone(): Promise<void> {
   if (!can('account')) return;
   const owner = ownerKey();
-  if (viewOwner === owner && view.noPhoneSending) return;
+  if (reporting && reporting.owner === owner) return;
   const ctx = capture();
-  const before = viewOwner === owner ? view : { phase: 'idle' as const };
-  show(owner, { ...before, noPhoneSending: true });
+  // The run this report is for: its answer ends that run only, never a check started after it.
+  const forRun = run;
+  const mine = { owner, id: ++reports };
+  reporting = mine;
+  show(owner, viewOwner === owner ? view : { phase: 'idle' });
+  // An answer read in its own context ends the report: the run it was sent for ends (if it is still the current one)
+  // and `v` shows; a newer check is left as it is, only the sending flag goes.
+  const settle = (v: ClaimCheckView): void => {
+    reporting = null;
+    if (run && run === forRun) endRun();
+    if (!run) show(owner, v); else if (viewOwner === owner) show(owner, view);
+  };
+  // An answer its context did not live to read (any bump or a lost session): the report stays sending (above).
+  const unread = (): boolean => reporting !== mine || !alive(ctx);
   try {
     await api(claimNoPhoneRoute, { body: {}, ctx, recovers: true, scrub: () => {} });
   } catch (e) {
-    if (!alive(ctx)) return;
+    if (unread()) return;
     const r = refusalOf(e);
-    if (r === 'moved') { endRun(); show(owner, { phase: 'idle' }); await rereadSetup(); return; }
-    endRun();
-    show(owner, r ?? { phase: 'unavailable' });
+    if (r === 'moved') { settle({ phase: 'idle' }); await rereadSetup(); return; }
+    settle(r ?? { phase: 'unavailable' });
     return;
   }
-  if (!alive(ctx)) return;
-  endRun();
-  show(owner, { phase: 'idle' });
+  if (unread()) return;
+  settle({ phase: 'idle' });
   await rereadSetup();
 }
 
@@ -267,6 +337,8 @@ export function resetClaimCheck(): void {
   endRun();
   view = IDLE;
   viewOwner = null;
+  // A no-phone report still out stays sending for its account (only an account change or sign-out forgets it).
+  if (reporting) { show(reporting.owner, IDLE); return; }
   for (const l of [...listeners]) { try { l(); } catch { /* the listener's own */ } }
 }
 

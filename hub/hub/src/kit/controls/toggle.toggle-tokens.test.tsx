@@ -87,7 +87,7 @@ describe('the look', () => {
     expect(rule(SEG, '.segment[data-hovered]:not([data-disabled]), .segment[data-pressed]:not([data-disabled])')?.get('color')).toBe('var(--hx-tog-ink)');
     const c = rule(SEG, '.segment[data-selected]');
     expect(c?.get('background')).toBe('var(--hx-tog-thumb)');
-    expect(c?.get('border-color')).toBe('var(--hx-line-strong)');
+    expect(c?.get('border-color')).toBe('var(--hx-tog-on-line)');
     expect(c?.get('color')).toBe('var(--hx-tog-ink)');
     expect(c?.get('box-shadow')).toBe('var(--sh-tog)');
   });

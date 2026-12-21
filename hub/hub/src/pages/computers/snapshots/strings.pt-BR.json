@@ -125,7 +125,7 @@
   "row.busy": "Aguarde a resolução da alteração indicada acima.",
   "take.heldReason": "Primeiro, verifique se o snapshot já foi capturado.",
   "take.fullReason": "Este computador já atingiu o limite de snapshots. Primeiro, exclua um snapshot.",
-  "glance.title": "Resumo",
+  "glance.title": "Resumo dos backups",
   "glance.kept": "Snapshots salvos",
   "glance.kept.max": "{{count}} de {{max}}",
   "glance.kept.noMax": "{{count}}",

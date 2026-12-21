@@ -1,6 +1,6 @@
 // Fake-API states of the scripts page for hub:dev, hub:shots, tests and specs.
 // Keys are the ones data.ts reads. Per-script maps are keyed by the selection id `<computer handle>~<path>`.
-import { defineFixtures } from '@app/fixtures';
+import { defineFixtures, type StateOpen } from '@app/fixtures';
 import { agentSignInRoutes, answers, computerHandle, fixtureWorld, reply, worldColours, type DraftRecord, type FixtureAnswer, type ScriptAsk } from '@core';
 import { itemId, ROOT } from './logic';
 import { routes as R } from './routes';
@@ -356,7 +356,7 @@ export default defineFixtures({
     noComputers: { ...base, overview: { data: { computers: [] } } },
     /** The only computer is on and did not answer (live: its reads failed): it says so, with Try again, never "No computer
      *  selected". */
-    noAnswer: { ...base, overview: { data: { computers: [{ ...atlasComp, err: 'unreachable' as const, caps: null, rows: [], summary: {}, instances: {}, aliases: [], deleted: null }] } } },
+    noAnswer: { ...base, overview: { data: { computers: [{ ...atlasComp, err: 'unreachable' as const, readError: { kind: 'unreachable', code: 'NETWORK', status: 0 }, caps: null, rows: [], summary: {}, instances: {}, aliases: [], deleted: null }] } } },
     /** Computer colours (core worldColours): two computers that can take a script, so New script shows its picker:
      *  atlas blue; borealis (here with a current kit) takes cedar's value, which is not a hex colour (no mark). */
     colours: { ...base, overview: { data: { computers: [{ ...atlasComp, color: worldColours.atlas }, { ...oldComp, caps: CAPS_ALL, agent: AGENT, color: worldColours.cedar }, offComp, privComp] } } },
@@ -370,6 +370,12 @@ export default defineFixtures({
     addressTaken: { ...base, resolve: ok({ matched: true, scriptPath: `${ROOT}weather.ts`, type: 'static' }) },
     /** Somebody else saved first. */
     conflict: { ...base, write: { outcome: 'stale' as const }, restore: { outcome: 'stale' as const } },
+    /** Somebody else saved first, and the code the person retries with does not pass the check. */
+    conflictInvalid: { ...base, write: { outcome: 'stale' as const }, restore: { outcome: 'stale' as const }, validate: ok(validBad) },
+    /** Somebody else saved first (a Restore says so), and the retried save may have gone through: Check again proves it. */
+    conflictPending: { ...base, write: { outcome: 'pending' as const, hold: 'h-conflict-retry' }, restore: { outcome: 'stale' as const } },
+    /** Somebody else saved first, said by the computer as a refused save (REVISION_MISMATCH), as hoody-exec answers it. */
+    conflictRefused: { ...base, write: { outcome: 'failed' as const, code: 'REVISION_MISMATCH' }, restore: { outcome: 'failed' as const, code: 'REVISION_MISMATCH' } },
     /** Every change answers "may have gone through". */
     pendingOps: { ...base, commentsCheck: ok({ current: {}, proposed: {}, changes: [], ignored: [] }), write: pend, restore: pend, comments: pend, remove: pend, removeManaged: pend, instantiate: pend, envUpdate: pend, testsPut: pend, testsDelete: pend },
     /** Every change is refused. */
@@ -418,8 +424,10 @@ export default defineFixtures({
     buildsLegacy: { ...base, builds: { data: buildsLegacy } },
     /** The store cannot be read. */
     buildsUnreadable: { ...base, builds: { data: { ...builds, asks: 'unreadable' } } },
-    /** The test fails. */
-    testFails: { ...base, runTest: ok({ status: 500, ms: 120, body: 'TypeError: order.items is undefined', headers: [['content-type', 'text/plain']], size: 35 }) },
+    /** The test fails: the script answers a definitive 4xx (a 5xx is not a failure the page can be sure of: testPending). */
+    testFails: { ...base, runTest: ok({ status: 404, ms: 120, body: '{"error":"order not found"}', headers: [['content-type', 'application/json']], size: 27 }) },
+    /** The script answers 502: shown, but the request may not have run once, so it is held as a lost answer (as live). */
+    testPending: { ...base, runTest: { outcome: 'pending' as const, code: 'HTTP_502', data: { status: 502, ms: 3020, body: 'Bad Gateway', headers: [['content-type', 'text/plain']], size: 11 } } },
     /** New script built from the sign-ups prompt: summary matches what was asked. */
     flowBuilt: {
       ...base,
@@ -429,3 +437,12 @@ export default defineFixtures({
     },
   },
 });
+
+/** Where the terminal page gate draws a state that is seen on a script's tab, not on the list (StateOpen): the refused
+ *  saves on the Code tab of the script they refuse, the held answer on the Test tab of the script it answers. */
+export const stateOpens: Readonly<Record<string, StateOpen>> = {
+  conflictInvalid: { path: '?sel=atlas.00a1~weather.ts&tab=code' },
+  conflictRefused: { path: '?sel=atlas.00a1~weather.ts&tab=code' },
+  conflictPending: { path: '?sel=atlas.00a1~weather.ts&tab=code' },
+  testPending: { path: '?sel=atlas.00a1~orders%2F%5Bid%5D.ts&tab=test' },
+};

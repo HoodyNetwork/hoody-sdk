@@ -3,22 +3,22 @@
  Your servers and subscriptions, and how many computers run on each.
   Computers   Servers   Projects
  ────────────━━━━━━━━━─────────────────────────────────────────────────────────
+ │ i We couldn’t match this link to one server. Choose a server from the      █
+ │   list.                                                                    █
  / Search servers       Filters ▾       3 entries  [↻ Refresh]  More actions ▾█
- ▌ A ash-3 › · Free                                                           █
-   US Ashburn                                                                 █
-   4 vCPU · 8 GB RAM · 160 GB disk                                            █
+ ▌ S Swift Otter › · Large · Bare metal                                       █
+   SG Singapore                                                               █
+   16 dedicated cores · 64 GB RAM · 1 TB disk                                 █
    3 computers ›                                                              █
-   Get more room                                                              █
    ● Active                                                                   █
-   Nothing to renew                                                           █
-   N n12 › · Large · Bare metal                                               █
-   SG Singapore                                                               ▀
-   16 dedicated cores · 64 GB RAM · 1 TB disk
+   Renews Dec 10, 2026                                                        █
+   V Vivid Hawk › · Free
+   US Ashburn
+   4 vCPU · 8 GB RAM · 160 GB disk
    3 computers ›
+   Get more room
    ● Active
-   Renews Dec 10, 2026
-   F fra-7 · Medium · Paid plan
+   Nothing to renew
+   B Bright Lynx · Medium · Paid plan
    DE Frankfurt
-   4 vCPU · 8 GB RAM · 80 GB disk
-   ● Ended
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

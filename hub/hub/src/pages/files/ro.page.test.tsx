@@ -141,6 +141,7 @@ describe('find by name', () => {
     const { d, stop } = await topsThenRead(() => failListingWhile('/'));
     try {
       expect(await within(d).findByText(strings['find.topFailed'])).toBeInTheDocument();
+      expect(within(d).getByText(/service is unavailable/)).toBeInTheDocument();
       expect(within(d).queryByText(strings['find.top'])).toBeNull();
       expect(within(d).queryByRole('list', { name: strings['find.tops'] })).toBeNull();
       // Try again reads the top again: once it answers, the top folders are listed again.
@@ -152,9 +153,10 @@ describe('find by name', () => {
   it('at the top, a top read nothing answered says the computer did not answer, never "Open a folder first"', async () => {
     const { d, stop } = await topsThenRead(() => loseListingWhile('/'));
     try {
-      expect(await within(d).findByText(/atlas isn't reachable right now/)).toBeInTheDocument();
+      expect(await within(d).findByText(/atlas: No reply/)).toBeInTheDocument();
       expect(within(d).queryByText(strings['find.top'])).toBeNull();
-      expect(within(d).queryByText(strings['find.topFailed'])).toBeNull();
+      expect(within(d).getByText(strings['find.topFailed'])).toBeInTheDocument();
+      expect(within(d).getByRole('button', { name: 'Details' })).toBeInTheDocument();
       stop();
       await userEvent.click(within(d).getByRole('button', { name: /try again/i }));
       expect(await within(d).findByRole('list', { name: strings['find.tops'] })).toBeInTheDocument();

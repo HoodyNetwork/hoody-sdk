@@ -1,7 +1,6 @@
 {
   "token.title": "Notifications are kept in the account",
   "token.body": "Your notifications open when you sign in with your account. They are not available with an access key.",
-  "token.signOut": "Sign out",
   "lead": "Messages about your account: computers, rentals, sign-in and keys.",
   "which": "Which notifications",
   "unread": "Unread",
@@ -283,7 +282,7 @@
   "action.computers": "Open Computers",
   "action.projects": "Open Projects",
   "action.servers": "Open Servers",
-  "action.setup": "Continue setup",
+  "action.viewStatus": "View status",
   "action.reservations": "See reservations",
   "action.subscriptions": "Open Billing",
   "action.wallet": "Open wallet",

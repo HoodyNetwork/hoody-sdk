@@ -7,9 +7,9 @@
  Domains               │ Computers they can reach                                                                     █
  Board                 │ 3 computers in this realm now                                                                █
  Demo                  │                                                                                              █
- Vault                 │  █ atlas                    SG Singapore · n12 · Home base                          ● Running█
-                       │    cedar                    SG Singapore · n12 · Home base                          ● Stopped█
-On atlas ▾             │  █ fjord                     US Ashburn · ash-3 · Home base                          ● Paused█
+ Vault                 │  █ atlas                    SG Singapore · Swift Otter · Home base                  ● Running█
+                       │    cedar                    SG Singapore · Swift Otter · Home base                  ● Stopped█
+On atlas ▾             │  █ fjord                     US Ashburn · Vivid Hawk · Home base                     ● Paused█
  Programs              │                                                                                              █
  Schedules             │ Any computer added to this realm later is included too.                                      █
  Scripts               │ ─────────────────────────────────────────────────────────────────────────────────────────────█
@@ -37,4 +37,4 @@ Account                │ │                            │ │     share.    
  Support             2 │ ─────────────────────────────────────────────────────────────────────────────────────────────
                        │ ──────────────────────────────────────────────────────────────────────────────────────────────
 hub.example.test       │ 3 computers · See only · ends Nov 18                                        [Cancel]   Review
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Page shortcuts paused

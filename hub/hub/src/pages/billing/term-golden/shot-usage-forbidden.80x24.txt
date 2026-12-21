@@ -1,23 +1,23 @@
  ≡  ▐━┓ HOODY                              ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Plans & Billing            ! Wallet $42.50  Low · 1 unpaid server   Add funds
- See what’s due, pay for your servers and track Free AI.
-  Plans   Bare metal   Wallet & usage
+ Manage your servers, check your balance and track AI usage.
+  Plans   Bare metal   Wallet & usage   Documents
  ─────────────────────━━━━━━━━━━━━━━━━─────────────────────────────────────────
- │ ✗ fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)           [Pay now]
-
- / Search               Filters ▾                       4 servers  [↻ Refresh]
-   Server                  State                           Price
-   Plus server             ● Setting up                $10.00/mo             ⋯
-   SG n12                  ● Active                    $10.00/mo   [Upgrade] ⋯
-   Singapore
-   DE fra-7                ✗ On hold                   $25.00/mo     [Pay now]
-   Frankfurt, Germany                                                         ▄
-   SG Singapore M          ● Active                    $25.00/mo   [Upgrade] ⋯█
-   Singapore                                                                  █
+ │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)     [Pay now]
+   Plus plan · Singapore · Renews Nov 22, 2026 · $10.00/mo
+    · [■ on ] Auto-renew on
+   SG Calm Falcon                           ● Active               [Upgrade] ⋯
+   Pro plan · Singapore · Runs until Dec 5, 2026, then stops · $25.00/mo
+    · [□ off] Auto-renew off
+   JP Tokyo Workshop                        ● Manual renewal   [Extend rental]
+   Dedicated server (bare metal) · Tokyo · Rental ends Nov 14, 2026
+    · Up to $35.00 for 30 more days
+   US Vivid Hawk                            ● Free
+   Ashburn · $0 · No renewal needed                                           █
                                                                               █
                                                                               █
- AI usage & limits                                                            ▀
- Each server has its own free AI allowance, shared by all its computers.
+ AI usage & limits                                                            █
+ Computers on the same server share its Hoody AI allowance.
  Where the allowance comes from
 
  │ i AI usage isn't shown for this sign-in.                           Details

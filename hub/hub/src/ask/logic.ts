@@ -763,7 +763,74 @@ export interface AskState {
   /** Where the answer was corrected: the segment the answer after a correction starts at (a review's findings sent to the agent
    *  live, or a message the review machinery wrote in a saved turn), and who wrote the correction. Every segment before one is an
    *  earlier answer: drawn with the steps, never as a second reply. Only grows; never two entries for one segment. */
-  fixes: readonly { seg: number; by: 'review' | 'other' }[];
+  fixes: readonly { seg: number; by: 'review' | 'other'; round?: number }[];
+  /** Where the text of the model response now streaming starts, and where the last finished one's started (null: none yet, or
+   *  already dropped). A filtered response's text is dropped back to there (FILTERED_RETRY). */
+  respAt: TextPos;
+  lastResp: TextPos | null;
+  /** The last stream_done was a failed attempt's flush (no tokens either way): a retry or an account rotation next redoes that
+   *  attempt, so its text goes (the agent's own rule for collecting a turn's answer). */
+  lastDoneEmpty: boolean;
+  /** The text's end at the last foreground stream_done and at the one before, moved on every one (the agent's own rule): a failed
+   *  attempt redone rolls back to the one before, kept apart from the rejection boundary above (which only a text-bearing flush moves). */
+  doneAt: TextPos;
+  prevDoneAt: TextPos;
+  /** The text's end after the last chunk a replay or a backlog brought (null: none): a rollback never cuts below it. */
+  replayedTo: TextPos | null;
+  /** The text's end when this page last lost events (a replay gap, an overflowed journal, a replay that did not cover, another
+   *  incarnation read whole): an answer may have ended there unseen, so nothing before it is erased as a rejected or redone response's
+   *  (a rejection withholds it, unchecked; a rollback stops there). Null: never. */
+  unsureTo: TextPos | null;
+  /** Where this page lost events of a history it has left behind (or before it saw any event of this one): no replay of this history
+   *  covers that loss, so unsureTo never goes below it. */
+  unsureHard: TextPos | null;
+  /** Stretches of this incarnation's seqs this page missed (a replay gap, a lost stream, a replay that did not cover), each with where
+   *  the text stood then (`at`) and where the response that had just ended or was streaming starts (`resp`, null: nothing to settle):
+   *  a late event of a stretch (a later replay brings it, at a seq already passed) is placed there (a filtered retry takes that
+   *  response back), and a turn that ends on a refusal withholds an unsettled one, unchecked. The latest uncovered one is unsureTo.
+   *  `to` null: still open. */
+  missed: Missed[];
+  /** The turn's receipt says it failed on a refused or filtered response, and no error frame placed that response: which text it was
+   *  is unknown, so the last response's text is not shown as the answer (conv.ts). Cleared when the error frame comes. */
+  rejectPending: boolean;
+  /** With rejectPending: where the unplaced response starts, fixed when the receipt said so (text after it, a closing failure marker
+   *  or a late chunk, never moves it: more text proves no response good). */
+  rejectFrom: TextPos | null;
+  /** Why the withheld text is withheld: a refused or filtered response this page did not place ('rejected'), or a cancelled turn
+   *  whose events this page did not all see, so it could not check its last response ('unchecked'). */
+  rejectWhy: 'rejected' | 'unchecked';
+  /** The accepted floor: text up to here stands (an output-limit continuation, a tool call, an ordered follow-up commit, a completed
+   *  end accepted it). It only rises, and no cut, rollback or withhold ever reaches below it (null: nothing accepted yet). */
+  acceptedTo: TextPos | null;
+  /** On each new incarnation (a reattach): where the turn's unconfirmed text so far was. The new incarnation replays the turn again
+   *  after it, so a rejection drops those earlier copies too, and a withhold covers them. Every one is kept until it is accepted (the
+   *  floor passes it) or dropped. */
+  carried: { from: TextPos; to: TextPos }[];
+  /** A cancelled end's snapshot of where the last unconfirmed response starts (even before any text came); and whether this page saw
+   *  the turn to its end frame with no gap (then a refusal would have come with its error frame: nothing is withheld). */
+  cancelFrom: TextPos | null;
+  cancelChecked: boolean;
+  /** The turn ended while a missed stretch had not settled a response (AskState.missed): that response is withheld, unchecked
+   *  (gapSpan), apart from any refusal's own withhold, until a replay settles the stretch (then it is released) or the saved transcript
+   *  settles the answer. */
+  gapWithheld: boolean;
+  /** While a new history's backlog replays this turn: where in the text this page already holds that replay has got to (its chunks
+   *  are matched there, the ones this page missed are put there, never appended twice); null: the replay writes at the end. */
+  replayAt: TextPos | null;
+  /** How a new history's backlog can still place itself in the text: 'start' (its first event decides: seq 1 is the journal from the
+   *  turn's start), 'tool' (at a step this page knows), null (it cannot: not replaying, or a step this page does not know). */
+  replayAnchor: 'start' | 'tool' | null;
+  /** Text a replay put into the middle of the text since the last request boundary (this page never got it): the response being
+   *  replayed, so a refusal of it takes these back too, even where accepted old text lies after them. */
+  placed: { from: TextPos; to: TextPos }[];
+  /** Flushes since the last response's text with no text of their own (another request that wrote nothing, or a delegated agent's
+   *  usage sent together): which response a textless refusal then ends is not known, so the last one is withheld, never dropped. */
+  bareFlushes: number;
+  /** The last foreground stream_done carried the agent's explicit `retired` mark and came replayed with its attempt's text (a backlog
+   *  keeps flushes): that attempt's boundary is known, so a replay floor does not hold the rollback back. */
+  doneRetired: boolean;
+  /** The segment the turn's answer was in when its own review first showed: the answer under review (null: no review seen). */
+  reviewSeg: number | null;
   ended: boolean;
   // Incarnations only move forward: `epoch` counts the moves, `retired` holds the ones left behind (anything
   // that names one is dropped), `gateRev` counts every change of the gate, the decision or their outcome (a
@@ -795,7 +862,7 @@ export function initial(o: { turnId?: unknown; inc?: unknown; seq?: unknown; loo
     gate: null, gateSrc: null, gateAt: null, decision: null, onceOnly: false, resolved: null,
     error: null, cost: null, responses: [], responsesSkipped: 0, streamDone: 0,
     done: null, discarded: false, terminal: null,
-    stopping: false, resync: false, gap: false, cleared: false, compacting: false, review: null, reviewSince: null, fixes: [], ended: false,
+    stopping: false, resync: false, gap: false, cleared: false, compacting: false, review: null, reviewSince: null, fixes: [], respAt: { seg: 0, len: 0, replyLen: 0, cut: false }, lastResp: null, lastDoneEmpty: false, doneAt: { seg: 0, len: 0, replyLen: 0, cut: false }, prevDoneAt: { seg: 0, len: 0, replyLen: 0, cut: false }, replayedTo: null, unsureTo: null, unsureHard: null, missed: [], rejectPending: false, rejectFrom: null, rejectWhy: 'rejected', acceptedTo: null, carried: [], cancelFrom: null, cancelChecked: false, gapWithheld: false, replayAt: null, replayAnchor: null, placed: [], bareFlushes: 0, doneRetired: false, reviewSeg: null, ended: false,
     epoch: 0, retired: [], gateRev: 0, replyDropped: false, stateLeftOut: false,
     closed: [], gapNext: false,
   };
@@ -807,27 +874,490 @@ export function nextTurn(prev: AskState, o: { turnId?: unknown; loose?: boolean 
   s.inc = prev.inc; s.seq = prev.seq; s.epoch = prev.epoch; s.retired = prev.retired.slice(); s.closed = prev.closed.slice(); s.gateRev = prev.gateRev + 1;
   return s;
 }
+/** A place in the turn's text: segment, length within it, and the reply's length and cut flag there. */
+export interface TextPos { seg: number; len: number; replyLen: number; cut: boolean }
+/** A stretch of seqs this page missed (AskState.missed). */
+export interface Missed { from: number; to: number | null; at: TextPos; resp: TextPos | null; covered?: true; old?: true; seen?: true; end?: TextPos; filteredAfter?: true; streaming?: true }
+const posNow = (s: AskState): TextPos => ({ seg: s.segs.length - 1, len: (s.segs[s.segs.length - 1] ?? '').length, replyLen: s.replyLen, cut: s.cut });
+/** The start of the turn's text. */
+const ORIGIN: TextPos = Object.freeze({ seg: 0, len: 0, replyLen: 0, cut: false });
+
+/** The reason of the agent's one retry of a model request whose response the provider filtered (event.retry, a real retry: not
+ *  attempt 0 of 0). What that response streamed is the provider's verdict, never the agent's words, and never entered the history:
+ *  the Hub drops it, as the agent's other clients do. */
+export const FILTERED_RETRY = 'The provider filtered the response; sending the request once more.';
+
+/** The reason of the agent's output-limit continuation (event.retry): the answer so far stands and the rest follows. */
+const OUTPUT_CONTINUE = 'output limit reached; continuing';
+/** The reason of the agent's notice that it continues the turn on its own (event.retry, attempt 0 of 0): the answer before it stands. */
+const TURN_CONTINUE = 'continuing the turn';
+
+/** The turn-ending codes of a response the provider filtered or refused: its streamed text is not the agent's answer. */
+const REJECTED_CODES = new Set(['content_filter', 'refusal']);
+
+/** The text written since `p`. */
+function textSince(s: AskState, p: TextPos): string {
+  return s.segs.slice(p.seg).map((x, i) => (i === 0 ? x.slice(p.len) : x)).join('');
+}
+/** Whether text (any) was written since `p`. */
+function said(s: AskState, p: TextPos): boolean {
+  const now = posNow(s);
+  return now.seg !== p.seg || now.len !== p.len;
+}
+/** The agent's closing line of a response that failed or was interrupted ("[response failed: <code>]", "[response interrupted:
+ *  <reason>]"): a note on how it ended, never a response of its own. */
+const FAILURE_MARKER = /^\s*\[response (failed|interrupted): [^\]\n]{1,200}\]\s*$/;
+/** A response's text that ends with that closing line. */
+const FAILURE_TAIL = /\[response (failed|interrupted): [^\]\n]{1,200}\]\s*$/;
+/** A closing line the length cap clipped (a prefix of "[response "…): that line too. */
+const clippedMarker = (s: AskState, since: string): boolean => {
+  const x = since.trim();
+  return s.cut && x !== '' && (x.startsWith('[response ') || '[response '.startsWith(x));
+};
+
+/** Where the rejected response's text starts: the one still streaming if a response's text came since the last one ended (a closing
+ *  failure marker is no response), else the last one that ended (null: none to drop). */
+/** Whether a response's text came since the last one ended (a closing line, even one the cap clipped, is no response of its own). */
+function streamingNow(s: AskState): boolean {
+  const since = textSince(s, s.respAt);
+  return since.trim() !== '' && !FAILURE_MARKER.test(since) && !clippedMarker(s, since);
+}
+export function rejectedFrom(s: AskState): TextPos | null {
+  const p = streamingNow(s) ? s.respAt : s.lastResp;
+  if (!p) return null;
+  // A model request ends at its tool call, so the rejected one starts no earlier than the segment after the last step (flushes that
+  // came late and together, as a delegated agent sends them, may name an earlier start).
+  const last = s.segs.length - 1;
+  const q = p.seg < last && s.steps.some((x) => x.seg === last) ? { seg: last, len: 0, replyLen: s.replyLen - (s.segs[last] ?? '').length, cut: p.cut } : p;
+  return atLeastAccepted(s, q);
+}
+/** `p`, or the accepted floor when `p` lies below it: no cut, rollback or withhold ever reaches accepted text. */
+function atLeastAccepted(s: AskState, p: TextPos): TextPos {
+  return s.acceptedTo && after(s.acceptedTo, p) && !after(s.acceptedTo, posNow(s)) ? s.acceptedTo : p;
+}
+/** The text up to here stands: the accepted floor rises to it (it never falls), and the copies a reattach carried that lie below it
+ *  are accepted with it (no longer anything to drop). */
+function accept(s: AskState, upTo?: TextPos): void {
+  const end = posNow(s), now = upTo && after(end, upTo) ? upTo : end;
+  if (!s.acceptedTo || after(now, s.acceptedTo)) s.acceptedTo = now;
+  const a = s.acceptedTo;
+  s.carried = s.carried.filter((r) => after(r.to, a)).map((r) => (after(a, r.from) ? { from: a, to: r.to } : r));
+}
+/** An event that says the text before it stands (a tool call, an output-limit continuation, a follow-up's commit) accepts the text up
+ *  to its place. Seen live, that place is the text's end (a live event follows the whole journal, the copies a reattach kept too). A
+ *  backlog or a replay may bring it after a kept copy was written here though it came before that copy: acceptance then stops at the
+ *  earliest kept copy. */
+function acceptAt(s: AskState, replayed?: boolean): void {
+  // (a replay placed in the text: its place, never the old text after it)
+  let cap: TextPos | undefined = s.replayAt ?? undefined;
+  if (replayed) for (const r of s.carried) if (!cap || after(cap, r.from)) cap = r.from;
+  accept(s, cap);
+}
+/** Where a withhold starts now: the rejected response (rejectedFrom), or the earliest unresolved copy of it a reattach carried, whichever
+ *  comes first; never below the accepted floor. */
+function withholdFrom(s: AskState): TextPos {
+  let p = rejectedFrom(s) ?? atLeastAccepted(s, { seg: 0, len: 0, replyLen: 0, cut: false });
+  for (const r of s.carried) if (after(p, r.from)) p = r.from;
+  // (a response a missed stretch left unsettled is withheld on its own account: gapSpan)
+  return atLeastAccepted(s, p);
+}
+/** Drops the text of the rejected response (rejectedFrom) and every unresolved copy of it a reattach carried: the latest first, so
+ *  the earlier places stay right. Accepted text always stays. Once: nothing is left to drop after it. Text before the place this page
+ *  last lost events (unsureTo) is not surely the rejected response's: it is kept, and where it starts is returned (to be withheld,
+ *  unchecked); null when everything dropped was sure. */
+function dropRejected(s: AskState, withCopies = true): TextPos | null {
+  const p = rejectedFrom(s);
+  const copies = withCopies ? s.carried.slice().sort((a, b) => (after(a.from, b.from) ? -1 : 1)) : [];
+  if (withCopies) s.carried = [];
+  // (a filtered response's retry too: the response it names may have been among what this page missed, so text before the loss stays,
+  // its missed stretch keeping it unsettled)
+  const u = s.unsureTo && !after(s.unsureTo, posNow(s)) ? s.unsureTo : null;
+  const kept: { at: TextPos | null } = { at: null };
+  const sure = (x: TextPos): TextPos => {
+    if (!u || !after(u, x)) return x;
+    const k = atLeastAccepted(s, x);
+    if (after(u, k) && (!kept.at || after(kept.at, k))) kept.at = k;
+    return u;
+  };
+  // (a refusal with no text after flushes that wrote none: the ended response it would drop may be an earlier request's answer, so it
+  // is kept and withheld, unchecked, never dropped)
+  // (unless that response ends with the agent's closing line: a delegated agent closes the refused response, then sends its flushes)
+  const ambiguous = withCopies && s.bareFlushes > 0 && !streamingNow(s) && !(p && FAILURE_TAIL.test(textSince(s, p)));
+  if (p && ambiguous) { const k = atLeastAccepted(s, p); if (after(posNow(s), k) && (!kept.at || after(kept.at, k))) kept.at = k; }
+  else if (p) cutTo(s, sure(p));
+  // (each copy goes from the middle of the text: what is kept after it moves back with the text, never off its end)
+  for (const r of copies) {
+    const end = posNow(s), from = atLeastAccepted(s, sure(r.from)), to = after(r.to, end) ? end : r.to;
+    if (!after(to, from)) continue;
+    s.rejectFrom = kept.at;
+    removeRange(s, from, to);
+    kept.at = s.rejectFrom;
+  }
+  // (what a replay put in for this response goes too, the latest first, even under accepted old text: it was never accepted)
+  while (withCopies && s.placed.length) {
+    const r = s.placed[s.placed.length - 1] as { from: TextPos; to: TextPos };
+    s.placed = s.placed.slice(0, -1);
+    s.rejectFrom = kept.at;
+    removeRange(s, r.from, r.to);
+    kept.at = s.rejectFrom;
+  }
+  // (the turn ends on it: a response a missed stretch never settled is withheld on that account, apart: gapSpan)
+  if (withCopies) withholdUnsettled(s);
+  return kept.at && after(posNow(s), kept.at) ? kept.at : null;
+}
+/** A new model request starts here (a retry, a rotation, a follow-up taken in): the next response's text starts here too, as after a
+ *  flush. A backlog or a replay brings no flushes, so this is how its responses are told apart. The response before it was not the
+ *  refused one (a refusal ends the turn, never a request): no ended response is left to drop. */
+function requestBoundary(s: AskState): void {
+  s.lastResp = null;
+  s.respAt = here(s);
+  s.placed = [];
+  // (a response a missed stretch left unsettled ends here at the latest: what comes after this boundary is another request's)
+  if (s.missed.some((r) => r.resp && !r.end)) { const e = here(s); s.missed = s.missed.map((r) => (r.resp && !r.end ? { ...r, end: e } : r)); }
+  s.bareFlushes = 0;
+}
+/** Where the stream is in the turn's text: a replay's place while it is matched in place (AskState.replayAt), else the text's end. */
+function here(s: AskState): TextPos {
+  return s.replayAt ?? posNow(s);
+}
+/** A replayed chunk, while the replay is placed in the text this page holds: the same text there moves the replay on (never written
+ *  twice); old text before the chunk's own words that this history does not hold (an attempt it redid) goes; text this page never got
+ *  goes in there. False: the replay is at the text's end, the chunk is written there as any. */
+function placeReplayed(s: AskState, text: unknown): boolean {
+  const c = s.replayAt;
+  if (!c || typeof text !== 'string' || !text) return false;
+  if (!after(posNow(s), c)) { s.replayAt = null; return false; }
+  const seg = s.segs[c.seg] ?? '';
+  if (!seg.startsWith(text, c.len)) {
+    const j = seg.indexOf(text, c.len);
+    if (j > c.len) removeRange(s, c, { seg: c.seg, len: j, replyLen: c.replyLen + (j - c.len), cut: c.cut });
+    else {
+      insertText(s, c, text);
+      // (put in by this replay since the last request boundary: this response's own, whatever accepted text lies after it)
+      const to: TextPos = { ...c, len: c.len + text.length, replyLen: c.replyLen + text.length };
+      const last = s.placed[s.placed.length - 1];
+      s.placed = last && last.to.seg === c.seg && last.to.len === c.len ? [...s.placed.slice(0, -1), { from: last.from, to }] : [...s.placed, { from: c, to }];
+    }
+  }
+  const at = s.replayAt ?? c;
+  s.replayAt = { ...at, len: at.len + text.length, replyLen: at.replyLen + text.length };
+  // (the part of a copy a reattach kept that the replay has passed is this history's text now: nothing left to settle there)
+  const now = s.replayAt;
+  s.carried = s.carried.filter((r) => after(r.to, now)).map((r) => (after(now, r.from) ? { from: now, to: r.to } : r));
+  return true;
+}
+/** A step this page knows came in a new history's backlog: the replay is at the start of the text after it (where its next words
+ *  are), never before where it already got. True: the step is known (nothing of it is written again). */
+function anchorReplay(s: AskState, toolId: string, call = true): boolean {
+  if (!s.replayAnchor || !toolId) return false;
+  const st = s.steps.find((x) => x.id === toolId);
+  // (a result with no step of its own, a delegated agent's file edit: no place to go by, no step to write; the replay goes on)
+  if (!st && !call) return false;
+  if (!st) {
+    // (a step this page does not know: no place for it in the text this page holds, so it and the rest of the replay are written at
+    // the end)
+    s.replayAt = null;
+    s.replayAnchor = null;
+    return false;
+  }
+  let off = 0;
+  for (let j = 0; j < st.seg && j < s.segs.length; j++) off += (s.segs[j] ?? '').length;
+  const p: TextPos = { seg: st.seg, len: 0, replyLen: off, cut: s.cut };
+  if (!s.replayAt || after(p, s.replayAt)) s.replayAt = p;
+  return true;
+}
+/** The offset of `p` in the turn's whole text. */
+function offsetOf(s: AskState, p: TextPos): number {
+  let n = 0;
+  for (let j = 0; j < p.seg && j < s.segs.length; j++) n += (s.segs[j] ?? '').length;
+  return n + p.len;
+}
+/** A copy a reattach kept whose response the new history's backlog or replay has just written again, word for word (the text now
+ *  ends with that copy's text, after it): the same response, so the old copy goes and the new one stands for it (its fate is the new
+ *  history's: accepted, rejected or redone there). Every place after it moves back with the text. */
+function settleCarried(s: AskState): void {
+  if (!s.carried.length) return;
+  const whole = s.segs.join('');
+  for (const r of s.carried.slice()) {
+    const a = offsetOf(s, r.from), b = offsetOf(s, r.to), t = whole.slice(a, b);
+    if (!t.trim() || whole.length - t.length < b || !whole.endsWith(t)) continue;
+    s.carried = s.carried.filter((x) => x !== r);
+    removeRange(s, r.from, r.to);
+    settleCarried(s);
+    return;
+  }
+}
+/** Removes the text between `from` and `to` from the middle of the turn's text (segments stay, so steps keep their places); every place
+ *  after it moves back by what went, a place inside it to `from`. */
+function removeRange(s: AskState, from: TextPos, to: TextPos): void {
+  const n = offsetOf(s, to) - offsetOf(s, from);
+  if (n <= 0) return;
+  const same = from.seg === to.seg;
+  if (same) { const x = s.segs[from.seg] ?? ''; s.segs[from.seg] = x.slice(0, from.len) + x.slice(to.len); }
+  else {
+    s.segs[from.seg] = (s.segs[from.seg] ?? '').slice(0, from.len);
+    for (let j = from.seg + 1; j < to.seg; j++) s.segs[j] = '';
+    s.segs[to.seg] = (s.segs[to.seg] ?? '').slice(to.len);
+  }
+  s.replyLen -= n;
+  remapAll(s, (x: TextPos): TextPos => {
+    if (!after(x, from)) return x;
+    if (!after(x, to)) return from;
+    return x.seg === to.seg ? { seg: x.seg, len: x.len - (same ? to.len - from.len : to.len), replyLen: x.replyLen - n, cut: x.cut } : { ...x, replyLen: x.replyLen - n };
+  });
+}
+/** Puts `t` into the middle of the turn's text at `p` (a replayed chunk this page missed); every place after `p` moves on with it. */
+function insertText(s: AskState, p: TextPos, t: string): void {
+  const n = t.length, x = s.segs[p.seg] ?? '';
+  s.segs[p.seg] = x.slice(0, p.len) + t + x.slice(p.len);
+  s.replyLen += n;
+  remapAll(s, (q: TextPos): TextPos => (!after(q, p) ? q : q.seg === p.seg ? { ...q, len: q.len + n, replyLen: q.replyLen + n } : { ...q, replyLen: q.replyLen + n }));
+}
+/** Moves every place the state keeps in the turn's text through `map` (a removal or an insertion in its middle). */
+function remapAll(s: AskState, map: (x: TextPos) => TextPos): void {
+  s.respAt = map(s.respAt);
+  if (s.replayAt) s.replayAt = map(s.replayAt);
+  s.placed = s.placed.map((r) => ({ from: map(r.from), to: map(r.to) })).filter((r) => after(r.to, r.from));
+  s.missed = s.missed.map((r) => (r.end ? { ...r, end: map(r.end) } : r));
+  if (s.lastResp) s.lastResp = map(s.lastResp);
+  s.doneAt = map(s.doneAt); s.prevDoneAt = map(s.prevDoneAt);
+  if (s.replayedTo) s.replayedTo = map(s.replayedTo);
+  if (s.unsureTo) s.unsureTo = map(s.unsureTo);
+  if (s.unsureHard) s.unsureHard = map(s.unsureHard);
+  s.missed = s.missed.map((r) => ({ ...r, at: map(r.at), resp: r.resp ? map(r.resp) : null }));
+  if (s.acceptedTo) s.acceptedTo = map(s.acceptedTo);
+  if (s.rejectFrom) s.rejectFrom = map(s.rejectFrom);
+  if (s.cancelFrom) s.cancelFrom = map(s.cancelFrom);
+  s.carried = s.carried.map((r) => ({ from: map(r.from), to: map(r.to) })).filter((r) => after(r.to, r.from));
+}
+/** Records a stretch of this incarnation's seqs this page missed, from the next seq on (`to`: its last, or null while open), with where
+ *  the text stood and the response that had just ended or was streaming then (AskState.missed; resp null: nothing to settle). */
+function missFrom(s: AskState, to: number | null): void {
+  if (!s.turnId || (to !== null && to < s.seq + 1)) return;
+  const streaming = streamingNow(s);
+  const r0 = streaming ? s.respAt : s.lastResp;
+  const at = posNow(s), resp = r0 ? atLeastAccepted(s, r0) : null;
+  // (the same stretch told twice, a gap frame then the replay that did not cover it: one stretch, its end once known)
+  const same = s.missed.find((r) => !r.old && r.from === s.seq + 1);
+  if (same) { if (to !== null) s.missed = s.missed.map((r) => (r === same ? { ...r, to } : r)); return; }
+  // (streaming: its response was still being written when the stretch began, so its first missed words may still be that response's)
+  s.missed = boundMissed([...s.missed, { from: s.seq + 1, to, at, resp: resp && after(at, resp) ? resp : null, ...(streaming ? { streaming: true as const } : {}) }]);
+}
+/** At most 16 stretches, never by dropping what keeps a response unsettled: an older stretch with no response goes first (never the
+ *  newest: it is where this page last lost events); else the two oldest of a kind become one wider stretch, its response the earlier
+ *  one, which no late event settles any more and no replay covers (as an old history's: which of its responses a missed filtered
+ *  retry named is lost with the merge, so it only keeps that answer unfinished, or withheld at a refusal, until the turn settles). */
+function boundMissed(list: Missed[]): Missed[] {
+  const out = list.slice();
+  while (out.length > 16) {
+    const i = out.findIndex((r) => !r.resp);
+    if (i >= 0 && i < out.length - 1) { out.splice(i, 1); continue; }
+    const j = out.findIndex((r, k) => k + 1 < out.length && !!r.old === !!(out[k + 1] as Missed).old);
+    if (j < 0) { out.shift(); continue; }
+    const a = out[j] as Missed, b = out[j + 1] as Missed;
+    const resp = a.resp && b.resp ? (after(b.resp, a.resp) ? a.resp : b.resp) : (a.resp ?? b.resp);
+    out.splice(j, 2, {
+      from: Math.min(a.from, b.from), to: a.to === null || b.to === null ? null : Math.max(a.to, b.to), at: after(b.at, a.at) ? b.at : a.at, resp, seen: true,
+      old: true as const, ...(a.covered && b.covered ? { covered: true as const } : {}),
+    });
+  }
+  return out;
+}
+/** The earliest start of a response a missed stretch has not settled (AskState.missed), if any: withheld, unchecked, if the turn ends
+ *  on a refusal. */
+function unsettledFrom(s: AskState): TextPos | undefined {
+  let p: TextPos | undefined;
+  for (const r of s.missed) if (r.resp && !r.covered && after(r.at, r.resp) && (!p || after(p, r.resp))) p = r.resp;
+  return p;
+}
+/** A response of the turn may still be taken back by an event this page missed (a missed stretch not settled by a replay). */
+export function unsettled(s: AskState): boolean {
+  return !!unsettledFrom(s);
+}
+/** The turn ended (its end frame, its receipt, or a refusal ending it): a response a missed stretch has not settled is withheld,
+ *  unchecked (AskState.gapWithheld, gapSpan). */
+function withholdUnsettled(s: AskState): void {
+  if (unsettledFrom(s)) s.gapWithheld = true;
+}
+/** The text a turn that ended over missed stretches withholds, unchecked (AskState.gapWithheld): from the earliest response they left
+ *  unsettled through where it ended at the latest (the next request boundary after its loss), or through the turn's end when no
+ *  boundary came since; null: nothing. Apart from a refusal's own withhold (rejectPending), so each is released by its own evidence. */
+export function gapSpan(s: AskState): { from: TextPos; to: TextPos | null } | null {
+  if (!s.gapWithheld) return null;
+  let from: TextPos | undefined, to: TextPos | null | undefined;
+  for (const r of s.missed) {
+    if (!r.resp || r.covered || !after(r.at, r.resp)) continue;
+    if (!from || after(from, r.resp)) from = r.resp;
+    if (to !== null) to = !r.end ? null : !to || after(r.end, to) ? r.end : to;
+  }
+  return from ? { from, to: to ?? null } : null;
+}
+/** A filtered response this history dropped (its text `gone`): an old history's unsettled copy of it, word for word, goes too. Never
+ *  one that reaches below the accepted floor: accepted text is never a refused response's, whatever words a later one repeats. */
+function dropOldCopy(s: AskState, gone: string): void {
+  if (!gone.trim()) return;
+  const whole = s.segs.join('');
+  const r = s.missed.find((x) => x.old && x.resp && after(x.at, x.resp) && whole.slice(offsetOf(s, x.resp), offsetOf(s, x.at)) === gone);
+  if (!r || !r.resp) return;
+  const { resp, at } = r;
+  if (s.acceptedTo && after(s.acceptedTo, resp)) return;
+  s.missed = s.missed.filter((x) => x !== r);
+  removeRange(s, resp, at);
+  releaseSettled(s);
+}
+/** A replay settled the missed stretches: a withhold that was only theirs is released. */
+function releaseSettled(s: AskState): void {
+  if (s.gapWithheld && !unsettled(s)) s.gapWithheld = false;
+}
+/** An event of a missed stretch that a later replay brought at a seq this page had already passed: placed where the stretch happened.
+ *  Only a filtered response's retry changes the text there: that response (the one that had just ended) goes. */
+function lateEvent(s: AskState, env: Envelope): void {
+  const ev = env.event, d: Rec = isObj(ev.data) ? ev.data : {};
+  if (env.turn_id !== s.turnId || d.helper_id) return;
+  const r = s.missed.find((x) => !x.old && x.from <= env.seq && env.seq <= (x.to ?? s.seq));
+  if (!r) return;
+  const filtered = ev.type === 'event.retry' && d.reason === FILTERED_RETRY && typeof d.attempt === 'number' && Number.isSafeInteger(d.attempt) && d.attempt > 0;
+  // An event that accepts the text before it (an output-limit continuation, the agent's continuation notice, a tool call or its own
+  // result, a follow-up's commitment to this turn) came after all the text this page held before the stretch: that text stands. The
+  // floor rises to where the stretch began (the text after it may be another response's), never further.
+  const accepting = (ev.type === 'event.retry' && (d.reason === OUTPUT_CONTINUE || d.reason === TURN_CONTINUE)) || ev.type === 'event.tool_call' ||
+    ev.type === 'event.tool_result' || (ev.type === 'event.command_committed' && d.how === 'next_step' && d.turn_id === s.turnId);
+  if (accepting) accept(s, r.at);
+  // A late refusal error is not placed: no text goes on its account, and the turn's text is unsure from that stretch on for good, so a
+  // cancelled end never counts the turn checked (what the refusal took back stays withheld, unchecked).
+  if (ev.type === 'event.error' && REJECTED_CODES.has(str(d.code))) {
+    if (!s.unsureHard || after(r.at, s.unsureHard)) s.unsureHard = r.at;
+    if (!s.unsureTo || after(s.unsureHard, s.unsureTo)) s.unsureTo = s.unsureHard;
+  }
+  // (only a retry with no boundary before it in the stretch names the response before it; after one, or after words of a response that
+  // had already ended, a whole response may have been among what was missed, and the retry is that one's; words that go on a response
+  // still being written when the stretch began are that response's. Only events that can stand between two responses count: a flush,
+  // an error, a notice or a stop's commitment never does.)
+  const continues = ev.type === 'event.stream_chunk' && r.streaming && !r.seen;
+  const between = accepting || ev.type === 'event.stream_chunk' || ev.type === 'event.account_rotated' || (ev.type === 'event.retry' && !(d.attempt === 0 && d.max_retries === 0));
+  if (!filtered || r.seen || !r.resp) { if (!r.seen && !continues && between) s.missed = s.missed.map((x) => (x === r ? { ...x, seen: true as const } : x)); return; }
+  const { resp, at } = r;
+  s.missed = s.missed.map((x) => (x === r ? { ...x, resp: null, seen: true as const } : x));
+  removeRange(s, resp, at);
+  releaseSettled(s);
+}
+/** This page lost events here: the turn's text so far is unsure from now on (AskState.unsureTo). */
+function lostTrack(s: AskState): void {
+  s.gap = true;
+  s.unsureTo = posNow(s);
+  // (lost before any event of this history was seen: another history's text, which no replay of this one covers)
+  if (s.seq === 0) s.unsureHard = s.unsureTo;
+}
+/** unsureTo after a replay covered some losses: the latest loss left uncovered (a missed stretch, or the floor no replay covers). */
+function resettleUnsure(s: AskState): void {
+  let p = s.unsureHard;
+  for (const r of s.missed) if (!r.covered && (!p || after(r.at, p))) p = r.at;
+  s.unsureTo = p;
+}
+/** A failed attempt redone (its retired flush, then a retry or a rotation): the text back to the flush before it goes, exactly the
+ *  agent's rule; an attempt that wrote nothing rolls back nothing; accepted text never goes. */
+function rollBack(s: AskState): void {
+  s.lastDoneEmpty = false;
+  // Never below text a replay or a backlog brought: its attempts' flushes are not replayed, so where an attempt began there is unknown
+  // (the replayed text stays; a redone attempt's words may show twice, never a good answer lost) — unless the retired flush came
+  // replayed with its own text (doneRetired), which names the attempt's start.
+  const floor0 = !s.doneRetired && s.replayedTo && after(s.replayedTo, s.prevDoneAt) ? s.replayedTo : s.prevDoneAt;
+  // (nor below where this page last lost events: the flush that began the attempt may have been among them)
+  const floor1 = s.unsureTo && after(s.unsureTo, floor0) && !after(s.unsureTo, posNow(s)) ? s.unsureTo : floor0;
+  // (nor below the last tool call: a model request ends there, so the redone attempt began after it, its flush seen or not)
+  const last = s.segs.length - 1;
+  const stepAt: TextPos = { seg: last, len: 0, replyLen: s.replyLen - (s.segs[last] ?? '').length, cut: s.cut };
+  const floor = s.steps.some((x) => x.seg === last) && after(stepAt, floor1) ? stepAt : floor1;
+  const to = atLeastAccepted(s, floor);
+  if (said(s, to)) cutTo(s, to);
+  s.doneAt = posNow(s);
+}
+/** Whether `a` lies after `b` in the turn's text. */
+const after = (a: TextPos, b: TextPos): boolean => a.seg > b.seg || (a.seg === b.seg && a.len > b.len);
+/** Cuts the turn's text back to `p` (segments after it emptied, steps kept), never below the accepted floor; every place after the cut
+ *  is moved back to it (rebase). */
+function cutTo(s: AskState, p0: TextPos): void {
+  const p = atLeastAccepted(s, p0);
+  if (p.seg < s.segs.length) s.segs[p.seg] = (s.segs[p.seg] ?? '').slice(0, p.len);
+  for (let j = p.seg + 1; j < s.segs.length; j++) s.segs[j] = '';
+  s.replyLen = p.replyLen;
+  s.cut = p.cut;
+  rebase(s, p);
+}
+/** Text from `p` on is removed: every kept place after `p` points at the text's end (or is gone), so no place refers to removed
+ *  text. */
+function rebase(s: AskState, p: TextPos): void {
+  const end = posNow(s);
+  const fix = (x: TextPos): TextPos => (after(x, p) ? end : x);
+  if (s.lastResp && after(s.lastResp, p)) s.lastResp = null;
+  s.respAt = end;
+  s.doneAt = fix(s.doneAt);
+  s.prevDoneAt = fix(s.prevDoneAt);
+  if (s.replayedTo) s.replayedTo = fix(s.replayedTo);
+  if (s.unsureTo) s.unsureTo = fix(s.unsureTo);
+  if (s.unsureHard) s.unsureHard = fix(s.unsureHard);
+  if (s.replayAt) s.replayAt = fix(s.replayAt);
+  s.placed = s.placed.map((r) => ({ from: fix(r.from), to: fix(r.to) })).filter((r) => after(r.to, r.from));
+  // (a missed stretch whose response was cut away has nothing left to settle)
+  s.missed = s.missed.map((r) => ({ ...r, at: fix(r.at), resp: r.resp && !after(r.resp, p) && after(end, r.resp) ? r.resp : null, ...(r.end ? { end: fix(r.end) } : {}) }));
+  if (s.acceptedTo) s.acceptedTo = fix(s.acceptedTo);
+  if (s.rejectFrom) s.rejectFrom = fix(s.rejectFrom);
+  if (s.cancelFrom) s.cancelFrom = fix(s.cancelFrom);
+  s.carried = s.carried.filter((r) => !after(r.from, p) || after(end, r.from)).map((r) => ({ from: fix(r.from), to: fix(r.to) })).filter((r) => after(r.to, r.from));
+}
+
+/** A cancelled turn keeps its outcome even when the provider also refused its last response (the agent then sends the refusal's error
+ *  frame to take the text back). Its end records where its last unconfirmed response starts (cancelFrom), even before any text came,
+ *  so text that arrives later is behind it too. Until this page has seen the turn to its end frame with no gap, it cannot rule a
+ *  refusal out: that response is withheld, unchecked (rejectPending here; a blind stretch the page knows of is read in conv.ts). */
+function uncheckedOnCancel(s: AskState, endFrame: boolean): void {
+  if (s.error && REJECTED_CODES.has(s.error.code)) return;
+  if (!s.cancelFrom) s.cancelFrom = withholdFrom(s);
+  // The end frame seen with no gap left open (every loss came back in a replay): every event of the turn reached this page, so a
+  // refusal would have come with its error frame.
+  if (endFrame && !s.unsureTo && !s.missed.length) {
+    if (s.rejectPending && s.rejectWhy === 'unchecked') { s.rejectPending = false; s.rejectFrom = null; }
+    s.cancelChecked = true;
+    return;
+  }
+  if (s.cancelChecked || (s.rejectPending && s.rejectWhy === 'rejected')) return;
+  s.rejectPending = true; s.rejectWhy = 'unchecked'; s.rejectFrom = s.cancelFrom;
+}
+
 /** The answer from the next text on is a corrected one (AskState.fixes). */
-export function markFix(s: AskState, by: 'review' | 'other'): void {
+export function markFix(s: AskState, by: 'review' | 'other', round?: number): void {
   if (s.segs[s.segs.length - 1] !== '') s.segs.push('');
   const seg = s.segs.length - 1;
-  if (!s.fixes.some((f) => f.seg === seg)) s.fixes = [...s.fixes, { seg, by }];
+  // One per segment, except a review's rounds: two corrections with no text between them share a segment, and each round is kept.
+  if (!s.fixes.some((f) => f.seg === seg && f.round === round)) s.fixes = [...s.fixes, { seg, by, ...(round !== undefined ? { round } : {}) }];
 }
 
 function copy(s: AskState): AskState {
   return { ...s, retired: s.retired.slice(), closed: s.closed.slice(), segs: s.segs.slice(), steps: s.steps.slice(), edits: s.edits.slice(), editsSeen: new Set(s.editsSeen), editsFailed: new Set(s.editsFailed), buffer: s.buffer.slice(), responses: s.responses.slice() };
 }
 
+/** The text ends in a blank line: its trailing whitespace holds two line breaks or more. One pass back over that whitespace (a
+ *  regular expression searching for the two breaks backtracks over every pair of them, which a long run turns into a hang). */
+function endsInBlankLine(x: string): boolean {
+  let breaks = 0;
+  for (let i = x.length - 1; i >= 0; i--) {
+    const c = x[i] as string;
+    if (c === '\n') { if (++breaks === 2) return true; } else if (!/\s/.test(c)) return false;
+  }
+  return false;
+}
 function appendText(s: AskState, text: unknown): void {
   if (typeof text !== 'string' || !text) return;
   let t = text;
   const room = MAX_REPLY - s.replyLen;
+  // The agent's closing failure line is whole or not at all: one the cap would clip is not written (its prefix would read as text).
+  if (FAILURE_MARKER.test(t) && t.length > room) { s.cut = true; return; }
   if (room <= 0) { s.cut = true; return; }
   if (s.gapNext) {
     // The text before the gate and the text after it are two paragraphs, as the agent wrote them around the wait.
     s.gapNext = false;
     const cur = s.segs[s.segs.length - 1] as string;
-    if (cur && !/\n\s*\n\s*$/.test(cur) && !/^\s*\n/.test(t)) t = '\n\n' + t;
+    if (cur && !endsInBlankLine(cur) && !/^\s*\n/.test(t)) t = '\n\n' + t;
   }
   if (t.length > room) { t = t.slice(0, room); s.cut = true; }
   s.segs[s.segs.length - 1] += t;
@@ -855,9 +1385,73 @@ function paymentFailure(d: Rec): AskState['creditFailure'] {
 function onEvent(s: AskState, env: Envelope, now?: number, backlog?: boolean): void {
   if (s.provisional && env.turn_id === s.turnId) delete s.provisional;
   const ev = env.event, d: Rec = isObj(ev.data) ? ev.data : {};
+  // A new history's backlog replays the turn: from its start (its first seq is 1) it is placed at the start of the text this page
+  // holds; an overflowed one, at the first step this page knows. A live event ends the replay.
+  if (!backlog) { s.replayAt = null; s.replayAnchor = null; }
+  else if (s.replayAnchor === 'start') {
+    s.replayAnchor = 'tool';
+    // (its first response starts there too)
+    if (env.seq === 1 && said(s, ORIGIN)) { s.replayAt = ORIGIN; requestBoundary(s); }
+  }
   switch (ev.type) {
     case 'event.stream_chunk':
-      if (!d.helper_id) { appendText(s, d.text); s.compacting = false; }
+      if (d.helper_id) return;
+      s.compacting = false;
+      if (backlog && placeReplayed(s, d.text)) { s.replayedTo = here(s); return; }
+      // (a backlog that wrote at the text's end cannot be placed in the text after that: it would be there twice)
+      if (backlog) s.replayAnchor = null;
+      appendText(s, d.text);
+      if (backlog) { settleCarried(s); s.replayedTo = posNow(s); }
+      return;
+    case 'event.retry': {
+      // A real retry (never a notice on the retry channel, attempt 0 of 0; never a helper's): right after a failed attempt's empty
+      // flush it redoes that attempt, whose text goes (the agent's rule); the one retry of a filtered response (its exact reason)
+      // drops that response's text after its real flush. Earlier text stays.
+      const notice = d.attempt === 0 && d.max_retries === 0;
+      const attempt = typeof d.attempt === 'number' && Number.isSafeInteger(d.attempt) && d.attempt > 0;
+      if (d.helper_id) return;
+      // The agent continuing the turn on its own (its notice: a Stop hook, a nudge): the answer before it stands, as before an
+      // output-limit continuation, and the next request starts here.
+      if (notice && d.reason === TURN_CONTINUE) { s.lastDoneEmpty = false; acceptAt(s, backlog); requestBoundary(s); return; }
+      if (notice) return;
+      // Rejection evidence first: the filtered response's text goes, whatever its flush reported.
+      // (only that response: the turn goes on, and a copy a reattach kept is another response, settled by its own replay; but the old
+      // history's copy of this very response, word for word, which no replay of this history settles, goes with it)
+      if (attempt && d.reason === FILTERED_RETRY) {
+        s.lastDoneEmpty = false;
+        // (a replay placed in the text: that response is from where it started to the replay's place, the text after it stays)
+        if (s.replayAt) { if (after(s.replayAt, s.respAt)) removeRange(s, s.respAt, s.replayAt); }
+        else {
+          // (a response a missed stretch left unsettled may be the one this retry names: if a replay shows the stretch held nothing of
+          // its own, it is, and goes then; only the last such stretch, and only if that response was still being written when it began
+          // or no text came after it: words after a stretch that began after a flush are another response, the one this retry names)
+          let last: Missed | undefined;
+          for (const r of s.missed) if (r.resp && !r.end && !r.old) last = r;
+          const named = last && (last.streaming || !textSince(s, last.at)) ? last : undefined;
+          const p0 = rejectedFrom(s), gone = p0 ? textSince(s, p0) : '';
+          dropRejected(s, false);
+          dropOldCopy(s, gone);
+          // (by its first seq: dropping the response remaps the stretches into new objects)
+          if (named) s.missed = s.missed.map((r) => (!r.old && r.from === named.from ? { ...r, filteredAfter: true as const } : r));
+        }
+      }
+      // The agent's output-limit continuation asks for the rest of an answer it keeps: nothing is redone, whatever its flush reported,
+      // and that answer is accepted (a refusal of the continuation never cuts below it).
+      else if (d.reason === OUTPUT_CONTINUE) { s.lastDoneEmpty = false; acceptAt(s, backlog); }
+      else if (s.lastDoneEmpty) rollBack(s);
+      requestBoundary(s);
+      return;
+    }
+    case 'event.command_committed':
+      // The agent takes a follow-up into this turn at a request boundary: the response before it was answered, never refused, so the
+      // text before it stands. Only a follow-up's commitment that names this turn in its own payload says so: a stop's commitment
+      // (its envelope may carry the running turn's id) comes while the provider may still be writing a verdict.
+      if (!d.helper_id && d.how === 'next_step' && d.turn_id === s.turnId) { acceptAt(s, backlog); requestBoundary(s); }
+      return;
+    case 'event.account_rotated':
+      // A retry on another account after its own empty flush: that attempt is redone.
+      if (!d.helper_id && s.lastDoneEmpty) rollBack(s);
+      if (!d.helper_id) requestBoundary(s);
       return;
     case 'event.thinking_chunk':
       if (!d.helper_id) s.compacting = false;
@@ -871,8 +1465,14 @@ function onEvent(s: AskState, env: Envelope, now?: number, backlog?: boolean): v
     case 'event.tool_call': {
       if (d.helper_id) return;
       s.compacting = false;
-      // A tool call closes the response before it: only the text after the last one is final.
+      // (replayed by a new history, a step this page already has: the replay is placed after it, the step is not written twice)
+      if (backlog && anchorReplay(s, str(d.tool_id))) { acceptAt(s, true); requestBoundary(s); return; }
+      // A tool call closes the response before it: only the text after the last one is final. The request that called a tool was
+      // answered, never refused: its text is accepted.
+      acceptAt(s, backlog);
       if (s.segs[s.segs.length - 1] !== '') s.segs.push('');
+      // (the next response starts after it: a new model request, as after a retry)
+      requestBoundary(s);
       s.gapNext = false;
       const st: Step = { id: str(d.tool_id), name: str(d.name), summary: str(d.summary), ok: null, n: s.stepsTotal, seg: s.segs.length - 1 };
       if (safeInt(now)) st.at = now;
@@ -884,6 +1484,11 @@ function onEvent(s: AskState, env: Envelope, now?: number, backlog?: boolean): v
       return;
     }
     case 'event.tool_result':
+      // A result of the session's own bounds the response before it, as the agent's own collector reads it (a delegated agent reports
+      // a file edit by its result alone, with no call): the request before it was answered, never refused; the next one starts here.
+      // (replayed by a new history: a step this page knows places the replay after it)
+      if (!d.helper_id && backlog) anchorReplay(s, str(d.tool_id), false);
+      if (!d.helper_id) { acceptAt(s, backlog); requestBoundary(s); }
       if (!d.helper_id) settleEdit(s, str(d.tool_id), resultOf(d));
       for (let i = s.steps.length - 1; i >= 0; i--) {
         const st = s.steps[i] as Step;
@@ -928,10 +1533,28 @@ function onEvent(s: AskState, env: Envelope, now?: number, backlog?: boolean): v
       const credit = env.turn_id === s.turnId ? paymentFailure(d) : undefined;
       if (credit) s.creditFailure = credit;
       s.error = { code: str(d.code), retryAt: RFC3339.test(str(d.retry_at)) ? (d.retry_at as string) : null };
+      // The provider filtered or refused the response and the turn ends on it: that response's text is its verdict, never an answer.
+      // (the rejection is placed: nothing is left unchecked either)
+      // Text this page could not follow (dropRejected keeps it) stays withheld, unchecked.
+      if (!d.helper_id && REJECTED_CODES.has(str(d.code))) {
+        const kept = dropRejected(s);
+        s.rejectPending = !!kept; s.rejectFrom = kept; s.rejectWhy = kept ? 'unchecked' : 'rejected'; s.cancelFrom = null; s.cancelChecked = true;
+      }
       return;
     case 'event.stream_done':
       if (d.background !== true && !d.helper_id && typeof d.cost_usd === 'number' && isFinite(d.cost_usd) && d.cost_usd >= 0) s.cost = (s.cost || 0) + d.cost_usd;
       if (d.background !== true && !d.helper_id) s.streamDone++;
+      // A response of the session's own ended: the next one's text starts here.
+      if (d.background !== true && !d.helper_id && d.usage_only !== true) {
+        // A response's text ends here; consecutive flushes with no text between them (a delegated agent's per-request usage, sent
+        // together) end nothing more, so the boundaries stay where the last text-bearing response put them.
+        if (said(s, s.respAt)) { s.lastResp = s.respAt; s.respAt = posNow(s); s.bareFlushes = 0; } else if (s.lastResp) s.bareFlushes++;
+        s.prevDoneAt = s.doneAt; s.doneAt = posNow(s);
+        s.lastDoneEmpty = d.retired === true || (!(typeof d.input_tokens === 'number' && d.input_tokens > 0) && !(typeof d.output_tokens === 'number' && d.output_tokens > 0));
+        // The attempt's start is known only when its retired flush came replayed with its own text (a backlog keeps the flushes); a
+        // retired flush seen live after a journal replay (which keeps none) leaves where its attempt began unknown: the floor stays.
+        s.doneRetired = d.retired === true && backlog === true;
+      }
       // usage_only is a turn total beyond the requests (a delegated agent's foreground subagents and auxiliary calls): no model request of the session's own.
       if (d.background !== true && !d.helper_id && d.usage_only !== true) {
         const c = responseCounts(d);
@@ -943,6 +1566,16 @@ function onEvent(s: AskState, env: Envelope, now?: number, backlog?: boolean): v
       s.done = { outcome: str(d.outcome), code: str(d.error_code) };
       s.gate = null;
       s.compacting = false;
+      // The turn ended failed on a refused or filtered response and no error frame placed it: the same careful boundary as a receipt
+      // that says so (the receipt may be read late, or not at all).
+      if (str(d.outcome) === 'failed' && REJECTED_CODES.has(str(d.error_code)) && !(s.error && REJECTED_CODES.has(s.error.code)) && !s.rejectPending) {
+        s.rejectPending = true; s.rejectWhy = 'rejected';
+        s.rejectFrom = withholdFrom(s);
+      }
+      if (str(d.outcome) === 'cancelled' || str(d.outcome) === 'interrupted') uncheckedOnCancel(s, true);
+      // (a turn completed, its end frame in stream order: all of its text stands)
+      if (str(d.outcome) === 'completed') accept(s);
+      withholdUnsettled(s);
       return;
     case 'event.turn_discarded':
       s.discarded = true;
@@ -952,14 +1585,23 @@ function onEvent(s: AskState, env: Envelope, now?: number, backlog?: boolean): v
       return;
     case 'event.auto_review': {
       const r = agent.parseAutoReview(d);
+      // A correction round begins (its findings went to the agent): the answer from here on is the corrected one, so whatever was
+      // written before is an earlier answer. A tool call may already have opened the new segment; a text-only correction has not.
+      // The boundary is the round's own, kept apart from the review's state: a correcting step that comes after a report read back
+      // (the report stands) still marks where its answer starts. Once per round.
+      // The answer under review was answered, never refused: it stands (with the steps) and the corrected one starts a response of its
+      // own, so a refused correction takes back only what came after it.
+      if (r && !r.requested && r.turnId === s.turnId && r.state === 'correcting' && !s.fixes.some((f) => f.by === 'review' && f.round === r.round)) {
+        acceptAt(s, backlog);
+        markFix(s, 'review', r.round);
+        requestBoundary(s);
+      }
       // Only this turn's own review: an unreadable frame, a requested review or another turn's changes nothing here.
       if (!r || r.requested || r.turnId !== s.turnId || !agent.reviewSupersedes(s.review, r)) return;
       if (s.review?.turnId !== r.turnId) s.reviewSince = null;
       // Dated only from its first step seen live: a later step or round seen first, or a replayed one, dates nothing.
       if (r.state === 'reviewing' && r.round <= 1 && s.reviewSince === null && !s.review && !backlog && safeInt(now)) s.reviewSince = now;
-      // A correction round begins (its findings went to the agent): the answer from here on is the corrected one, so whatever was
-      // written before is an earlier answer. A tool call may already have opened the new segment; a text-only correction has not.
-      if (r.state === 'correcting' && !(s.review?.state === 'correcting' && s.review.round === r.round)) markFix(s, 'review');
+      if (s.reviewSeg === null) s.reviewSeg = s.segs.length - 1;
       s.review = r;
       return;
     }
@@ -969,6 +1611,32 @@ function onEvent(s: AskState, env: Envelope, now?: number, backlog?: boolean): v
 // The session was attached again: a different history whose seq restarts at 1, and whose gates have new ids
 // (the agent refuses an old one). Nothing of the old incarnation is actionable any more.
 function newIncarnation(s: AskState, inc: string): void {
+  // A running turn's text so far (or an ended one whose rejection is still unplaced): the new incarnation replays the turn after it, so
+  // its last unconfirmed response is kept in mind, added to any copy an earlier reattach kept (dropped too if that response is
+  // rejected, covered by a withhold; accepted text is never part of it).
+  if (s.turnId && (!s.terminal || s.rejectPending)) {
+    const p0 = s.rejectPending && s.rejectFrom ? s.rejectFrom : rejectedFrom(s);
+    const p = p0 ? atLeastAccepted(s, p0) : null;
+    const end = posNow(s);
+    // (a copy that starts where a kept one starts extends it to the text's end: the response went on before this reattach)
+    if (p && after(end, p)) {
+      const same = s.carried.find((r) => r.from.seg === p.seg && r.from.len === p.len);
+      s.carried = same ? s.carried.map((r) => (r === same && after(end, r.to) ? { from: r.from, to: end } : r)) : [...s.carried, { from: p, to: end }];
+    }
+  }
+  // A flush of the history left behind redoes nothing in the new one (its journal already left redone text out), and the new history's
+  // responses start after the text so far (its last unconfirmed response is the copy kept above).
+  s.lastDoneEmpty = false;
+  if (s.turnId) { s.respAt = posNow(s); s.lastResp = null; }
+  // (its backlog replays this turn at the text's end, as any: placing it in the text this page holds, chunk by chunk, could change what
+  // an answer says (a chunk's words found earlier in other words), which is worse than words drawn twice; the replay cursor stays off)
+  s.replayAt = null; s.placed = [];
+  s.replayAnchor = null;
+  // (a loss in the history left behind stays unsure: no replay of the new one covers it)
+  if (s.unsureTo) s.unsureHard = s.unsureTo;
+  // (the old history's missed stretches: no replay of the new one places their events, so one whose response it may still take back
+  // stays unsettled for good: that answer is never finished, and a refusal withholds it)
+  s.missed = s.missed.filter((r) => r.resp && !r.covered).map((r) => ({ ...r, old: true as const }));
   if (s.inc && !s.retired.includes(s.inc)) { s.retired.push(s.inc); if (s.retired.length > 32) s.retired.shift(); }
   s.epoch++;
   s.inc = inc; s.seq = 0; s.closed = [];
@@ -1018,7 +1686,14 @@ function onEnvelope(s: AskState, envIn: unknown, now?: number, backlog?: boolean
   } else if (inc) {
     learn(s, inc);
   }
-  if (env.seq <= s.seq) return;
+  if (env.seq <= s.seq) { if (s.missed.length) lateEvent(s, env); return; }
+  // (an open missed stretch ends just before the first seq seen after it)
+  if (s.missed.some((r) => r.to === null && !r.old)) {
+    const n = s.missed.length;
+    s.missed = s.missed.map((r) => (r.to === null && !r.old ? { ...r, to: env.seq - 1 } : r)).filter((r) => r.old || r.to === null || r.to >= r.from);
+    // (a stretch that turned out empty lost nothing)
+    if (s.missed.length !== n) resettleUnsure(s);
+  }
   s.seq = env.seq;
   if (!s.turnId) {
     if (s.buffer.length >= MAX_BUFFER) { s.resync = true; return; }
@@ -1147,9 +1822,11 @@ function step(s: AskState, a: Action | null | undefined): AskState {
         const inc = isObj(d) ? str(d.incarnation) : '';
         if (isRetired(s, inc)) return s;
         if (inc && INC.test(inc) && s.inc && inc !== s.inc) { newIncarnation(s, inc); s.resync = true; } else if (inc && INC.test(inc)) learn(s, inc);
+        // (the backlog is over: what comes next is live, at the text's end)
+        s.replayAt = null; s.replayAnchor = null;
         return s;
       }
-      if (a.name === 'lagged') { s.resync = true; if (isObj(d) && d.code === 'replay_gap') s.gap = true; return s; }
+      if (a.name === 'lagged') { s.resync = true; if (isObj(d) && d.code === 'replay_gap') { lostTrack(s); missFrom(s, null); } return s; }
       if (a.name === 'end') { s.ended = true; return s; }
       // A taxonomy frame: the SSE name is the type without its prefix.
       if (!isObj(d) || !isObj(d.event) || typeof d.event.type !== 'string' || 'event.' + a.name !== d.event.type) return s;
@@ -1165,10 +1842,37 @@ function step(s: AskState, a: Action | null | undefined): AskState {
       if (!isObj(b)) return s;
       const rinc = str(b.incarnation);
       if (isRetired(s, rinc)) return s; // the replay of a history that was left behind
-      if (rinc && INC.test(rinc) && s.inc && rinc !== s.inc) { newIncarnation(s, rinc); s.gap = true; } else if (rinc && INC.test(rinc)) learn(s, rinc);
+      const sameInc = !!rinc && INC.test(rinc) && (!s.inc || rinc === s.inc);
+      if (rinc && INC.test(rinc) && s.inc && rinc !== s.inc) { newIncarnation(s, rinc); lostTrack(s); } else if (rinc && INC.test(rinc)) learn(s, rinc);
       const min = safeInt(b.min_seq) ? b.min_seq : 0;
-      if (safeInt(a.turnSince) ? min > a.turnSince + 1 : min > s.seq + 1) s.gap = true;
       const evs = Array.isArray(b.events) ? (b.events as unknown[]) : [];
+      // The seqs the replay answers for: from its min_seq through its max_seq (or its last event's, when it names none). A stretch is
+      // covered only if all of it lies inside (a replay read before later frames came covers nothing it did not reach); an open
+      // stretch, only once its end is known.
+      let max = safeInt(b.max_seq) ? b.max_seq : min - 1;
+      if (!safeInt(b.max_seq)) for (const e of evs) if (isObj(e) && safeInt(e.seq) && e.seq > max) max = e.seq;
+      const inside = (r: Missed) => !r.old && r.to !== null && r.from >= min && r.to <= max;
+      // (an open stretch ends just before the first seq this replay brings past the newest seen: known now, before its events apply)
+      let next = 0;
+      for (const e of evs) if (isObj(e) && safeInt(e.seq) && e.seq > s.seq && (!next || e.seq < next)) next = e.seq;
+      if (sameInc && next) {
+        const n0 = s.missed.length;
+        s.missed = s.missed.map((r) => (r.to === null && !r.old && r.from >= min ? { ...r, to: next - 1 } : r)).filter((r) => r.to === null || r.to >= r.from);
+        // (a stretch that turned out empty lost nothing)
+        if (s.missed.length !== n0) resettleUnsure(s);
+      }
+      // (a stretch this replay holds only the end of: what came before its first event is still unknown, so none of its events can
+      // name the response before the stretch, or say what it held; they are left to a replay that holds all of it)
+      const partial = sameInc ? s.missed.filter((r) => !r.old && r.from < min && (r.to === null || r.to >= min)) : [];
+      const inPartial = (q: unknown) => safeInt(q) && q <= s.seq && partial.some((r) => r.from <= q && q <= (r.to ?? s.seq));
+      // (covered: settled from now on, kept only to place its events, and nothing before it is unsure any more on its account)
+      const cover = () => {
+        if (!sameInc || min < 1 || !s.missed.some((r) => !r.covered && inside(r))) return;
+        s.missed = s.missed.map((r) => (!r.covered && inside(r) ? { ...r, covered: true as const } : r));
+        resettleUnsure(s);
+      };
+      cover();
+      if (safeInt(a.turnSince) ? min > a.turnSince + 1 : min > s.seq + 1) { lostTrack(s); if (sameInc) missFrom(s, min - 1); }
       // Commands starting a new turn tag the commitment, then may leave
       // individual chunks untagged. Only that segment can be attributed.
       let command = false;
@@ -1179,9 +1883,28 @@ function step(s: AskState, a: Action | null | undefined): AskState {
           command = !!s.turnId && data.turn_id === s.turnId;
         }
         if (e.turn_id && e.turn_id !== s.turnId) command = false;
-        onEnvelope(s, command && !e.turn_id ? { ...e, turn_id: s.turnId } : e);
+        if (inPartial(e.seq)) continue;
+        // (replayed: no flush comes with it, like a backlog)
+        onEnvelope(s, command && !e.turn_id ? { ...e, turn_id: s.turnId } : e, undefined, true);
         if (e.event.type === 'event.agent_done') command = false;
       }
+      // (its events placed, a stretch they closed may lie inside it too; the covered stretches are gone; a replay placed in the text
+      // ends with it)
+      cover();
+      // (a covered stretch that held events of its own (a boundary, another response), with no text after it yet: the response before it
+      // is not the last one any more, so a request boundary stands there and a filtered retry next names none of it)
+      if (s.missed.some((r) => r.covered && r.seen && !after(posNow(s), r.at))) requestBoundary(s);
+      // (a covered stretch that held no event of its own, right before a filtered retry: that retry named its response, which goes)
+      for (;;) {
+        const r = [...s.missed].reverse().find((x) => x.covered && x.filteredAfter && !x.seen && x.resp && x.end && after(x.end, x.resp));
+        if (!r || !r.resp || !r.end) break;
+        const { resp, end } = r;
+        s.missed = s.missed.map((x) => (x === r ? { ...x, resp: null, filteredAfter: undefined } : x));
+        removeRange(s, resp, end);
+      }
+      s.missed = s.missed.filter((r) => !r.covered);
+      releaseSettled(s);
+      s.replayAt = null; s.replayAnchor = null;
       return s;
     }
     case 'state': {
@@ -1196,7 +1919,7 @@ function step(s: AskState, a: Action | null | undefined): AskState {
         // A snapshot of another incarnation than the events: beside a replay it is the odd one out (the next read
         // settles it); alone it is the newer history, adopted like a replay of it.
         if (isObj(a.replay) && str(a.replay.incarnation)) { s.stateLeftOut = true; return s; }
-        newIncarnation(s, sinc); s.gap = true;
+        newIncarnation(s, sinc); lostTrack(s);
       }
       if (sinc && INC.test(sinc)) learn(s, sinc);
       const wm = safeInt(sb.seq) && sinc && s.inc && sinc === s.inc ? sb.seq : null;
@@ -1226,6 +1949,19 @@ function step(s: AskState, a: Action | null | undefined): AskState {
       if (isTerminalState(r.state)) {
         const prior = s.terminal;
         if (prior && prior.state !== r.state) return s;
+        // A receipt that says the turn failed on a filtered or refused response drops nothing: it cannot tell which response that was
+        // (one that succeeded may be the last this page has). Until the error frame places it, the last response is not shown as the
+        // answer (rejectPending); a failed turn has no saved copy to read it back from.
+        if (!prior && r.state === 'failed' && REJECTED_CODES.has(str(r.error_code)) && !(s.error && REJECTED_CODES.has(s.error.code)) && !s.rejectPending) {
+          s.rejectPending = true; s.rejectWhy = 'rejected';
+          s.rejectFrom = withholdFrom(s);
+        }
+        // (an interrupted turn too: a shutdown may have cut the stream with a verdict's error never sent; only the end frame seen with
+        // no gap, or a later error frame, settles it)
+        if (!prior && (r.state === 'cancelled' || r.state === 'interrupted')) uncheckedOnCancel(s, false);
+        // (a completed receipt accepts nothing: it may come before stream frames still on their way, a draft's retirement and its retry
+        // among them; the end frame, in stream order, does. A response a missed stretch may yet take back is withheld, unchecked.)
+        if (!prior) withholdUnsettled(s);
         s.terminal = {
           state: r.state, code: prior?.code || str(r.error_code),
           retryAt: prior?.retryAt ?? (RFC3339.test(str(r.retry_at)) ? (r.retry_at as string) : null),
@@ -1279,8 +2015,9 @@ function step(s: AskState, a: Action | null | undefined): AskState {
       // the snapshot is left out and the receipt and the replay, which are ordered by seq, still count.
       s.replyDropped = false; s.stateLeftOut = false;
       if (a.epoch !== s.epoch) { s.replyDropped = true; return s; }
-      if (a.receipt) step(s, { type: 'receipt', body: a.receipt });
+      // (the replay first: its events came before the receipt's end, and a completed end accepts the text as it stands after them)
       if (a.replay) step(s, { type: 'replay', body: a.replay, turnSince: a.turnSince });
+      if (a.receipt) step(s, { type: 'receipt', body: a.receipt });
       if (a.state) {
         if (a.rev === s.gateRev) step(s, { type: 'state', body: a.state, replay: a.replay || null });
         else s.stateLeftOut = true;
@@ -1306,6 +2043,7 @@ function step(s: AskState, a: Action | null | undefined): AskState {
       return s;
     case 'reviewReport':
       if (a.report.requested || a.report.turnId !== s.turnId || !agent.reviewSupersedes(s.review, a.report)) return s;
+      if (s.reviewSeg === null) s.reviewSeg = s.segs.length - 1;
       s.review = a.report;
       return s;
     case 'resynced':

@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Plans & Billing                           ! Wallet $42.50  Low · 1 unpaid server   Add funds
- Computers             │  See what’s due, pay for your servers and track Free AI.
+ Computers             │  Manage your servers, check your balance and track AI usage.
  Files                 │
- Bots                  │   Plans   Bare metal   Wallet & usage
+ Bots                  │   Plans   Bare metal   Wallet & usage   Documents
  Email               3 │  ─────────────────────━━━━━━━━━━━━━━━━────────────────────────────────────────────────────────
- Domains               │  │ ✗ fra-7: On hold — deleted in 6 days (Nov 17, 2026 UTC)                          [Pay now]
+ Domains               │  │ ✗ Bright Lynx: On hold — deleted in 6 days (Nov 17, 2026 UTC)                    [Pay now]
  Board                 │
  Demo                  │ ┌────────────────────────────────────────────────────────────────────┐──────────────────────┐█
- Vault                 │ │ Extend n12                                                   Esc × │                      │█
+ Vault                 │ │ Extend Swift Otter                                           Esc × │d dates               │█
                        │ │ ────────────────────────────────────────────────────────────────── │                      │█
 On atlas ▾             │ │                                                                    │                      │█
- Programs              │ │   Server                                          Maximum charge   │6                     │█
- Schedules             │ │   n12                                             $35.00           │                      │█
+ Programs              │ │   Server                                          Maximum charge   │, 2026                │█
+ Schedules             │ │   Swift Otter                                     $35.00           │                      │█
  Scripts               │ │   Rental ended: Nov 9, 2026                                        │                      │█
  Logs                  │ │   This server is on hold. Once the extension goes through, it is   │6                     │█
  Tunnels               │ │   yours again and your computers and data stay.                    │                      │█
- Notes                 │ │                                                                    │o-renew on 2          │█
- AI                    │ │                                                                    │                      │▀
- VMs                   │ │ (•) 30 days                                                        │                      │
-                       │ │     $35.00 · until Dec 9, 2026                                     │──────────────────────┘
-                       │ │ ( ) 90 days                                                        │
-                       │ │     $99.00 · until Feb 7, 2027                                     │──────────────────────┐
+ Notes                 │ │                                                                    │enewals               │
+ AI                    │ │                                                                    │──────────────────────┘
+ VMs                   │ │ (•) 30 days                                                        │
+                       │ │     $35.00 · until Dec 9, 2026                                     │──────────────────────┐
+                       │ │ ( ) 90 days                                                        │                      │
+                       │ │     $99.00 · until Feb 7, 2027                                     │                      │
                        │ │                                                                    │                      │
                        │ │ New end date                                           Dec 9, 2026 │                      │
-                       │ │ Charged now, at most                                      $35.00 ⓘ │                      │
-Account                │ │ Wallet balance                                              $42.50 │                      │
-▌Plans & Billing       │ │                                                                    │──────────────────────┘
+                       │ │ Charged now, at most                                      $35.00 ⓘ │──────────────────────┘
+Account                │ │ Wallet balance                                              $42.50 │
+▌Plans & Billing       │ │                                                                    │
  Referrals             │ │                                           [Close]   Extend rental  │
- Keys and tokens       │ └────────────────────────────────────────────────────────────────────┘
- API                   │  Server subscriptions
- Notifications      26 │  Pay, upgrade or change when a server renews. What happens when auto-renew is off
- Account               │
-                       │  / Search                   State ▾                                    4 servers  [↻ Refresh]
+ Keys and tokens       │ └────────────────────────────────────────────────────────────────────┘nd date to pay from
+ API                   │  your wallet. Adding funds alone won’t extend it. Turning on plan auto-renew is free. At
+ Notifications      26 │  renewal we use referral credit, then your wallet balance. If it’s off or funds run short,
+ Account               │  the server stops.
+                       │  What happens when auto-renew is off
  + Rent servers        │
- Guide                 │    Server                 State                           Price Auto-renew
- Support             2 │    Plus server            ● Setting up                $10.00/mo [■ on ] On                  ⋯
-                       │    SG n12                 ● Active                    $10.00/mo [■ on ] On        [Upgrade] ⋯
-hub.example.test       │    Singapore
- Tab move · Enter open · Ctrl+K commands · ? keys · q quit
+ Guide                 │  / Search                   Filters ▾                                  6 servers  [↻ Refresh]
+ Support             2 │
+                       │    DE Bright Lynx                                          ✗ On hold                [Pay now]
+hub.example.test       │    Pro plan · Frankfurt, Germany · Unpaid since Oct 20, 2026 · $25.00/mo
+ Page shortcuts paused

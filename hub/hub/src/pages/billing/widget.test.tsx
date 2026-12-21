@@ -60,10 +60,10 @@ describe('billing widget', () => {
     const rows = within(list).getAllByRole('listitem');
     expect(rows).toHaveLength(3);
     // fra-7 is on hold: it leads and carries its status
-    expect(rows[0]).toHaveTextContent('fra-7');
+    expect(rows[0]).toHaveTextContent('Bright Lynx');
     expect(rows[0]).toHaveTextContent(/unpaid|on hold/i);
     // a healthy server shows its renewal date and no status pill
-    expect(rows[1]).toHaveTextContent('n12');
+    expect(rows[1]).toHaveTextContent('Swift Otter');
     expect(rows[1]).not.toHaveTextContent(/active|unpaid|on hold/i);
   });
 
@@ -101,16 +101,16 @@ describe('billing widget', () => {
     expect(await screen.findByText('$42.50')).toBeInTheDocument();
   });
 
-  it('says there are no paid servers when the list is empty', async () => {
+  it('describes an empty plan list without excluding a dedicated rental', async () => {
     await show('empty');
-    expect(await screen.findByText(strings['widget.none'])).toBeInTheDocument();
+    expect(await screen.findByText('No plan subscriptions.')).toBeInTheDocument();
     expect(await screen.findByText('$42.50')).toBeInTheDocument();
     expect(screen.queryByText(strings['widget.servers'])).toBeNull();
   });
 
   it('says the list is incomplete when the read stopped early', async () => {
     await show('partial');
-    expect(await screen.findByText(/This list is incomplete: 4 of 9/)).toBeInTheDocument();
+    expect(await screen.findByText('Only 4 of 9 plan subscriptions are shown.')).toBeInTheDocument();
   });
 
   it('a framed Hub reads and shows nothing: one line and a way to the Hub tab', async () => {
@@ -155,7 +155,7 @@ describe('billing widget', () => {
     mocked.balance = { isPending: false, isError: false, data: { general: '1.00' }, refetch: mocked.refetch };
     mocked.subs = { isPending: false, isError: false, data: { subs: [], partial: { shown: 0, total: 3 } }, refetch: mocked.refetch };
     await show();
-    expect(await screen.findByText(/This list is incomplete: 0 of 3/)).toBeInTheDocument();
+    expect(await screen.findByText('Only 0 of 3 plan subscriptions are shown.')).toBeInTheDocument();
     expect(screen.queryByText(strings['widget.none'])).toBeNull();
   });
 });

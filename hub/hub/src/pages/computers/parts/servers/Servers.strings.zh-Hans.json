@@ -14,6 +14,7 @@
   "rental": "第 {{number}} 次租用",
   "rentalState": "租用 · {{state}}",
   "partial": "无法加载全部订阅。刷新以查看账单和付费服务器。",
+  "unresolvedLink": "无法将此链接对应到某一台服务器。从列表中选择服务器。",
   "serversFailed": "无法加载服务器列表",
   "items_other": "{{count}} 条记录",
   "more_other": "另有 {{count}} 台",

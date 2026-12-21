@@ -1,6 +1,6 @@
 // A computer row whose name, server_name or server city is not text (an object or a number in a malformed answer) never
 // blanks the Hub: the shell draws such fields as React children and labels, so it reads them as none. The computer is
-// named by its server's name when only that is text, else "Unnamed computer", and its location drops what is not text
+// unnamed, with no routing host shown's name when only that is text, else "Unnamed computer", and its location drops what is not text
 // (never "[object Object]").
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
@@ -46,8 +46,8 @@ async function mount(): Promise<void> {
 
 describe('the shell over a computer row with fields that are not text', () => {
   it.each([
-    ['an object name: named by its server', { ...base, name: { text: 'x' }, server_name: 'srv-odd' }, 'srv-odd'],
-    ['a number name: named by its server', { ...base, name: 42, server_name: 'srv-odd' }, 'srv-odd'],
+    ['an object name: unnamed, with no routing host shown', { ...base, name: { text: 'x' }, server_name: 'srv-odd' }, strings['top.computerUnnamed']],
+    ['a number name: unnamed, with no routing host shown', { ...base, name: 42, server_name: 'srv-odd' }, strings['top.computerUnnamed']],
     ['no text name and no server name: Unnamed computer', { ...base, name: { a: 1 }, server: { city: { c: 3 } } }, strings['top.computerUnnamed']],
   ])('%s; the page draws, no root error', async (_name, row, shown) => {
     // The whole list holds only this row: the shell picks it as the computer shown and draws its name.
@@ -58,6 +58,7 @@ describe('the shell over a computer row with fields that are not text', () => {
     await waitFor(() => expect(document.body.textContent).toContain(shown), { timeout: 8000 });
     expect(document.getElementById('hub-main')).not.toBeNull();
     expect(screen.queryByText(/Something went wrong/)).toBeNull();
+    expect(document.body.textContent).not.toContain('srv-odd');
     expect(document.body.textContent).not.toContain('[object Object]');
   });
 });

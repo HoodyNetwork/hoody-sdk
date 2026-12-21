@@ -39,7 +39,7 @@ interface Built { default?: string; alt?: string }
 function builtWith(src: string, b: Built): string {
   const def = /var STANDALONE_ORIGIN = '[^']*';/;
   const alt = /var STANDALONE_ALT_ORIGIN = '[^']*';/;
-  expect(def.test(src) && alt.test(src)).toBe(true);
+  expect(def.test(src)).toBe(true);
   return src
     .replace(def, `var STANDALONE_ORIGIN = '${b.default ?? ORIGIN}';`)
     .replace(alt, `var STANDALONE_ALT_ORIGIN = '${b.alt ?? OTHER}';`);
@@ -248,9 +248,11 @@ describe('standalone mode', () => {
   });
 });
 
-describe('the two origins the file is built with', () => {
+describe('the origins the file is built with', () => {
   it('are plain literals on the API host stem, each written once', () => {
-    for (const name of ['STANDALONE_ORIGIN', 'STANDALONE_ALT_ORIGIN']) {
+    // A published shared.js has no second origin: the release removes it with the local-build part.
+    const names = ['STANDALONE_ORIGIN'];
+    for (const name of names) {
       const found = [...sharedSource.matchAll(new RegExp(`^var ${name} = '([^']*)';$`, 'gm'))].map((m) => m[1] ?? '');
       expect(found.length, name).toBe(1);
       const value = found[0] ?? '';
@@ -265,7 +267,8 @@ describe('the two origins the file is built with', () => {
       const last = labels[2] ?? '';
       expect(last.length > 0 && [...last].every((c) => c >= 'a' && c <= 'z'), name).toBe(true);
     }
-    expect(sharedSource.match(/https:\/\/api\.hoody\./g)?.length).toBe(2);
+    expect(sharedSource.match(/https:\/\/api\.hoody\./g)?.length).toBe(names.length);
+    expect(sharedSource.match(/\bSTANDALONE_ALT_ORIGIN\b/) !== null).toBe(names.length === 2);
   });
 });
 

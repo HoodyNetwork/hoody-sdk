@@ -152,7 +152,7 @@ export function ServerControl({ serverId, rentalId, serverName, computerCount }:
     if (dismissShown && (await dismissShown())) setShown(null);
   }
 
-  const heldServer = held ? String(held.serverName ?? serverName) : serverName;
+  const heldServer = serverName;
   const elsewherePage = t(shownHeld?.elsewhere?.from?.page === 'computers' ? 'held.from.computers' : 'held.from.other');
   const heldBlock = held ? (
     owner ? (

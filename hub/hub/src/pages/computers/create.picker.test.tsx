@@ -36,6 +36,16 @@ async function openMore(realm?: string) {
   return d;
 }
 
+it('uses the four display names in placement text and radio names', async () => {
+  await renderPage(page, { path: '/computers?get=1', state: 'names' });
+  const d = await screen.findByRole('dialog', { name: strings['create.title'] }, { timeout: 30000 });
+  for (const name of ['Swift Otter', 'Calm Falcon', 'Bright Lynx', 'Vivid Hawk']) {
+    expect(await within(d).findByRole('radio', { name: new RegExp(name) })).toHaveTextContent(name);
+  }
+  expect(d.textContent).not.toMatch(/paid-[a-f0-9]+|free-amber-hawk|node-den-1/i);
+  expect(within(d).queryByRole('radio', { name: /paid-[a-f0-9]+|free-amber-hawk|node-den-1/i })).toBeNull();
+}, 45000);
+
 describe('Get a computer: the other realms are a PickerPanel', () => {
   beforeEach(() => {
     sent.calls = [];

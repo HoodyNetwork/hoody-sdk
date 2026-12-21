@@ -3,7 +3,7 @@
 // reads), so every ready mark comes from the run that read those providers and models; a failed ready read
 // withholds ready.
 import { act, renderHook } from '@testing-library/react';
-import { queryClient } from '@core';
+import { queryClient, SourceError } from '@core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const st = (state: string, via: string) => ({ state, via, methods: ['oauth'], alternatives: {}, output_cap: false, shares_with: [] });
@@ -32,6 +32,7 @@ const W = vi.hoisted(() => ({
   calls: [] as Array<{ key: string; resolve: (s: unknown) => void }>,
   comp: null as null | { id: string; name: string; realmIds: string[]; selectedRealm: null },
   reads: {} as Record<string, unknown>,
+  sources: new Map<string, { computer: unknown; readerFor: () => unknown }>(),
 }));
 const ask = (key: string) => new Promise((resolve) => W.calls.push({ key, resolve }));
 const API = {
@@ -47,7 +48,13 @@ vi.mock('./data', async (orig) => {
     usePageReads: () => W.reads,
     useComputer: () => ({ data: W.comp, error: null, isPending: false, status: 'success', refetch: () => Promise.resolve() }),
     // The run's binding is core's (core/providers/bundle.test.tsx); here every run reads this fake Api.
-    useBundleSource: (_api: unknown, shown: string | null) => ({ computer: shown === null ? null : { project: { id: 'p' }, container: { id: shown } }, readerFor: () => API }),
+    // One object per computer, as the real hook memoizes it: a render that moves nothing keeps the same source.
+    useBundleSource: (_api: unknown, shown: string | null) => {
+      const k = shown ?? '';
+      let s = W.sources.get(k);
+      if (!s) { s = { computer: shown === null ? null : { project: { id: 'p' }, container: { id: shown } }, readerFor: () => API }; W.sources.set(k, s); }
+      return s;
+    },
   };
 });
 const { useAiModel } = await import('./parts/model');
@@ -254,5 +261,25 @@ describe('AI page: one bundle per computer (mount, reload, computer change)', ()
     await answer(gen(0), { providers: ok(PROVIDERS), models: ok(MODELS), ready: ok(READY) });
     expect(spy).not.toHaveBeenCalled();
     spy.mockRestore();
+  });
+});
+
+describe('AI page: Claude Code follows the latest failure of its read (the computer record stays the same object)', () => {
+  it('answered, then 404 unknown_agent (no Claude Code), then a 502: unknown again, never left "unavailable"', async () => {
+    const AGENTS = { status: 'ok', report: { agents: [{ name: 'claude', installed: true, logged_in: 'logged_out', startable: false }] } };
+    // A failed refetch keeps the last data and the status stays 'error' between two failures: only the error moves.
+    const failedRead = (e: SourceError) => ({ data: AGENTS, error: e, isPending: false, isFetching: false, isSuccess: false, isError: true, status: 'error', refetch: () => Promise.resolve() });
+    W.reads = { ...pageReads(), acp: q(AGENTS) };
+    const h = renderHook(() => useAiModel());
+    await flush();
+    expect(h.result.current.claude?.state).toBe('signed_out');
+    W.reads = { ...W.reads, acp: failedRead(new SourceError('not_found', 'unknown_agent', 404)) };
+    h.rerender();
+    await flush();
+    expect(h.result.current.claude?.state).toBe('unavailable');
+    W.reads = { ...W.reads, acp: failedRead(new SourceError('server', null, 502)) };
+    h.rerender();
+    await flush();
+    expect(h.result.current.claude?.state).toBe('unknown');
   });
 });

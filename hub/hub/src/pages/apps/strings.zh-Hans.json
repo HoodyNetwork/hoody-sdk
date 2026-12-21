@@ -326,7 +326,7 @@
   "launch.title": "启动应用",
   "launch.close": "关闭",
   "launch.also": "其他来源",
-  "launch.subtitle": "在 {{computer}} 上启动程序。程序会在窗口、终端或浏览器标签页中打开。",
+  "launch.subtitle": "在 {{computer}} 上启动程序。",
   "launch.subtitleHere": "程序会在 {{folder}} 中运行。",
   "launch.thisComputer": "这台电脑",
   "launch.mode": "选择操作",

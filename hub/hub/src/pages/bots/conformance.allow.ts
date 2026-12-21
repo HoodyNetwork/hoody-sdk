@@ -149,7 +149,7 @@ export const allow: PageAllow = {
     'parts/Peers.tsx': 1, // the change notices: a list over the session's changes, which the check cannot read
     'parts/Say.tsx': 3, // a value written directly in a slot that takes no text must be one the check can read
     'parts/SettingsDrawer.tsx overlay:bots-settings-drawer': 2, // OutcomeBanner.body's two branches each hold a TextButton
-    'view.tsx': 12, // "N more stopped computers" in the empty state's secondary slot is the kit PageLinkTo; a value written directly in a slot that takes no text must be one the check can read; the web rail's line (a cut sentence, then the chat apps' marks at its end; a kit gap: no cell part cuts a sentence beside whole marks)
+    'view.tsx': 12, // a value written directly in a slot that takes no text must be one the check can read; the web rail's line (a cut sentence, then the chat apps' marks at its end; a kit gap: no cell part cuts a sentence beside whole marks)
     'widget.tsx': 1,
   },
   'layout.state': {
@@ -163,7 +163,7 @@ export const allow: PageAllow = {
     'parts/WorkTab.tsx': 2,
     'tile.tsx': 4,
     'view.tsx': 7,
-    'widget.tsx': 3,
+    'widget.tsx': 4, // +1: the failed Bots read with no rows (ComputerReads) replaces the content; no kit holder with state yet
   },
   'layout.text': {
     'parts/ActivityTab.tsx': 8, // the activity headings and row labels
@@ -203,7 +203,7 @@ export const allow: PageAllow = {
   },
   'ui.pageLook': {
     'parts/KeyShare.module.css': 2,
-    'parts/link.module.css': 40, // Page CSS applies theme surface, border, or type tokens to bespoke layout parts.
+    'parts/link.module.css': 37, // Page CSS applies theme surface, border, or type tokens to bespoke layout parts.
     'parts/pane.module.css': 60, // the web rail's whole-or-nothing phrase box (railWhole); the team cards and rail (their activity strip and status track); the pane body hands its contents --pane-inset 0 as the kit DetailBody does (DetailBody would also drop every tab Section a heading level)
     'parts/Team.module.css': 15, // Page CSS applies theme surface, border, or type tokens to bespoke layout parts.
     'tile.module.css': 1,

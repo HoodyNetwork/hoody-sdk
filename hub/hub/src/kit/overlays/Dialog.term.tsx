@@ -8,7 +8,7 @@
 // dismissable, and a refused Esc says why on the hint line; `done` closes; `pending` locks the primary and shows Check
 // again; a disabled primary that says why (primaryDisabledReason) stays a Tab stop, shows its reason while focused and
 // never presses; Enter in a one-line text field presses the primary except in a danger dialog (with no primary the field
-// keeps it); initial focus is the first field,
+// keeps it, and with fieldEnter="field" too); initial focus is the first field,
 // else Cancel, else the primary (initialFocus picks), and a confirm or a danger dialog opens on its typed field, else
 // Cancel, never on the action. The close × never takes the initial focus.
 //
@@ -30,6 +30,7 @@ import strings from './strings.en.json';
 import { Box, PaneSize, Pressable, Scroll, Text, TextInput, Spacer } from '../../term/prim';
 import { armReveal, useRevealInDialog } from './termReveal';
 import { Layer, useLayer } from '../../term/prim/Overlay';
+import { useOncePerRead } from '@term/kit';
 import { isPlain, pieces } from '../layouts/termParts';
 import { Dom } from '../../term/jsx/dom';
 
@@ -132,6 +133,7 @@ export const Dialog: typeof Web.Dialog = ({
   onCheck,
   checking,
   initialFocus,
+  fieldEnter = 'primary',
   role = 'dialog',
   faq,
 }) => {
@@ -172,8 +174,10 @@ export const Dialog: typeof Web.Dialog = ({
   const canPrimary = primaryLabel !== undefined && !locked && !primaryDisabled && !busy;
   // The body scroll; once the primary action has fired, a note that appears in the body is brought into view.
   const bodyScroll = useRef<unknown>(null);
+  // Two Enters in one terminal read press the primary once (prim/paint.ts useOncePerRead); a later read presses it again.
+  const once = useOncePerRead();
   const press = () => {
-    if (canPrimary) { armReveal(bodyScroll.current); onPrimary?.(); }
+    if (canPrimary) once(() => { armReveal(bodyScroll.current); onPrimary?.(); });
   };
   // The reason a disabled action is off comes first (liftBlocking).
   const blocking: ReactNode[] = [];
@@ -221,7 +225,9 @@ export const Dialog: typeof Web.Dialog = ({
           // Enter in a one-line text field presses the primary; never in a danger dialog (only its button confirms).
           // With no primary the field keeps its Enter, as on the web, where the field's own handler sees it first
           // (Rename realms: Enter in a name field saves that row; taking it here pressed nothing and saved nothing).
-          if (k.name !== 'return' || k.shift || k.ctrl || k.meta || !inField || tone === 'danger' || primaryLabel === undefined) return false;
+          // `fieldEnter="field"`: a field that acts on Enter itself keeps it (this runs before the field sees the key;
+          // the FileChooser's path box: taking it here chose the folder already open instead of the one typed).
+          if (k.name !== 'return' || k.shift || k.ctrl || k.meta || !inField || tone === 'danger' || primaryLabel === undefined || fieldEnter === 'field') return false;
           press();
           return true;
         }}

@@ -66,6 +66,7 @@ async function open(answer: unknown): Promise<HTMLElement> {
       mailPlansCalls += 1;
       return { status: 200, body: answer };
     }
+    if (c.url.includes('/users/me/free-tier-status')) return { status: 200, body: { data: { claim_blocked_reason: 'already_claimed' } } };
     return { status: 200, body: { data: [] } };
   });
   const history = createMemoryHistory({ initialEntries: ['/billing'] });

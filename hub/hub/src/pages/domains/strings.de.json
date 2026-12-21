@@ -672,7 +672,6 @@
   "list.search": "Domains durchsuchen",
   "empty.currentTitle": "Keine aktuellen Domains",
   "empty.currentBody": "Beendete Domains findest du unter „Alle“.",
-  "token.signOut": "Abmelden",
   "close": "Schließen",
   "price.lateTip": "Verlängerung einer Domain kurz nach dem Ablauf, solange sie noch verlängert werden kann.",
   "price.restoreTip": "Eine einmalige Gebühr, um eine Domain zurückzuholen, nachdem der Verlängerungszeitraum vorbei ist und bevor sie freigegeben wird.",

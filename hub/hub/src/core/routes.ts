@@ -66,7 +66,8 @@
 //   - Agent routes only (AI tab; the agent's own concurrency, header and refusal contracts):
 //     cas: the write's compare-and-swap, declared per route. {via:'etag'}: the call must carry the document's quoted strong
 //     ETag (input.ifMatch, from onEtag on the read), sent as If-Match; a missing one refuses unsent (CAS_REQUIRED), a
-//     malformed one IF_MATCH_INVALID. {via:'body', keys}: each key (expected_revision, base_gen, expect_hash, a
+//     malformed one IF_MATCH_INVALID. {via:'etag', optional: true}: the same, except that a call with no ETag is sent with no
+//     If-Match (a resource only newer agents version: the token goes whenever the read reported one). {via:'body', keys}: each key (expected_revision, base_gen, expect_hash, a
 //     write-intent nonce) must be a declared body key and be present in the call's body, else CAS_REQUIRED unsent.
 //     A write with no token never leaves, so no page can send an unconditional one. readsEtag: a GET whose answer's
 //     ETag is handed to onEtag (a cas etag route's answer hands its next ETag over too).
@@ -130,7 +131,7 @@ export type KitName = 'exec' | 'logs' | 'daemon' | 'run' | 'notes' | 'terminal' 
 export type IdemHeader = 'Idempotency-Key' | 'X-Idempotency-Key';
 
 /** A write's compare-and-swap (see the contract): the ETag in If-Match, or body keys that must be present. */
-export type Cas = { readonly via: 'etag' } | { readonly via: 'body'; readonly keys: readonly string[] };
+export type Cas = { readonly via: 'etag'; readonly optional?: true } | { readonly via: 'body'; readonly keys: readonly string[] };
 
 /** Agent routes of the process-wide class: no realm, no cwd (a realm or cwd answers 400 realm_scope_unsupported). */
 const PROCESS_WIDE = /^\/pause$/;
@@ -329,6 +330,8 @@ const declared = new WeakSet<object>();
 // here only, by defineRoute, so a label or code another module names is never taken for a declared one (error
 // details: routeOf, isDeclaredCode). Bounded by the declarations, which are module constants.
 const declaredLabels = new Set<string>();
+// The scope behind each label: null once two declared routes share a label across scopes (routeScopeOf).
+const labelScopes = new Map<string, Scope | null>();
 const declaredCodes = new Set<string>();
 /** A bodyText route's largest body, in characters. */
 export const MAX_BODY_TEXT = 65536;
@@ -426,9 +429,14 @@ export function defineRoute<R = unknown, B = never>(spec: RouteSpec): Route<R, B
     const c = s.cas as { via?: unknown; keys?: unknown };
     if (!c || typeof c !== 'object' || s.scope !== 'agent' || s.method === 'GET' || s.method === 'HEAD') invalid('cas');
     if (c.via === 'etag') {
-      if (Object.keys(c).length !== 1) invalid('cas');
-      cas = Object.freeze({ via: 'etag' as const });
+      // optional (only `true`): a call with no ETag goes with no If-Match. For an agent route whose resource reports its revision
+      // only on newer agents: the revision is sent whenever the read gave one, and an older agent, which reports none, keeps
+      // working unconditionally (it stays the authority on its own settings).
+      const opt = (c as { optional?: unknown }).optional;
+      if (Object.keys(c).length !== (opt === undefined ? 1 : 2) || (opt !== undefined && opt !== true)) invalid('cas');
+      cas = Object.freeze(opt === true ? { via: 'etag' as const, optional: true as const } : { via: 'etag' as const });
     } else if (c.via === 'body') {
+      if (Object.keys(c).length !== 2) invalid('cas');
       const ks = keys(c.keys as readonly string[], 'cas keys');
       if (!ks.length || !body || ks.some((k) => !body.includes(k))) invalid('cas keys');
       cas = Object.freeze({ via: 'body' as const, keys: ks });
@@ -513,6 +521,9 @@ export function defineRoute<R = unknown, B = never>(spec: RouteSpec): Route<R, B
   declared.add(route);
   // Registered from the frozen route only, never from the caller's spec.
   declaredLabels.add(routeLabel(route.method, route.path));
+  const label = routeLabel(route.method, route.path);
+  const had = labelScopes.get(label);
+  labelScopes.set(label, had === undefined || had === route.scope ? route.scope : null);
   for (const c of route.codes ?? []) declaredCodes.add(c);
   for (const c of route.unknownCodes ?? []) declaredCodes.add(c);
   return route as Route<R, B>;
@@ -534,6 +545,13 @@ export function routeOf(v: unknown): string | null {
  *  pending. The string itself is never kept. */
 export function isChangeRoute(v: unknown): boolean {
   return typeof v === 'string' && /^(?!GET |HEAD )[A-Z]+ \//.test(v);
+}
+
+/** The scope of a declared route label ("METHOD /template", as routeOf keeps it): who answered a refusal. 'base' or
+ *  'realm' is the Hoody API; 'agent' or 'kit' is a program on the computer, whose 401/403 is its own access rule, never
+ *  the Hoody session. Null for an undeclared label or one two scopes share. */
+export function routeScopeOf(v: unknown): Scope | null {
+  return typeof v === 'string' ? labelScopes.get(v) ?? null : null;
 }
 
 /** True when sending `route` with `method` is a change: any method but GET and HEAD, and a GET the route declares a

@@ -156,7 +156,7 @@ function ShellFrame({ pages, dock, onNewConversation, children }: AppShellProps)
   const ask = useAskDock();
   const go = useGo();
   const path = usePathname();
-  const offerUpgrade = useUpgradeOffer(pages.some((p) => p.id === 'billing') && pages.some((p) => p.id === 'market'));
+  const offerUpgrade = useUpgradeOffer(pages.some((p) => p.id === 'billing'));
   const wide = useMedia('(width >= 1280px)');
   const phone = useMedia('(width < 768px)');
   const xl = useMedia('(width >= 1560px)');

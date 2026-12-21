@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { BODY_LEAVES, lackOf, ROUTE_PERMS, routeLeaves } from './routePerms';
+import { BODY_LEAVES, LACKS_SENTENCES, lackOf, ROUTE_PERMS, routeLeaves, SERVER_DEPENDENT_LEAVES } from './routePerms';
 
 const SRC = join(import.meta.dirname, '..');
 
@@ -154,6 +154,40 @@ describe('lackOf answers as the server checks', () => {
     expect(lackOf('GET', '/computers', '/computers', held(), true)).toBeNull();
     expect(lackOf('GET', '/not-declared', '/not-declared', held(), true)).toBeNull();
     expect(lackOf('GET', 'constructor', 'constructor', held(), true)).toBeNull();
+  });
+  it('billing documents: realm-bound refused outright; the details read needs both leaves; changes never take a token', () => {
+    const R = 'financial.billing.read', D = 'financial.billing.read_details', DL = 'financial.billing.download_invoices';
+    // the saved details: both leaves, read first
+    expect(lackOf('GET', '/wallet/billing-profile', '/wallet/billing-profile', held(R, D), true)).toBe('never');
+    expect(lackOf('GET', '/wallet/billing-profile', '/wallet/billing-profile', held(D), false)).toBe(R);
+    expect(lackOf('GET', '/wallet/billing-profile', '/wallet/billing-profile', held(R), false)).toBe(D);
+    expect(lackOf('GET', '/wallet/billing-profile', '/wallet/billing-profile', held(R, D), false)).toBeNull();
+    // saving, clearing and replacing: no token, whatever it holds
+    expect(lackOf('PATCH', '/wallet/billing-profile', '/wallet/billing-profile', held(R, D, DL), false)).toBe('never');
+    expect(lackOf('POST', '/wallet/invoices/:id/reissue', '/wallet/invoices/i1/reissue', held(R, D, DL), false)).toBe('never');
+    // summaries, detail and purchase history: read alone (the detail is redacted without read_details, never refused)
+    for (const [tpl, path] of [['/wallet/invoices', '/wallet/invoices'], ['/wallet/invoices/:id', '/wallet/invoices/i1'], ['/wallet/transactions', '/wallet/transactions']] as const) {
+      expect(lackOf('GET', tpl, path, held(R), true)).toBe('never');
+      expect(lackOf('GET', tpl, path, held(), false)).toBe(R);
+      expect(lackOf('GET', tpl, path, held(R), false)).toBeNull();
+    }
+    // a PDF and a generation: download_invoices alone up front; read_details is the server's to decide per document,
+    // so an anonymous document's PDF is never refused unsent for lacking it
+    for (const [method, tpl, path] of [['GET', '/wallet/invoices/:id/pdf', '/wallet/invoices/i1/pdf'], ['POST', '/wallet/invoices/generate/:id', '/wallet/invoices/generate/t1']] as const) {
+      expect(lackOf(method, tpl, path, held(DL, D), true)).toBe('never');
+      expect(lackOf(method, tpl, path, held(R, D), false)).toBe(DL);
+      expect(lackOf(method, tpl, path, held(DL), false)).toBeNull();
+    }
+  });
+  it('billing details: the server-dependent leaf is a known leaf, and its exact 403 sentence names it', () => {
+    expect(SERVER_DEPENDENT_LEAVES).toEqual(['financial.billing.read_details']);
+    expect(routeLeaves()).toContain('financial.billing.read_details');
+    expect(LACKS_SENTENCES['This token does not have permission to read billing details']).toBe('financial.billing.read_details');
+    // the shorter sentence keeps its own right (exact match, never a prefix)
+    expect(LACKS_SENTENCES['This token does not have permission to read billing']).toBe('financial.billing.read');
+    // no route makes it a static need: a document's sensitivity is the server's decision
+    const statics = Object.values(ROUTE_PERMS).flatMap((n) => (n === null || n === 'never' ? [] : typeof n === 'string' ? [n] : Array.isArray(n) ? n : 'realmBound' in n ? (n.leaf === null ? [] : typeof n.leaf === 'string' ? [n.leaf] : [...n.leaf]) : Object.values(n.map)));
+    expect(statics.filter((l) => l === 'financial.billing.read_details')).toEqual(['financial.billing.read_details']); // the details read only
   });
   it('routeLeaves: every table leaf and the body-checked ones, dotted', () => {
     const ls = routeLeaves();

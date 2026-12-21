@@ -32,13 +32,14 @@ export const NoMatchState: typeof Web.NoMatchState = ({ onClear, title, size = '
 export const NoAccessState: typeof Web.NoAccessState = ({ body, action, signOut, title, icon = 'lock', size = 'md' }) => {
   const t = useStrings(stateStrings);
   const shell = useShellData();
-  // The shell's signOut is the terminal's Leave (TermShell pageData): it leaves the Hub and never signs the CLI out. The
-  // view's one action, so it takes the focus.
+  // The shell's signOut is the terminal's Leave (TermShell pageData): it leaves the Hub and never signs the CLI out. It
+  // never takes the focus by itself: the arrival guard holds back only the first Enter or Space on a control the Hub
+  // focused, so a second Enter, or a space typed into a search the person thought was open ("/my domain"), would leave
+  // the Hub. Tab reaches it, and Enter there leaves.
   const way =
     action ??
     (signOut && shell.signOut ? (
-      // eslint-disable-next-line jsx-a11y/no-autofocus -- the terminal view's one action; nothing else would hold the focus
-      <Button icon="logout" autoFocus onPress={shell.signOut}>
+      <Button icon="logout" onPress={shell.signOut}>
         {t('recipe.noAccess.leave')}
       </Button>
     ) : undefined);
