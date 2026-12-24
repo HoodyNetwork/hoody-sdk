@@ -1440,7 +1440,7 @@ export class ComputersServiceBase {
     /**
      * Delete a computer
      *
-     * Delete a computer. When this call answers, the computer's service URLs (files, terminal, `http-<port>` and the rest) already answer `404` with error code `MAPPING_NOT_FOUND`, unless the computer's server could not be reached or did not confirm in time; then they stop answering a little later. A `GET` of the computer can answer `404` before its URLs do, usually by under a second, and longer when its server is slow or cannot be reached. The computer and its data are then removed from its server. Your default computer cannot be deleted while it is live: 403 `COMPUTER_IS_DEFAULT` (make another computer your default first with POST /api/v1/computers/{id}/make-default); an expired default can be deleted. Your free server must keep one working computer: deleting the last running, stopped or paused computer on it answers 409 `LAST_COMPUTER_ON_FREE_SERVER` (computers still being created, failed or expired do not count). A quarantined computer answers 403, one being set up 409 `computer_finalizing`.
+     * Delete a computer. When this call answers, the computer's service URLs (files, terminal, `http-<port>` and the rest) already answer `404` with error code `MAPPING_NOT_FOUND`, unless the computer's server could not be reached or did not confirm in time; then they stop answering a little later. A `GET` of the computer can answer `404` before its URLs do, usually by under a second, and longer when its server is slow or cannot be reached. The computer and its data are then removed from its server. Your default computer cannot be deleted while it is live: 403 `COMPUTER_IS_DEFAULT` (make another computer your default first with POST /api/v1/computers/{id}/make-default); an expired default can be deleted. Your free server must keep one working computer: deleting the last running, stopped or paused computer on it answers 409 `LAST_COMPUTER_ON_FREE_SERVER` (computers still being created, failed or expired do not count). While a copy from this computer is still being made, it cannot be deleted: 409 `COMPUTER_OPERATION_IN_PROGRESS` with a `Retry-After` header; try again once the copy is finished, or delete the copy first. A copy that has not finished after two hours no longer prevents it. A quarantined computer answers 403, one being set up 409 `computer_finalizing`.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async delete(id, options) {
@@ -1943,6 +1943,12 @@ export class ComputersServiceBase {
      * Copy a computer
      *
      * Creates a copy of an existing computer. The copy operation runs asynchronously and the new computer will start automatically upon successful completion. If the copy fails, the new computer's status becomes `failed` (it cannot be started); delete it and retry the copy.
+  
+  The copy takes over the access rules (proxy permissions) that protect the source computer, and its links do not work before those rules are in force. A protected copy can therefore start one to two minutes later. `proxy_permissions_copy` in the answer says what was taken over. Send `copy_proxy_permissions: false` for a copy without them.
+     *
+     * By default this call waits up to 2 min for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
+     *
+     * If the client stops waiting (a timeout, or an aborted `signal`), the work still runs to its end on the server: check its outcome there rather than calling again.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async copy(id, data, options) {
@@ -2040,6 +2046,11 @@ export class ComputersServiceBase {
         }
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
+        }
+        // This operation's own deadline (x-request-timeout): the least the call waits, unless the
+        // caller passes timeoutMs. A longer client timeout, or none (0), stands.
+        if (requestData.timeoutMs === undefined) {
+            requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 120000);
         }
         return this.http.post(requestUrl, requestData);
     }
@@ -2352,7 +2363,7 @@ export class ComputersServiceBase {
     /**
      * List the computers that can be your default
      *
-     * Lists every computer you own and can see, in all your projects, and says for each whether it can become your default computer (`eligible`) and, if not, why (`reason`: the same code `POST /api/v1/computers/{id}/make-default` would answer). `delete_blocked` says what a delete of that computer would still be refused for, leaving out the default refusal itself: `LAST_COMPUTER_ON_FREE_SERVER` (409), `SUBSERVER_DORMANT` (409), `COMPUTER_SERVER_MISSING` (409), `COMPUTER_QUARANTINED` (the delete answers 403) or `COMPUTER_FINALIZING` (the delete answers 409 `computer_finalizing`). `current_default` is your First project's default (`valid: false` when it no longer works, for example expired; null when there is none, and also when you cannot see it), and `switch_blocked` is set when no switch is possible right now. Order: your First project first, then your free server, extra free servers, paid subservers and rented servers, running computers first, then the oldest. Not cached. Only from a sign-in session on the base host.
+     * Lists every computer you own and can see, in all your projects, and says for each whether it can become your default computer (`eligible`) and, if not, why (`reason`: the same code `POST /api/v1/computers/{id}/make-default` would answer). `delete_blocked` says what a delete of that computer would still be refused for, leaving out the default refusal itself: `LAST_COMPUTER_ON_FREE_SERVER` (409), `SUBSERVER_DORMANT` (409), `COMPUTER_SERVER_MISSING` (409), `COMPUTER_QUARANTINED` (the delete answers 403) or `COMPUTER_FINALIZING` (the delete answers 409 `computer_finalizing`). An operation that is still running, such as a copy from that computer, is not reported there; the delete then answers 409 `COMPUTER_OPERATION_IN_PROGRESS`. `current_default` is your First project's default (`valid: false` when it no longer works, for example expired; null when there is none, and also when you cannot see it), and `switch_blocked` is set when no switch is possible right now. Order: your First project first, then your free server, extra free servers, paid subservers and rented servers, running computers first, then the oldest. Not cached. Only from a sign-in session on the base host.
      */
     async listDefaultCandidates(options) {
         const { signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};

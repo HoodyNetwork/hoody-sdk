@@ -8,7 +8,7 @@
  */
 import { HttpClient } from '../http-client.js';
 import type { IEventStream, ITypedStreamEvent } from '../http-client.js';
-import type { ApiResponse, AgentSessionsGetCreateKeyResponse, AgentSessionsRetireCreateKeyResponse, AgentSessionsListResponse, AgentSessionsCreateRequest, AgentSessionsCreateResponse, AgentSessionsListDirectoriesResponse, AgentSessionsGetResponse, AgentSessionsRenameRequest, AgentSessionsRenameResponse, AgentSessionsSetAfterCompactionRequest, AgentSessionsSetAfterCompactionResponse, AgentSessionsSetAgentRequest, AgentSessionsSetAgentResponse, AgentSessionsListShellsResponse, AgentSessionsStopShellResponse, AgentSessionsCloseResponse, AgentSessionsSetEffortRequest, AgentSessionsSetEffortResponse, AgentSessionsListLoopsResponse, AgentSessionsSetModelRequest, AgentSessionsSetModelResponse, AgentSessionsReplayResponse, AgentSessionsReviewRequest, AgentSessionsReviewResponse, AgentSessionsListApplicableRulesResponse, AgentSessionsListSlashCommandsResponse, AgentSessionsGetSnapshotResponse, AgentSessionsStreamFrames, AgentSessionsGetTranscriptResponse, AgentSessionsTrimRequest, AgentSessionsTrimResponse, AgentSessionsGetUsageResponse, AgentSessionsSetVerbosityRequest, AgentSessionsSetVerbosityResponse, AgentSessionsStartWorkflowRequest, AgentSessionsStartWorkflowResponse, AgentSessionsStreamManyFrames } from '../types.js';
+import type { ApiResponse, AgentSessionsGetCreateKeyResponse, AgentSessionsRetireCreateKeyResponse, AgentSessionsListResponse, AgentSessionsCreateRequest, AgentSessionsCreateResponse, AgentSessionsListDirectoriesResponse, AgentSessionsGetResponse, AgentSessionsRenameRequest, AgentSessionsRenameResponse, AgentSessionsSetAfterCompactionRequest, AgentSessionsSetAfterCompactionResponse, AgentSessionsSetAgentRequest, AgentSessionsSetAgentResponse, AgentSessionsListShellsResponse, AgentSessionsGetShellOutputResponse, AgentSessionsStopShellResponse, AgentSessionsCloseResponse, AgentSessionsSetEffortRequest, AgentSessionsSetEffortResponse, AgentSessionsListLoopsResponse, AgentSessionsSetModelRequest, AgentSessionsSetModelResponse, AgentSessionsReplayResponse, AgentSessionsReviewRequest, AgentSessionsReviewResponse, AgentSessionsListApplicableRulesResponse, AgentSessionsCreateScriptInstanceRequest, AgentSessionsCreateScriptInstanceResponse, AgentSessionsListSlashCommandsResponse, AgentSessionsGetSnapshotResponse, AgentSessionsStreamFrames, AgentSessionsGetTranscriptResponse, AgentSessionsTrimRequest, AgentSessionsTrimResponse, AgentSessionsGetUsageResponse, AgentSessionsSetVerbosityRequest, AgentSessionsSetVerbosityResponse, AgentSessionsStartWorkflowRequest, AgentSessionsStartWorkflowResponse, AgentSessionsStreamManyFrames } from '../types.js';
 import type { AgentDeleteSessionResponse, AgentSetSessionHoodyEnvRequest, AgentSetSessionHoodyEnvResponse, AgentSetSessionYoloRequest, AgentSetSessionYoloResponse } from '../types.internal.js';
 import { AgentSessionsConnectWebSocket } from './agent_stream-session.websocket.js';
 import type { FacadeWithout, FacadeBodyArgs } from '../facade-types.js';
@@ -434,6 +434,39 @@ export declare abstract class SessionsServiceBase {
         server?: string;
     }): Promise<AgentSessionsListShellsResponse>;
     /**
+     * Read the end of a background shell&#x27;s output.
+     *
+     * Reads the last part of what one background shell of the path session has written, also while the session is working and after the job ended (for as long as the job is listed). Control characters are removed and secrets are redacted before the text is cut to tail_bytes, so it can be shorter than the job's own output. When earlier output is left out (truncated true), the text starts after the first line end or space that was read, so a secret on one line is not shown cut in two; output with neither shows nothing. Redaction goes by what secrets look like: one it does not recognize, or the end of a value of many lines that began long before the text, can still show. readable false: the output could not be read just now, and text is empty; for a job on a computer the state is then usually unknown. A job on a computer answers at most 16384 bytes. To follow a job, ask again. The session must be open.
+     */
+    getShellOutput(id: string, job_id: string, options?: {
+        tail_bytes?: number;
+        cwd?: string;
+        configDir?: string;
+        toolComputer?: string;
+        agentRealm?: "global" | (string & {});
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }): Promise<AgentSessionsGetShellOutputResponse>;
+    /**
      * Stop one of a session&#x27;s background shells.
      *
      * Stops one background shell the path session started. outcome stopped: the job is no longer running (already_ended true when it had ended before this stop). failed: the job is still running (reason still_running), or its record cannot be acted on safely so nothing was signalled (reason unsafe_record). unknown: the stop's result could not be confirmed (reason unconfirmed: no readable answer, or the job's main process on its computer is gone without having recorded an exit, so other processes it started may still run; or end_not_seen when the job did not exit within a few seconds of the signal); the job may or may not still be running, so list the jobs to read it back. An Idempotency-Key header is required: a retry with the same key answers the first call's outcome (duplicate true) and never stops anything again; the same key for another job is 422. Keys are remembered for 24 hours (and while their stop runs), until the agent restarts; a retry after a restart stops again, which for an ended job answers stopped with already_ended. A key whose job does not exist is not remembered. When too many recent stops are remembered, a new key is refused 503 service_unavailable with Retry-After and nothing is stopped. The session must be open.
@@ -467,9 +500,9 @@ export declare abstract class SessionsServiceBase {
         server?: string;
     }): Promise<AgentSessionsStopShellResponse>;
     /**
-     * Close the session (teardown).
+     * Close this gateway&#x27;s connection to a session.
      *
-     * Tears the session down (the daemon cancels it and removes the live session).
+     * Closes the connection this gateway holds to the session, for every client of this gateway: their streams of it end. When no other client is connected, the session then ends: its running work is cancelled and it is no longer live (its saved conversation stays). While another client is connected, it keeps running and can be attached again. To end a session for everyone, send POST /api/v1/agent/sessions/{id}/commands with kind stop and close true.
      */
     close(id: string, options?: {
         cwd?: string;
@@ -750,9 +783,47 @@ export declare abstract class SessionsServiceBase {
         server?: string;
     }): Promise<AgentSessionsListApplicableRulesResponse>;
     /**
+     * Make a script from any template in a session&#x27;s realm.
+     *
+     * Renders template with vars and writes it to script_path on the computer computer_id, create-only: an occupied path is 409 script_exists and is never overwritten. The session must be live; its owner and the realm it started in decide the templates, the token and the record. Unlike instantiating a template without a session, this also takes templates that need a token: the agent makes one token for this script alone, limited to that realm and to the template's permissions, with an expiry. The token is written into the script and is never in a reply.
+  
+  publish true also gives the script a public address that is hard to guess. A script that spends a token, or whose template asks for a caller key, is published only with a caller_key it checks (422 caller_auth_required, caller_auth_mismatch). A template that neither spends a token nor asks for a key can be published without one, and then anyone with the address can use it. With or without an address, the computer also serves the script at route, under that computer's own access rules.
+  
+  caller_key is exactly 43 base64url characters. The script checks it or the request is refused. A built-in template that needs a key gets a generated one when you send none: it is in the first reply only, so send your own when your client may lose a reply.
+  
+  The script can be made while its address is not: read public_address.state. A result that is unknown is 503 outcome_unknown and is not run again; the same request with the same Idempotency-Key settles it when the computer and the record prove the script was made. It is also the answer when the platform's reply was lost while the token was being made: no script was written, an unused token can exist, and sending the request again makes no second one. With script management on for the realm, the agent then looks for that token and revokes it, and keeps script_path reserved meanwhile: usually for one to two hours, longer while the computer or the account's token list cannot be read. After that, use a new Idempotency-Key. Until script management is turned on for the realm nothing looks for that token, which lasts until it expires, and there is no proof that a script was made: the answer stays 503, and after a restart of the agent the retry is 409 script_exists, or runs as a new request when no script was written. Look at the computer's scripts then. 503 scripts_store_unavailable with details.degrade_kind not_warm or no_host_elected means the realm's record is not ready yet: list the computer's scripts once, then send the request again. The computer header is 400 realm_scope_unsupported: name the computer in the body.
+     */
+    createScriptInstance(id: string, data: AgentSessionsCreateScriptInstanceRequest, options?: {
+        idempotencyKey?: string;
+        cwd?: string;
+        configDir?: string;
+        agentRealm?: "global" | (string & {});
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }): Promise<AgentSessionsCreateScriptInstanceResponse>;
+    /**
      * List the slash commands a session&#x27;s chat offers.
      *
-     * Returns the commands a user can type after a slash in a LIVE session's chat, in display order: the built-in commands, then the session's enabled skills (only those the session's skill settings and its agent allow; names and descriptions, never a skill's body). Each entry says whether it takes an argument and whether only the terminal app runs it (tui_only). A skill entry also says where the skill comes from (source: bundled, project, user or config) and, when the agent does not trust it, untrusted; built-in entries carry neither. To run one that is not tui_only, send it as the text of a turn (POST /api/v1/agent/sessions/{id}/turns or /messages), for example `/compact` or `/<skill> <text>`. Two forms only a person at the terminal app may run are refused in a turn sent through this API: `/memory consolidate` and `/memory wipe CONFIRM`. A skill named like a built-in command, or exit, is not listed: what its text does then depends on its arguments and on the client. The skills are the ones the session last announced to its clients, so a skill enabled a moment ago shows once the session has re-read its skills. Pagination: pass ?page=N&limit=M for a window; omit limit for the full list. 404 when the session is not live.
+     * Returns the commands a user can type after a slash in a LIVE session's chat, in display order: the built-in commands, then the session's enabled skills (only those the session's skill settings and its agent allow; names and descriptions, never a skill's body). Each entry says whether it takes an argument and whether the agent leaves it to a client to run (tui_only). A skill entry also says where the skill comes from (source: bundled, project, user or config) and, when the agent does not trust it, untrusted; built-in entries carry neither. To run one that is not tui_only, send it as the text of a turn (POST /api/v1/agent/sessions/{id}/turns or /messages), for example `/compact` or `/<skill> <text>`. Two forms are refused in a turn sent through this API: `/memory consolidate` (use POST /api/v1/agent/memory/consolidate) and `/memory wipe CONFIRM` (erase the whole store with DELETE /api/v1/agent/memory/store, or one project's memory with DELETE /api/v1/agent/memory/projects/{project}). A skill named like a built-in command, or exit, is not listed: what its text does then depends on its arguments and on the client. The skills are the ones the session last announced to its clients, so a skill enabled a moment ago shows once the session has re-read its skills. Pagination: pass ?page=N&limit=M for a window; omit limit for the full list. 404 when the session is not live.
      */
     listSlashCommands(id: string, options?: {
         page?: number;
@@ -1191,7 +1262,7 @@ export declare abstract class SessionsServiceBase {
     /**
      * Turn Allow everything on or off for this chat.
      *
-     * Flips the session's YOLO auto-approve on or off: the same power as the TUI's YOLO toggle, including clearing actions the agent otherwise reserves for a person (a caller that can reach this API is treated as having that permission). Answered from the daemon's own acknowledgement. Arming is refused with 409 approval_policy_locked on a locked policy and 409 approval_policy_active on an "always" policy. Disarming is permitted under either policy. Returns the applied {yolo}. Emits event.yolo_mode.
+     * Flips the session's YOLO auto-approve on or off, including clearing actions the agent otherwise reserves for a person (a caller that can reach this API is treated as having that permission). Answered from the daemon's own acknowledgement. Arming is refused with 409 approval_policy_locked on a locked policy and 409 approval_policy_active on an "always" policy. Disarming is permitted under either policy. Returns the applied {yolo}. Emits event.yolo_mode.
      */
     protected __setSessionYolo(id: string, data: AgentSetSessionYoloRequest, options?: {
         cwd?: string;

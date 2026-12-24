@@ -25,6 +25,7 @@ import { createConnection, createServer } from 'node:net';
 import { userInfo } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
+import { makeRecordsFolder } from './keep-owner.js';
 const execFile = promisify(execFileCb);
 /** The lock flavour of a platform: `abstract` on Linux, `pipe` on Windows, `file` everywhere else. */
 export function defaultLockFlavor(platform = process.platform) {
@@ -293,7 +294,7 @@ export function canConnect(address, timeoutMs = 2000) {
  * token is written to `<id>.owner` (0600).
  */
 export async function acquireOwnerLock(opts) {
-    await fs.mkdir(opts.dir, { recursive: true, mode: 0o700 });
+    makeRecordsFolder(opts.dir);
     const address = await channelAddress(opts);
     let handler = null;
     const sockets = new Set();

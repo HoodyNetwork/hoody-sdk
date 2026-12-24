@@ -7,7 +7,7 @@
  * To add custom methods, extend this class in FusionsService.
  */
 import { HttpClient } from '../http-client.js';
-import type { AgentFusionsListResponse, AgentFusionsSetRequest, AgentFusionsSetResponse, AgentFusionsDeleteResponse } from '../types.js';
+import type { AgentFusionsListResponse, AgentFusionsDeleteInvalidRequest, AgentFusionsDeleteInvalidResponse, AgentFusionsRepairInvalidRequest, AgentFusionsRepairInvalidResponse, AgentFusionsSetRequest, AgentFusionsSetResponse, AgentFusionsDeleteResponse } from '../types.js';
 export declare abstract class FusionsServiceBase {
     private defaultUrlTemplateVariables?;
     protected readonly http: HttpClient;
@@ -79,7 +79,7 @@ export declare abstract class FusionsServiceBase {
     /**
      * List fusion composites.
      *
-     * Lists the persisted model-fusion composites. Pass ?include_invalid=true to also receive the entries that failed validation as a TOP-LEVEL `invalid` array beside `items` (each with the failure reason and its stable raw-file index; never mixed into or paginated with the selectable items) so a broken composite is DIAGNOSABLE. The fusion operations address a composite by SLUG, so they cannot delete or repair an invalid entry with no usable slug, or one of two entries sharing a slug. Fix or remove those entries by editing the fusion.json configuration file inside the computer. global/no-realm: composites are process-wide config with no realm dimension, so a per-request realm header returns 400 realm_scope_unsupported. X-Hoody-Cwd is not read; X-Hoody-Config-Dir selects the composites file.
+     * Lists the persisted model-fusion composites. Pass ?include_invalid=true to also receive the entries that failed validation as a TOP-LEVEL `invalid` array beside `items` (each with the failure reason and its stable raw-file index; never mixed into or paginated with the selectable items) so a broken composite is DIAGNOSABLE. An invalid entry is addressed by its index and content, not by a slug (it may have no usable one, or share one): POST /api/v1/agent/settings/fusion/invalid/{index}/repair replaces it and POST /api/v1/agent/settings/fusion/invalid/{index}/delete removes it. global/no-realm: composites are process-wide config with no realm dimension, so a per-request realm header returns 400 realm_scope_unsupported. X-Hoody-Cwd is not read; X-Hoody-Config-Dir selects the composites file.
      */
     list(options?: {
         include_invalid?: boolean;
@@ -129,6 +129,66 @@ export declare abstract class FusionsServiceBase {
     } ? (NonNullable<T0> extends {
         items?: infer T1;
     } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown)[]>;
+    /**
+     * Remove a broken fusion entry.
+     *
+     * Removes one stored fusion entry that failed validation, and no other: an entry that shares its slug stays. The entry is one GET /api/v1/agent/settings/fusion?include_invalid=true lists under invalid: {index} is its index and expected_spec its spec, sent back unchanged. When the stored entry is not that one any more, or is a valid composite, 409 fusion_entry_changed and nothing is written. A write can move the other entries, so list again before the next one. X-Hoody-Cwd is not read; X-Hoody-Config-Dir selects the composites file.
+     */
+    deleteInvalid(index: string, data: AgentFusionsDeleteInvalidRequest, options?: {
+        cwd?: string;
+        configDir?: string;
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }): Promise<AgentFusionsDeleteInvalidResponse>;
+    /**
+     * Replace a broken fusion entry.
+     *
+     * Replaces one stored fusion entry that failed validation with a valid composite, in one write: the broken entry is never lost on a refusal. The entry is one GET /api/v1/agent/settings/fusion?include_invalid=true lists under invalid: {index} is its index and expected_spec its spec, sent back unchanged. When the stored entry is not that one any more, or is a valid composite, 409 fusion_entry_changed and nothing is written. A write can move the other entries, so list again before the next one. X-Hoody-Cwd is not read; X-Hoody-Config-Dir selects the composites file. The new spec is checked as in PUT /api/v1/agent/settings/fusion/{slug}; another entry with the same name is replaced by it, and a different name whose slug another entry has is 400 bad_request.
+     */
+    repairInvalid(index: string, data: AgentFusionsRepairInvalidRequest, options?: {
+        cwd?: string;
+        configDir?: string;
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }): Promise<AgentFusionsRepairInvalidResponse>;
     /**
      * Create or update a fusion composite.
      *

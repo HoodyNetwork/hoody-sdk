@@ -394,7 +394,7 @@ export declare class PipeMedia {
      * The name is encoded per segment (`/` stays a separator, leading `/`s are
      * dropped). The noscript page puts its `path` into the form's URL as it is, so
      * it gets the encoded name, and the form posts to the pipe the SDK uses;
-     * its single path field takes no `/`. `n` is written only above 1,
+     * a name with `/` is refused for it. `n` is written only above 1,
      * `autostart`, `sha256` and `live` only when true. A reserved name, a
      * `.`/`..` segment, a control character or backslash, an option the page
      * does not take, or an out-of-range value throws instead of building a link

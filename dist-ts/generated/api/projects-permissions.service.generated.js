@@ -625,7 +625,7 @@ export class ProjectsPermissionsServiceBase {
     /**
      * Grant project access
      *
-     * Grant another user access to your project with a specific permission level: "read" (view only), "edit" (modify resources), or "delete" (destroy project). You must own the project or have at least "edit" permission, and you cannot grant a level above your own. Send it on the base API host with credentials that are not limited to realms; an auth token also needs `projects.members.invite`, plus `projects.members.change_roles` for a level above "read". Name the user by exactly one of user_id or username; the access applies at once, with no invite to accept. A username that names no account you can grant answers 404 "User not found".
+     * Grant another user access to your project with a specific permission level: "read" (view only), "edit" (modify resources), or "delete" (destroy project). You must own the project or have at least "edit" permission, and you cannot grant a level above your own. Send it on the base API host with credentials that are not limited to realms; an auth token also needs `projects.members.invite`, plus `projects.members.change_roles` for a level above "read". Name the user by exactly one of user_id or username; the access applies at once, with no invite to accept. A username that names no account you can grant answers 404 "User not found". When someone other than the owner grants the access, the owner gets a notification that names who added whom.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async add(id, data, options) {
@@ -731,7 +731,7 @@ export class ProjectsPermissionsServiceBase {
     /**
      * Update project permission
      *
-     * Change a user's permission level for a project. For example, upgrade from "read" to "edit" or downgrade from "edit" to "read". You must own the project or have at least "edit" permission; you cannot change a member above your level or set a level above your own. Send it on the base API host with credentials that are not limited to realms; an auth token also needs `projects.members.change_roles`.
+     * Change a user's permission level for a project. For example, upgrade from "read" to "edit" or downgrade from "edit" to "read". You must own the project or have at least "edit" permission; you cannot change a member above your level or set a level above your own. Send it on the base API host with credentials that are not limited to realms; an auth token also needs `projects.members.change_roles`. When someone other than the owner raises a level, the owner gets a notification.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async update(id, permissionId, data, options) {

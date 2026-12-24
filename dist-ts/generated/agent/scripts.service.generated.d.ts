@@ -7,7 +7,7 @@
  * To add custom methods, extend this class in ScriptsService.
  */
 import { HttpClient } from '../http-client.js';
-import type { AgentScriptsListInstancesResponse, AgentScriptsDeleteInstanceRequest, AgentScriptsDeleteInstanceResponse } from '../types.js';
+import type { AgentScriptsListInstancesResponse, AgentScriptsDeleteInstanceRequest, AgentScriptsDeleteInstanceResponse, AgentScriptsMoveInstanceRequest, AgentScriptsMoveInstanceResponse } from '../types.js';
 export declare abstract class ScriptsServiceBase {
     private defaultUrlTemplateVariables?;
     protected readonly http: HttpClient;
@@ -140,4 +140,36 @@ export declare abstract class ScriptsServiceBase {
         serverName?: string;
         server?: string;
     }): Promise<AgentScriptsDeleteInstanceResponse>;
+    /**
+     * Move or rename a managed script.
+     *
+     * Moves the script at path on the computer computer_id to to_path, only if its revision is still if_revision, then moves the agent's record of the script there too, so that it stays managed: a minted token is not revoked and is recorded at to_path, and a public address of the old path is removed, with none made for the new one. The answer's record says how that second step ended. With moved, the agent repeats a removal of the old address that was not confirmed at once. kept_at_old_path means the file moved but its record did not, for example because the address could not be removed: the script at to_path is not managed, its token and old address stay recorded at path, and deleting a script at path can revoke that token and so end the moved script's access. The same request with the same Idempotency-Key tries that step again. It works only while nothing is at path, to_path still holds the script at if_revision, nothing has changed either record since and every realm can be read, and while the agent remembers the key (up to 24 hours, and not after it restarts). The script answers at the URL of its new path, and its schedule runs from there. to_path is never overwritten: an occupied one is 409 script_exists, one held by a managed script or an address is 409 path_reserved. The revision is checked just before the move, not in one step with it, so a write in that moment is moved too; a changed revision is 409 kit_refused with kit_code REVISION_MISMATCH and the current revision, as for the delete. A computer that reports no revisions is 409 guard_unavailable. When another realm manages the script at path it is 409 managed_elsewhere and nothing is sent. When ownership of either path cannot be read, or the script's record cannot be reserved for the move, it is 503 ownership_unknown and nothing is sent. An agent login limited to some realms cannot move scripts here: it cannot see whether another realm holds either path. For a realm it serves it gets 403 realm_not_allowed with details.reason realm_limited_login, and a retry does not help; sign the agent in with an all-realms login. When the cause is the agent's own Hoody login it is 409 not_logged_in or hoody_auth_expired. When the computer's scripts or its public addresses cannot be read it is 503 kit_unavailable. After any of these this request has moved nothing; an earlier one that the agent forgot in a restart may have. A result that is unknown is 503 outcome_unknown: send the same request with the same Idempotency-Key to settle it, before you put or delete anything at path. A retry never moves the file again; it answers with replayed true once nothing is at path and to_path holds the script at if_revision, and 503 outcome_unknown until then. After a restart of the agent the same request is a new one, which is refused when nothing is at path. The proof is by content: an identical script that someone else put at to_path counts as moved. If the script turns out to be still at path, send the move with a new key; that can be 409 path_reserved until the agent has released both paths, which can take most of an hour. Realm: X-Hoody-Realm (or ?realm=) selects the realm: "global" (not tied to a realm) or a 24-hex realm id. Omitted, the agent's current realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm acts only in that realm: any other value is 400 realm_scope_unsupported. A computer header is 400 realm_scope_unsupported.
+     */
+    moveInstance(data: AgentScriptsMoveInstanceRequest, options?: {
+        idempotencyKey?: string;
+        cwd?: string;
+        configDir?: string;
+        agentRealm?: "global" | (string & {});
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }): Promise<AgentScriptsMoveInstanceResponse>;
 }

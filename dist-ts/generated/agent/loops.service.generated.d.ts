@@ -7,7 +7,7 @@
  * To add custom methods, extend this class in LoopsService.
  */
 import { HttpClient } from '../http-client.js';
-import type { AgentLoopsListResponse, AgentLoopsCreateRequest, AgentLoopsCreateResponse, AgentLoopsUpdateRequest, AgentLoopsUpdateResponse, AgentLoopsDeleteRequest, AgentLoopsDeleteResponse, AgentLoopsStartRunRequest, AgentLoopsStartRunResponse } from '../types.js';
+import type { AgentLoopsListResponse, AgentLoopsSuggestScheduleRequest, AgentLoopsSuggestScheduleResponse, AgentLoopsCreateRequest, AgentLoopsCreateResponse, AgentLoopsUpdateRequest, AgentLoopsUpdateResponse, AgentLoopsDeleteRequest, AgentLoopsDeleteResponse, AgentLoopsStartRunRequest, AgentLoopsStartRunResponse } from '../types.js';
 export declare abstract class LoopsServiceBase {
     private defaultUrlTemplateVariables?;
     protected readonly http: HttpClient;
@@ -129,6 +129,34 @@ export declare abstract class LoopsServiceBase {
     } ? (NonNullable<T0> extends {
         items?: infer T1;
     } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown)[]>;
+    /**
+     * Suggest a schedule from words.
+     *
+     * Turns a description such as "weekdays at 9" into one cron schedule with one tool-free call to model. It creates and changes no schedule. The description is SENT TO THE MODEL'S PROVIDER and the call is billed: every reply, a failed one included (details.cost_usd), carries what it cost. The spend caps bound a chat and a turn and this call belongs to neither, so its cost counts toward no cap; when the spend settings are not valid the call is refused (409 spend_cap) as a turn would be. model must be a concrete model (provider/model); a fusion/ composite is refused. text over 400 bytes is refused, never cut. Process-wide: every scope header is 400 realm_scope_unsupported.
+     */
+    suggestSchedule(data: AgentLoopsSuggestScheduleRequest, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }, requestOptions?: {
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }): Promise<AgentLoopsSuggestScheduleResponse>;
     /**
      * Create a loop.
      *

@@ -570,7 +570,7 @@ export class DocumentServiceBase {
     /**
      * Merge document content
      *
-     * Merges content into an existing document. Top-level keys replace the stored ones; `blocks` (a map by block id, or a list of blocks with ids) merges by block id: a sent block replaces the stored block with that id, all other blocks are kept. Removing blocks takes a PUT.
+     * Merges content into the document; a page or record nobody has written yet counts as an empty one and gets its document. Top-level keys replace the stored ones; `blocks` (a map by block id, or a list of blocks with ids) merges by block id: a sent block replaces the stored block with that id, all other blocks are kept. Removing blocks takes a PUT.
      */
     async update(notebookId, nodeId, data, options, _templateVars) {
         const { ifMatch, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -1034,7 +1034,7 @@ export class DocumentServiceBase {
     /**
      * Get document content
      *
-     * Retrieves document content for a node. Supports block filtering via blockIds and line range queries.
+     * Retrieves document content for a node. A page or record nobody has written yet answers an empty document (no blocks, no ETag); reading it stores nothing. Supports block filtering via blockIds and line range queries.
      */
     async __getDocument200Text(notebookId, nodeId, options, _templateVars) {
         const { blockIds, lines, output, includeComments, ticket, ifNoneMatch, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -1204,7 +1204,7 @@ export class DocumentServiceBase {
     /**
      * Get document content
      *
-     * Retrieves document content for a node. Supports block filtering via blockIds and line range queries.
+     * Retrieves document content for a node. A page or record nobody has written yet answers an empty document (no blocks, no ETag); reading it stores nothing. Supports block filtering via blockIds and line range queries.
      */
     async __getDocument200Json(notebookId, nodeId, options, _templateVars) {
         const { blockIds, lines, output, includeComments, ticket, ifNoneMatch, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};

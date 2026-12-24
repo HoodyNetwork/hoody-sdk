@@ -98,8 +98,10 @@ export interface BotPeerClock {
 /**
  * How long after hoody-api reports the peer key `applied` a run waits before it turns on the Bots' contacts (pairing,
  * Finish and Resume). Each server keeps a Bot URL's link record for up to 10 s, so a question asked in that time can
- * still meet the old record and be refused as a wrong or switched-off key, and the asking Bot then marks the contact
- * unusable. 11 s outlasts it.
+ * still meet the old record and be refused as a wrong or switched-off key. 11 s outlasts that, not the server's file
+ * cache (up to about a minute more by its defaults): in the first two minutes after the activation such a refusal
+ * therefore leaves the question pending, for the Bot to ask again later. Only an agent without that rule marks the
+ * contact unusable at once.
  */
 export declare const BOT_PEER_KEY_SETTLE_MS = 11000;
 /**

@@ -28,6 +28,7 @@ import { randomBytes } from 'node:crypto';
 import { STATUS_CODES } from 'node:http';
 import { promisify } from 'node:util';
 import { execFile as execFileCb } from 'node:child_process';
+import { makeRecordsFolder } from './keep-owner.js';
 import { credentialHeaderValue } from './proxy-auth.js';
 import { RCLONE_INSTALL_HINT, assertRcloneInstalled, detectRcloneVersion, formatVersion, isVersionAtLeast, } from './rclone-local.js';
 import { cacheDirPath, checkLiveness, claimState, computeMountId, configFilePath, deleteOwnState, ensureMountpointParent, findMountProcesses, getStateDir, isMountpointEmpty, isStarting, listStates, mountProcessIdentity, mountTableHas, processStartTime, pruneStale, readState, starterMarker, writeOwnState, } from './mount-state.js';
@@ -243,10 +244,10 @@ export async function mount(opts) {
         rclonePath,
         supportsHeadersConfig,
     });
-    await fs.mkdir(getStateDir(opts.home), { recursive: true, mode: 0o700 });
+    makeRecordsFolder(getStateDir(opts.home));
     const confPath = configFilePath(id, opts.home);
     const defaultCacheDir = cacheDirPath(id, url, opts.home);
-    await fs.mkdir(defaultCacheDir, { recursive: true, mode: 0o700 });
+    makeRecordsFolder(defaultCacheDir);
     // Where rclone may queue uploads: unmount waits on what these directories hold.
     const cache = mountCache(defaultCacheDir, opts.extraRcloneArgs);
     const record = {

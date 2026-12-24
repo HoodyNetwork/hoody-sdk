@@ -248,7 +248,10 @@
             && (h.launch_tag === undefined || (typeof h.launch_tag === 'string' && LAUNCH_TAG.test(h.launch_tag)))
             && (h.kind === undefined || h.kind === 'oci' || h.kind === 'app')
             && (h.opens_in === undefined || own(OPENS_IN, h.opens_in))
-            && (h.web === undefined || (isObj(h.web) && isInt(h.web.port, 1, 65535)));
+            && (h.web === undefined || (isObj(h.web) && isInt(h.web.port, 1, 65535)))
+            // A computer block that is present must be usable (computerRefOk): an unreadable one (a string, an array,
+            // null, an object without a project or an id) never leaves the handle unbound. Only an omitted block is none.
+            && (h.computer === undefined || computerRefOk(h.computer));
     }
     function formatHandle(h) {
         return h.terminal_id + ':' + h.incarnation + ':' + h.command_id;
@@ -281,20 +284,25 @@
         return null;
     }
     // The id half of a computer reference. A handle (or deps.computer) names it `computer_id`, `computer`
-    // or `container`. Every spelling is read, in
-    // this order: a string `computer`, then `computer_id`, then the retired `container`; the first one present wins,
-    // so `{ computer: 'B', computer_id: 'A' }` yields B. Only `computer_id` is written (copyHandle and the two places
-    // that build a handle's `computer` block).
+    // or `container`. The newest spelling present decides: `computer_id`, else `computer`, else the retired `container`, so
+    // `{ computer_id: 'A', computer: 'B' }` yields A, and an unusable newest one (not a string) is undefined, never
+    // rescued by an older one. The Hub's computerIdOf (core/run-open/index.ts) reads the same rule. Only `computer_id`
+    // is written (copyHandle and the two places that build a handle's `computer` block).
     function computerIdOf(c) {
         if (!isObj(c))
             return undefined;
-        if (typeof c.computer === 'string')
-            return c.computer;
-        if (typeof c.computer_id === 'string')
-            return c.computer_id;
-        if (typeof c.container === 'string')
-            return c.container; // retired spelling, read only
+        var keys = ['computer_id', 'computer', 'container'];
+        for (var i = 0; i < keys.length; i++) {
+            if (c[keys[i]] !== undefined)
+                return typeof c[keys[i]] === 'string' ? c[keys[i]] : undefined;
+        }
         return undefined;
+    }
+    // A computer block a handle or a leftover may carry, and deps.computer: an object with a non-empty project and a
+    // non-empty id. An empty one names no computer: it never binds a handle, nor matches another empty one.
+    function computerRefOk(c) {
+        var id = computerIdOf(c);
+        return isObj(c) && typeof c.project === 'string' && c.project !== '' && typeof id === 'string' && id !== '';
     }
     function copyHandle(h) {
         var out = {
@@ -341,7 +349,12 @@
             throw new TypeError('createRunOpen: deps.send is required');
         var send = deps.send;
         var user = typeof deps.user === 'string' && deps.user ? deps.user : 'user';
-        var computer = isObj(deps.computer) ? deps.computer : undefined;
+        // A configured computer must name one (computerRefOk). One that is present but unusable is refused here, never
+        // read as "no computer": an unbound machine accepts a handle from any computer.
+        if (deps.computer !== undefined && deps.computer !== null && !computerRefOk(deps.computer)) {
+            throw new TypeError('createRunOpen: deps.computer must name a project and a computer');
+        }
+        var computer = deps.computer == null ? undefined : deps.computer;
         var now = typeof deps.now === 'function' ? deps.now : function () { return Date.now(); };
         var sleep = typeof deps.sleep === 'function' ? deps.sleep : function (ms) {
             return new Promise(function (resolve) { setTimeout(resolve, ms); });
@@ -1457,6 +1470,7 @@
         exitCodeFor: exitCodeFor,
         parseTarget: parseTarget,
         formatHandle: formatHandle,
+        computerIdOf: computerIdOf,
         message: fill,
         scrubResolveAnswer: scrubResolveAnswer,
     });

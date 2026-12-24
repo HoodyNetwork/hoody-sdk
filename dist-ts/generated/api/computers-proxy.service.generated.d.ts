@@ -7,7 +7,7 @@
  * To add custom methods, extend this class in ComputersProxyService.
  */
 import { HttpClient } from '../http-client.js';
-import type { ApiComputersProxyGetUsageResponse, ApiComputersProxyGetPermissionsResponse, ApiComputersProxySetPermissionsRequest, ApiComputersProxySetPermissionsResponse, ApiComputersProxyDeletePermissionsResponse, ApiComputersProxySetDefaultRequest, ApiComputersProxySetDefaultResponse, ApiComputersProxyDeleteGroupResponse, ApiComputersProxySetJwtGroupRequest, ApiComputersProxySetJwtGroupResponse, ApiComputersProxySetPasswordGroupRequest, ApiComputersProxySetPasswordGroupResponse, ApiComputersProxySetIpGroupRequest, ApiComputersProxySetIpGroupResponse, ApiComputersProxySetTokenGroupRequest, ApiComputersProxySetTokenGroupResponse, ApiComputersProxySetGroupPermissionRequest, ApiComputersProxySetGroupPermissionResponse, ApiComputersProxyClearGroupPermissionsResponse, ApiComputersProxyDeleteGroupPermissionResponse, ApiComputersProxyListHooksResponse, ApiComputersProxyListHooksByServiceResponse, ApiComputersProxyCreateHookRequest, ApiComputersProxyCreateHookResponse, ApiComputersProxyClearHooksResponse, ApiComputersProxyGetHookResponse, ApiComputersProxySetHookRequest, ApiComputersProxySetHookResponse, ApiComputersProxyDeleteHookResponse, ApiComputersProxyMoveHookRequest, ApiComputersProxyMoveHookResponse, ApiComputersProxyGetSettingsResponse, ApiComputersProxyUpdateSettingsRequest, ApiComputersProxyUpdateSettingsResponse, ApiComputersProxyListGroupsResponse, ApiComputersProxyListServicesResponse, ApiComputersProxyGetServiceResponse } from '../types.js';
+import type { ApiComputersProxyGetUsageResponse, ApiComputersProxyGetPermissionsResponse, ApiComputersProxySetPermissionsRequest, ApiComputersProxySetPermissionsResponse, ApiComputersProxyDeletePermissionsResponse, ApiComputersProxyGetEffectivePermissionsResponse, ApiComputersProxySetDefaultRequest, ApiComputersProxySetDefaultResponse, ApiComputersProxyDeleteGroupResponse, ApiComputersProxySetJwtGroupRequest, ApiComputersProxySetJwtGroupResponse, ApiComputersProxySetPasswordGroupRequest, ApiComputersProxySetPasswordGroupResponse, ApiComputersProxySetIpGroupRequest, ApiComputersProxySetIpGroupResponse, ApiComputersProxySetTokenGroupRequest, ApiComputersProxySetTokenGroupResponse, ApiComputersProxySetGroupPermissionRequest, ApiComputersProxySetGroupPermissionResponse, ApiComputersProxyClearGroupPermissionsResponse, ApiComputersProxyDeleteGroupPermissionResponse, ApiComputersProxyListHooksResponse, ApiComputersProxyListHooksByServiceResponse, ApiComputersProxyCreateHookRequest, ApiComputersProxyCreateHookResponse, ApiComputersProxyClearHooksResponse, ApiComputersProxyGetHookResponse, ApiComputersProxySetHookRequest, ApiComputersProxySetHookResponse, ApiComputersProxyDeleteHookResponse, ApiComputersProxyMoveHookRequest, ApiComputersProxyMoveHookResponse, ApiComputersProxyGetSettingsResponse, ApiComputersProxyUpdateSettingsRequest, ApiComputersProxyUpdateSettingsResponse, ApiComputersProxyListGroupsResponse, ApiComputersProxyListServicesResponse, ApiComputersProxyGetServiceResponse } from '../types.js';
 import type { UpdateComputerProxyStateRequest, UpdateComputerProxyStateResponse } from '../types.internal.js';
 import type { FacadeWithout } from '../facade-types.js';
 export declare abstract class ComputersProxyServiceBase {
@@ -144,7 +144,7 @@ export declare abstract class ComputersProxyServiceBase {
     /**
      * Delete computer proxy permissions
      *
-     * Remove all proxy access control configuration from a computer. Afterwards the project policy applies to the computer if the project has one; otherwise access is open after propagation. A successful call saves the change. Publication can remain pending or fail. propagation.state "applied" means publication completed; it does not confirm proxy enforcement. Changes may take several seconds or longer to affect requests, with no guaranteed maximum delay.
+     * Remove all proxy access control configuration from a computer. Afterwards the project policy applies to the computer if the project has one; otherwise access is open after propagation. If the project has a policy that restricts access but is not in force on the computer's server (also for a moment after a change of it), the computer's links are switched off instead of opening to everyone: `data` then has `default: deny` and `enable_proxy: false`, and `message` says so and whether repeating the call helps: after a recent change of the project policy it goes through once that policy has reached the server, usually within seconds; stop repeating after a minute. A successful call saves the change. Publication can remain pending or fail. propagation.state "applied" means publication completed; it does not confirm proxy enforcement. Changes may take several seconds or longer to affect requests, with no guaranteed maximum delay.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     deletePermissions(id: string, options: {
@@ -166,6 +166,30 @@ export declare abstract class ComputersProxyServiceBase {
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
     }): Promise<ApiComputersProxyDeletePermissionsResponse>;
+    /**
+     * Get the proxy permissions that apply to a computer
+     *
+     * The access rules that apply to this computer: its own document and its project's, put together as the proxy does. For reading only, and without anything secret: no login, key, token or hook. Of the project's groups the address ranges are not told (range_hidden is true), nor the names (name is null) unless the computer's own document uses the same name or it is one of site-<port>-login and site-open-<number>, because its rules also cover other computers. A sign-in limited to a realm can read it, although it cannot read the project's own document. A computer without any rules answers default allow and no groups. To change the rules, use the computer's own document (GET and PUT /computers/{id}/proxy/permissions) with etag as If-Match.
+     * @param options._realm - Realm host-scope override (subdomain routing only)
+     */
+    getEffectivePermissions(id: string, options?: {
+        _realm?: string | null;
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }): Promise<ApiComputersProxyGetEffectivePermissionsResponse>;
     /**
      * Update computer default proxy permission policy
      *

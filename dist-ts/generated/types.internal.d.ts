@@ -739,7 +739,7 @@ export interface AgentPromptStreamEvents {
         session_scope_applied?: boolean;
         note?: string;
     };
-    /** Files-tab import progress. */
+    /** Progress of a file import. */
     "event.files_import_progress": Record<string, unknown>;
     /** Fusion configuration changed. */
     "event.fusion_changed": Record<string, unknown>;
@@ -824,7 +824,7 @@ export interface AgentPromptStreamEvents {
         replaced?: boolean;
         superseded_by_review?: boolean;
     };
-    /** The agent was paused or resumed (PUT /api/v1/agent/pause, or the TUI's pause): sent to every attached session, since the pause covers every session of the agent. */
+    /** The agent was paused or resumed (PUT /api/v1/agent/pause, or another client): sent to every attached session, since the pause covers every session of the agent. */
     "event.pause_state": {
         paused: boolean;
         since_ms?: number;
@@ -1029,7 +1029,7 @@ export interface AgentPromptStreamEvents {
         placeholder?: string;
         category?: string;
         frame_request?: {
-            kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file";
+            kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file" | "bot.look";
             request: string;
             id: string;
             tool_use_id?: string;
@@ -1709,7 +1709,7 @@ export interface AgentPromptStreamFrames {
             };
         };
     };
-    /** Files-tab import progress. */
+    /** Progress of a file import. */
     "files_import_progress": {
         seq: number;
         incarnation: string;
@@ -2060,7 +2060,7 @@ export interface AgentPromptStreamFrames {
             };
         };
     };
-    /** The agent was paused or resumed (PUT /api/v1/agent/pause, or the TUI's pause): sent to every attached session, since the pause covers every session of the agent. */
+    /** The agent was paused or resumed (PUT /api/v1/agent/pause, or another client): sent to every attached session, since the pause covers every session of the agent. */
     "pause_state": {
         seq: number;
         incarnation: string;
@@ -2767,7 +2767,7 @@ export interface AgentPromptStreamFrames {
                 placeholder?: string;
                 category?: string;
                 frame_request?: {
-                    kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file";
+                    kind: "view" | "bot.dispatch" | "bot.message" | "bot.stop" | "bot.delegates" | "bot.answer_gate" | "bot.peek" | "bot.wait" | "bot.files" | "bot.send_file" | "bot.look";
                     request: string;
                     id: string;
                     tool_use_id?: string;
@@ -3363,6 +3363,8 @@ export interface AgentTrustSkillRequest {
     rel_dir: string;
     /** true to grant execution trust, false to revoke. */
     trusted: boolean;
+    /** With trusted true: grant only when the skill's files are still the ones recorded when it was installed or last trusted, else 400 bad_request and nothing changes (also when the skill has no such record). Send it to trust what an install just showed. Default false: the grant covers the files as they are now. */
+    verify_unchanged?: boolean;
 }
 /**
  * The operation's JSON reply, passed through verbatim.
@@ -3396,6 +3398,8 @@ export type ApiToggleEgressRuleErrorCode = "FIREWALL_UNKNOWN_FILTER" | "INVALID_
 export type ApiToggleIncomingShareMountErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SHARE_NOT_FOUND" | "PENDING" | "IN_PROGRESS" | "SUBSERVER_DORMANT" | "PROJECT_DELETION_IN_PROGRESS" | "ACCOUNT_DELETION_IN_PROGRESS" | "SERVER_DELETION_IN_PROGRESS" | "SHARE_CHANGE_COOLDOWN" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "INTERNAL_SERVER_ERROR";
 /** The error codes api_toggleIngressRule documents (x-error-codes); see isApiErrorCode. */
 export type ApiToggleIngressRuleErrorCode = "FIREWALL_UNKNOWN_FILTER" | "INVALID_RULE_DEFINITION" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "computer_finalizing" | "COMPUTER_EXPIRED" | "OPERATION_STATE_CONFLICT" | "COMPUTER_CHANGED_DURING_REQUEST" | "SUBSERVER_DORMANT" | "FIREWALL_FILTER_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "INTERNAL_SERVER_ERROR" | "FIREWALL_HOST_UNAVAILABLE";
+/** The error codes api_updateAddress documents (x-error-codes); see isApiErrorCode. */
+export type ApiUpdateAddressErrorCode = "ADDRESS_FIELD_INVALID" | "ADDRESS_PORT_RESERVED" | "ADDRESS_TARGET_NOT_ALLOWED" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "ADDRESS_OWNER_ONLY" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "ADDRESS_NOT_FOUND" | "COMPUTER_NOT_FOUND" | "ADDRESS_FROZEN" | "ADDRESS_MOVE_IN_PROGRESS" | "ADDRESS_DOMAIN_UNAVAILABLE" | "ADDRESS_COMPUTER_NOT_READY" | "SUBSERVER_DORMANT" | "PROJECT_DELETION_IN_PROGRESS" | "ACCOUNT_DELETION_IN_PROGRESS" | "SERVER_DELETION_IN_PROGRESS" | "ADDRESS_CHANGE_LIMIT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "ADDRESSES_DISABLED";
 /** The error codes api_updateComputerProxyState documents (x-error-codes); see isApiErrorCode. */
 export type ApiUpdateComputerProxyStateErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NOT_FOUND" | "PROJECT_NOT_FOUND" | "PRECONDITION_FAILED" | "PRECONDITION_REQUIRED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_updateProjectProxyState documents (x-error-codes); see isApiErrorCode. */
@@ -3665,13 +3669,13 @@ export type FilesGetDownloadHistoryErrorCode = "INVALID_PATH" | "ACCESS_FORBIDDE
 /** The error codes files_getExtractionHistory documents (x-error-codes); see isApiErrorCode. */
 export type FilesGetExtractionHistoryErrorCode = "INVALID_PATH" | "ACCESS_FORBIDDEN" | "RESOURCE_NOT_FOUND";
 /** The error codes files_getFile documents (x-error-codes); see isApiErrorCode. */
-export type FilesGetFileErrorCode = "INVALID_PATH" | "ACCESS_FORBIDDEN" | "RESOURCE_NOT_FOUND" | "PATH_CONFLICT" | "ARCHIVE_TOO_LARGE" | "BACKEND_UNREACHABLE" | "MOUNT_STORAGE_UNAVAILABLE";
+export type FilesGetFileErrorCode = "INVALID_PATH" | "RESERVED_API_PATH" | "ACCESS_FORBIDDEN" | "RESOURCE_NOT_FOUND" | "PATH_CONFLICT" | "ARCHIVE_TOO_LARGE" | "BACKEND_UNREACHABLE" | "MOUNT_STORAGE_UNAVAILABLE";
 /** The error codes files_listActiveDownloads documents (x-error-codes); see isApiErrorCode. */
 export type FilesListActiveDownloadsErrorCode = "INVALID_PATH" | "ACCESS_FORBIDDEN" | "RESOURCE_NOT_FOUND";
 /** The error codes files_patchFile documents (x-error-codes); see isApiErrorCode. */
 export type FilesPatchFileErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "ACCESS_FORBIDDEN" | "RESOURCE_NOT_FOUND" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "MOUNT_PATH_RESERVED" | "OWNER_NOT_APPLIED" | "PATH_CONFLICT" | "PERMISSIONS_NOT_APPLIED" | "PRECONDITION_FAILED" | "PAYLOAD_TOO_LARGE";
 /** The error codes files_postFileOperation documents (x-error-codes); see isApiErrorCode. */
-export type FilesPostFileOperationErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "ACCESS_FORBIDDEN" | "BACKEND_READ_ONLY" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "FILE_MOVE_CROSSES_DEVICES" | "MOUNT_PATH_RESERVED" | "COPY_INCOMPLETE" | "DESTINATION_EXISTS" | "DOWNLOAD_ID_EXISTS" | "PATH_CONFLICT" | "JOB_COUNT_LIMIT" | "MOUNT_STORAGE_UNAVAILABLE" | "SERVICE_STOPPING";
+export type FilesPostFileOperationErrorCode = "INVALID_PARAMETER" | "INVALID_PATH" | "RESERVED_API_PATH" | "ACCESS_FORBIDDEN" | "BACKEND_READ_ONLY" | "CONTAINS_SERVICE_STORAGE" | "FILE_PATH_BUSY" | "FILE_PATH_CHANGED" | "FILE_MOVE_CROSSES_DEVICES" | "MOUNT_PATH_RESERVED" | "COPY_INCOMPLETE" | "DESTINATION_EXISTS" | "DOWNLOAD_ID_EXISTS" | "PATH_CONFLICT" | "JOB_COUNT_LIMIT" | "MOUNT_STORAGE_UNAVAILABLE" | "SERVICE_STOPPING";
 /** The error codes files_processImage documents (x-error-codes); see isApiErrorCode. */
 export type FilesProcessImageErrorCode = "INVALID_PATH" | "ACCESS_FORBIDDEN" | "RESOURCE_NOT_FOUND";
 /** The error codes files_touchFile documents (x-error-codes); see isApiErrorCode. */
@@ -4090,7 +4094,7 @@ export interface QuickStartResponse2 {
     temporary_id?: string;
     /** Program name (auto-generated or custom) */
     name?: string;
-    /** X11 DISPLAY number (normalized with ":" prefix) */
+    /** X11 display the program was given, as the request sent it (`1` or `:1`). */
     display?: string | null;
     /** Current program status. A finished program answers the status it finished with (`exited`, `fatal`, `stopped`, or `failed` when its definition never loaded) for 10 minutes after it finished. */
     status?: "running" | "stopped" | "starting" | "stopping" | "backoff" | "exited" | "fatal" | "unknown" | "failed";
@@ -4179,6 +4183,7 @@ export interface SetDomainAutoRenewResponse {
                     code_works_after_unlock?: boolean;
                     unlock_blocked?: boolean;
                     can_cancel?: boolean;
+                    can_withdraw?: boolean;
                     sent_at?: string | null;
                 } | null;
             };
@@ -4203,6 +4208,7 @@ export interface SetDomainAutoRenewResponse {
                 charge_cents?: number | null;
                 years?: number | null;
                 will_renew?: boolean | null;
+                price_changed?: boolean;
                 wallet_coverage?: "covers_term" | "covers_nothing" | null;
                 renewing?: boolean;
                 min_years?: number | null;
@@ -4213,6 +4219,8 @@ export interface SetDomainAutoRenewResponse {
                 grace_ends_at?: string | null;
                 restore_available?: boolean | null;
                 moved_away?: boolean;
+                registration_checking?: boolean;
+                owner_change_open?: boolean;
             };
             dns?: {
                 zone_version?: number;
@@ -4231,6 +4239,7 @@ export interface SetDomainAutoRenewResponse {
                 computer_id?: string;
                 host?: "www";
                 apex?: "redirect" | "none";
+                apex_status?: "none" | "active" | "waiting_dns" | "unknown" | "unavailable";
                 status?: "active" | "waiting_dns";
                 port?: number | null;
                 program?: string;
@@ -4287,6 +4296,7 @@ export interface SetDomainTransferLockResponse {
                     code_works_after_unlock?: boolean;
                     unlock_blocked?: boolean;
                     can_cancel?: boolean;
+                    can_withdraw?: boolean;
                     sent_at?: string | null;
                 } | null;
             };
@@ -4311,6 +4321,7 @@ export interface SetDomainTransferLockResponse {
                 charge_cents?: number | null;
                 years?: number | null;
                 will_renew?: boolean | null;
+                price_changed?: boolean;
                 wallet_coverage?: "covers_term" | "covers_nothing" | null;
                 renewing?: boolean;
                 min_years?: number | null;
@@ -4321,6 +4332,8 @@ export interface SetDomainTransferLockResponse {
                 grace_ends_at?: string | null;
                 restore_available?: boolean | null;
                 moved_away?: boolean;
+                registration_checking?: boolean;
+                owner_change_open?: boolean;
             };
             dns?: {
                 zone_version?: number;
@@ -4339,6 +4352,7 @@ export interface SetDomainTransferLockResponse {
                 computer_id?: string;
                 host?: "www";
                 apex?: "redirect" | "none";
+                apex_status?: "none" | "active" | "waiting_dns" | "unknown" | "unavailable";
                 status?: "active" | "waiting_dns";
                 port?: number | null;
                 program?: string;
@@ -4393,6 +4407,7 @@ export interface SetDomainWhoisPrivacyResponse {
                     code_works_after_unlock?: boolean;
                     unlock_blocked?: boolean;
                     can_cancel?: boolean;
+                    can_withdraw?: boolean;
                     sent_at?: string | null;
                 } | null;
             };
@@ -4417,6 +4432,7 @@ export interface SetDomainWhoisPrivacyResponse {
                 charge_cents?: number | null;
                 years?: number | null;
                 will_renew?: boolean | null;
+                price_changed?: boolean;
                 wallet_coverage?: "covers_term" | "covers_nothing" | null;
                 renewing?: boolean;
                 min_years?: number | null;
@@ -4427,6 +4443,8 @@ export interface SetDomainWhoisPrivacyResponse {
                 grace_ends_at?: string | null;
                 restore_available?: boolean | null;
                 moved_away?: boolean;
+                registration_checking?: boolean;
+                owner_change_open?: boolean;
             };
             dns?: {
                 zone_version?: number;
@@ -4445,6 +4463,7 @@ export interface SetDomainWhoisPrivacyResponse {
                 computer_id?: string;
                 host?: "www";
                 apex?: "redirect" | "none";
+                apex_status?: "none" | "active" | "waiting_dns" | "unknown" | "unavailable";
                 status?: "active" | "waiting_dns";
                 port?: number | null;
                 program?: string;
@@ -4472,7 +4491,7 @@ export interface SetProgramBootResponse {
     message: string;
     data: {
         success: boolean;
-        code: "NOT_FOUND" | "LAZY_PROGRAM" | "BOOT_REFUSED" | "INTERNAL" | null;
+        code: "NOT_FOUND" | "LAZY_PROGRAM" | "BOOT_REFUSED" | "BOOT_NOT_APPLIED" | "INTERNAL" | null;
         error: string | null;
         row: OverviewProgram | null;
     };
@@ -4785,6 +4804,57 @@ export interface ToggleIngressRuleResponse {
 export interface ToggleScheduleRequest2 {
     /** `true` enables the schedule, `false` disables it. */
     enabled: boolean;
+}
+export interface UpdateAddressRequest {
+    /** What the address opens in the computer: a port of your own app, or one exec script. */
+    target?: {
+        protocol: "http" | "https";
+        port: number;
+    } | {
+        protocol: "exec";
+        path: string;
+    };
+    enabled?: boolean;
+    /**
+     * Another computer of yours, or null to detach the address.
+     * @maxLength 24
+     */
+    computer_id?: string | null;
+}
+export interface UpdateAddressResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        id?: string;
+        url?: string;
+        domain?: string;
+        label?: string;
+        state?: "getting_ready" | "live" | "off" | "detached" | "frozen" | "suspended";
+        state_reason?: "owner" | "domain_off" | null;
+        frozen_reason?: string | null;
+        enabled?: boolean;
+        dns?: "pending" | "ready" | "none";
+        target?: {
+            protocol: "http" | "https";
+            port: number;
+        } | {
+            protocol: "exec";
+            path: string;
+        };
+        computer_id?: string | null;
+        project_id?: string | null;
+        move?: {
+            phase?: "preparing" | "switching" | "grace" | "closing" | "cancelled";
+            from_computer_id?: string | null;
+            to_computer_id?: string | null;
+            started_at?: string;
+            grace_until?: string | null;
+            can_cancel?: boolean;
+            reason?: "timed_out" | "computer_lost" | null;
+        } | null;
+        created_at?: string;
+        changed_at?: string;
+    };
 }
 export interface UpdateComputerProxyStateRequest {
     /** true or false switches the proxy on or off for this computer and overrides the project value. null removes the computer's own value, so the project value applies again (true when the project does not set it either). */

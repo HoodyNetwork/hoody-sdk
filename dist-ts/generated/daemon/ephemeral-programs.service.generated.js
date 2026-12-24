@@ -353,7 +353,7 @@ export class EphemeralProgramsServiceBase {
   - Not saved with permanent programs (temporary only); tracked separately with its result, so it survives a daemon restart
   - Never started automatically on reboot
   - Lifetime: an optional `ttl` bounds the whole execution from launch, across retries and restarts; `expires_at` is that deadline. When it passes the program is stopped and `last_run.error` reads `ttl expired` (within about 10 seconds after the deadline, so not exact).
-  - Results: once the program finishes (`exited` with no restart to follow, `fatal`, or stopped through the stop endpoint) its definition is withdrawn and its status, `last_run` and logs stay readable for 10 minutes; then status and logs answer 404. Log files are never deleted.
+  - Results: once the program finishes (`exited` with no restart to follow, `fatal`, or stopped through the stop endpoint) its definition is withdrawn and its status, `last_run` and logs stay readable for 10 minutes; then status and logs answer 404. Its log files stay on disk longer: the default ones are deleted once unused for the log retention (30 days unless configured otherwise), a file named with `stdout_logfile` or `stderr_logfile` is not.
   - Daemon restart: a program that finished while the daemon was down keeps its recorded exit code; one still running is stopped and its `last_run.error` reads `daemon restarted before the program finished`.
   - The returned `temporary_id` has the form `quick_<milliseconds>_<sequence>`; it is not a numeric program id. Every response after creation carries it, errors included.
   - `wait: true` returns when the command finishes (200, `status: "exited"` and `last_run`, whatever the exit code) or when a long-running program is running. A wait that times out does not cancel the launch. A start whose reply was lost answers 502 and is never retried.
@@ -661,14 +661,14 @@ export class EphemeralProgramsServiceBase {
     /**
      * Stop ephemeral program
      *
-     * Stops the program, records its result and withdraws its definition. The entry is KEPT: its status, `last_run` and logs stay readable for 10 minutes after it finished, and its log files are never deleted.
+     * Stops the program, records its result and withdraws its definition. The entry is KEPT: its status, `last_run` and logs stay readable for 10 minutes after it finished; stopping deletes no log file.
   
   **Actions performed:**
   1. Stop the program (a stop that is not confirmed is logged and does not end the request)
   2. Record the result with `status: "stopped"`: the run's own report when there is one, otherwise the process manager's record
   3. Withdraw the program's definition
   
-  **Result:** `cleaned_up: true` means the withdrawal was CONFIRMED: the program's definition is gone. `cleaned_up: false` means the result is recorded but the withdrawal is still owed; the entry remembers that, and the daemon retries it in the background and at its next start before the entry is ever dropped. Either way the answer is 200. Once the withdrawal is confirmed the program cannot start again; while it is still owed and the stop itself was not confirmed, the program may still be restarted under its `autorestart` policy until a retry completes the withdrawal.
+  **Result:** `cleaned_up: true` means the withdrawal was CONFIRMED: the program's definition is gone. `cleaned_up: false` means the result is recorded but the withdrawal is still owed; the entry remembers that, and the daemon retries it in the background and at its next start before the entry is ever dropped. There is one exception: when tmux was uninstalled, or the program's account deleted, while the program ran in tmux, its command may still be running and cannot be ended any more. The definition is then gone and nothing is retried. The stop that withdrew it answers `cleaned_up: false`; a later stop can answer `true`, which then says only that the definition is gone. Either way the answer is 200. Once the withdrawal is confirmed the program cannot start again; while it is still owed and the stop itself was not confirmed, the program may still be restarted under its `autorestart` policy until a retry completes the withdrawal.
   
   Stopping a program that already finished changes nothing about its result and answers 200 (completing a withdrawal that was still owed); an id that is unknown, or whose retention has ended, is a 404.
      */

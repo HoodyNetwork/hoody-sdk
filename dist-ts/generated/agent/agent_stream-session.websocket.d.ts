@@ -274,7 +274,7 @@ export interface UnknownServerMessage {
     turns?: number;
     /** Always cancelled: the dispatch never ran. */
     outcome?: 'completed' | 'failed' | 'cancelled' | 'answered' | 'yolo' | 'timeout' | 'done' | 'refused' | 'outcome_unknown';
-    /** The turn this stream is watching: on POST /api/v1/agent/sessions/{id}/prompt:stream, the turn the request dispatched (equal to X-Hoody-Turn-Id); on GET /api/v1/agent/sessions/{id}/stream, the turn dispatched through this API that was running when the stream attached. Omitted when no such turn is running, including a turn another client (the TUI) started on the same session; GET /api/v1/agent/sessions/{id}/state current_turn_id covers that case. It names the turn for POST /api/v1/agent/sessions/{id}/cancel turn_id and matches its agent_done turn_id. Later frames carry their own envelope turn_id. */
+    /** The turn this stream is watching: on POST /api/v1/agent/sessions/{id}/prompt:stream, the turn the request dispatched (equal to X-Hoody-Turn-Id); on GET /api/v1/agent/sessions/{id}/stream, the turn dispatched through this API that was running when the stream attached. Omitted when no such turn is running, including a turn another client started on the same session; GET /api/v1/agent/sessions/{id}/state current_turn_id covers that case. It names the turn for POST /api/v1/agent/sessions/{id}/cancel turn_id and matches its agent_done turn_id. Later frames carry their own envelope turn_id. */
     turn_id?: string;
     /** discarded_while_parked. */
     error_code?: string;
@@ -713,7 +713,7 @@ export interface UnknownServerMessage {
     category?: string;
     /** On a frame_tools session, a question the model's request_view parked: what it asks the Frame to make. The Frame answers it on /answer with its status JSON as answer. On a Bot's own session, a call to one of the Bot's tools (kind bot.dispatch, bot.message, bot.stop, bot.delegates, bot.answer_gate, bot.peek, bot.wait, bot.files or bot.send_file), answered by the Bot runtime. Omitted on every other question. */
     frame_request?: {
-        kind: 'view' | 'bot.dispatch' | 'bot.message' | 'bot.stop' | 'bot.delegates' | 'bot.answer_gate' | 'bot.peek' | 'bot.wait' | 'bot.files' | 'bot.send_file';
+        kind: 'view' | 'bot.dispatch' | 'bot.message' | 'bot.stop' | 'bot.delegates' | 'bot.answer_gate' | 'bot.peek' | 'bot.wait' | 'bot.files' | 'bot.send_file' | 'bot.look';
         request: string;
         id: string;
         tool_use_id?: string;

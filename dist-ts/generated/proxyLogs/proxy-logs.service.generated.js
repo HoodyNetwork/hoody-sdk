@@ -639,6 +639,7 @@ export class ProxyLogsServiceBase {
      * Async iterator helper for paginated operation list.
      * Advances option `offset` (offset); starts where the caller's arguments say.
      * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * The server may end one text search early; the walk then goes on by itself. A call with `beforeId` or `last` is one page: if its search ended before the page was full, the iterator throws after its rows, and the `...All` helper rejects without them.
      */
     async *listIterator(...args) {
         refuseRetiredOptions(args[0], 'proxyLogs.listIterator', [['containerId', 'computerId']]);
@@ -655,7 +656,12 @@ export class ProxyLogsServiceBase {
         // Parameters that make the call one page: the server refuses or ignores the moving value beside them.
         const singlePageSlots = [{ kind: 'options', index: 0, key: 'beforeId' }, { kind: 'options', index: 0, key: 'last' }];
         // Of those, the ones that send no moving value (the others still send the starting one).
-        const singlePageNoStartSlots = [];
+        const singlePageNoStartSlots = [{ kind: 'options', index: 0, key: 'beforeId' }];
+        // The server may end one text search early: the page then says where it goes on, and may be short or empty.
+        const searchDown = { kind: 'options', index: 0, key: 'beforeId' };
+        const searchUp = { kind: 'options', index: 0, key: 'afterId' };
+        const searchDrops = [{ kind: 'options', index: 0, key: 'offset' }, { kind: 'options', index: 0, key: 'last' }];
+        const searchSizes = [{ kind: 'options', index: 0, key: 'last' }, { kind: 'options', index: 0, key: 'limit' }];
         const defaultLimit = 200;
         const maxPages = 1000;
         const requestArgs = [...args];
@@ -712,7 +718,8 @@ export class ProxyLogsServiceBase {
         const onePage = singlePageSlots.some((slot) => readSlot(slot) !== undefined);
         const noMovingValue = singlePageNoStartSlots.some((slot) => readSlot(slot) !== undefined);
         if (limitSlot !== null && defaultLimit !== null && readSlot(limitSlot) === undefined) {
-            writeSlot(limitSlot, defaultLimit);
+            // The server caps the page a caller sized with another parameter by the limit too: the default never cuts it.
+            writeSlot(limitSlot, Math.max(defaultLimit, ...searchSizes.map((slot) => asCount(readSlot(slot)) ?? 0)));
         }
         const startPosition = position;
         const startCursor = cursor;
@@ -734,6 +741,10 @@ export class ProxyLogsServiceBase {
         let largestTotal;
         // Only a walk from the very first row can hold `total` to an exact count.
         const fromFirstRow = advanceMode === 'cursor' ? startCursor === undefined : advanceMode === 'page' ? startPosition <= 1 : startPosition === 0;
+        // Set once a search ended early: the row id the walk goes on from. It then goes by id, never by offset.
+        let goOn;
+        let lastId;
+        const searchesUp = readSlot(searchUp) !== undefined;
         for (let pageCount = 1;; pageCount += 1) {
             if (pageCount > maxPages) {
                 throw new Error(`listIterator: stopped after ${maxPages} pages without reaching the end of the collection (paginationType ${paginationType}); narrow the request or page manually.`);
@@ -748,7 +759,7 @@ export class ProxyLogsServiceBase {
                         : new Error('Paginator aborted before fetching next page.');
                 }
             }
-            if (advanceSlot !== null && !noMovingValue) {
+            if (advanceSlot !== null && !noMovingValue && goOn === undefined) {
                 writeSlot(advanceSlot, advanceMode === 'cursor' ? cursor : position);
             }
             const response = await this.list(...requestArgs);
@@ -767,6 +778,41 @@ export class ProxyLogsServiceBase {
                 throw new Error(`listIterator: the response holds ${pageItems.length} of ${total} items and the operation has no page, offset or cursor parameter to fetch the rest.`);
             }
             const totalCount = typeof total === 'number' && Number.isFinite(total) ? total : undefined;
+            const endedEarly = this.getPathValue(response, 'data.incomplete') === true;
+            const lastItem = pageItems[pageItems.length - 1];
+            if (typeof lastItem?.id === 'number' && Number.isSafeInteger(lastItem.id))
+                lastId = lastItem.id;
+            if (endedEarly || goOn !== undefined) {
+                const skipLost = endedEarly && goOn === undefined && startPosition > 0 && fetchedCount + pageItems.length === 0;
+                fetchedCount += pageItems.length;
+                for (const item of pageItems) {
+                    yield item;
+                }
+                const at = endedEarly ? this.getPathValue(response, 'data.continueId') : lastId;
+                if (onePage) {
+                    const asked = searchSizes.map((slot) => asCount(readSlot(slot))).find((size) => size !== undefined);
+                    if (asked !== undefined && pageItems.length >= asked)
+                        return;
+                    throw new Error(`listIterator: the server ended the search before this page was full, so older items may match too; read on with ${searchDown.key} ${String(at)}, without last.`);
+                }
+                // Past an early end a page's total counts the rows beyond the id it was asked for.
+                if (!endedEarly && (pageItems.length === 0 || (totalCount !== undefined && totalCount <= pageItems.length)))
+                    return;
+                if (skipLost) {
+                    throw new Error(`listIterator: the server ended the search before it had found the ${startPosition} items to skip; narrow the request, or read on with ${(searchesUp ? searchUp : searchDown).key} instead of ${advanceSlot.key}.`);
+                }
+                // An offset page may end its search before the rows already returned: never go back over those.
+                const further = typeof at !== 'number' || !Number.isSafeInteger(at) ? undefined
+                    : lastId === undefined ? at : searchesUp ? Math.max(at, lastId) : Math.min(at, lastId);
+                if (further === undefined || (goOn !== undefined && (searchesUp ? further <= goOn : further >= goOn))) {
+                    throw new Error('listIterator: the server ended the search early without saying where it goes on; stopping instead of returning a partial list.');
+                }
+                goOn = further;
+                for (const slot of searchDrops)
+                    writeSlot(slot, undefined);
+                writeSlot(searchesUp ? searchUp : searchDown, further);
+                continue;
+            }
             if (totalCount !== undefined)
                 largestTotal = largestTotal === undefined ? totalCount : Math.max(largestTotal, totalCount);
             if (pageItems.length === 0) {
@@ -884,6 +930,7 @@ export class ProxyLogsServiceBase {
      * Fetch every item across all pages for operation list, as one array.
      * Use listIterator to read page by page.
      * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * The server may end one text search early; the walk then goes on by itself. A call with `beforeId` or `last` is one page: if its search ended before the page was full, the iterator throws after its rows, and the `...All` helper rejects without them.
      */
     async listAll(...args) {
         refuseRetiredOptions(args[0], 'proxyLogs.listAll', [['containerId', 'computerId']]);
@@ -897,7 +944,7 @@ export class ProxyLogsServiceBase {
     /**
      * Get log statistics
      *
-     * Without a filter, the overall statistics of the logs. On the per-computer logs URL, any of the read filters below makes these the statistics of exactly the entries a `GET /_logs` with the same filters selects, so `total` equals that read's `total`. Stats have no paging: `afterId`, `beforeId`, `last`, `offset` and `limit` are refused. Add `bucketMs` (with `sinceMs`) to count them per time bucket as well. Every per-computer reply also carries `retention` and `features`, the list of read capabilities this server has.
+     * Without a filter, the overall statistics of the logs. On the per-computer logs URL, any of the read filters below makes these the statistics of exactly the entries a `GET /_logs` with the same filters selects, so `total` equals that read's `total`, unless either reply says `incomplete`. Stats have no paging: `afterId`, `beforeId`, `last`, `offset` and `limit` are refused. Add `bucketMs` (with `sinceMs`) to count them per time bucket as well. Every per-computer reply also carries `retention` and `features`, the list of read capabilities this server has.
      */
     async getStats(options, _templateVars) {
         const { serviceName, excludeService, traceId, level, path, status, minStatus, maxStatus, botUrl, kind, method, source, sinceMs, untilMs, bucketMs, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -1320,6 +1367,6 @@ export class ProxyLogsServiceBase {
         //
         // Cancel with requestOptions.signal; resume by passing the id of the last
         // frame you received as lastEventId.
-        return this.http.streamEvents('get', requestUrl, requestData, { documentedErrorCodes: { INVALID_QUERY_PARAMETER: 'Invalid query parameter' } });
+        return this.http.streamEvents('get', requestUrl, requestData, { documentedErrorCodes: { INVALID_QUERY_PARAMETER: 'Invalid query parameter', LOGS_SCOPE_UNAVAILABLE: 'Log cannot be read' } });
     }
 }

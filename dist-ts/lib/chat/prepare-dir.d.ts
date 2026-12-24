@@ -1,7 +1,7 @@
 /**
  * prepareChatsDir — idempotent bootstrap for ~/.hoody/chats/.
  *
- * Must be called before any atomic fs.open(path, 'wx', 0o600) write under
+ * Must be called before any writeNewFileFor (keep-owner.ts) write under
  * ~/.hoody/chats/. Creates the directory with 0o700 perms if missing.
  * No-op if the directory already exists.
  *

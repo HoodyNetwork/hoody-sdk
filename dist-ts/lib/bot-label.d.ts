@@ -10,14 +10,11 @@
  * is an allow-list, not "the first label is the label": a client sends a Bot key to the
  * URL's host, so a lookalike host is refused instead of trusted by its shape.
  *
- * Platform zones come from botZoneFor(), a first-match chain with no map literal: production
- * first, then a zone written relative to the platform it is given. A platform with no Bot
- * zone gives none.
+ * Platform zones come from botZoneFor(). A platform with no Bot zone gives none.
  *
- * The step rules below are the lookahead-free form of the label rule; the shared
- * label-vectors.json test fixture is the oracle.
+ * The step rules below are the lookahead-free form of the label rule.
  */
-/** The production Bot zone: production Bot URLs are `https://<label>.hoody.bot`. */
+/** The Hoody Bot zone: public Bot URLs are `https://<label>.hoody.bot`. */
 export declare const BOT_URL_ZONE = "hoody.bot";
 /** True when `label` is a valid public Bot label. */
 export declare function isValidBotLabel(label: unknown): label is string;
@@ -28,14 +25,9 @@ export declare function isValidBotLabel(label: unknown): label is string;
  * included), no trailing dot, at most 200 bytes.
  */
 export declare function isValidBotZone(zone: unknown): zone is string;
-/** The platform this build is made for. Unless it is the production platform, it gets its Bot zone
- *  written relative to its name. */
+/** The platform this build is made for. */
 export declare const BUILD_PLATFORM_DOMAIN = "hoody.com";
-/**
- * The Bot zone of a platform domain, or undefined when the platform has
- * none. Kept as a first-match chain, production first, with the second zone written
- * relative to the platform: never turn it into a map or a literal list.
- */
+/** The Bot zone of a platform domain, or undefined when it has none. */
 export declare function botZoneFor(platform: unknown): string | undefined;
 /**
  * The zones accepted without an explicit zone: `hoody.bot` plus the Bot zone of
@@ -58,7 +50,7 @@ export interface BotLabelOfUrlOptions {
      */
     platform?: string;
     /**
-     * One more Bot zone to accept (for example a test platform's). It adds to the list and
+     * One more Bot zone to accept (`bots.example.org`). It adds to the list and
      * never replaces it; a zone that fails the grammar makes every URL fail.
      */
     zone?: string;

@@ -1015,6 +1015,7 @@ export class HoodyClient {
         this.api = {
             abuseNotices: new api.AbuseNoticesService(apiHttp, 'api', this.realmId),
             activity: new api.ActivityService(apiHttp, 'api', this.realmId),
+            addresses: new api.AddressesService(apiHttp, 'api', this.realmId),
             ai: new api.AiService(apiHttp, 'api', this.realmId),
             auth: Object.assign(new api.AuthService(apiHttp, 'api', this.realmId), {
                 device: new api.AuthDeviceService(apiHttp, 'api', this.realmId),
@@ -1338,7 +1339,10 @@ export class HoodyClient {
                 auth: new agent.ProvidersAuthService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'], this.getKitUrlTemplatePattern('agent')),
                 oauth: new agent.ProvidersOauthService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'], this.getKitUrlTemplatePattern('agent')),
             }),
-            realms: new agent.RealmsService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'], this.getKitUrlTemplatePattern('agent')),
+            realms: Object.assign(new agent.RealmsService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'], this.getKitUrlTemplatePattern('agent')), {
+                secrets: new agent.RealmsSecretsService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'], this.getKitUrlTemplatePattern('agent')),
+                tokens: new agent.RealmsTokensService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'], this.getKitUrlTemplatePattern('agent')),
+            }),
             scripts: Object.assign(new agent.ScriptsService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'], this.getKitUrlTemplatePattern('agent')), {
                 templates: new agent.ScriptsTemplatesService(kitHttp('agent'), 'agent', this.urlTemplates?.['agent'], this.getKitUrlTemplatePattern('agent')),
             }),

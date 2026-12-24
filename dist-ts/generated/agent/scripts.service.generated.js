@@ -487,4 +487,110 @@ export class ScriptsServiceBase {
         requestData.bodyAsData = true;
         return this.http.post(requestUrl, requestData);
     }
+    /**
+     * Move or rename a managed script.
+     *
+     * Moves the script at path on the computer computer_id to to_path, only if its revision is still if_revision, then moves the agent's record of the script there too, so that it stays managed: a minted token is not revoked and is recorded at to_path, and a public address of the old path is removed, with none made for the new one. The answer's record says how that second step ended. With moved, the agent repeats a removal of the old address that was not confirmed at once. kept_at_old_path means the file moved but its record did not, for example because the address could not be removed: the script at to_path is not managed, its token and old address stay recorded at path, and deleting a script at path can revoke that token and so end the moved script's access. The same request with the same Idempotency-Key tries that step again. It works only while nothing is at path, to_path still holds the script at if_revision, nothing has changed either record since and every realm can be read, and while the agent remembers the key (up to 24 hours, and not after it restarts). The script answers at the URL of its new path, and its schedule runs from there. to_path is never overwritten: an occupied one is 409 script_exists, one held by a managed script or an address is 409 path_reserved. The revision is checked just before the move, not in one step with it, so a write in that moment is moved too; a changed revision is 409 kit_refused with kit_code REVISION_MISMATCH and the current revision, as for the delete. A computer that reports no revisions is 409 guard_unavailable. When another realm manages the script at path it is 409 managed_elsewhere and nothing is sent. When ownership of either path cannot be read, or the script's record cannot be reserved for the move, it is 503 ownership_unknown and nothing is sent. An agent login limited to some realms cannot move scripts here: it cannot see whether another realm holds either path. For a realm it serves it gets 403 realm_not_allowed with details.reason realm_limited_login, and a retry does not help; sign the agent in with an all-realms login. When the cause is the agent's own Hoody login it is 409 not_logged_in or hoody_auth_expired. When the computer's scripts or its public addresses cannot be read it is 503 kit_unavailable. After any of these this request has moved nothing; an earlier one that the agent forgot in a restart may have. A result that is unknown is 503 outcome_unknown: send the same request with the same Idempotency-Key to settle it, before you put or delete anything at path. A retry never moves the file again; it answers with replayed true once nothing is at path and to_path holds the script at if_revision, and 503 outcome_unknown until then. After a restart of the agent the same request is a new one, which is refused when nothing is at path. The proof is by content: an identical script that someone else put at to_path counts as moved. If the script turns out to be still at path, send the move with a new key; that can be 409 path_reserved until the agent has released both paths, which can take most of an hour. Realm: X-Hoody-Realm (or ?realm=) selects the realm: "global" (not tied to a realm) or a 24-hex realm id. Omitted, the agent's current realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm acts only in that realm: any other value is 400 realm_scope_unsupported. A computer header is 400 realm_scope_unsupported.
+     */
+    async moveInstance(data, options, _templateVars) {
+        const { idempotencyKey, cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        // Retired option names are refused by name, never dropped.
+        refuseRetiredOptions(options, 'agent.scripts.moveInstance', [['IdempotencyKey', 'idempotencyKey'], ['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
+        this._refuseTemplateVarsIn(options, 'options', 'agent.scripts.moveInstance');
+        // Validate required parameter: data
+        if (data === undefined || data === null) {
+            throw new ValidationError('data is required', 'data');
+        }
+        // Runtime constraint validation for idempotencyKey
+        if (idempotencyKey !== undefined && idempotencyKey !== null) {
+        }
+        // Runtime constraint validation for cwd
+        if (cwd !== undefined && cwd !== null) {
+        }
+        // Runtime constraint validation for configDir
+        if (configDir !== undefined && configDir !== null) {
+        }
+        // Runtime constraint validation for agentRealm
+        if (agentRealm !== undefined && agentRealm !== null) {
+        }
+        const requestData = {};
+        requestData.body = data;
+        // A string is a JSON value here ('123' is the string "123"): the client encodes it once
+        // when the request goes out as JSON, and sends it verbatim under a text or raw type.
+        if (typeof data === 'string')
+            requestData.jsonStringBody = true;
+        // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
+        // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
+        // the query or the body, picks the host.
+        let requestUrl = this.buildTemplateUrl(`/api/v1/agent/script-instances/move`, _templateVars || {}, requestData.query, undefined, requestData.body);
+        // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+        requestData.headers = requestData.headers || {};
+        if (idempotencyKey !== undefined && idempotencyKey !== null) {
+            requestData.headers['Idempotency-Key'] = String(idempotencyKey);
+        }
+        if (cwd !== undefined) {
+            requestData.headers['X-Hoody-Cwd'] = String(cwd);
+        }
+        if (configDir !== undefined) {
+            requestData.headers['X-Hoody-Config-Dir'] = String(configDir);
+        }
+        if (agentRealm !== undefined) {
+            requestData.headers['X-Hoody-Realm'] = String(agentRealm);
+        }
+        // The server deduplicates on this header: a request that sends a key is retry-safe.
+        requestData.declaredIdempotencyKeyHeader = 'Idempotency-Key';
+        // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+        this._mergeCallHeaders(requestData, __callHeaders);
+        // One key per call, the same on every retry of it (the client fills one in when the caller
+        // sets none): the server answers a repeat with the first result, so this request may be
+        // retried like an idempotent one.
+        requestData.idempotencyKeyHeader = 'Idempotency-Key';
+        if (signal) {
+            requestData.signal = signal;
+        }
+        if (timeoutMs !== undefined) {
+            requestData.timeoutMs = timeoutMs;
+        }
+        if (retries !== undefined) {
+            requestData.retries = retries;
+        }
+        if (retryDelayMs !== undefined) {
+            requestData.retryDelayMs = retryDelayMs;
+        }
+        if (retryOnStatuses !== undefined) {
+            requestData.retryOnStatuses = retryOnStatuses;
+        }
+        if (middlewareContext !== undefined) {
+            requestData.middlewareContext = middlewareContext;
+        }
+        if (authRetry !== undefined) {
+            requestData.authRetry = authRetry;
+        }
+        if (cache !== undefined) {
+            requestData.cache = cache;
+        }
+        if (rawResponse !== undefined) {
+            requestData.rawResponse = rawResponse;
+        }
+        if (responseType !== undefined) {
+            requestData.responseType = responseType;
+        }
+        // A caller may make any call final (never sent again once it may have arrived); an
+        // x-non-idempotent operation is final whatever the caller passes.
+        if (responseIsFinal === true) {
+            requestData.responseIsFinal = true;
+        }
+        if (keyedInProgressWait !== undefined) {
+            requestData.keyedInProgressWait = keyedInProgressWait;
+        }
+        if (redactBodyKeys !== undefined) {
+            requestData.redactBodyKeys = redactBodyKeys;
+        }
+        if (maxResponseBytes !== undefined) {
+            requestData.maxResponseBytes = maxResponseBytes;
+        }
+        // Another party's body: `data` is that body, never unwrapped as an envelope.
+        requestData.bodyAsData = true;
+        return this.http.post(requestUrl, requestData);
+    }
 }

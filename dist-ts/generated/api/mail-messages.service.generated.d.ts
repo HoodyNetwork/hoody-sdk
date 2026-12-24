@@ -304,7 +304,7 @@ export declare abstract class MailMessagesServiceBase {
     /**
      * Reply to a message
      *
-     * Reply to a message
+     * The whole request (the JSON body with every field, counted in bytes as sent) may be up to 1 MiB (1048576 bytes); a larger one is refused with 413 PAYLOAD_TOO_LARGE and nothing is sent. A long text in a non-Latin script or with many escaped characters reaches that before 1,000,000 characters. A longer text can go as an attachment.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     reply(id: string, mid: string, data: ApiMailMessagesReplyRequest, options?: {
@@ -329,7 +329,7 @@ export declare abstract class MailMessagesServiceBase {
     /**
      * Forward a message once (original attached)
      *
-     * Forward a message once (original attached)
+     * The whole request (the JSON body with every field, counted in bytes as sent) may be up to 1 MiB (1048576 bytes); a larger one is refused with 413 PAYLOAD_TOO_LARGE and nothing is sent. A long text in a non-Latin script or with many escaped characters reaches that before 1,000,000 characters. The forwarded original does not count.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     forward(id: string, mid: string, data: ApiMailMessagesForwardRequest, options?: {

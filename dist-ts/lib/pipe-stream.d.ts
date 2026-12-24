@@ -129,7 +129,7 @@ export type PipeReceiveOptions = {
 export type PipeReceiveResult = {
     /** Streamed bytes from the sender. Pipe wherever you like. */
     body: ReadableStream<Uint8Array>;
-    /** Forwarded headers (Content-Type, Content-Length, Content-Disposition, X-Piping, X-Hoody-Pipe). */
+    /** Forwarded headers (Content-Type, Content-Disposition, X-Piping, X-Hoody-Pipe). Normally no Content-Length: getStatus() has the size as `totalBytes`. */
     headers: Headers;
     /** HTTP status code. */
     status: number;

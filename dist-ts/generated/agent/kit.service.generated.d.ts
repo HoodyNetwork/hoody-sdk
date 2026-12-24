@@ -7,7 +7,7 @@
  * To add custom methods, extend this class in KitService.
  */
 import { HttpClient } from '../http-client.js';
-import type { ApiResponse, AgentKitGetHealthResponse, AgentKitGetVersionResponse } from '../types.js';
+import type { ApiResponse, AgentKitGetHealthResponse, AgentKitCheckPortLinkRequest, AgentKitCheckPortLinkResponse, AgentKitRestartRequest, AgentKitRestartResponse, AgentKitGetVersionResponse } from '../types.js';
 export declare abstract class KitServiceBase {
     private defaultUrlTemplateVariables?;
     protected readonly http: HttpClient;
@@ -105,6 +105,37 @@ export declare abstract class KitServiceBase {
         maxResponseBytes?: number;
     }): Promise<AgentKitGetHealthResponse>;
     /**
+     * Check one port of this agent&#x27;s computer through its Hoody link.
+     *
+     * Checks one port of the computer this agent runs on through its Hoody link, the way the Hub does before it offers to open a link a delegate gave. The agent sends a readiness probe to its own link and then, when the proxy says the port can be checked, one GET: anonymous (no cookies, no credentials), from this computer, at most 10 seconds. The proxy decides on its own whether to let the check in, so a browser may be let in where the check is not, or refused where it passed. A check is a real request: it can start a program registered for that port, and where the owner set a proxy hook that matches it, run that hook. It is its own GET from this computer, separate from the person's Open: opening the link later sends the person's own request again. It creates no alias, changes no access rule, keeps no record and only ever checks this computer. A link whose query carries a credential is never checked or repeated. An exact link checked in the last 30 seconds is answered from that check, with that check's own at, and a check of it still running is waited for; nothing is sent again. After changing or restarting the program, wait out those 30 seconds, then check again. The 30 seconds live in the agent's memory only. realm (query, required, exactly once): "global" or the 24-hex realm id of this computer; the X-Hoody-Realm header is refused. The answer is 200 for every check that ran or was skipped (outcome and reason say which); a refusal is never a 200.
+     */
+    checkPortLink(data: AgentKitCheckPortLinkRequest, options: {
+        realm: string;
+        cwd?: string;
+        configDir?: string;
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }): Promise<AgentKitCheckPortLinkResponse>;
+    /**
      * Prometheus metrics.
      *
      * Prometheus exposition of the hoody_agent_* series: hoody_agent_build_info (gauge, always 1, label service), hoody_agent_start_time_seconds, hoody_agent_uptime_seconds, hoody_agent_http_requests_total (every request served), hoody_agent_http_errors_total (responses with status 500 or above), hoody_agent_http_rate_limited_total (429 rate_limited), hoody_agent_http_stream_rejected_total (stream attaches refused with 503), hoody_agent_http_cors_preflight_total, hoody_agent_http_client_ip_denied_total (requests refused with 403 `forbidden`), hoody_agent_active_streams, hoody_agent_jobs_inflight, hoody_agent_jobs_total, hoody_agent_process_pid, hoody_agent_github_account_failures_total (labels kind and source) and hoody_agent_github_account_observations_total (label kind). The HTTP counters carry no labels.
@@ -133,9 +164,37 @@ export declare abstract class KitServiceBase {
         maxResponseBytes?: number;
     }): Promise<ApiResponse<string>>;
     /**
+     * Restart the agent.
+     *
+     * Shuts the agent down and starts it again with the same settings. It answers 202 before the shutdown begins; the restart is done when GET /api/v1/agent/version answers with another start_id. start_id (required) is the one that operation answers now: when the agent has started again since, 409 start_changed and nothing is restarted, so repeating a request whose answer was lost never restarts the agent twice. While the agent works (a turn, a background task, shell or workflow run, a Bot's work, a waiter still waiting, a completion or schedule suggestion, a script or secrets being written), 409 agent_busy and nothing is restarted, unless force is true. Any other request being answered does not hold a restart back. Any work in progress when the shutdown begins is interrupted, work that started after the check included. Open streams end; saved sessions can be opened again. When work cannot be stopped in time the agent exits instead of starting itself again, and comes back only if the computer is set up to restart it. Process-wide: every scope header is 400 realm_scope_unsupported.
+     */
+    restart(data: AgentKitRestartRequest, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }, requestOptions?: {
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }): Promise<AgentKitRestartResponse>;
+    /**
      * Agent API version and capabilities.
      *
-     * Returns the HTTP API contract version (api_version), the build version, the session protocol version, the gateway's realm pin (pinned_realm), and the capability list: one row per feature a client may depend on, each with supported (this build knows it) and available (its route/event is mounted here). Answered by the gateway alone (no daemon call); Cache-Control: no-store so a proxy never serves a stale capability list across a deploy. The answer describes the running gateway, so it takes no scope: any scope header (realm, working directory, config directory or computer) returns 400 realm_scope_unsupported.
+     * Returns the HTTP API contract version (api_version), the build version, the session protocol version, the gateway's realm pin (pinned_realm), the id of the running start of the agent (start_id), and the capability list: one row per feature a client may depend on, each with supported (this build knows it) and available (its route/event is mounted here). Cache-Control: no-store so a proxy never serves a stale capability list across a deploy. The answer describes the running gateway, so it takes no scope: any scope header (realm, working directory, config directory or computer) returns 400 realm_scope_unsupported.
      */
     getVersion(_templateVars?: {
         projectId?: string;

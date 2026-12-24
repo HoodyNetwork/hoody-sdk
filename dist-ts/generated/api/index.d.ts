@@ -30,6 +30,7 @@ export { ProxyAliasesService } from './proxy-aliases.service.js';
 export { ProxyAliasesCustomDomainsService } from './proxy-aliases-custom-domains.service.js';
 export { BotUrlsService } from './bot-urls.service.js';
 export { BotUrlsKeysService } from './bot-urls-keys.service.js';
+export { AddressesService } from './addresses.service.js';
 export { BotPeersService } from './bot-peers.service.js';
 export { SupportTicketsService } from './support-tickets.service.js';
 export { SupportService } from './support.service.js';

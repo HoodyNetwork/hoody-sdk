@@ -361,7 +361,7 @@ export class DropsServiceBase {
     /**
      * Upload a raw file slice into a drop
      *
-     * Appends the raw request body to the staged file at `path` starting at byte `offset`. The body is NOT JSON: it is the raw slice bytes, at most `max_slice` bytes as returned by drop-begin. `offset` MUST equal the file's current staged size, else the request returns 409 with the current size in the JSON error body so the client can resume. Missing or wrong `token`, an unknown drop, or a sealed drop return 409. Byte/count caps return 413.
+     * Appends the raw request body to the staged file at `path` starting at byte `offset`. The body is NOT JSON: it is the raw slice bytes, at most `max_slice` bytes as returned by drop-begin. `offset` MUST equal the file's current staged size, else the request returns 409 with the current size in the JSON error body so the client can resume. Missing or wrong `token`, an unknown drop, or a sealed drop return 409. Byte/count caps return 413; when a file or the drop would grow past its size cap, what was staged of that file is removed. When all staged files together reach the server's global cap, committed drops at least 5 minutes old are removed to make room, oldest first; if that is not enough the upload is 413.
      * @param options.contentType - Content-Type of the request body (the bytes sent). It takes one value, 'application/octet-stream', which is also the default.
      */
     async writeChunk(data, options, _templateVars) {
@@ -505,7 +505,7 @@ export class DropsServiceBase {
     /**
      * Finalize a drop and inject the OSC frame
      *
-     * Verifies the JSON manifest DRAFT (`items`) against the staged bytes (existence, size, and sha256 `h` when present; zero-size items are created; `d:1` entries are empty directories), writes the canonical `manifest.json`, SEALS the drop, and injects ONE OSC 8472 frame into the terminal's PTY input carrying the base64url staging root and the manifest sha256. PTY sessions only (else 409). A duplicate commit of an already-sealed drop with a valid token re-injects the same frame and returns 200 (idempotent retry rescue).
+     * Verifies the JSON manifest DRAFT (`items`) against the staged bytes (existence, size, and sha256 `h` when present; zero-size items are created; `d:1` entries are empty directories), writes the canonical `manifest.json`, SEALS the drop, and injects ONE OSC 8472 frame into the terminal's PTY input carrying the base64url staging root and the manifest sha256. With `h` on large files the answer comes once they have been read; a file changed meanwhile is a 409, and a client that disconnects before the answer commits nothing. PTY sessions only (else 409). A duplicate commit of an already-sealed drop with a valid token re-injects the same frame and returns 200 (idempotent retry rescue).
      */
     async finalize(data, options, _templateVars) {
         const { drop, token, terminal_id, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};

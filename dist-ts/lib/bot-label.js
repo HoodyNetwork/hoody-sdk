@@ -10,15 +10,12 @@
  * is an allow-list, not "the first label is the label": a client sends a Bot key to the
  * URL's host, so a lookalike host is refused instead of trusted by its shape.
  *
- * Platform zones come from botZoneFor(), a first-match chain with no map literal: production
- * first, then a zone written relative to the platform it is given. A platform with no Bot
- * zone gives none.
+ * Platform zones come from botZoneFor(). A platform with no Bot zone gives none.
  *
- * The step rules below are the lookahead-free form of the label rule; the shared
- * label-vectors.json test fixture is the oracle.
+ * The step rules below are the lookahead-free form of the label rule.
  */
 import { DEFAULT_PLATFORM_DOMAIN } from './domain-utils.js';
-/** The production Bot zone: production Bot URLs are `https://<label>.hoody.bot`. */
+/** The Hoody Bot zone: public Bot URLs are `https://<label>.hoody.bot`. */
 export const BOT_URL_ZONE = 'hoody.bot';
 const LOWER_A = 0x61;
 const LOWER_Z = 0x7a;
@@ -68,14 +65,9 @@ export function isValidBotZone(zone) {
     const last = parts[parts.length - 1];
     return /[a-z]/.test(last) && !/^0x[0-9a-f]*$/.test(last);
 }
-/** The platform this build is made for. Unless it is the production platform, it gets its Bot zone
- *  written relative to its name. */
+/** The platform this build is made for. */
 export const BUILD_PLATFORM_DOMAIN = 'hoody.com';
-/**
- * The Bot zone of a platform domain, or undefined when the platform has
- * none. Kept as a first-match chain, production first, with the second zone written
- * relative to the platform: never turn it into a map or a literal list.
- */
+/** The Bot zone of a platform domain, or undefined when it has none. */
 export function botZoneFor(platform) {
     if (platform === 'hoody.com')
         return BOT_URL_ZONE;

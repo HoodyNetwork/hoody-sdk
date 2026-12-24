@@ -9,9 +9,10 @@
  * Stale files older than 24 hours are pruned on any cache access.
  */
 import { createHash } from 'node:crypto';
-import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, lstatSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { makeFolderFor } from './keep-owner.js';
 // ─── Constants ───────────────────────────────────────────────────────────────
 const CACHE_VERSION = 1;
 const DEFAULT_TTL_MS = 5 * 60 * 1000; // 5 minutes
@@ -26,7 +27,7 @@ function getCacheDir() {
  */
 function ensureCacheDir() {
     const dir = getCacheDir();
-    mkdirSync(dir, { recursive: true, mode: 0o700 });
+    makeFolderFor(dir);
     // lstat, not stat: a symlinked cache directory would send the chmod and the write somewhere else.
     const st = lstatSync(dir);
     if (!st.isDirectory())

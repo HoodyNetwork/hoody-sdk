@@ -45,6 +45,10 @@ export const SECRET_PATTERNS = Object.freeze([
     // Lambda execution roles). Structurally identical suffix to AKIA; different prefix.
     /ASIA[A-Z0-9]{16}/,
     /xox[bpras]-[a-zA-Z0-9\-]{20,}/,
+    // A whole private key, from its heading to its END line. One without that line is not found: a pattern for it can
+    // take the name in `PASSWORD=x` behind the key for a part of it, and the pass over the words then misses the value.
+    // The last word (` KEY-----`) stays for the same reason: in `-----END PRIVATE KEY-----PASSWORD=x` the name is part of it.
+    /-----BEGIN (?:[A-Z0-9]{1,12} ){0,3}PRIVATE KEY(?: BLOCK)?-----(?=(?:(?!-----(?:BEGIN|END) )[\s\S]){0,2000}?[A-Za-z0-9+\/]{16})(?:(?!-----BEGIN )[\s\S]){0,20000}?-----END (?:[A-Z0-9]{1,12} ){0,3}PRIVATE(?= KEY(?: BLOCK)?-----)/,
     // Bot URL key secret (BOT_KEY_VALUE_RE): group 1, the 12-character prefix
     // that `key_prefix` shows, stays in front of the placeholder.
     /(hbk_[A-Za-z0-9]{8})[A-Za-z0-9]{35}/,

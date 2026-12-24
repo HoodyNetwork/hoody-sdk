@@ -135,13 +135,8 @@ export declare abstract class CommandsServiceBase {
      *
      * Retrieve the current or final results of a command execution. Can be called while command is running or after completion. On a terminal-N service URL the command must belong to terminal N (the request's terminal_id is set from the hostname label): a command of another terminal is answered 404 COMMAND_NOT_FOUND, the same as an id that does not exist. The terminal-0 hostname reaches the commands of ephemeral sessions (the ones started with ephemeral=true) and no others, so a command started there is read and aborted there. A direct request without a terminal_id reaches any command.
      */
-    get(command_id: string, _templateVars?: {
-        projectId?: string;
-        computerId?: string;
-        serviceIndex?: string | number;
-        serverName?: string;
-        server?: string;
-    }, requestOptions?: {
+    get(command_id: string, options?: {
+        include_output?: boolean;
         signal?: AbortSignal;
         timeoutMs?: number;
         retries?: number;
@@ -157,11 +152,17 @@ export declare abstract class CommandsServiceBase {
         keyedInProgressWait?: boolean;
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
     }): Promise<TerminalCommandsGetResponse>;
     /**
      * Get terminal command history
      *
-     * Retrieve the API command results the terminal session still keeps, oldest first. Older results are removed as new ones are added, so the list is not every command ever run in the session. Each entry reports the status and exit status the same way as GET /api/v1/terminal/result/{command_id}: status is queued, running, completed, timed_out or cancelled, exit_code is null until it is known, and completion and started say how the command ended and whether it began.
+     * Retrieve the API command results the terminal session still keeps, oldest first. Older results are removed as new ones are added and when finished results hold too much output together, so the list is not every command ever run in the session. Each entry reports the status and exit status the same way as GET /api/v1/terminal/result/{command_id}: status is queued, running, completed, timed_out or cancelled, exit_code is null until it is known, and completion and started say how the command ended and whether it began.
      */
     list(terminal_id: string, _templateVars?: {
         projectId?: string;

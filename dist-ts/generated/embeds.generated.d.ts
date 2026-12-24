@@ -1297,6 +1297,10 @@ export declare const EMBEDS_CATALOG: {
                     readonly class: "excluded";
                     readonly reasonCode: "not-supported";
                 };
+                readonly allowedOrigins: {
+                    readonly class: "excluded";
+                    readonly reasonCode: "mutating";
+                };
                 readonly display: {
                     readonly class: "forced";
                     readonly reasonCode: "forced";
@@ -2203,7 +2207,7 @@ export declare const EMBEDS_CATALOG: {
                     readonly type: "boolean";
                     readonly class: "typed";
                     readonly enum: readonly [false];
-                    readonly publicDescription: "Set false to turn print forwarding off.";
+                    readonly publicDescription: "Accepted, has no effect.";
                 };
                 readonly file_transfer: {
                     readonly wire: "file_transfer";

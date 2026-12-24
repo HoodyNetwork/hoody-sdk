@@ -7,7 +7,7 @@
  * To add custom methods, extend this class in SettingsService.
  */
 import { HttpClient } from '../http-client.js';
-import type { AgentSettingsGetResponse, AgentSettingsUpdateRequest, AgentSettingsUpdateResponse, AgentSettingsGetInstructionsResponse, AgentSettingsSetInstructionsRequest, AgentSettingsSetInstructionsResponse, AgentSettingsListFeaturesResponse, AgentSettingsUpdateFeaturesRequest, AgentSettingsUpdateFeaturesResponse, AgentSettingsGetSpendCapsResponse, AgentSettingsSetSpendCapsRequest, AgentSettingsSetSpendCapsResponse, AgentSettingsGetWhereAgentsWorkResponse } from '../types.js';
+import type { AgentSettingsGetResponse, AgentSettingsUpdateRequest, AgentSettingsUpdateResponse, AgentSettingsGetInstructionsResponse, AgentSettingsSetInstructionsRequest, AgentSettingsSetInstructionsResponse, AgentSettingsGetDefaultAgentResponse, AgentSettingsSetDefaultAgentRequest, AgentSettingsSetDefaultAgentResponse, AgentSettingsListFeaturesResponse, AgentSettingsUpdateFeaturesRequest, AgentSettingsUpdateFeaturesResponse, AgentSettingsDisableHooksAgentSelfTrustRequest, AgentSettingsDisableHooksAgentSelfTrustResponse, AgentSettingsGetMemoryResponse, AgentSettingsUpdateMemoryRequest, AgentSettingsUpdateMemoryResponse, AgentSettingsGetSpeechResponse, AgentSettingsUpdateSpeechRequest, AgentSettingsUpdateSpeechResponse, AgentSettingsGetSpendCapsResponse, AgentSettingsSetSpendCapsRequest, AgentSettingsSetSpendCapsResponse, AgentSettingsGetToolAliasesResponse, AgentSettingsSetToolAliasesRequest, AgentSettingsSetToolAliasesResponse, AgentSettingsGetToolsResponse, AgentSettingsUpdateToolsRequest, AgentSettingsUpdateToolsResponse, AgentSettingsGetWhereAgentsWorkResponse } from '../types.js';
 export declare abstract class SettingsServiceBase {
     private defaultUrlTemplateVariables?;
     protected readonly http: HttpClient;
@@ -109,7 +109,7 @@ export declare abstract class SettingsServiceBase {
     /**
      * Patch settings.
      *
-     * Applies a SHALLOW top-level merge into the home settings.json (a nil value deletes a key): a top-level key you send replaces that whole key. Process-wide config (global/no-realm): settings have no realm dimension, so a per-request realm header returns 400 realm_scope_unsupported. SECURITY: security-load-bearing keys (deny_list, deny_urls, features, allowed_directories, hooks, disableAllHooks, mcp_servers, tools, rules, rules_timeout_ms, shipped_hooks, exec_trust, audio, hoody, hoody_skills_source) cannot be modified over HTTP and return 403 settings_key_protected: change features with PATCH /api/v1/agent/settings/features and MCP servers with the /api/v1/agent/mcp routes, and edit settings.json at the host to change a guardrail. A non-null top-level "model" is rejected 400: nothing consumes it (pin a model on the chat agent via PATCH /api/v1/agent/agents/{name}/model, or switch a live session via PATCH /api/v1/agent/sessions/{id}/model); {"model":null} still deletes a previously-persisted value. "session_title_model" (a provider/model string) picks the model that names chats; absent or "" uses each chat's own model (turn naming off with the session_titles feature, PATCH /api/v1/agent/settings/features). Returns {status, settings}: settings is the resulting home object.
+     * Applies a SHALLOW top-level merge into the home settings.json (a nil value deletes a key): a top-level key you send replaces that whole key. Process-wide config (global/no-realm): settings have no realm dimension, so a per-request realm header returns 400 realm_scope_unsupported. SECURITY: security-load-bearing keys (deny_list, deny_urls, features, allowed_directories, hooks, disableAllHooks, mcp_servers, tools, rules, rules_timeout_ms, shipped_hooks, exec_trust, audio, hoody, hoody_skills_source) cannot be modified over HTTP and return 403 settings_key_protected: change features with PATCH /api/v1/agent/settings/features, the default speech models with PATCH /api/v1/agent/settings/speech, the search programs and the review panel with PATCH /api/v1/agent/settings/tools and MCP servers with the /api/v1/agent/mcp routes, and edit settings.json at the host to change a guardrail. A non-null top-level "model" is rejected 400: nothing consumes it (pin a model on the chat agent via PATCH /api/v1/agent/agents/{name}/model, or switch a live session via PATCH /api/v1/agent/sessions/{id}/model); {"model":null} still deletes a previously-persisted value. "session_title_model" (a provider/model string) picks the model that names chats; absent or "" uses each chat's own model (turn naming off with the session_titles feature, PATCH /api/v1/agent/settings/features). "memory_model", "embeddings_model" and "memory" here are the Global realm's: set another realm's with PATCH /api/v1/agent/settings/memory. Returns {status, settings}: settings is the resulting home object.
      */
     update(data: AgentSettingsUpdateRequest, _templateVars?: {
         projectId?: string;
@@ -193,9 +193,67 @@ export declare abstract class SettingsServiceBase {
         server?: string;
     }): Promise<AgentSettingsSetInstructionsResponse>;
     /**
+     * Get a realm&#x27;s default chat agent.
+     *
+     * Reads the chat agent a new session of the realm starts on when its create names none. The settings of the folder a session works in may still name another agent for that folder. 500 store_failed when the realm's settings file cannot be read or parsed. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     */
+    getDefaultAgent(options?: {
+        agentRealm?: "global" | (string & {});
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }): Promise<AgentSettingsGetDefaultAgentResponse>;
+    /**
+     * Set a realm&#x27;s default chat agent.
+     *
+     * Sets the chat agent new sessions of the realm start on when their create names none, when it is still expected_agent (from GET /api/v1/agent/settings/default-agent); otherwise 409 default_agent_changed with details.current_agent and nothing is written. The agent's own realm can change between the read and the write, so name the realm the read answered. The agent must exist in the realm (422 unknown_chat_agent), and an agent that runs only in sessions started for it (a Bot's, for example) is 400 bad_request. Sessions already open keep their agent, and the settings of the folder a session works in may still name another. 500 store_failed when the realm's settings file cannot be read, parsed or written; a damaged file is left as it is. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     */
+    setDefaultAgent(data: AgentSettingsSetDefaultAgentRequest, options?: {
+        agentRealm?: "global" | (string & {});
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }): Promise<AgentSettingsSetDefaultAgentResponse>;
+    /**
      * List the agent features.
      *
-     * Lists the agent features this agent shows: read_agents_md and read_claude_md (load a folder's AGENTS.md / CLAUDE.md into the chat), account_rotation (switch to another signed-in account of a provider when one hits its limit), session_titles (give a chat without a title a person chose a short title made by a model after its first finished exchange; the model is the settings key session_title_model, else the chat's own model, or Hoody's helper model for a Claude Code session; a fusion chat gets a title only when session_title_model is set, and daemon-managed and Bot sessions get none) and hooks_agent_self_trust (shown, never changed here). Values come from the agent's home settings; a folder's own settings may still set a feature for chats in that folder. 500 store_failed when the settings file cannot be read or parsed: the values are then unknown. Process-wide: every scope header is 400 realm_scope_unsupported.
+     * Lists the agent features this agent shows: read_agents_md and read_claude_md (load a folder's AGENTS.md / CLAUDE.md into the chat), account_rotation (switch to another signed-in account of a provider when one hits its limit), session_titles (give a chat without a title a person chose a short title made by a model after its first finished exchange; the model is the settings key session_title_model, else the chat's own model, or Hoody's helper model for a Claude Code session; a fusion chat gets a title only when session_title_model is set, and daemon-managed and Bot sessions get none) and hooks_agent_self_trust (shown here; it can be turned off over HTTP by its own route and never on). Values come from the agent's home settings; a folder's own settings may still set a feature for chats in that folder. 500 store_failed when the settings file cannot be read or parsed: the values are then unknown. Process-wide: every scope header is 400 realm_scope_unsupported.
      */
     listFeatures(_templateVars?: {
         projectId?: string;
@@ -248,6 +306,148 @@ export declare abstract class SettingsServiceBase {
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
     }): Promise<AgentSettingsUpdateFeaturesResponse>;
+    /**
+     * Turn agent hook self-trust off.
+     *
+     * Turns hooks_agent_self_trust off in the agent's home settings, so an agent no longer acknowledges a hook change after a person confirmed it: the change waits for a person's own review. Off only: any value but false (true, null, a string, a number, an object) is 403 settings_key_protected and nothing is written. Hooks acknowledged earlier stay acknowledged. 500 store_failed when the settings file cannot be read, parsed or written; a damaged file is left as it is. Answers the features after the write. Process-wide: every scope header is 400 realm_scope_unsupported.
+     */
+    disableHooksAgentSelfTrust(data: AgentSettingsDisableHooksAgentSelfTrustRequest, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }, requestOptions?: {
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }): Promise<AgentSettingsDisableHooksAgentSelfTrustResponse>;
+    /**
+     * Get a realm&#x27;s memory models and context budget.
+     *
+     * Reads the models a realm's memory uses and how much of a prompt memories may take. A realm other than Global has its own values and never takes them from the home settings PATCH /api/v1/agent/settings writes. 500 store_failed when the settings file cannot be read or parsed: the values are then unknown. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     */
+    getMemory(options?: {
+        agentRealm?: "global" | (string & {});
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }): Promise<AgentSettingsGetMemoryResponse>;
+    /**
+     * Change a realm&#x27;s memory models and context budget.
+     *
+     * Changes the settings the body names, in one write, when they still have expected_revision (from GET /api/v1/agent/settings/memory in the same realm); otherwise 409 revision_conflict with details.current_revision and nothing is written. One left out keeps its value and null removes it. Setting a model sends memory text to its provider: excerpts of tool input and output and summaries to memory_model, memory texts and searches to embeddings_model, with secrets removed. Sessions already open follow a change of a model within about a minute, a removed one included; a new budget_tokens applies when a project's memories are next gathered for its prompts, normally after the next turn there. A model must name a provider the agent has (422 model_unavailable); its key, and whether the provider serves the model, are not checked here. When the realm's settings.local.json sets a named setting to another value the change is 409 memory_settings_overridden (details.fields) and nothing is written. 500 store_failed when the settings file cannot be read, parsed or written; a damaged file is left as it is. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     */
+    updateMemory(data: AgentSettingsUpdateMemoryRequest, options?: {
+        agentRealm?: "global" | (string & {});
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }): Promise<AgentSettingsUpdateMemoryResponse>;
+    /**
+     * Get the default speech models.
+     *
+     * Reads the speech models used when neither a call nor its Bot names one, and whether the Hoody AI voices fill in for a model that is not set. 500 store_failed when the settings file cannot be read or parsed: the values are then unknown. Process-wide: every scope header is 400 realm_scope_unsupported.
+     */
+    getSpeech(_templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }, requestOptions?: {
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }): Promise<AgentSettingsGetSpeechResponse>;
+    /**
+     * Change the default speech models.
+     *
+     * Changes the settings the body names, in one write; one left out keeps its value and null removes it. A change applies to the next speech call. A model must be in the catalogue with the capability, as for a Bot's own speech settings (422 model_unavailable); its key is not checked here. Any other name, the daily speech limits included, is 403 settings_key_protected and nothing is written. 500 store_failed when the settings file cannot be read, parsed or written; a damaged file is left as it is. Process-wide: every scope header is 400 realm_scope_unsupported.
+     */
+    updateSpeech(data?: AgentSettingsUpdateSpeechRequest, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }, requestOptions?: {
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }): Promise<AgentSettingsUpdateSpeechResponse>;
     /**
      * Read the spend caps.
      *
@@ -304,6 +504,120 @@ export declare abstract class SettingsServiceBase {
         redactBodyKeys?: string[];
         maxResponseBytes?: number;
     }): Promise<AgentSettingsSetSpendCapsResponse>;
+    /**
+     * Get whether Claude Code sessions are offered Claude&#x27;s tool names.
+     *
+     * Reads the switch in a realm's settings. Claude Code sessions always have Hoody's tools under Hoody's names; when this is on they are also offered under Claude's own names (Read, Edit, Bash, Grep, …), with fewer options. A tool runs under the same permissions by either name. The settings of the folder a session works in can also turn it on for that folder. 500 store_failed when the settings file cannot be read or parsed: the values are then unknown. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     */
+    getToolAliases(options?: {
+        agentRealm?: "global" | (string & {});
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }): Promise<AgentSettingsGetToolAliasesResponse>;
+    /**
+     * Turn Claude&#x27;s tool names on or off for Claude Code sessions.
+     *
+     * Sets the switch in a realm's settings. Claude Code sessions always have Hoody's tools under Hoody's names; when this is on they are also offered under Claude's own names (Read, Edit, Bash, Grep, …), with fewer options. A tool runs under the same permissions by either name. The settings of the folder a session works in can also turn it on for that folder. A session started after the change has it from its start; one already running accepts the names from its next tool call, and is offered them when it next lists its tools. 500 store_failed when the settings file cannot be read, parsed or written; a damaged file is left as it is. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     */
+    setToolAliases(data: AgentSettingsSetToolAliasesRequest, options?: {
+        agentRealm?: "global" | (string & {});
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }): Promise<AgentSettingsSetToolAliasesResponse>;
+    /**
+     * Get the search programs and the review panel switch.
+     *
+     * Reads which programs the search tools run on the agent's own computer and whether agents have the review panel, as set and as the running agent uses them. 500 store_failed when the settings file cannot be read or parsed: the values are then unknown. Process-wide: every scope header is 400 realm_scope_unsupported.
+     */
+    getTools(_templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }, requestOptions?: {
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }): Promise<AgentSettingsGetToolsResponse>;
+    /**
+     * Change the search programs and the review panel switch.
+     *
+     * Changes the settings the body names, in one write; one left out keeps its value and null removes it. The agent reads them when it starts, so a change applies to every session after the next restart (POST /api/v1/agent/restart); restart_required says whether one is needed. rg and fd must be installed where the agent runs, or the default is used. What agents may search or read is the same with every program. Any other name is 403 settings_key_protected and nothing is written. 500 store_failed when the settings file cannot be read, parsed or written; a damaged file is left as it is. Process-wide: every scope header is 400 realm_scope_unsupported.
+     */
+    updateTools(data?: AgentSettingsUpdateToolsRequest, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }, requestOptions?: {
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }): Promise<AgentSettingsUpdateToolsResponse>;
     /**
      * Read where agents may work.
      *

@@ -103,7 +103,7 @@ export declare abstract class MailServiceBase {
     /**
      * Send a message
      *
-     * Send a message
+     * The whole request (the JSON body with every field, counted in bytes as sent) may be up to 1 MiB (1048576 bytes); a larger one is refused with 413 PAYLOAD_TOO_LARGE and nothing is sent. A long text in a non-Latin script or with many escaped characters reaches that before 1,000,000 characters. A longer text can go as an attachment.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     send(id: string, data: ApiMailSendRequest, options?: {

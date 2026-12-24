@@ -10,10 +10,10 @@
  * again for this user. The marker is a UX gate, NOT a privacy guarantee
  * — privacy is enforced by `--private` / `HOODY_CHAT_PRIVATE=1` / `/private`.
  */
-import { open } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import chalk from 'chalk';
+import { writeNewFileFor } from '../keep-owner.js';
 import { hoodyHomeDir, platformEnvHint } from './home-dir.js';
 import { prepareChatsDir } from './prepare-dir.js';
 function markerPath() {
@@ -27,8 +27,7 @@ export function hasSeenBanner() {
 async function writeMarker() {
     await prepareChatsDir();
     try {
-        const fh = await open(markerPath(), 'wx', 0o600);
-        await fh.close();
+        writeNewFileFor(markerPath(), markerPath(), '');
     }
     catch (e) {
         // EEXIST is fine (concurrent creation); anything else is best-effort.

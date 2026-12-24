@@ -562,8 +562,9 @@ export class CommandsServiceBase {
      *
      * Retrieve the current or final results of a command execution. Can be called while command is running or after completion. On a terminal-N service URL the command must belong to terminal N (the request's terminal_id is set from the hostname label): a command of another terminal is answered 404 COMMAND_NOT_FOUND, the same as an id that does not exist. The terminal-0 hostname reaches the commands of ephemeral sessions (the ones started with ephemeral=true) and no others, so a command started there is read and aborted there. A direct request without a terminal_id reaches any command.
      */
-    async get(command_id, _templateVars, requestOptions) {
-        this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'terminal.commands.get');
+    async get(command_id, options, _templateVars) {
+        const { include_output, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        this._refuseTemplateVarsIn(options, 'options', 'terminal.commands.get');
         // Validate required parameter: command_id
         if (command_id === undefined || command_id === null) {
             throw new ValidationError('command_id is required', 'command_id');
@@ -578,7 +579,15 @@ export class CommandsServiceBase {
                 throw new ValidationError('command_id must match pattern: ^[0-9]{1,5}$', 'command_id');
             }
         }
+        // Runtime constraint validation for include_output
+        if (include_output !== undefined && include_output !== null) {
+        }
         const requestData = {};
+        // Build query params, filtering out undefined values (allows proxy auto-population)
+        requestData.query = {};
+        if (include_output !== undefined) {
+            requestData.query['include_output'] = include_output;
+        }
         // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
         // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
         // the query or the body, picks the host.
@@ -601,48 +610,50 @@ export class CommandsServiceBase {
             return encodeURIComponent(v);
         });
         // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
-        this._mergeCallHeaders(requestData, requestOptions?.headers);
-        if (requestOptions?.signal) {
-            requestData.signal = requestOptions.signal;
+        this._mergeCallHeaders(requestData, __callHeaders);
+        if (signal) {
+            requestData.signal = signal;
         }
-        if (requestOptions?.timeoutMs !== undefined) {
-            requestData.timeoutMs = requestOptions.timeoutMs;
+        if (timeoutMs !== undefined) {
+            requestData.timeoutMs = timeoutMs;
         }
-        if (requestOptions?.retries !== undefined) {
-            requestData.retries = requestOptions.retries;
+        if (retries !== undefined) {
+            requestData.retries = retries;
         }
-        if (requestOptions?.retryDelayMs !== undefined) {
-            requestData.retryDelayMs = requestOptions.retryDelayMs;
+        if (retryDelayMs !== undefined) {
+            requestData.retryDelayMs = retryDelayMs;
         }
-        if (requestOptions?.retryOnStatuses !== undefined) {
-            requestData.retryOnStatuses = requestOptions.retryOnStatuses;
+        if (retryOnStatuses !== undefined) {
+            requestData.retryOnStatuses = retryOnStatuses;
         }
-        if (requestOptions?.middlewareContext !== undefined) {
-            requestData.middlewareContext = requestOptions.middlewareContext;
+        if (middlewareContext !== undefined) {
+            requestData.middlewareContext = middlewareContext;
         }
-        if (requestOptions?.authRetry !== undefined) {
-            requestData.authRetry = requestOptions.authRetry;
+        if (authRetry !== undefined) {
+            requestData.authRetry = authRetry;
         }
-        if (requestOptions?.cache !== undefined) {
-            requestData.cache = requestOptions.cache;
+        if (cache !== undefined) {
+            requestData.cache = cache;
         }
-        if (requestOptions?.rawResponse !== undefined) {
-            requestData.rawResponse = requestOptions.rawResponse;
+        if (rawResponse !== undefined) {
+            requestData.rawResponse = rawResponse;
         }
-        if (requestOptions?.responseType !== undefined) {
-            requestData.responseType = requestOptions.responseType;
+        if (responseType !== undefined) {
+            requestData.responseType = responseType;
         }
-        if (requestOptions?.responseIsFinal === true) {
+        // A caller may make any call final (never sent again once it may have arrived); an
+        // x-non-idempotent operation is final whatever the caller passes.
+        if (responseIsFinal === true) {
             requestData.responseIsFinal = true;
         }
-        if (requestOptions?.keyedInProgressWait !== undefined) {
-            requestData.keyedInProgressWait = requestOptions.keyedInProgressWait;
+        if (keyedInProgressWait !== undefined) {
+            requestData.keyedInProgressWait = keyedInProgressWait;
         }
-        if (requestOptions?.redactBodyKeys !== undefined) {
-            requestData.redactBodyKeys = requestOptions.redactBodyKeys;
+        if (redactBodyKeys !== undefined) {
+            requestData.redactBodyKeys = redactBodyKeys;
         }
-        if (requestOptions?.maxResponseBytes !== undefined) {
-            requestData.maxResponseBytes = requestOptions.maxResponseBytes;
+        if (maxResponseBytes !== undefined) {
+            requestData.maxResponseBytes = maxResponseBytes;
         }
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
@@ -651,7 +662,7 @@ export class CommandsServiceBase {
     /**
      * Get terminal command history
      *
-     * Retrieve the API command results the terminal session still keeps, oldest first. Older results are removed as new ones are added, so the list is not every command ever run in the session. Each entry reports the status and exit status the same way as GET /api/v1/terminal/result/{command_id}: status is queued, running, completed, timed_out or cancelled, exit_code is null until it is known, and completion and started say how the command ended and whether it began.
+     * Retrieve the API command results the terminal session still keeps, oldest first. Older results are removed as new ones are added and when finished results hold too much output together, so the list is not every command ever run in the session. Each entry reports the status and exit status the same way as GET /api/v1/terminal/result/{command_id}: status is queued, running, completed, timed_out or cancelled, exit_code is null until it is known, and completion and started say how the command ended and whether it began.
      */
     async list(terminal_id, _templateVars, requestOptions) {
         this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'terminal.commands.list');

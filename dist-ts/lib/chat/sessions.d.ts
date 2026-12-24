@@ -12,8 +12,8 @@
  * mutable state → concurrent REPLs can't race (each process writes a
  * distinct file).
  *
- * All writes go through prepareChatsDir + fs.open(path, 'wx', 0o600)
- * atomic-create-with-mode. Body content and title-line are redacted
+ * All writes go through prepareChatsDir + writeNewFileFor (keep-owner.ts:
+ * created new, 0600, with its owner). Body content and title-line are redacted
  * (chat-redact.SECRET_PATTERNS) before hitting disk — in-memory API
  * history keeps raw text so the LLM still sees what the user typed.
  *

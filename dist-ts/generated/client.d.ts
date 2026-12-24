@@ -253,6 +253,7 @@ export declare class HoodyClient {
     readonly api: {
         abuseNotices: api.AbuseNoticesService;
         activity: api.ActivityService;
+        addresses: api.AddressesService;
         ai: api.AiService;
         auth: api.AuthService & {
             device: api.AuthDeviceService;
@@ -576,7 +577,10 @@ export declare class HoodyClient {
             auth: agent.ProvidersAuthService;
             oauth: agent.ProvidersOauthService;
         };
-        realms: agent.RealmsService;
+        realms: agent.RealmsService & {
+            secrets: agent.RealmsSecretsService;
+            tokens: agent.RealmsTokensService;
+        };
         scripts: agent.ScriptsService & {
             templates: agent.ScriptsTemplatesService;
         };

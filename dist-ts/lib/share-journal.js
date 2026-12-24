@@ -16,6 +16,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { makeRecordsFolder } from './keep-owner.js';
 /** The directory holding share journals and lock files: `<home>/.hoody/sdk/shares`. */
 export function sharesDir(home = homedir()) {
     return join(home, '.hoody', 'sdk', 'shares');
@@ -34,7 +35,7 @@ export function journalPath(dir, id, runToken) {
 }
 /** Create `dir` (and missing ancestors) with mode 0700. An existing directory keeps the mode it has. */
 export async function ensureSharesDir(dir) {
-    await fs.mkdir(dir, { recursive: true, mode: 0o700 });
+    makeRecordsFolder(dir);
 }
 /** Write `journal` atomically: a 0600 temp file, fsync, rename, then fsync the directory. */
 export async function writeJournal(dir, journal) {

@@ -150,7 +150,7 @@ export declare abstract class DocumentServiceBase {
     /**
      * Merge document content
      *
-     * Merges content into an existing document. Top-level keys replace the stored ones; `blocks` (a map by block id, or a list of blocks with ids) merges by block id: a sent block replaces the stored block with that id, all other blocks are kept. Removing blocks takes a PUT.
+     * Merges content into the document; a page or record nobody has written yet counts as an empty one and gets its document. Top-level keys replace the stored ones; `blocks` (a map by block id, or a list of blocks with ids) merges by block id: a sent block replaces the stored block with that id, all other blocks are kept. Removing blocks takes a PUT.
      */
     update(notebookId: string, nodeId: string, data: NotesDocumentUpdateRequest, options?: {
         ifMatch?: string;
@@ -239,7 +239,7 @@ export declare abstract class DocumentServiceBase {
     /**
      * Get document content
      *
-     * Retrieves document content for a node. Supports block filtering via blockIds and line range queries.
+     * Retrieves document content for a node. A page or record nobody has written yet answers an empty document (no blocks, no ETag); reading it stores nothing. Supports block filtering via blockIds and line range queries.
      */
     protected __getDocument200Text(notebookId: string, nodeId: string, options?: {
         blockIds?: string;
@@ -273,7 +273,7 @@ export declare abstract class DocumentServiceBase {
     /**
      * Get document content
      *
-     * Retrieves document content for a node. Supports block filtering via blockIds and line range queries.
+     * Retrieves document content for a node. A page or record nobody has written yet answers an empty document (no blocks, no ETag); reading it stores nothing. Supports block filtering via blockIds and line range queries.
      */
     protected __getDocument200Json(notebookId: string, nodeId: string, options?: {
         blockIds?: string;

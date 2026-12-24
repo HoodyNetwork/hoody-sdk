@@ -11,6 +11,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
+import { makeFolderFor, moveIntoPlace, writeNewFileFor } from '../keep-owner.js';
 export const CACHE_FILENAME = 'update-check.json';
 export const DEFAULT_TTL_SECONDS = 300;
 export const TMP_CLEANUP_MAX_AGE_MS = 10 * 60 * 1000; // 10 min
@@ -112,14 +113,15 @@ export async function writeCache(data, customPath) {
     const filePath = customPath ?? cachePath();
     const dir = path.dirname(filePath);
     try {
-        fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+        makeFolderFor(dir);
     }
     catch {
         return; // cannot create directory; abandon silently
     }
     const tmp = `${filePath}.tmp.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2, 8)}`;
+    let folderId;
     try {
-        fs.writeFileSync(tmp, JSON.stringify(data, null, 2), { mode: 0o600 });
+        folderId = writeNewFileFor(tmp, filePath, JSON.stringify(data, null, 2));
     }
     catch {
         return;
@@ -127,7 +129,7 @@ export async function writeCache(data, customPath) {
     let lastErr = null;
     for (let attempt = 0; attempt < 3; attempt++) {
         try {
-            fs.renameSync(tmp, filePath);
+            moveIntoPlace(tmp, filePath, folderId);
             return;
         }
         catch (e) {

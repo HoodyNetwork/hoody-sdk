@@ -1,5 +1,5 @@
 /**
- * Hoody SDK v1.0.7
+ * Hoody SDK v1.0.8
  * Browser Build (IIFE) - Complete Mono-File
  * Includes: SDK + Socket.IO Client
  *
@@ -2495,6 +2495,7 @@ var HoodySDK = (() => {
   __export(api_exports, {
     AbuseNoticesService: () => AbuseNoticesService,
     ActivityService: () => ActivityService,
+    AddressesService: () => AddressesService,
     AiService: () => AiService,
     AuthDeviceService: () => AuthDeviceService,
     AuthEmailService: () => AuthEmailService,
@@ -10063,7 +10064,7 @@ var HoodySDK = (() => {
     /**
      * Grant project access
      *
-     * Grant another user access to your project with a specific permission level: "read" (view only), "edit" (modify resources), or "delete" (destroy project). You must own the project or have at least "edit" permission, and you cannot grant a level above your own. Send it on the base API host with credentials that are not limited to realms; an auth token also needs `projects.members.invite`, plus `projects.members.change_roles` for a level above "read". Name the user by exactly one of user_id or username; the access applies at once, with no invite to accept. A username that names no account you can grant answers 404 "User not found".
+     * Grant another user access to your project with a specific permission level: "read" (view only), "edit" (modify resources), or "delete" (destroy project). You must own the project or have at least "edit" permission, and you cannot grant a level above your own. Send it on the base API host with credentials that are not limited to realms; an auth token also needs `projects.members.invite`, plus `projects.members.change_roles` for a level above "read". Name the user by exactly one of user_id or username; the access applies at once, with no invite to accept. A username that names no account you can grant answers 404 "User not found". When someone other than the owner grants the access, the owner gets a notification that names who added whom.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async add(id, data, options) {
@@ -10155,7 +10156,7 @@ var HoodySDK = (() => {
     /**
      * Update project permission
      *
-     * Change a user's permission level for a project. For example, upgrade from "read" to "edit" or downgrade from "edit" to "read". You must own the project or have at least "edit" permission; you cannot change a member above your level or set a level above your own. Send it on the base API host with credentials that are not limited to realms; an auth token also needs `projects.members.change_roles`.
+     * Change a user's permission level for a project. For example, upgrade from "read" to "edit" or downgrade from "edit" to "read". You must own the project or have at least "edit" permission; you cannot change a member above your level or set a level above your own. Send it on the base API host with credentials that are not limited to realms; an auth token also needs `projects.members.change_roles`. When someone other than the owner raises a level, the owner gets a notification.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async update(id, permissionId, data, options) {
@@ -11582,7 +11583,7 @@ var HoodySDK = (() => {
     /**
      * Delete a computer
      *
-     * Delete a computer. When this call answers, the computer's service URLs (files, terminal, `http-<port>` and the rest) already answer `404` with error code `MAPPING_NOT_FOUND`, unless the computer's server could not be reached or did not confirm in time; then they stop answering a little later. A `GET` of the computer can answer `404` before its URLs do, usually by under a second, and longer when its server is slow or cannot be reached. The computer and its data are then removed from its server. Your default computer cannot be deleted while it is live: 403 `COMPUTER_IS_DEFAULT` (make another computer your default first with POST /api/v1/computers/{id}/make-default); an expired default can be deleted. Your free server must keep one working computer: deleting the last running, stopped or paused computer on it answers 409 `LAST_COMPUTER_ON_FREE_SERVER` (computers still being created, failed or expired do not count). A quarantined computer answers 403, one being set up 409 `computer_finalizing`.
+     * Delete a computer. When this call answers, the computer's service URLs (files, terminal, `http-<port>` and the rest) already answer `404` with error code `MAPPING_NOT_FOUND`, unless the computer's server could not be reached or did not confirm in time; then they stop answering a little later. A `GET` of the computer can answer `404` before its URLs do, usually by under a second, and longer when its server is slow or cannot be reached. The computer and its data are then removed from its server. Your default computer cannot be deleted while it is live: 403 `COMPUTER_IS_DEFAULT` (make another computer your default first with POST /api/v1/computers/{id}/make-default); an expired default can be deleted. Your free server must keep one working computer: deleting the last running, stopped or paused computer on it answers 409 `LAST_COMPUTER_ON_FREE_SERVER` (computers still being created, failed or expired do not count). While a copy from this computer is still being made, it cannot be deleted: 409 `COMPUTER_OPERATION_IN_PROGRESS` with a `Retry-After` header; try again once the copy is finished, or delete the copy first. A copy that has not finished after two hours no longer prevents it. A quarantined computer answers 403, one being set up 409 `computer_finalizing`.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async delete(id, options) {
@@ -11992,11 +11993,17 @@ var HoodySDK = (() => {
       return items;
     }
     /**
-     * Copy a computer
-     *
-     * Creates a copy of an existing computer. The copy operation runs asynchronously and the new computer will start automatically upon successful completion. If the copy fails, the new computer's status becomes `failed` (it cannot be started); delete it and retry the copy.
-     * @param options._realm - Realm host-scope override (subdomain routing only)
-     */
+       * Copy a computer
+       *
+       * Creates a copy of an existing computer. The copy operation runs asynchronously and the new computer will start automatically upon successful completion. If the copy fails, the new computer's status becomes `failed` (it cannot be started); delete it and retry the copy.
+    
+    The copy takes over the access rules (proxy permissions) that protect the source computer, and its links do not work before those rules are in force. A protected copy can therefore start one to two minutes later. `proxy_permissions_copy` in the answer says what was taken over. Send `copy_proxy_permissions: false` for a copy without them.
+       *
+       * By default this call waits up to 2 min for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
+       *
+       * If the client stops waiting (a timeout, or an aborted `signal`), the work still runs to its end on the server: check its outcome there rather than calling again.
+       * @param options._realm - Realm host-scope override (subdomain routing only)
+       */
     async copy(id, data, options) {
       const { _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       if (id === void 0 || id === null) {
@@ -12079,6 +12086,9 @@ var HoodySDK = (() => {
       }
       if (maxResponseBytes !== void 0) {
         requestData.maxResponseBytes = maxResponseBytes;
+      }
+      if (requestData.timeoutMs === void 0) {
+        requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 12e4);
       }
       return this.http.post(requestUrl, requestData);
     }
@@ -12365,7 +12375,7 @@ var HoodySDK = (() => {
     /**
      * List the computers that can be your default
      *
-     * Lists every computer you own and can see, in all your projects, and says for each whether it can become your default computer (`eligible`) and, if not, why (`reason`: the same code `POST /api/v1/computers/{id}/make-default` would answer). `delete_blocked` says what a delete of that computer would still be refused for, leaving out the default refusal itself: `LAST_COMPUTER_ON_FREE_SERVER` (409), `SUBSERVER_DORMANT` (409), `COMPUTER_SERVER_MISSING` (409), `COMPUTER_QUARANTINED` (the delete answers 403) or `COMPUTER_FINALIZING` (the delete answers 409 `computer_finalizing`). `current_default` is your First project's default (`valid: false` when it no longer works, for example expired; null when there is none, and also when you cannot see it), and `switch_blocked` is set when no switch is possible right now. Order: your First project first, then your free server, extra free servers, paid subservers and rented servers, running computers first, then the oldest. Not cached. Only from a sign-in session on the base host.
+     * Lists every computer you own and can see, in all your projects, and says for each whether it can become your default computer (`eligible`) and, if not, why (`reason`: the same code `POST /api/v1/computers/{id}/make-default` would answer). `delete_blocked` says what a delete of that computer would still be refused for, leaving out the default refusal itself: `LAST_COMPUTER_ON_FREE_SERVER` (409), `SUBSERVER_DORMANT` (409), `COMPUTER_SERVER_MISSING` (409), `COMPUTER_QUARANTINED` (the delete answers 403) or `COMPUTER_FINALIZING` (the delete answers 409 `computer_finalizing`). An operation that is still running, such as a copy from that computer, is not reported there; the delete then answers 409 `COMPUTER_OPERATION_IN_PROGRESS`. `current_default` is your First project's default (`valid: false` when it no longer works, for example expired; null when there is none, and also when you cannot see it), and `switch_blocked` is set when no switch is possible right now. Order: your First project first, then your free server, extra free servers, paid subservers and rented servers, running computers first, then the oldest. Not cached. Only from a sign-in session on the base host.
      */
     async listDefaultCandidates(options) {
       const { signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -14621,7 +14631,7 @@ var HoodySDK = (() => {
     /**
      * Stop computer network proxy/blocking
      *
-     * Stop the network proxy or blocking service for a computer. The configuration is kept, and starting the network again reuses it. One network change (configure, start, stop or remove) per computer is accepted every 10 seconds by default; an earlier one gets 429 with Retry-After.
+     * Stop the network proxy or blocking service for a computer. The configuration is kept, and starting the network again reuses it. While it is stopped, the computer connects directly to the internet with the server's address, not through the proxy, and a stopped block lets traffic out again. One network change (configure, start, stop or remove) per computer is accepted every 10 seconds by default; an earlier one gets 429 with Retry-After.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async stop(id, options) {
@@ -15263,7 +15273,7 @@ var HoodySDK = (() => {
     /**
      * Restore computer from snapshot
      *
-     * Restore a computer from a snapshot. Send `request_id` to make a retry safe (from the same account: a repeat gets the first answer, and never starts a second restore while one for it may still be running). Send `expected_created_at` (the snapshot's `created_at` from the list) to make sure the snapshot restored is the one you chose and not a newer one with the same name. A restore the server confirmed is recorded on the computer as `last_restored_snapshot` and `last_restored_at` (computer reads and this answer); a copy made from a snapshot never changes them, so they tell your restore apart from another use of the snapshot.
+     * Restore a computer from a snapshot. Send `request_id` to make a retry safe (from the same account: a repeat gets the first answer, and never starts a second restore while one for it may still be running). Send `expected_created_at` (the snapshot's `created_at` from the list) to make sure the snapshot restored is the one you chose and not a newer one with the same name. A restore the server confirmed is recorded on the computer as `last_restored_snapshot` and `last_restored_at` (computer reads and this answer); a copy made from a snapshot never changes them, so they tell your restore apart from another use of the snapshot. While the computer gives a storage share, or one is still being switched off, a restore is refused with 409 COMPUTER_SHARES_FOLDERS: it replaces the whole disk, so what the other computers write to the folder would be lost. The answer names the two ways on: open the snapshot as a new computer, or switch the shares off, take a new snapshot, restore, and switch them on again.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async restore(id, name, options) {
@@ -18111,7 +18121,7 @@ var HoodySDK = (() => {
     /**
      * Delete computer proxy permissions
      *
-     * Remove all proxy access control configuration from a computer. Afterwards the project policy applies to the computer if the project has one; otherwise access is open after propagation. A successful call saves the change. Publication can remain pending or fail. propagation.state "applied" means publication completed; it does not confirm proxy enforcement. Changes may take several seconds or longer to affect requests, with no guaranteed maximum delay.
+     * Remove all proxy access control configuration from a computer. Afterwards the project policy applies to the computer if the project has one; otherwise access is open after propagation. If the project has a policy that restricts access but is not in force on the computer's server (also for a moment after a change of it), the computer's links are switched off instead of opening to everyone: `data` then has `default: deny` and `enable_proxy: false`, and `message` says so and whether repeating the call helps: after a recent change of the project policy it goes through once that policy has reached the server, usually within seconds; stop repeating after a minute. A successful call saves the change. Publication can remain pending or fail. propagation.state "applied" means publication completed; it does not confirm proxy enforcement. Changes may take several seconds or longer to affect requests, with no guaranteed maximum delay.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async deletePermissions(id, options) {
@@ -18202,6 +18212,92 @@ var HoodySDK = (() => {
         requestData.maxResponseBytes = maxResponseBytes;
       }
       return this.http.delete(requestUrl, requestData);
+    }
+    /**
+     * Get the proxy permissions that apply to a computer
+     *
+     * The access rules that apply to this computer: its own document and its project's, put together as the proxy does. For reading only, and without anything secret: no login, key, token or hook. Of the project's groups the address ranges are not told (range_hidden is true), nor the names (name is null) unless the computer's own document uses the same name or it is one of site-<port>-login and site-open-<number>, because its rules also cover other computers. A sign-in limited to a realm can read it, although it cannot read the project's own document. A computer without any rules answers default allow and no groups. To change the rules, use the computer's own document (GET and PUT /computers/{id}/proxy/permissions) with etag as If-Match.
+     * @param options._realm - Realm host-scope override (subdomain routing only)
+     */
+    async getEffectivePermissions(id, options) {
+      const { _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      if (id === void 0 || id === null) {
+        throw new ValidationError("id is required", "id");
+      }
+      if (typeof id !== "string" && (typeof id !== "number" || !Number.isFinite(id))) {
+        throw new ValidationError("api.computers.proxy.getEffectivePermissions(id): expected string, got " + (id === null ? "null" : Array.isArray(id) ? "array" : typeof id === "number" ? "number " + id : typeof id), "id");
+      }
+      if (id !== void 0 && id !== null) {
+        if (typeof id === "string" && !new RegExp("^[0-9a-f]{24}$").test(id)) {
+          throw new ValidationError("id must match pattern: ^[0-9a-f]{24}$", "id");
+        }
+      }
+      let requestUrl = this.buildRealmUrl(`/api/v1/computers/{id}/proxy/permissions/effective`, _realm, {
+        optional: true,
+        baseDomain: "api.hoody.com",
+        subdomainPattern: "{realm}.api.hoody.com",
+        parameterName: "realm_id"
+      });
+      requestUrl = requestUrl.replace("{id}", () => {
+        const v = String(id);
+        let d = v;
+        try {
+          d = decodeURIComponent(v);
+        } catch {
+        }
+        if (v === "") {
+          throw new ValidationError("id must not be empty", "id");
+        }
+        if (v === "." || v === ".." || d === "." || d === "..") {
+          throw new ValidationError('id must not be a "." or ".." path segment', "id");
+        }
+        return encodeURIComponent(v);
+      });
+      const requestData = {};
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      return this.http.get(requestUrl, requestData);
     }
     /**
      * Update computer default proxy permission policy
@@ -23008,7 +23104,7 @@ var HoodySDK = (() => {
     /**
      * List available AI models (Hoody catalog)
      *
-     * Returns the current catalog of available AI models. Pricing is returned as Hoody prices.
+     * Returns the current catalog of available AI models with their list prices. A paid call is billed in AI credit at the price of the provider that serves it, which can be higher or lower than the list price; a fallback model is billed at its own price. Moving wallet funds into AI credit can carry a transfer fee, taken once at that transfer and never per call.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async listModels(options) {
@@ -27255,6 +27351,1195 @@ var HoodySDK = (() => {
     // Add custom properties here
   };
 
+  // generated/api/addresses.service.generated.ts
+  var AddressesServiceBase = class {
+    constructor(http, namespace, defaultRealmId) {
+      __publicField(this, "http");
+      __publicField(this, "_kitNamespace");
+      __publicField(this, "defaultRealmId");
+      /**
+       * The public method (`agent.gates.approve`) a facade is running a protected backing method for,
+       * set only while that method's synchronous checks run: its refusals name what the caller called,
+       * never the `__` method behind it.
+       */
+      __publicField(this, "_facadeLabel");
+      this._kitNamespace = namespace;
+      this.http = namespace ? this._wrapHttpClient(http, namespace) : http;
+      this.defaultRealmId = defaultRealmId;
+    }
+    /**
+     * Call a backing method for the public method `label`. An async method runs up to its first
+     * `await` before it returns, and every argument check comes before that, so the label is read by
+     * this call alone; it is put back before the promise is returned.
+     */
+    _asFacade(label, call) {
+      const previous = this._facadeLabel;
+      this._facadeLabel = label;
+      try {
+        return call();
+      } finally {
+        this._facadeLabel = previous;
+      }
+    }
+    /**
+     * Wrap HttpClient to auto-inject _kitNamespace into middlewareContext
+     */
+    _wrapHttpClient(http, ns) {
+      const dataIndexByMethod = {
+        get: 1,
+        post: 1,
+        put: 1,
+        patch: 1,
+        delete: 1,
+        head: 1,
+        options: 1,
+        mkcol: 1,
+        copy: 1,
+        move: 1,
+        lock: 1,
+        unlock: 1,
+        propfind: 1,
+        proppatch: 1,
+        checkauth: 1,
+        logout: 1,
+        prepareUpgrade: 1,
+        request: 2,
+        stream: 2,
+        streamEvents: 2
+      };
+      return new Proxy(http, {
+        get: (target, prop) => {
+          const val = target[prop];
+          if (typeof val === "function" && typeof prop === "string" && Object.prototype.hasOwnProperty.call(dataIndexByMethod, prop)) {
+            return (...args) => {
+              const dataIndex = dataIndexByMethod[prop];
+              const data = args[dataIndex] ? { ...args[dataIndex] } : {};
+              data.middlewareContext = { ...data.middlewareContext, _kitNamespace: ns };
+              args[dataIndex] = data;
+              return val.apply(target, args);
+            };
+          }
+          return typeof val === "function" ? val.bind(target) : val;
+        }
+      });
+    }
+    /**
+     * Build URL with realm support
+     * @param path - Base path
+     * @param realmId - Realm ID (per-operation override or SDK default)
+     * @param realmConfig - Effective realm routing configuration for this call
+     * @returns Full URL with realm subdomain if applicable
+     */
+    buildRealmUrl(path, realmId, realmConfig) {
+      const config = realmConfig || {
+        optional: true,
+        baseDomain: "api.hoody.com",
+        subdomainPattern: "{realm}.api.hoody.com",
+        parameterName: "realm_id"
+      };
+      const selector = realmId === null ? "all" : realmId === void 0 || realmId === "" ? this.defaultRealmId : String(realmId).trim().toLowerCase();
+      let realm;
+      if (selector === void 0 || selector === "" || selector === "all" || selector === "default" || selector === "*") {
+        realm = void 0;
+      } else if (/^[a-f0-9]{24}$/i.test(selector)) {
+        realm = selector.toLowerCase();
+      } else {
+        throw new ValidationError(
+          'Invalid realm id "' + selector + '": a realm id is 24 hexadecimal characters; use "all" to send the call without a realm.',
+          "_realm"
+        );
+      }
+      if (realm) {
+        const baseUrl = this.http.getBaseURL();
+        const canonicalBaseDomain = config.baseDomain;
+        const canonicalRealmHost = config.subdomainPattern.replace("{realm}", realm);
+        try {
+          const parsedBaseUrl = new URL(baseUrl);
+          const currentHost = parsedBaseUrl.hostname;
+          const basePath = parsedBaseUrl.pathname.replace(/\/$/, "");
+          const realmUrl = () => parsedBaseUrl.origin + basePath + (path === "" || path.startsWith("/") ? path : "/" + path);
+          if (currentHost === canonicalRealmHost) {
+            return realmUrl();
+          }
+          if (currentHost === canonicalBaseDomain) {
+            parsedBaseUrl.hostname = canonicalRealmHost;
+            return realmUrl();
+          }
+          const hostParts = currentHost.split(".");
+          const firstLabel = hostParts[0] || "";
+          const looksLikeRealmId = /^[a-f0-9]{24}$/i.test(firstLabel);
+          if (looksLikeRealmId && hostParts.length > 1) {
+            hostParts[0] = realm;
+            parsedBaseUrl.hostname = hostParts.join(".");
+          } else if (!currentHost.startsWith(`${realm}.`)) {
+            parsedBaseUrl.hostname = `${realm}.${currentHost}`;
+          }
+          return realmUrl();
+        } catch {
+          throw new ValidationError(
+            "Realm routing needs an absolute API base URL (baseURL, or the page the client runs on); " + (baseUrl ? '"' + baseUrl + '" is not one' : "this client has none") + ", so realm " + realm + " cannot be applied and the request would run unscoped.",
+            "_realm"
+          );
+        }
+      }
+      if (config.optional) {
+        return path;
+      }
+      throw new ValidationError("Realm ID is required for this operation", config.parameterName);
+    }
+    /**
+     * The header names a credential given for ONE socket would travel in: a per-call kitAuth's own
+     * (password: Authorization; jwt or token: its `header`, else Authorization; computerClaim: both
+     * claim headers; a token read from a query parameter, or ip: none, it rides the URL or is absent),
+     * and the credential headers of the call. The WebSocket client refuses a browser connect when
+     * one of them would be dropped.
+     */
+    _wsCredentialHeaders(kitAuth, callHeaders) {
+      const names = [];
+      const auth = kitAuth;
+      if (auth !== void 0 && auth !== null && typeof auth === "object") {
+        if (auth.type === "password") {
+          names.push("Authorization");
+        } else if (auth.type === "jwt" || auth.type === "token") {
+          const viaQuery = auth.type === "token" && typeof auth.param === "string" && auth.param.trim() !== "";
+          if (!viaQuery) names.push(typeof auth.header === "string" && auth.header.trim() !== "" ? auth.header.trim() : "Authorization");
+        } else if (auth.type === "computerClaim") {
+          names.push("X-Hoody-Computer-Claim", "X-Hoody-Token");
+        }
+      }
+      for (const name of Object.keys(callHeaders ?? {})) {
+        if (/^(authorization|cookie|proxy-authorization|x-hoody-(token|computer-claim))$/i.test(name)) names.push(name);
+      }
+      return names;
+    }
+    /**
+     * Merge a call's `headers` option into requestData.headers. A name already set there (a
+     * declared header parameter that was passed) is kept, compared case-insensitively. The client
+     * folds header names by case, the last value winning, so a per-call Content-Type or Accept
+     * replaces its default. Authorization and X-Hoody-Client-ID / -Name are set by the client
+     * after these, so a per-call copy would be dropped without a word (or sent, with no token
+     * configured): they are refused, and credentials for another identity belong in another client.
+     */
+    _mergeCallHeaders(requestData, headers) {
+      if (!headers) return;
+      const merged = { ...requestData.headers ?? {} };
+      const present = new Set(Object.keys(merged).map((name) => name.toLowerCase()));
+      for (const [name, value2] of Object.entries(headers)) {
+        const lower = name.toLowerCase();
+        if (lower === "authorization" || lower === "x-hoody-client-id" || lower === "x-hoody-client-name") {
+          throw new TypeError(`headers: '${name}' is set by the client and cannot be passed per call`);
+        }
+        if (value2 === void 0 || present.has(lower)) continue;
+        merged[name] = String(value2);
+        present.add(lower);
+      }
+      requestData.headers = merged;
+    }
+    /**
+     * Read nested values from objects using dotted paths.
+     * Example: "data.items" or "data.pagination.total"
+     */
+    getPathValue(input, path) {
+      if (!path) return void 0;
+      const segments = path.split(".").filter(Boolean);
+      let current = input;
+      for (const segment of segments) {
+        if (current === void 0 || current === null) {
+          return void 0;
+        }
+        if (Array.isArray(current) && segment === "length") {
+          current = current.length;
+          continue;
+        }
+        if (typeof current !== "object") {
+          return void 0;
+        }
+        current = current[segment];
+      }
+      return current;
+    }
+    /**
+     * List your addresses
+     *
+     * Your own addresses, newest first, one page at a time: pass `next_cursor` back as `cursor` for the next page (null = last page). Deleted ones are not listed. A filter that names something that is not yours gives an empty list. On a realm URL only addresses whose computer is in that realm. Auth tokens need the permission resources.addresses.
+     * @param options._realm - Realm host-scope override (subdomain routing only)
+     */
+    async list(options) {
+      const { computer_id, project_id, domain, limit, cursor, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      refuseRetiredOptions(options, "api.addresses.list", [["container_id", "computer_id"]]);
+      if (computer_id !== void 0 && computer_id !== null) {
+        if (typeof computer_id === "string" && computer_id.length > 24) {
+          throw new ValidationError("computer_id must be at most 24 characters", "computer_id");
+        }
+      }
+      if (project_id !== void 0 && project_id !== null) {
+        if (typeof project_id === "string" && project_id.length > 24) {
+          throw new ValidationError("project_id must be at most 24 characters", "project_id");
+        }
+      }
+      if (domain !== void 0 && domain !== null) {
+        if (typeof domain === "string" && domain.length > 253) {
+          throw new ValidationError("domain must be at most 253 characters", "domain");
+        }
+      }
+      if (limit !== void 0 && limit !== null) {
+        const __named = typeof limit === "string" && /^-?\d+$/.test(limit) ? Number(limit) : limit;
+        {
+          const limit2 = __named;
+          if (typeof limit2 !== "number" || !Number.isFinite(limit2) || !Number.isInteger(limit2)) {
+            throw new ValidationError("limit must be an integer", "limit");
+          }
+          if (limit2 < 1) {
+            throw new ValidationError("limit must be >= 1", "limit");
+          }
+          if (limit2 > 100) {
+            throw new ValidationError("limit must be <= 100", "limit");
+          }
+        }
+      }
+      if (cursor !== void 0 && cursor !== null) {
+        if (typeof cursor === "string" && cursor.length > 200) {
+          throw new ValidationError("cursor must be at most 200 characters", "cursor");
+        }
+      }
+      let requestUrl = this.buildRealmUrl(`/api/v1/addresses`, _realm, {
+        optional: true,
+        baseDomain: "api.hoody.com",
+        subdomainPattern: "{realm}.api.hoody.com",
+        parameterName: "realm_id"
+      });
+      const requestData = {};
+      requestData.query = {};
+      if (computer_id !== void 0) {
+        requestData.query["computer_id"] = computer_id;
+      }
+      if (project_id !== void 0) {
+        requestData.query["project_id"] = project_id;
+      }
+      if (domain !== void 0) {
+        requestData.query["domain"] = domain;
+      }
+      if (limit !== void 0) {
+        requestData.query["limit"] = limit;
+      }
+      if (cursor !== void 0) {
+        requestData.query["cursor"] = cursor;
+      }
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      return this.http.get(requestUrl, requestData);
+    }
+    /**
+     * Async iterator helper for paginated operation list.
+     * Advances option `cursor` (cursor); starts where the caller's arguments say.
+     */
+    async *listIterator(...args) {
+      refuseRetiredOptions(args[0], "api.addresses.listIterator", [["container_id", "computer_id"]]);
+      const paginationType = "cursor";
+      const advanceMode = "cursor";
+      const itemsPath = "data.addresses";
+      const itemsFallbackPath = null;
+      const totalPath = null;
+      const nextCursorPath = "data.next_cursor";
+      const hasMorePath = null;
+      const advanceSlot = { kind: "options", index: 0, key: "cursor" };
+      const limitSlot = { kind: "options", index: 0, key: "limit" };
+      const defaultLimit = 50;
+      const maxPages = 1e3;
+      const requestArgs = [...args];
+      const readSlot = (slot) => {
+        const holder = requestArgs[slot.index];
+        return holder && typeof holder === "object" && !Array.isArray(holder) ? holder[slot.key] : void 0;
+      };
+      const writeSlot = (slot, value2) => {
+        var _a2;
+        const holder = requestArgs[slot.index];
+        const copy = {};
+        if (holder && typeof holder === "object" && !Array.isArray(holder)) {
+          const seen = /* @__PURE__ */ new Set();
+          for (let level = holder; level !== null && level !== Object.prototype; level = Object.getPrototypeOf(level)) {
+            for (const key of Object.getOwnPropertyNames(level)) {
+              if (seen.has(key)) continue;
+              seen.add(key);
+              const value3 = holder[key];
+              if (value3 === void 0) continue;
+              if (typeof value3 === "function" && ((_a2 = Object.getOwnPropertyDescriptor(level, key)) == null ? void 0 : _a2.enumerable) !== true) continue;
+              copy[key] = value3;
+            }
+          }
+        }
+        if (value2 === void 0) delete copy[slot.key];
+        else copy[slot.key] = value2;
+        requestArgs[slot.index] = copy;
+      };
+      const asCount = (value2) => {
+        if (typeof value2 === "number" && Number.isFinite(value2)) return value2;
+        if (typeof value2 === "string" && /^\d+$/.test(value2.trim())) return Number(value2.trim());
+        return void 0;
+      };
+      const initialAdvance = advanceSlot === null ? void 0 : readSlot(advanceSlot);
+      let position = advanceMode === "page" ? asCount(initialAdvance) ?? 1 : asCount(initialAdvance) ?? 0;
+      const isCursor = (value2) => typeof value2 === "string" && value2.length > 0 || typeof value2 === "number" && Number.isFinite(value2);
+      let cursor = advanceMode === "cursor" && isCursor(initialAdvance) ? initialAdvance : void 0;
+      if (limitSlot !== null && defaultLimit !== null && readSlot(limitSlot) === void 0) {
+        writeSlot(limitSlot, defaultLimit);
+      }
+      const startPosition = position;
+      const startCursor = cursor;
+      let firstPageLength;
+      const sizePaths = limitSlot === null || advanceMode !== "page" ? [] : ["", "meta.", "pagination.", "data.", "data.meta.", "data.pagination."].map((prefix) => prefix + limitSlot.key);
+      let reportedSize;
+      let fetchedCount = 0;
+      const echoPaths = advanceSlot === null || advanceMode === "cursor" ? [] : ["", "meta.", "pagination.", "data.", "data.meta.", "data.pagination."].map((prefix) => prefix + advanceSlot.key);
+      let previousEcho;
+      let previousIdentities;
+      let largestTotal;
+      const fromFirstRow = advanceMode === "cursor" ? startCursor === void 0 : advanceMode === "page" ? startPosition <= 1 : startPosition === 0;
+      for (let pageCount = 1; ; pageCount += 1) {
+        if (pageCount > maxPages) {
+          throw new Error(`listIterator: stopped after ${maxPages} pages without reaching the end of the collection (paginationType ${paginationType}); narrow the request or page manually.`);
+        }
+        for (const maybeOpts of requestArgs) {
+          const sig = maybeOpts == null ? void 0 : maybeOpts.signal;
+          if (sig && sig.aborted) {
+            const reason = sig.reason;
+            throw reason instanceof Error ? reason : new Error("Paginator aborted before fetching next page.");
+          }
+        }
+        if (advanceSlot !== null) {
+          writeSlot(advanceSlot, advanceMode === "cursor" ? cursor : position);
+        }
+        const response = await this.list(...requestArgs);
+        let items = this.getPathValue(response, itemsPath);
+        if (!Array.isArray(items) && itemsFallbackPath !== null) {
+          const fallback = this.getPathValue(response, itemsFallbackPath);
+          if (Array.isArray(fallback)) items = fallback;
+        }
+        if (items !== void 0 && items !== null && !Array.isArray(items)) {
+          throw new Error(`listIterator: the response field "${itemsPath}" is not a list, so this response is not a page of items.`);
+        }
+        const pageItems = Array.isArray(items) ? items : [];
+        const total = totalPath === null ? void 0 : this.getPathValue(response, totalPath);
+        if (advanceMode === "single" && typeof total === "number" && Number.isFinite(total) && pageItems.length < total) {
+          throw new Error(`listIterator: the response holds ${pageItems.length} of ${total} items and the operation has no page, offset or cursor parameter to fetch the rest.`);
+        }
+        const totalCount = typeof total === "number" && Number.isFinite(total) ? total : void 0;
+        if (totalCount !== void 0) largestTotal = largestTotal === void 0 ? totalCount : Math.max(largestTotal, totalCount);
+        if (pageItems.length === 0) {
+          if (advanceMode === "cursor" && nextCursorPath !== null) {
+            const emptyHasMore = hasMorePath === null ? void 0 : this.getPathValue(response, hasMorePath);
+            const emptyNext = this.getPathValue(response, nextCursorPath);
+            const moved = isCursor(emptyNext) && emptyNext !== cursor;
+            if (emptyHasMore === true && !moved) {
+              throw new Error(`listIterator: the response says more items follow but carries no new cursor at "${nextCursorPath}".`);
+            }
+            if (moved && emptyHasMore !== false) {
+              cursor = emptyNext;
+              continue;
+            }
+          }
+          if (advanceMode === "cursor" && fromFirstRow && totalCount !== void 0 && fetchedCount < totalCount) {
+            throw new Error(`listIterator: the server returned an empty page but reports ${totalCount} items and only ${fetchedCount} have been returned.`);
+          }
+          return;
+        }
+        let echo;
+        for (const echoPath of echoPaths) {
+          echo = asCount(this.getPathValue(response, echoPath));
+          if (echo !== void 0) break;
+        }
+        if (echo !== void 0 && previousEcho !== void 0 && echo === previousEcho) {
+          throw new Error(`listIterator: the server answered ${advanceSlot.key} ${echo} twice, so it does not honour ${advanceSlot.key}; stopping instead of returning duplicates.`);
+        }
+        previousEcho = echo;
+        const ids = pageItems.map((item) => item !== null && typeof item === "object" ? item.id : void 0);
+        const identities = advanceMode !== "single" && ids.length >= 2 && ids.every((id) => typeof id === "string" || typeof id === "number") && new Set(ids).size === ids.length ? JSON.stringify(pageItems) : void 0;
+        if (echo === void 0 && identities !== void 0 && identities === previousIdentities) {
+          throw new Error(`listIterator: the same rows (by id) came back for two consecutive pages, so the list may have changed while it was being walked, or the server ignored ${advanceSlot === null ? "the page parameter" : '"' + advanceSlot.key + '"'}; stopping instead of returning duplicates.`);
+        }
+        previousIdentities = identities;
+        fetchedCount += pageItems.length;
+        if (advanceMode !== "single" && fromFirstRow && largestTotal !== void 0 && fetchedCount > largestTotal) {
+          throw new Error(`listIterator: the server has returned ${fetchedCount} rows but has reported at most ${largestTotal}, so it is not advancing through the collection.`);
+        }
+        if (firstPageLength === void 0) {
+          firstPageLength = pageItems.length;
+          for (const sizePath of sizePaths) {
+            const size = asCount(this.getPathValue(response, sizePath));
+            if (size !== void 0 && size > 0) {
+              reportedSize = size;
+              break;
+            }
+          }
+        }
+        for (const item of pageItems) {
+          yield item;
+        }
+        if (advanceMode === "single") return;
+        const hasMore = hasMorePath === null ? void 0 : this.getPathValue(response, hasMorePath);
+        const nextCursor = nextCursorPath === null ? void 0 : this.getPathValue(response, nextCursorPath);
+        let hasNext;
+        if (typeof hasMore === "boolean") {
+          hasNext = hasMore;
+        } else if (advanceMode === "cursor") {
+          hasNext = isCursor(nextCursor);
+          if (!hasNext && startCursor === void 0 && typeof total === "number" && Number.isFinite(total) && fetchedCount < total) {
+            throw new Error(`listIterator: the response carries no cursor at "${nextCursorPath}" but reports ${total} items and only ${fetchedCount} have been returned.`);
+          }
+        } else if (typeof total === "number" && Number.isFinite(total)) {
+          const servedSize = reportedSize ?? firstPageLength ?? 0;
+          const skipped = advanceMode === "page" ? (startPosition - 1) * servedSize : startPosition;
+          hasNext = skipped + fetchedCount < total;
+        } else {
+          hasNext = true;
+        }
+        if (!hasNext) return;
+        if (advanceMode === "cursor") {
+          if (!isCursor(nextCursor) || nextCursor === cursor) {
+            throw new Error(`listIterator: the response says more items follow but carries no new cursor at "${nextCursorPath}".`);
+          }
+          cursor = nextCursor;
+        } else {
+          position += advanceMode === "page" ? 1 : pageItems.length;
+        }
+      }
+    }
+    /**
+     * Fetch every item across all pages for operation list, as one array.
+     * Use listIterator to read page by page.
+     */
+    async listAll(...args) {
+      refuseRetiredOptions(args[0], "api.addresses.listAll", [["container_id", "computer_id"]]);
+      const items = [];
+      for await (const item of this.listIterator(...args)) {
+        items.push(item);
+      }
+      return items;
+    }
+    /**
+     * Create an address
+     *
+     * Gives an app in one of your computers a public address `https://<label>.<domain>/`. Anyone who knows the address can open it, unless the proxy permissions of the computer say otherwise. Leave label out to get a random name. A name you deleted before comes back with the same id; a token limited to realms cannot bring one back, not even one it deleted itself (409 ADDRESS_NAME_TAKEN). The answer has state getting_ready; read the address again until it is live. Counts as one change and, for a name that was never yours, as one new name. Only the owner of the computer's project; members of the project are refused. Auth tokens need the permission resources.addresses.
+     * @param options._realm - Realm host-scope override (subdomain routing only)
+     */
+    async create(data, options) {
+      const { idempotencyKey, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      if (data === void 0 || data === null) {
+        throw new ValidationError("data is required", "data");
+      }
+      if (idempotencyKey !== void 0 && idempotencyKey !== null) {
+      }
+      let requestUrl = this.buildRealmUrl(`/api/v1/addresses`, _realm, {
+        optional: true,
+        baseDomain: "api.hoody.com",
+        subdomainPattern: "{realm}.api.hoody.com",
+        parameterName: "realm_id"
+      });
+      const requestData = {};
+      requestData.body = data;
+      if (typeof data === "string") requestData.jsonStringBody = true;
+      requestData.headers = requestData.headers || {};
+      if (idempotencyKey !== void 0 && idempotencyKey !== null) {
+        requestData.headers["idempotency-key"] = String(idempotencyKey);
+      }
+      requestData.declaredIdempotencyKeyHeader = "idempotency-key";
+      this._mergeCallHeaders(requestData, __callHeaders);
+      requestData.idempotencyKeyHeader = "idempotency-key";
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      return this.http.post(requestUrl, requestData);
+    }
+    /**
+     * Get your address limits
+     *
+     * Whether addresses are available, under which domains, how many your account may have, and how many changes are left. Take every number from here: they depend on your servers and plans. Auth tokens need the permission resources.addresses.
+     * @param options._realm - Realm host-scope override (subdomain routing only)
+     */
+    async getLimits(options) {
+      const { _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      let requestUrl = this.buildRealmUrl(`/api/v1/addresses/limits`, _realm, {
+        optional: true,
+        baseDomain: "api.hoody.com",
+        subdomainPattern: "{realm}.api.hoody.com",
+        parameterName: "realm_id"
+      });
+      const requestData = {};
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      return this.http.get(requestUrl, requestData);
+    }
+    /**
+     * Check whether a name is free
+     *
+     * Says whether this name can be created now, and if not why. It reserves nothing, and it does not ask whether your account has room for one more address: GET /api/v1/addresses/limits says that. Auth tokens need the permission resources.addresses.
+     * @param options._realm - Realm host-scope override (subdomain routing only)
+     */
+    async check(options) {
+      const { label, domain, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      if (label === void 0 || label === null) {
+        throw new ValidationError("label is required", "label");
+      }
+      if (label !== void 0 && label !== null) {
+        if (typeof label === "string" && label.length > 256) {
+          throw new ValidationError("label must be at most 256 characters", "label");
+        }
+      }
+      if (domain !== void 0 && domain !== null) {
+        if (typeof domain === "string" && domain.length > 253) {
+          throw new ValidationError("domain must be at most 253 characters", "domain");
+        }
+      }
+      let requestUrl = this.buildRealmUrl(`/api/v1/addresses/availability`, _realm, {
+        optional: true,
+        baseDomain: "api.hoody.com",
+        subdomainPattern: "{realm}.api.hoody.com",
+        parameterName: "realm_id"
+      });
+      const requestData = {};
+      requestData.query = {};
+      if (label !== void 0) {
+        requestData.query["label"] = label;
+      }
+      if (domain !== void 0) {
+        requestData.query["domain"] = domain;
+      }
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      return this.http.get(requestUrl, requestData);
+    }
+    /**
+     * Suggest a free name
+     *
+     * A random name that is free now: three words and two digits. It is not reserved until an address is created with it. Auth tokens need the permission resources.addresses.
+     * @param options._realm - Realm host-scope override (subdomain routing only)
+     */
+    async suggest(options) {
+      const { domain, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      if (domain !== void 0 && domain !== null) {
+        if (typeof domain === "string" && domain.length > 253) {
+          throw new ValidationError("domain must be at most 253 characters", "domain");
+        }
+      }
+      let requestUrl = this.buildRealmUrl(`/api/v1/addresses/suggest`, _realm, {
+        optional: true,
+        baseDomain: "api.hoody.com",
+        subdomainPattern: "{realm}.api.hoody.com",
+        parameterName: "realm_id"
+      });
+      const requestData = {};
+      requestData.query = {};
+      if (domain !== void 0) {
+        requestData.query["domain"] = domain;
+      }
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      return this.http.get(requestUrl, requestData);
+    }
+    /**
+     * Get an address
+     *
+     * One address. Read it every few seconds while state is getting_ready or a move is open. Only the owner of the computer's project; members of the project are refused. Auth tokens need the permission resources.addresses.
+     * @param options._realm - Realm host-scope override (subdomain routing only)
+     */
+    async get(id, options) {
+      const { _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      if (id === void 0 || id === null) {
+        throw new ValidationError("id is required", "id");
+      }
+      if (typeof id !== "string" && (typeof id !== "number" || !Number.isFinite(id))) {
+        throw new ValidationError("api.addresses.get(id): expected string, got " + (id === null ? "null" : Array.isArray(id) ? "array" : typeof id === "number" ? "number " + id : typeof id), "id");
+      }
+      if (id !== void 0 && id !== null) {
+        if (typeof id === "string" && !new RegExp("^ad_[0-9a-f]{24}$").test(id)) {
+          throw new ValidationError("id must match pattern: ^ad_[0-9a-f]{24}$", "id");
+        }
+      }
+      let requestUrl = this.buildRealmUrl(`/api/v1/addresses/{id}`, _realm, {
+        optional: true,
+        baseDomain: "api.hoody.com",
+        subdomainPattern: "{realm}.api.hoody.com",
+        parameterName: "realm_id"
+      });
+      requestUrl = requestUrl.replace("{id}", () => {
+        const v = String(id);
+        let d = v;
+        try {
+          d = decodeURIComponent(v);
+        } catch {
+        }
+        if (v === "") {
+          throw new ValidationError("id must not be empty", "id");
+        }
+        if (v === "." || v === ".." || d === "." || d === "..") {
+          throw new ValidationError('id must not be a "." or ".." path segment', "id");
+        }
+        return encodeURIComponent(v);
+      });
+      const requestData = {};
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      return this.http.get(requestUrl, requestData);
+    }
+    /**
+     * Delete an address
+     *
+     * Takes the address down. The name stays yours: nobody else can get it, and creating it again brings it back. A token limited to realms cannot bring it back: to stop an address for a while, turn it off instead. Counts as one change; no limit refuses it. Only the owner of the computer's project; members of the project are refused. Auth tokens need the permission resources.addresses.
+     * @param options._realm - Realm host-scope override (subdomain routing only)
+     */
+    async delete(id, options) {
+      const { _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      if (id === void 0 || id === null) {
+        throw new ValidationError("id is required", "id");
+      }
+      if (typeof id !== "string" && (typeof id !== "number" || !Number.isFinite(id))) {
+        throw new ValidationError("api.addresses.delete(id): expected string, got " + (id === null ? "null" : Array.isArray(id) ? "array" : typeof id === "number" ? "number " + id : typeof id), "id");
+      }
+      if (id !== void 0 && id !== null) {
+        if (typeof id === "string" && !new RegExp("^ad_[0-9a-f]{24}$").test(id)) {
+          throw new ValidationError("id must match pattern: ^ad_[0-9a-f]{24}$", "id");
+        }
+      }
+      let requestUrl = this.buildRealmUrl(`/api/v1/addresses/{id}`, _realm, {
+        optional: true,
+        baseDomain: "api.hoody.com",
+        subdomainPattern: "{realm}.api.hoody.com",
+        parameterName: "realm_id"
+      });
+      requestUrl = requestUrl.replace("{id}", () => {
+        const v = String(id);
+        let d = v;
+        try {
+          d = decodeURIComponent(v);
+        } catch {
+        }
+        if (v === "") {
+          throw new ValidationError("id must not be empty", "id");
+        }
+        if (v === "." || v === ".." || d === "." || d === "..") {
+          throw new ValidationError('id must not be a "." or ".." path segment', "id");
+        }
+        return encodeURIComponent(v);
+      });
+      const requestData = {};
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      return this.http.delete(requestUrl, requestData);
+    }
+    /**
+     * Cancel a move
+     *
+     * Calls a move off while `move.can_cancel` is true: the address stays on its old computer with its old target. Counts as one change; no limit refuses it. Only the owner of the computer's project; members of the project are refused. Auth tokens need the permission resources.addresses.
+     * @param options._realm - Realm host-scope override (subdomain routing only)
+     */
+    async cancelMove(id, options) {
+      const { _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      if (id === void 0 || id === null) {
+        throw new ValidationError("id is required", "id");
+      }
+      if (typeof id !== "string" && (typeof id !== "number" || !Number.isFinite(id))) {
+        throw new ValidationError("api.addresses.cancelMove(id): expected string, got " + (id === null ? "null" : Array.isArray(id) ? "array" : typeof id === "number" ? "number " + id : typeof id), "id");
+      }
+      if (id !== void 0 && id !== null) {
+        if (typeof id === "string" && !new RegExp("^ad_[0-9a-f]{24}$").test(id)) {
+          throw new ValidationError("id must match pattern: ^ad_[0-9a-f]{24}$", "id");
+        }
+      }
+      let requestUrl = this.buildRealmUrl(`/api/v1/addresses/{id}/cancel-move`, _realm, {
+        optional: true,
+        baseDomain: "api.hoody.com",
+        subdomainPattern: "{realm}.api.hoody.com",
+        parameterName: "realm_id"
+      });
+      requestUrl = requestUrl.replace("{id}", () => {
+        const v = String(id);
+        let d = v;
+        try {
+          d = decodeURIComponent(v);
+        } catch {
+        }
+        if (v === "") {
+          throw new ValidationError("id must not be empty", "id");
+        }
+        if (v === "." || v === ".." || d === "." || d === "..") {
+          throw new ValidationError('id must not be a "." or ".." path segment', "id");
+        }
+        return encodeURIComponent(v);
+      });
+      const requestData = {};
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      return this.http.post(requestUrl, requestData);
+    }
+    /**
+     * Change, move, turn on or off an address
+     *
+     * Send any of target, enabled and computer_id; one request counts as one change, whatever it holds, and a request that changes nothing counts as none. A computer on another server starts a move: visitors reach the old computer until the new one is ready. `computer_id: null` takes the address off its computer and keeps the name. Turning off and detaching always work: no limit refuses them, also while the address is frozen or addresses are not available. Only the owner of the computer's project; members of the project are refused. Auth tokens need the permission resources.addresses.
+     * @param options._realm - Realm host-scope override (subdomain routing only)
+     */
+    async __updateAddress(id, data, options) {
+      const { _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      if (id === void 0 || id === null) {
+        throw new ValidationError("id is required", "id");
+      }
+      if (typeof id !== "string" && (typeof id !== "number" || !Number.isFinite(id))) {
+        throw new ValidationError((this._facadeLabel ?? "api.addresses.update") + "(id): expected string, got " + (id === null ? "null" : Array.isArray(id) ? "array" : typeof id === "number" ? "number " + id : typeof id), "id");
+      }
+      if (id !== void 0 && id !== null) {
+        if (typeof id === "string" && !new RegExp("^ad_[0-9a-f]{24}$").test(id)) {
+          throw new ValidationError("id must match pattern: ^ad_[0-9a-f]{24}$", "id");
+        }
+      }
+      if (data === void 0 || data === null) {
+        throw new ValidationError("data is required", "data");
+      }
+      let requestUrl = this.buildRealmUrl(`/api/v1/addresses/{id}`, _realm, {
+        optional: true,
+        baseDomain: "api.hoody.com",
+        subdomainPattern: "{realm}.api.hoody.com",
+        parameterName: "realm_id"
+      });
+      requestUrl = requestUrl.replace("{id}", () => {
+        const v = String(id);
+        let d = v;
+        try {
+          d = decodeURIComponent(v);
+        } catch {
+        }
+        if (v === "") {
+          throw new ValidationError("id must not be empty", "id");
+        }
+        if (v === "." || v === ".." || d === "." || d === "..") {
+          throw new ValidationError('id must not be a "." or ".." path segment', "id");
+        }
+        return encodeURIComponent(v);
+      });
+      const requestData = {};
+      requestData.body = data;
+      if (typeof data === "string") requestData.jsonStringBody = true;
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      return this.http.patch(requestUrl, requestData);
+    }
+    async update(...__args) {
+      const __label = "api.addresses.update";
+      const __given = __args[2] ?? {};
+      const __body = __args[1];
+      {
+        const __rest = facadeOptions(__given);
+        return this._asFacade(__label, () => this.__updateAddress(...[__args[0], __args[1], __rest]));
+      }
+    }
+    async enable(...__args) {
+      const __label = "api.addresses.enable";
+      const __given = __args[2] ?? {};
+      const __body = __args[1];
+      {
+        facadeRefuse(__label, __body ?? {}, ["enabled"]);
+        facadeForbid(__label, __body ?? {}, ["target", "computer_id"]);
+        const __rest = facadeOptions(__given);
+        const __sent = { ...__body ?? {}, "enabled": true };
+        return this._asFacade(__label, () => this.__updateAddress(...[__args[0], __sent, __rest]));
+      }
+    }
+    async disable(...__args) {
+      const __label = "api.addresses.disable";
+      const __given = __args[2] ?? {};
+      const __body = __args[1];
+      {
+        facadeRefuse(__label, __body ?? {}, ["enabled"]);
+        facadeForbid(__label, __body ?? {}, ["target", "computer_id"]);
+        const __rest = facadeOptions(__given);
+        const __sent = { ...__body ?? {}, "enabled": false };
+        return this._asFacade(__label, () => this.__updateAddress(...[__args[0], __sent, __rest]));
+      }
+    }
+    async detach(...__args) {
+      const __label = "api.addresses.detach";
+      const __given = __args[2] ?? {};
+      const __body = __args[1];
+      {
+        facadeRefuse(__label, __body ?? {}, ["computer_id"]);
+        facadeForbid(__label, __body ?? {}, ["target", "enabled"]);
+        const __rest = facadeOptions(__given);
+        const __sent = { ...__body ?? {}, "computer_id": null };
+        return this._asFacade(__label, () => this.__updateAddress(...[__args[0], __sent, __rest]));
+      }
+    }
+  };
+
+  // generated/api/addresses.service.ts
+  var AddressesService = class extends AddressesServiceBase {
+    // Add custom properties here
+  };
+
   // generated/api/bot-peers.service.generated.ts
   var BotPeersServiceBase = class {
     constructor(http, namespace, defaultRealmId) {
@@ -30760,7 +32045,7 @@ var HoodySDK = (() => {
     /**
      * Send a message
      *
-     * Send a message
+     * The whole request (the JSON body with every field, counted in bytes as sent) may be up to 1 MiB (1048576 bytes); a larger one is refused with 413 PAYLOAD_TOO_LARGE and nothing is sent. A long text in a non-Latin script or with many escaped characters reaches that before 1,000,000 characters. A longer text can go as an attachment.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async send(id, data, options) {
@@ -36160,7 +37445,7 @@ var HoodySDK = (() => {
     /**
      * Reply to a message
      *
-     * Reply to a message
+     * The whole request (the JSON body with every field, counted in bytes as sent) may be up to 1 MiB (1048576 bytes); a larger one is refused with 413 PAYLOAD_TOO_LARGE and nothing is sent. A long text in a non-Latin script or with many escaped characters reaches that before 1,000,000 characters. A longer text can go as an attachment.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async reply(id, mid, data, options) {
@@ -36291,7 +37576,7 @@ var HoodySDK = (() => {
     /**
      * Forward a message once (original attached)
      *
-     * Forward a message once (original attached)
+     * The whole request (the JSON body with every field, counted in bytes as sent) may be up to 1 MiB (1048576 bytes); a larger one is refused with 413 PAYLOAD_TOO_LARGE and nothing is sent. A long text in a non-Latin script or with many escaped characters reaches that before 1,000,000 characters. The forwarded original does not count.
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async forward(id, mid, data, options) {
@@ -50854,7 +52139,7 @@ var HoodySDK = (() => {
     /**
      * Check whether domain names are available
      *
-     * Checks 1 to 10 names, comma-separated in `names`, and returns one result per name in the order given (a repeated name once). Each result has a `status` and the yearly prices of its TLD. An "available" answer is a hint: price and availability are checked again when you buy. Premium names are not sold yet. A name that could not be checked in time (15 seconds at most) has the status temporarily_unavailable; the whole call answers 503 DOMAINS_TEMPORARILY_UNAVAILABLE with Retry-After when no name could be checked. Ask again after the wait. An auth token needs domains.read.
+     * Checks 1 to 10 names, comma-separated in `names`, and returns one result per name in the order given (a repeated name once). Each result has a `status` and the yearly prices of its TLD. An "available" answer is a hint: price and availability are checked again when you buy. Premium names are not sold yet. When you check several names in one call, a free name can come back with `price_checked` false: it is available, but its own price was not checked, so it may be a premium name. Before you buy a name, check it alone (one name in `names`): that answer has `price_checked` true. A name that could not be checked in time (15 seconds at most) has the status temporarily_unavailable; the whole call answers 503 DOMAINS_TEMPORARILY_UNAVAILABLE with Retry-After when no name could be checked. Ask again after the wait. An auth token needs domains.read.
      */
     async check(options) {
       const { names, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -50923,7 +52208,7 @@ var HoodySDK = (() => {
     /**
      * Quote a registration or renewal
      *
-     * What registering a name, or renewing one of your domains, would debit: `total_cents` (pass it as max_charge_cents when you buy), the renewal price and the new expiry. A quote reserves nothing and does not check availability; use the availability check for that. Renewing an expired domain in its grace period is quoted at the post-expiry price for exactly 1 year (`grace: true`). A domain whose registration is still pending answers 409 DOMAIN_OPERATION_IN_PROGRESS; one in redemption, or past its grace period, answers 409 DOMAIN_NOT_RENEWABLE (its message says whether it can still be restored through Support: the domain's `renewal.restore_available`). `wallet_coverage` is null for a token that may not see the wallet balance. An auth token needs domains.read.
+     * What registering a name, or renewing one of your domains, would debit: `total_cents` (pass it as max_charge_cents when you buy), the renewal price and the new expiry. A quote reserves nothing. For a registration the name itself is checked first: 409 DOMAIN_NOT_AVAILABLE when somebody else holds it, 409 DOMAIN_PREMIUM_UNSUPPORTED for a premium name. When that check gets no answer within a few seconds, or your account or address has used up its searches, the quote is given anyway; the name is always checked again when you buy. When the price of the ending has just changed, the quote answers 503 DOMAINS_TEMPORARILY_UNAVAILABLE instead of the old price: ask again after Retry-After seconds. Renewing an expired domain in its grace period is quoted at the post-expiry price for exactly 1 year (`grace: true`). A domain whose registration is still pending answers 409 DOMAIN_OPERATION_IN_PROGRESS; one in redemption, or past its grace period, answers 409 DOMAIN_NOT_RENEWABLE (its message says whether it can still be restored through Support: the domain's `renewal.restore_available`). `wallet_coverage` is null for a token that may not see the wallet balance. An auth token needs domains.read.
      */
     async quote(options) {
       const { name, action, years, registration_mode, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -51080,7 +52365,7 @@ var HoodySDK = (() => {
     /**
      * Point a domain at a computer
      *
-     * Makes www.<domain> serve a port of one of your computers, and, with `apex: "redirect"`, makes the domain itself redirect to www. The redirect of the domain itself is offered only where `apex_redirect_enabled` of GET /api/v1/domains/limits is true: left out, `apex` is "redirect" there and "none" (www only) otherwise; `apex: "redirect"` while it is not offered is refused with DOMAIN_APEX_REDIRECT_UNAVAILABLE and changes nothing. Hoody creates a route for it and keeps the DNS records (`managed_by: "point"`); those records cannot be edited by hand. Send `port` (then `program` is http) or a `program`; every call sets the whole target (a `target_path` that is not sent is cleared). Calling it again changes the target. The same computer: the route is updated in place. Another computer: a new route is made and DNS is switched to it; the old route keeps serving until `previous_route_until` (15 minutes (or the DNS TTL when that is longer) after the DNS change is live with Hoody nameservers; 7 days with your own nameservers, where you have to change the www CNAME yourself to the one in `manual_records`), then it is removed. If records of your own are in the way (anything at www; with the redirect, A or AAAA on the domain itself), the call is refused with DOMAIN_POINT_CONFLICT, which lists them; `replace_record_ids` (the ids it listed) deletes exactly those, and is refused with DOMAIN_POINT_CONFLICT again, deleting nothing, when other records are in the way now (when nothing is in the way any more, the point goes ahead and deletes nothing); With `records_etag` (the etag of the records you looked at), nothing is deleted or pointed once the records changed since: 412 PRECONDITION_FAILED. `replace_conflicts: true` deletes whatever is in the way at that moment. If the domain uses nameservers that are not Hoody's, nothing is published: the answer lists the records to create there and the point is `waiting_dns`. DNS can take a few minutes, and the first HTTPS visit may answer 503 while the certificate is issued. On a TLD that browsers only open over HTTPS (`https_only`), the site is served over HTTPS only. API clients should call www directly: a redirect to another origin drops authorisation headers. A domain under an abuse hold cannot be pointed (DOMAIN_HOLD_ACTIVE). 503 DOMAINS_TEMPORARILY_UNAVAILABLE means nothing was changed (pointing is switched off, or not available right now); 503 DOMAIN_POINT_INTERRUPTED means the call failed after its route was made or changed: the change is undone, but read the domain before acting on it. The route is a proxy alias, made under the alias rules: their refusals are answered unchanged (for example 400 PORT_REQUIRED for http or https without a port, 404 COMPUTER_NOT_FOUND). At most 10 points an hour per account. A server takes a limited number of newly pointed names an hour, of which one account may use at most half (DOMAIN_LIMIT_REACHED with `data.limit` points_per_host_hour or points_per_host_hour_account). An auth token needs domains.manage and resources.proxy_aliases.
+     * Makes www.<domain> serve a port of one of your computers, and, with `apex: "redirect"`, makes the domain itself redirect to www. The redirect of the domain itself is offered only where `apex_redirect_enabled` of GET /api/v1/domains/limits is true. Left out, `apex` keeps what a pointed domain has; the first point of a domain takes "redirect" where it is offered and "none" (www only) otherwise. `apex: "redirect"` while it is not offered is refused with DOMAIN_APEX_REDIRECT_UNAVAILABLE and changes nothing, unless the domain has the redirect already: its records then stay as they are, and `apex_status` says "unknown" or "unavailable". Hoody creates a route for it and keeps the DNS records (`managed_by: "point"`); those records cannot be edited by hand. Send `port` (then `program` is http) or a `program`; every call sets the whole target (a `target_path` that is not sent is cleared). Calling it again changes the target. The same computer: the route is updated in place. Another computer: a new route is made and DNS is switched to it; the old route is kept until `previous_route_until` (15 minutes (or the DNS TTL when that is longer) after the DNS change is live with Hoody nameservers; 7 days with your own nameservers, where you have to change the www CNAME yourself to the one in `manual_records`), then it is removed. The move is not without a gap for everyone: until the DNS change has reached every visitor and server, some requests can still go to the old computer or be answered 404. If records of your own are in the way (anything at www; with the redirect, A or AAAA on the domain itself), the call is refused with DOMAIN_POINT_CONFLICT, which lists them; `replace_record_ids` (the ids it listed) deletes exactly those, and is refused with DOMAIN_POINT_CONFLICT again, deleting nothing, when other records are in the way now (when nothing is in the way any more, the point goes ahead and deletes nothing); With `records_etag` (the etag of the records you looked at), nothing is deleted or pointed once the records changed since: 412 PRECONDITION_FAILED. `replace_conflicts: true` deletes whatever is in the way at that moment. If the domain uses nameservers that are not Hoody's, nothing is published: the answer lists the records to create there and the point is `waiting_dns`. DNS can take a few minutes, and the first HTTPS visit may answer 503 while the certificate is issued. On a TLD that browsers only open over HTTPS (`https_only`), the site is served over HTTPS only. API clients should call www directly: a redirect to another origin drops authorisation headers. A domain under an abuse hold cannot be pointed (DOMAIN_HOLD_ACTIVE). 503 DOMAINS_TEMPORARILY_UNAVAILABLE means nothing was changed (pointing is switched off, or not available right now); 503 DOMAIN_POINT_INTERRUPTED means the call failed after its route was made (the route is taken away again), or the new target is saved but its route could not be updated yet: read the domain before acting on it. The route is a proxy alias, made under the alias rules: their refusals are answered unchanged (for example 400 PORT_REQUIRED for http or https without a port, 404 COMPUTER_NOT_FOUND). At most 10 points an hour per account. A server takes a limited number of newly pointed names an hour, of which one account may use at most half (DOMAIN_LIMIT_REACHED with `data.limit` points_per_host_hour or points_per_host_hour_account). An auth token needs domains.manage and resources.proxy_aliases.
      */
     async point(domain, data, options) {
       const { signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -51958,7 +53243,7 @@ var HoodySDK = (() => {
     /**
      * Request the transfer code of a domain
      *
-     * For a domain whose transfer code is sent on request (`transfer_out.method: by_request`): we get the code for you and email it to the owner's address on record. It usually arrives within 1-2 business days, and always within 5 days. The answer (and the domain's `transfer_out.request`) shows the request: when it was made, by when the code is sent, and the masked address it goes to. With a request already open, the answer is that request (200), so asking again after a lost reply is safe. Proof and refusals as for the auth code: signed in, send `current_password` when your account has one, and `otp_code` when two-factor login is on; an auth token needs domains.transfer and sends neither. HTTP Basic and impersonation are refused. Refused under an abuse hold (DOMAIN_HOLD_ACTIVE), within 60 days after an owner change that kept the lock, or for a domain registered through Hoody (DOMAIN_TRANSFER_PROHIBITED with `reason`). At most 3 a day per domain and 10 per account, counted with the codes read (DOMAIN_LIMIT_REACHED). A domain whose code is read right away answers 409 DOMAIN_ACTION_NOT_OFFERED, `reason: transfer_code_request` (use POST …/auth-code). Requesting it sends you a security email.
+     * For a domain whose transfer code is sent on request (`transfer_out.method: by_request`): we get the code for you and email it to the owner's address on record. It usually arrives within 1-2 business days, and always within 5 days. The answer (and the domain's `transfer_out.request`) shows the request: when it was made, by when the code is sent, and the masked address it goes to. With a request already open, the answer is that request (200), so asking again after a lost reply is safe. Proof and refusals as for the auth code: signed in, send `current_password` when your account has one, and `otp_code` when two-factor login is on; an auth token needs domains.transfer and sends neither. HTTP Basic and impersonation are refused. Refused under an abuse hold (DOMAIN_HOLD_ACTIVE), within 60 days after an owner change that kept the lock, or for a domain registered through Hoody (DOMAIN_TRANSFER_PROHIBITED with `reason`). 409 DOMAIN_OPERATION_IN_PROGRESS with `reason: registration_checking` while we cannot confirm the registration of the domain: contact Support. At most 3 a day per domain and 10 per account, counted with the codes read (DOMAIN_LIMIT_REACHED). A domain whose code is read right away answers 409 DOMAIN_ACTION_NOT_OFFERED, `reason: transfer_code_request` (use POST …/auth-code). Requesting it sends you a security email.
      *
      * By default this call waits up to 50 s for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
      */
@@ -52049,10 +53334,10 @@ var HoodySDK = (() => {
     /**
      * Cancel a transfer code request
      *
-     * Cancels the open transfer code request of a domain while it can still be cancelled (`transfer_out.request.can_cancel`). Once the domain was unlocked for the transfer it cannot be cancelled here (409 DOMAIN_OPERATION_IN_PROGRESS): contact Support. 404 DOMAIN_NOT_FOUND with no open request. With `request_id` (the id the client shows), a newer request is never cancelled by mistake: 409 DOMAIN_OPERATION_IN_PROGRESS with `reason: request_changed` when the open request is another one (nothing cancelled). An auth token needs domains.transfer. HTTP Basic and impersonation are refused.
+     * Cancels the open transfer code request of a domain while it can still be cancelled (`transfer_out.request.can_cancel`). Once the domain was unlocked for the transfer it cannot be cancelled here (409 DOMAIN_OPERATION_IN_PROGRESS): contact Support. 404 DOMAIN_NOT_FOUND with no open request. With `request_id` (the id the client shows), a newer request is never cancelled by mistake: 409 DOMAIN_OPERATION_IN_PROGRESS with `reason: request_changed` when the open request is another one (nothing cancelled). A request whose code was already emailed (`transfer_out.request.can_withdraw`) is withdrawn with its `request_id` and `withdraw_sent=true`: we stop working on it and lock the domain again if it was unlocked for it, but the emailed code may still work, so keep it private. 409 with `reason: registration_checking` while we cannot confirm the registration of the domain. An auth token needs domains.transfer. HTTP Basic and impersonation are refused.
      */
     async cancelTransferCodeRequest(domain, options) {
-      const { request_id, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      const { request_id, withdraw_sent, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       if (domain === void 0 || domain === null) {
         throw new ValidationError("domain is required", "domain");
       }
@@ -52075,10 +53360,15 @@ var HoodySDK = (() => {
           throw new ValidationError("request_id must be at most 64 characters", "request_id");
         }
       }
+      if (withdraw_sent !== void 0 && withdraw_sent !== null) {
+      }
       const requestData = {};
       requestData.query = {};
       if (request_id !== void 0) {
         requestData.query["request_id"] = request_id;
+      }
+      if (withdraw_sent !== void 0) {
+        requestData.query["withdraw_sent"] = withdraw_sent;
       }
       let requestUrl = `/api/v1/domains/{domain}/transfer-code-request`;
       requestUrl = requestUrl.replace("{domain}", () => {
@@ -53926,7 +55216,7 @@ var HoodySDK = (() => {
     /**
      * Add a DNS record
      *
-     * Adds one DNS record: A, AAAA, CNAME, MX, SRV or TXT. `name` is relative to the domain (`@` for the domain itself, `www`, `*`, `_dmarc`); host names in `value` are full names; a TXT `value` is the text without surrounding quotes. MX needs `priority`; SRV needs `priority`, `weight` and `port`; leave those keys out for other types (null is not accepted). `ttl` is optional: 300 to 86400 seconds, 3600 (1 hour) when left out; a domain whose `dns.ttl_editable` is false refuses it (DNS_TTL_NOT_SUPPORTED). Some domains' DNS serves fewer types or holds fewer records: the domain's `dns.record_types` lists the types it takes, and a type it does not serve is refused (DNS_RECORD_TYPE_UNSUPPORTED). A domain holds at most 100 records of your own. The answer carries the new `zone_version`, its `etag` and `publish_status`: the request waits up to 3 seconds for the change to be live, and a `pending` change goes live shortly after. If-Match is optional. An auth token needs domains.manage.
+     * Adds one DNS record: A, AAAA, CNAME, MX, SRV or TXT. `name` is relative to the domain (`@` for the domain itself, `www`, `*`, `_dmarc`); host names in `value` are full names; a TXT `value` is the text without surrounding quotes. MX needs `priority`; SRV needs `priority`, `weight` and `port`; leave those keys out for other types (null is not accepted). `ttl` is optional: 300 to 86400 seconds, 3600 (1 hour) when left out; a domain whose `dns.ttl_editable` is false refuses it (DNS_TTL_NOT_SUPPORTED). Some domains' DNS serves fewer types or holds fewer records: the domain's `dns.record_types` lists the types it takes, and a type it does not serve is refused (DNS_RECORD_TYPE_UNSUPPORTED). A domain holds at most 100 records of your own. The answer carries the new `zone_version`, its `etag` and `publish_status`: `published` when the change is live, else `pending`: it goes live by itself, usually within a few minutes, and the DNS status of the domain says when. If-Match is optional. An auth token needs domains.manage.
      */
     async create(domain, data, options) {
       const { ifMatch, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -69137,7 +70427,7 @@ var HoodySDK = (() => {
     /**
      * Accessibility snapshot of a tab with element refs
      *
-     * Returns the accessibility tree of the active tab, or of `tabId`, as YAML with a `[ref=…]` handle on each element an agent can use, and a `snapshotId`. Never starts an instance. A new capture takes the tab's mutation gate (409 TAB_BUSY while another mutation runs) and makes the tab's earlier refs stale. When the tab navigates before or during the capture, the capture is tried once more within the budget, unless `root` is a ref. A tab whose renderer crashed answers 502 PAGE_CRASHED, also for a cursor page that names it with `tabId`. Pass each ref back verbatim with its `snapshotId`: it stays valid until the tab's next capture, a top-document navigation, or a change of the document it belongs to. A ref inside an iframe also goes stale when that frame loads a new document (409 STALE_SNAPSHOT, `details.reason` `frame-navigated`) or is removed (`frame-gone`); refs of the top document and of other frames stay valid. To reach into a frame without a ref, give a semantic or CSS target a `frameId` from GET /frames, and scope it to one container with `within` (see Target). To capture the subtree of one element, use POST with `root`. The privacy filter (see `includeValues`) runs first; `maxDepth`, `mode`, paging and comparison all work on the filtered tree. Credentials and secret-bearing parameters in URLs are redacted, `data:` payloads are left out, `url` is cut at 8192 characters and `title` at 1024. PAGES: the instance keeps each filtered capture for five minutes (at most two per tab and 8 MiB per instance). When `truncated` is true, send `nextCursor` as `cursor` to read the next page of that capture: a cursor read takes no gate and captures nothing new. A page ends on a line boundary and never splits a line: when the next line is longer than `maxChars`, the first page is empty, and a cursor read answers 400 with the length needed in `details.value` (send a larger `maxChars`), or 422 PAGE_TOO_LARGE when that line is over 200000 characters. CHANGES: to receive only what changed, send a `snapshotId` this tab returned earlier as `sinceSnapshotId` with a new capture. When that capture is still kept and was taken of the same document and frame with the same `root`, `mode` and `maxDepth`, the answer has `fullRefresh: false` and `changes` holds at most one splice of its lines (ref tokens included; an empty list means nothing changed). Otherwise (the base expired or does not match, or the change would insert more than `maxChars` characters) the answer is a full capture with `fullRefresh: true`. A `sinceSnapshotId` of another instance generation is 409 STALE_SNAPSHOT. With `includeValues=true` the answer carries `Cache-Control: no-store` and the capture is never kept, paged or compared. LINK TARGETS are filtered too. A `/url` is the link target as the engine reports it, relative to its document's base address where it can be (a top-document `/url` is relative to the page's base address, which differs from `url` when the page sets `<base href>`); an `iframe` node whose content was read carries a `/baseURI` attribute, the frame's base address, which its `/url`s are relative to (a `srcdoc` or `about:blank` frame inherits its parent's; a `data:` address is cut to its header, `data:text/html,…`). Each `/url` and `/baseURI` (a `data:` one after that cut) is one of exactly three things: the engine's value unchanged; the bytes before its first `?` or `#` followed by `***`, when something in the reference matches the secret-parameter policy; or the whole value replaced by `***`, when nothing about it can be published safely (a credential in the authority, a reference that does not parse, an encoding that cannot be resolved). A `***` is a REDACTION MARKER and never part of a target: do not follow or request one, and read a truncated target as a page reference whose parameters are unavailable.
+     * Returns the accessibility tree of the active tab, or of `tabId`, as YAML with a `[ref=…]` handle on each element an agent can use, and a `snapshotId`. Never starts an instance. A new capture takes the tab's mutation gate (409 TAB_BUSY while another mutation runs) and makes the tab's earlier refs stale. When the tab navigates before or during the capture, the capture is tried once more within the budget, unless `root` is a ref. A tab whose renderer crashed answers 502 PAGE_CRASHED, also for a cursor page that names it with `tabId`. Pass each ref back verbatim with its `snapshotId`: it stays valid until the tab's next capture, a top-document navigation, or a change of the document it belongs to. A ref inside an iframe also goes stale when that frame loads a new document (409 STALE_SNAPSHOT, `details.reason` `frame-navigated`) or is removed (`frame-gone`); refs of the top document and of other frames stay valid. To reach into a frame without a ref, give a semantic or CSS target a `frameId` from GET /frames, and scope it to one container with `within` (see Target). To capture the subtree of one element, use POST with `root`. The privacy filter (see `includeValues`) runs first; `maxDepth`, `mode`, paging and comparison all work on the filtered tree. Credentials and secret-bearing parameters in URLs are redacted, `data:` payloads are left out, `url` is cut at 8192 characters and `title` at 1024. PAGES: the instance keeps each filtered capture for five minutes (at most two per tab and 8 MiB per instance). When `truncated` is true, send `nextCursor` as `cursor` to read the next page of that capture: a cursor read takes no gate and captures nothing new. A page ends on a line boundary and never splits a line: when the next line is longer than `maxChars`, the first page is empty, and a cursor read answers 400 with the length needed in `details.value` (send a larger `maxChars`), or 422 PAGE_TOO_LARGE when that line is over 200000 characters. FRAMES: an iframe that does not answer does not fail the capture. When the captured document has iframes, part of the time left is kept for the answer: a fifth, at least 0.3 seconds (but never more than half) and at most 2 seconds. An iframe that has not answered by then is left out, the rest of the page is returned and `unreadFrames` lists the refs of the iframes whose content is missing. CHANGES: to receive only what changed, send a `snapshotId` this tab returned earlier as `sinceSnapshotId` with a new capture. When that capture is still kept and was taken of the same document and frame with the same `root`, `mode` and `maxDepth`, the answer has `fullRefresh: false` and `changes` holds at most one splice of its lines (ref tokens included; an empty list means nothing changed). Otherwise (the base expired or does not match, or the change would insert more than `maxChars` characters) the answer is a full capture with `fullRefresh: true`. A `sinceSnapshotId` of another instance generation is 409 STALE_SNAPSHOT. With `includeValues=true` the answer carries `Cache-Control: no-store` and the capture is never kept, paged or compared. LINK TARGETS are filtered too. A `/url` is the link target as the engine reports it, relative to its document's base address where it can be (a top-document `/url` is relative to the page's base address, which differs from `url` when the page sets `<base href>`); an `iframe` node whose content was read carries a `/baseURI` attribute, the frame's base address, which its `/url`s are relative to (a `srcdoc` or `about:blank` frame inherits its parent's; a `data:` address is cut to its header, `data:text/html,…`). Each `/url` and `/baseURI` (a `data:` one after that cut) is one of exactly three things: the engine's value unchanged; the bytes before its first `?` or `#` followed by `***`, when something in the reference matches the secret-parameter policy; or the whole value replaced by `***`, when nothing about it can be published safely (a credential in the authority, a reference that does not parse, an encoding that cannot be resolved). A `***` is a REDACTION MARKER and never part of a target: do not follow or request one, and read a truncated target as a page reference whose parameters are unavailable.
      */
     async getSnapshot(options, _templateVars) {
       const { browser_id, instanceGeneration, tabId, operationTimeoutMs, maxChars, includeValues, mode, maxDepth, cursor, sinceSnapshotId, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -69300,7 +70590,7 @@ var HoodySDK = (() => {
     /**
      * Capture or page a scoped accessibility snapshot
      *
-     * Returns the accessibility tree of the active tab, or of `tabId`, as YAML with a `[ref=…]` handle on each element an agent can use, and a `snapshotId`. Never starts an instance. A new capture takes the tab's mutation gate (409 TAB_BUSY while another mutation runs) and makes the tab's earlier refs stale. When the tab navigates before or during the capture, the capture is tried once more within the budget, unless `root` is a ref. A tab whose renderer crashed answers 502 PAGE_CRASHED, also for a cursor page that names it with `tabId`. Pass each ref back verbatim with its `snapshotId`: it stays valid until the tab's next capture, a top-document navigation, or a change of the document it belongs to. A ref inside an iframe also goes stale when that frame loads a new document (409 STALE_SNAPSHOT, `details.reason` `frame-navigated`) or is removed (`frame-gone`); refs of the top document and of other frames stay valid. To reach into a frame without a ref, give a semantic or CSS target a `frameId` from GET /frames, and scope it to one container with `within` (see Target). Only POST takes `root`: a Target naming the one element whose subtree is captured. `root`, and its `within` container when it has one, must each match exactly one element: none is 404 ELEMENT_NOT_FOUND, more than one is 409 AMBIGUOUS_TARGET (with no candidates listed). Body fields override query values. A JSON null counts as omitted for `root`, `mode`, `maxDepth`, `cursor`, `sinceSnapshotId` and `instanceGeneration`. The privacy filter (see `includeValues`) runs first; `maxDepth`, `mode`, paging and comparison all work on the filtered tree. Credentials and secret-bearing parameters in URLs are redacted, `data:` payloads are left out, `url` is cut at 8192 characters and `title` at 1024. PAGES: the instance keeps each filtered capture for five minutes (at most two per tab and 8 MiB per instance). When `truncated` is true, send `nextCursor` as `cursor` to read the next page of that capture: a cursor read takes no gate and captures nothing new. A page ends on a line boundary and never splits a line: when the next line is longer than `maxChars`, the first page is empty, and a cursor read answers 400 with the length needed in `details.value` (send a larger `maxChars`), or 422 PAGE_TOO_LARGE when that line is over 200000 characters. CHANGES: to receive only what changed, send a `snapshotId` this tab returned earlier as `sinceSnapshotId` with a new capture. When that capture is still kept and was taken of the same document and frame with the same `root`, `mode` and `maxDepth`, the answer has `fullRefresh: false` and `changes` holds at most one splice of its lines (ref tokens included; an empty list means nothing changed). Otherwise (the base expired or does not match, or the change would insert more than `maxChars` characters) the answer is a full capture with `fullRefresh: true`. A `sinceSnapshotId` of another instance generation is 409 STALE_SNAPSHOT. With `includeValues=true` the answer carries `Cache-Control: no-store` and the capture is never kept, paged or compared. LINK TARGETS are filtered too. A `/url` is the link target as the engine reports it, relative to its document's base address where it can be (a top-document `/url` is relative to the page's base address, which differs from `url` when the page sets `<base href>`); an `iframe` node whose content was read carries a `/baseURI` attribute, the frame's base address, which its `/url`s are relative to (a `srcdoc` or `about:blank` frame inherits its parent's; a `data:` address is cut to its header, `data:text/html,…`). Each `/url` and `/baseURI` (a `data:` one after that cut) is one of exactly three things: the engine's value unchanged; the bytes before its first `?` or `#` followed by `***`, when something in the reference matches the secret-parameter policy; or the whole value replaced by `***`, when nothing about it can be published safely (a credential in the authority, a reference that does not parse, an encoding that cannot be resolved). A `***` is a REDACTION MARKER and never part of a target: do not follow or request one, and read a truncated target as a page reference whose parameters are unavailable.
+     * Returns the accessibility tree of the active tab, or of `tabId`, as YAML with a `[ref=…]` handle on each element an agent can use, and a `snapshotId`. Never starts an instance. A new capture takes the tab's mutation gate (409 TAB_BUSY while another mutation runs) and makes the tab's earlier refs stale. When the tab navigates before or during the capture, the capture is tried once more within the budget, unless `root` is a ref. A tab whose renderer crashed answers 502 PAGE_CRASHED, also for a cursor page that names it with `tabId`. Pass each ref back verbatim with its `snapshotId`: it stays valid until the tab's next capture, a top-document navigation, or a change of the document it belongs to. A ref inside an iframe also goes stale when that frame loads a new document (409 STALE_SNAPSHOT, `details.reason` `frame-navigated`) or is removed (`frame-gone`); refs of the top document and of other frames stay valid. To reach into a frame without a ref, give a semantic or CSS target a `frameId` from GET /frames, and scope it to one container with `within` (see Target). Only POST takes `root`: a Target naming the one element whose subtree is captured. `root`, and its `within` container when it has one, must each match exactly one element: none is 404 ELEMENT_NOT_FOUND, more than one is 409 AMBIGUOUS_TARGET (with no candidates listed). Body fields override query values. A JSON null counts as omitted for `root`, `mode`, `maxDepth`, `cursor`, `sinceSnapshotId` and `instanceGeneration`. The privacy filter (see `includeValues`) runs first; `maxDepth`, `mode`, paging and comparison all work on the filtered tree. Credentials and secret-bearing parameters in URLs are redacted, `data:` payloads are left out, `url` is cut at 8192 characters and `title` at 1024. PAGES: the instance keeps each filtered capture for five minutes (at most two per tab and 8 MiB per instance). When `truncated` is true, send `nextCursor` as `cursor` to read the next page of that capture: a cursor read takes no gate and captures nothing new. A page ends on a line boundary and never splits a line: when the next line is longer than `maxChars`, the first page is empty, and a cursor read answers 400 with the length needed in `details.value` (send a larger `maxChars`), or 422 PAGE_TOO_LARGE when that line is over 200000 characters. FRAMES: an iframe that does not answer does not fail the capture. When the captured document has iframes, part of the time left is kept for the answer: a fifth, at least 0.3 seconds (but never more than half) and at most 2 seconds. An iframe that has not answered by then is left out, the rest of the page is returned and `unreadFrames` lists the refs of the iframes whose content is missing. CHANGES: to receive only what changed, send a `snapshotId` this tab returned earlier as `sinceSnapshotId` with a new capture. When that capture is still kept and was taken of the same document and frame with the same `root`, `mode` and `maxDepth`, the answer has `fullRefresh: false` and `changes` holds at most one splice of its lines (ref tokens included; an empty list means nothing changed). Otherwise (the base expired or does not match, or the change would insert more than `maxChars` characters) the answer is a full capture with `fullRefresh: true`. A `sinceSnapshotId` of another instance generation is 409 STALE_SNAPSHOT. With `includeValues=true` the answer carries `Cache-Control: no-store` and the capture is never kept, paged or compared. LINK TARGETS are filtered too. A `/url` is the link target as the engine reports it, relative to its document's base address where it can be (a top-document `/url` is relative to the page's base address, which differs from `url` when the page sets `<base href>`); an `iframe` node whose content was read carries a `/baseURI` attribute, the frame's base address, which its `/url`s are relative to (a `srcdoc` or `about:blank` frame inherits its parent's; a `data:` address is cut to its header, `data:text/html,…`). Each `/url` and `/baseURI` (a `data:` one after that cut) is one of exactly three things: the engine's value unchanged; the bytes before its first `?` or `#` followed by `***`, when something in the reference matches the secret-parameter policy; or the whole value replaced by `***`, when nothing about it can be published safely (a credential in the authority, a reference that does not parse, an encoding that cannot be resolved). A `***` is a REDACTION MARKER and never part of a target: do not follow or request one, and read a truncated target as a page reference whose parameters are unavailable.
      */
     async getScopedSnapshot(data, options, _templateVars) {
       const { browser_id, instanceGeneration, tabId, operationTimeoutMs, maxChars, includeValues, mode, maxDepth, cursor, sinceSnapshotId, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -88045,7 +89335,7 @@ var HoodySDK = (() => {
     /**
        * Add a new CUSTOM program
        *
-       * Creates a new daemon program from a JSON request body. The program is validated and saved. Its definition is installed at once only when it is enabled and has `boot`, `lazy_load`, a `port_range` or an effective `sandbox`; an enabled `boot: true` program is therefore applied during this call and can start at once. An ordinary program is registered when it is first started. A sandboxed program whose definition cannot be applied is a 400 AFTER it was persisted (the error says so). So is an ordinary program whose definition the process manager refuses or cannot confirm it can load, or that could not be written (`saved but NOT applied`). Any other apply failure of an ordinary program is only logged, so a 200 does not prove the definition was installed or that anything started.
+       * Creates a new daemon program from a JSON request body. The program is validated and saved. Its definition is installed at once only when it is enabled and has `boot`, `lazy_load`, a `port_range` or an effective `sandbox`; an enabled `boot: true` program is therefore applied during this call and can start at once. An ordinary program is registered when it is first started. A sandboxed program whose definition cannot be applied is a 400 AFTER it was persisted (the error says so). So is an ordinary program whose definition the process manager refuses, cannot confirm it can load or fails to load, or that could not be written (`saved but NOT applied`). Any other apply failure of an ordinary program is only logged, so a 200 does not prove the definition was installed or that anything started.
     
     For custom programs only (your own code/scripts), not system services.
     
@@ -88114,9 +89404,11 @@ var HoodySDK = (() => {
        *
        * Updates an existing program. The path id identifies it; an `id` in the body is ignored. A top-level field that is omitted or `null` keeps its stored value (except `sandbox`, `port_range` and `terminal_id`, where `null` removes the field; removing `port_range` also removes `port_param`, and removing `terminal_id` also removes `terminal_shell` and `terminal_interactive`, unless the request sends them), and the create defaults do NOT apply (changing `user` alone does not recompute `directory`). Three fields are replaced as a unit rather than merged: `environment` replaces the whole map (`{}` clears it), `port_range` needs both `start` and `end`, and a `webhooks` object must carry `enabled` and `urls`, which replace the stored ones while omitted `events`, `timeout` and `retry` keep theirs and supplied `headers` replace the header map. A partial `port_range` or `webhooks` object is a 400 naming the missing field (`missing field `end``). `webhooks: null` does not clear stored webhooks. Unknown top-level keys are ignored, except a near-miss of `sandbox`, which is a 400.
     
-    **When it takes effect.** An edit that leaves the program disabled removes its installed definition at once; a removal that fails is a 400 after the edit was saved. An edit to an enabled program with a current or former `boot`, `lazy_load`, a `port_range`, or a current or former effective sandbox is applied before the call returns and can restart the running instance, so changing `boot` alone can restart the running process; an apply failure is a 400 after saving when a sandbox is or was involved, or when the process manager refuses the definition or cannot confirm it can load it, or the definition could not be written (`saved but NOT applied`); any other ordinary apply failure is only logged and still returns 200. Any other enabled program keeps its running definition until its next start.
+    **When it takes effect.** An edit that leaves the program disabled removes its installed definition at once; a removal that fails is a 400 after the edit was saved. An edit to an enabled program with a current or former `boot`, `lazy_load`, `boot_if_exists`, a `port_range`, or a current or former effective sandbox is applied before the call returns. When that replaces the installed definition, what runs of the program is stopped. A program with `boot` starts again as it does with the computer, and one with `lazy_load` at its next use. Any other program that was running is started again with the new definition (of a port range, the instances that were running and still belong to it), unless a stop arrives first; one that was not running stays stopped. So changing `boot` alone can restart the running process. If it cannot be read whether the program was running, the edit is applied and the program is not started again; if it does not start again, the answer is a 400 that says so and the edit stays saved. An apply failure is a 400 after saving when a sandbox is or was involved, or when the process manager refuses the definition, cannot confirm it can load it or fails to load it, or the definition could not be written (`saved but NOT applied`); any other ordinary apply failure is only logged and still returns 200. Any other enabled program keeps its running definition until its next start, unless the edit changes its `name`: a running program is then stopped under its old name and started again under the new one, with everything saved so far. If its state cannot be read, that rename is a 400 and nothing changes. While a rename is saved and not applied, status and stop still reach the process that runs under the old name.
     
-    **Sandbox.** `sandbox` is three-state: absent leaves the current block unchanged, `null` clears it, and an object replaces it as a unit (no field-level merge). A policy rejection is a 400 with the usual `{success: false, error: ...}` envelope and changes nothing; a body that cannot be parsed is a 400 carrying the same envelope (`invalid program body: ...`); only a body over 1 MiB is refused with a 413 carrying the same envelope. An apply that fails AFTER the edit was persisted is also a 400, and the program stays persisted; a persistence or firewall failure is a 500. An accepted change replaces the loaded definition, because the policy revision is part of its definition: the instance running under the old policy stops, and `boot` and `lazy_load` decide whether a new one starts. An edit that normalizes to the same policy may skip the reload. When the change narrows or moves the listening set, the previous revision's ingress rules stay installed until every instance running under them is confirmed stopped; the call returns once the change has been applied; a firewall drain continues in the background and its response body is unchanged, carrying no firewall field. Drain state is visible only through `GET /api/v1/daemon/programs/{id}/sandbox`, which reports `firewall: "draining"` until the old revision is gone.
+    **What is checked.** An account, a directory or a terminal shell that no longer exists is a 400 only for an edit that sets it (for a shell, also one that enables the program or gives it its terminal). There are two limits. A program with a sandbox needs its account and its directory for every edit. And the process manager loads no definition for an account that no longer exists, so an edit that is applied before the call returns is saved and answers 400 until the program has an existing `user`. Turning `boot` off still works then for a program with no sandbox, `lazy_load` or `boot_if_exists`: its installed definition is removed, which also stops it if it is running.
+    
+    **Sandbox.** `sandbox` is three-state: absent leaves the current block unchanged, `null` clears it, and an object replaces it as a unit (no field-level merge). A policy rejection is a 400 with the usual `{success: false, error: ...}` envelope and changes nothing; a body that cannot be parsed is a 400 carrying the same envelope (`invalid program body: ...`); only a body over 1 MiB is refused with a 413 carrying the same envelope. An apply that fails AFTER the edit was persisted is also a 400, and the program stays persisted; a persistence or firewall failure is a 500. An accepted change replaces the loaded definition, because the policy revision is part of its definition: the instance running under the old policy stops, and a new one starts as described above. An edit that normalizes to the same policy may skip the reload. When the change narrows or moves the listening set, the previous revision's ingress rules stay installed until every instance running under them is confirmed stopped; the call returns once the change has been applied; a firewall drain continues in the background and its response body is unchanged, carrying no firewall field. Drain state is visible only through `GET /api/v1/daemon/programs/{id}/sandbox`, which reports `firewall: "draining"` until the old revision is gone.
        */
     async update(id, data, _templateVars, requestOptions) {
       this._refuseTemplateVarsIn(requestOptions, "requestOptions", "daemon.programs.update");
@@ -88291,7 +89583,7 @@ var HoodySDK = (() => {
     /**
      * Enable a program
      *
-     * Sets `enabled: true` and persists it. The program's definition is installed at once only for a program with `boot`, `lazy_load`, a `port_range` or an effective sandbox, so enabling a `boot: true` program can start it; an ordinary program is registered when it is started. A sandboxed program whose definition cannot be applied is a 400 after the flag was persisted (`enabled but its configuration was NOT applied`): fix the cause and re-apply. An ordinary program whose definition the process manager refuses or cannot confirm it can load, or that could not be written, is a 400 with `enabled: true` already saved (`enabled but NOT applied`). Any other apply failure of an ordinary program is only logged and still returns 200, so a successful enable does not prove the definition was installed or that anything started.
+     * Sets `enabled: true` and persists it. The program's definition is installed at once only for a program with `boot`, `lazy_load`, a `port_range` or an effective sandbox, so enabling a `boot: true` program can start it; an ordinary program is registered when it is started. A sandboxed program whose definition cannot be applied is a 400 after the flag was persisted (`enabled but its configuration was NOT applied`): fix the cause and re-apply. An ordinary program whose definition the process manager refuses, cannot confirm it can load or fails to load, or that could not be written, is a 400 with `enabled: true` already saved (`enabled but NOT applied`). Any other apply failure of an ordinary program is only logged and still returns 200, so a successful enable does not prove the definition was installed or that anything started.
      */
     async enable(id, _templateVars, requestOptions) {
       this._refuseTemplateVarsIn(requestOptions, "requestOptions", "daemon.programs.enable");
@@ -88461,11 +89753,11 @@ var HoodySDK = (() => {
     /**
        * Start a program or port instance
        *
-       * Starts the program immediately. For port-range programs, the "port" parameter is required to specify which instance to start. Optional "wait" parameter blocks until the program is running (with `ready_port`, until it serves). Optional "if_not_running" parameter makes the operation idempotent (safe to call multiple times). Use if_not_running when the same start may be requested more than once. Program must be enabled. The body is REQUIRED: a request with no body, or without `Content-Type: application/json`, is refused as a 400 carrying the `{success: false, error}` envelope; so is a body that is not JSON or has a field of the wrong type (`invalid request body: ...`). Send `{}` when every field is defaulted.
+       * Starts the program immediately; a program that is still stopping is started as soon as it has ended. For port-range programs, the "port" parameter is required to specify which instance to start. Optional "wait" parameter blocks until the program is running (with `ready_port`, until it serves). Optional "if_not_running" parameter makes the operation idempotent (safe to call multiple times). Use if_not_running when the same start may be requested more than once. Program must be enabled. The body is REQUIRED: a request with no body, or without `Content-Type: application/json`, is refused as a 400 carrying the `{success: false, error}` envelope; so is a body that is not JSON or has a field of the wrong type (`invalid request body: ...`). Send `{}` when every field is defaulted.
     
     **Response.** A standard program answers `{"success": true}` (plus `already_running` with `if_not_running`); only a port-range start carries `instance`. Without `wait`, success does not confirm that the program reached the running state: use `wait` or query status to confirm. A confirmed start failure is a 400 whose `error` says why; when it was the first attempt that failed, the program may still be retried and come up, so check its status. 
     
-    **`wait`.** With `wait: true` the call polls until the program is reported running and, when it declares `ready_port`, until the program accepts the TCP connection the daemon opens to that port from inside the computer. A `ready_port` program is ready while still starting once only its own processes listen on that port; a program that crashes before it listens is still a failed start. A program that never accepts connections there stays unready and the call times out. A program that finishes during the wait answers 200 with `status: "exited"` and its `last_run`, whatever the exit code; a start that ends in `fatal`, or that was refused, is a 400 that carries `last_run`. A finished run never counts as ready: a caller that needs the program to serve (`ready_port`, `if_not_running`) gets a 400 saying it exited before accepting connections. `timeout` is the readiness polling budget in seconds (0 to 4294967295, default 30). Configuration and the start itself happen before it begins, so the request can take longer; `0` ends a newly entered wait at once as a timeout. With `if_not_running`, an already-running or shared result can come back instead, and the already-running shortcut for a port-range instance does not check `ready_port`. Set a client-side HTTP timeout longer than the budget. 
+    **`wait`.** With `wait: true` the call polls until the program is reported running and, when it declares `ready_port`, until the program accepts the TCP connection the daemon opens to that port from inside the computer. A `ready_port` program is ready while still starting once only its own processes listen on that port; a program that crashes before it listens is still a failed start. A program that never accepts connections there stays unready and the call times out. A program that finishes during the wait answers 200 with `status: "exited"` and its `last_run`, whatever the exit code; a start that ends in `fatal`, or that was refused, is a 400 that carries `last_run`. A finished run never counts as ready: a caller that needs the program to serve (`ready_port`, `if_not_running`) gets a 400 saying it exited before accepting connections. `timeout` is the readiness polling budget in seconds (0 to 4294967295, default 30). Configuration and the start itself happen before it begins, so the request can take longer; `0` ends a newly entered wait at once as a timeout. With `if_not_running`, an already-running or shared result can come back instead; a program that declares `ready_port` counts as already running only while it accepts connections there. Set a client-side HTTP timeout longer than the budget. 
     
     **`if_not_running`.** Concurrent idempotent starts for the same id and port share one start, whatever their own `wait` and `timeout`: a waiting caller can receive an earlier non-waiting caller's `starting`. After it finished, only a WAITED result that found the program ready is reused, for about 2 seconds, and only while that run is observably alive and has not reported an end. Anything else (a start nobody waited for, a failed or finished result, a run the daemon cannot observe) is not reused; the next caller checks again and starts the program if it is not running. A caller whose wait for a shared start runs out gets a 400 (`start is still in progress ... retry`) and no second start. Poll status when confirmation matters. 
     
@@ -88557,10 +89849,14 @@ var HoodySDK = (() => {
       return this.http.post(requestUrl, requestData);
     }
     /**
-     * Stop a program or port instance
-     *
-     * Stops the program immediately. For port-range programs, specify "port" to stop a specific instance or "all: true" to stop all instances. The body is REQUIRED: a request with no body, or without `Content-Type: application/json`, is refused as a 400 carrying the `{success: false, error}` envelope; so is a body that is not JSON or has a field of the wrong type (`invalid request body: ...`). Send `{}` when every field is defaulted. For a port-range program `port` takes precedence when both `port` and `all` are sent; omitting both is a 400 (`Port parameter or "all: true" required to stop port-range program instances`). A standard program ignores both fields, and a stop does not require the program to be enabled.
-     */
+       * Stop a program or port instance
+       *
+       * Stops the program and answers when it has ended. For port-range programs, specify "port" to stop a specific instance or "all: true" to stop all instances.
+    
+    Success means that nothing runs any more: the call waits for the program to end, for at most its stop wait (`stop_wait_seconds`, 10 seconds when unset) plus 20 seconds, or 30 seconds if that is longer. A start or stop of the same program that is already under way is finished first. A program that is not running counts as stopped. Set a client-side HTTP timeout longer than that wait.
+    
+    The body is REQUIRED: a request with no body, or without `Content-Type: application/json`, is refused as a 400 carrying the `{success: false, error}` envelope; so is a body that is not JSON or has a field of the wrong type (`invalid request body: ...`). Send `{}` when every field is defaulted. For a port-range program `port` takes precedence when both `port` and `all` are sent; omitting both is a 400 (`Port parameter or "all: true" required to stop port-range program instances`). A standard program ignores both fields, and a stop does not require the program to be enabled.
+       */
     async stop(id, data, _templateVars, requestOptions) {
       this._refuseTemplateVarsIn(requestOptions, "requestOptions", "daemon.programs.stop");
       if (id === void 0 || id === null) {
@@ -88752,7 +90048,9 @@ var HoodySDK = (() => {
        *
        * Stops, then starts again, the program (or the chosen instances of a port-range program) in one call, and answers a receipt. Done is `state: completed` with `outcome: restarted`: every targeted process runs under a new process id, given in `instances`.
     
-    A stop the process manager did not confirm starts nothing; it and a start whose reply was lost or whose wait ran out answer 502 with `state: unknown`: the program may or may not be running, so read it again (`GET /api/v1/daemon/programs/overview`, or this receipt by its key) before acting. Nothing is retried.
+    With `all: true` the instances restart together: all are stopped, then all are started, so for a moment none of them runs. To keep some of them serving, restart one `port` at a time. An instance that fails does not keep the others down; `instances` names each one, and `pid_after` is null for one that is not running again.
+    
+    An instance whose stop the process manager did not confirm is not started; it and a start whose reply was lost or whose wait ran out answer 502 with `state: unknown`: the program may or may not be running, so read it again (`GET /api/v1/daemon/programs/overview`, or this receipt by its key) before acting. Nothing is retried.
     
     The program is read again, and a held key looked up again, once the restart has the program's turn: a program disabled or edited meanwhile is refused or restarted as it now stands. The restart finishes even if the caller goes away. Errors carry a `code` and a fixed sentence; the reason, which can quote the program's command, is only in the daemon log.
        */
@@ -88859,7 +90157,7 @@ var HoodySDK = (() => {
     /**
      * Get sandbox status for a program
      *
-     * Reports what the daemon would enforce for this program's stored sandbox policy and what is currently installed for it. `effective` is derived from the stored policy; `live.table_present` and `live.rules` are read back from the firewall at request time and `live.chain` is derived from the stored revision, so the two disagreeing is itself the finding. A program with no effective sandbox answers 200 with `rev: null` and `effective: null`; `configured` carries the stored block or null. A policy that no longer validates or unreadable saved firewall state does not fail the request: it is reported in `problems` with `firewall: degraded`.
+     * Reports what the daemon would enforce for this program's stored sandbox policy and what is currently installed for it. `effective` is derived from the stored policy; `live.table_present` and `live.rules` are read back from the firewall at request time and `live.chain` is derived from the stored revision, so the two disagreeing is itself the finding. A program with no effective sandbox answers 200 with `rev: null` and `effective: null`; `configured` carries the stored block or null. A policy that no longer validates or unreadable saved firewall state does not fail the request: it is reported in `problems` with `firewall: degraded`. When a file system the program's directories are on does not answer, `problems` says that the policy could not be checked, and `rev` and `effective` are null. `problems` also says when a running program's sandbox no longer covers a path because it was replaced, or a file system was mounted, after the start.
      */
     async getSandbox(id, _templateVars, requestOptions) {
       this._refuseTemplateVarsIn(requestOptions, "requestOptions", "daemon.programs.getSandbox");
@@ -89234,7 +90532,7 @@ var HoodySDK = (() => {
     /**
        * Follow program logs (SSE)
        *
-       * Live tail of a program's stdout or stderr log over Server-Sent Events: first the last `lines` complete lines, then every line appended afterwards, until the client disconnects. Program, `type` and `port` select the file exactly as in `GET /api/v1/daemon/programs/{id}/logs`, and the same requests are refused with the same JSON 400s before the stream starts. The file is re-examined four times a second.
+       * Live tail of a program's stdout or stderr log over Server-Sent Events: first the last `lines` complete lines, then every line appended afterwards, until the client disconnects or the daemon stops or restarts, which ends the stream without an `error` event; reconnect with `Last-Event-ID` to continue. Program, `type` and `port` select the file exactly as in `GET /api/v1/daemon/programs/{id}/logs`, and the same requests are refused with the same JSON 400s before the stream starts. The file is re-examined four times a second.
     
     Events (each `data:` is one JSON object, described by the 200 schema):
     - `open` (first, once the file is open or known to be missing): `log_file`, `type`, `offset` (where following starts) and `exists`. A log file that does not exist yet is not an error: the stream waits for it.
@@ -89381,7 +90679,7 @@ var HoodySDK = (() => {
     /**
      * Choose whether a program starts with the computer
      *
-     * Sets `boot`, saved and applied like an edit of that one field (turning it off rewrites the installed configuration so the program no longer starts with the computer), and answers the program's overview row. Setting the value it already has changes nothing and answers the row. A program started when it is first used (`lazy_load`) cannot also start at boot: `boot: true` is refused with 409 `LAZY_PROGRAM` and nothing changes. Applying the change can restart a running program, as an edit does. Errors carry a `code` and a fixed sentence; the reason is only in the daemon log.
+     * Sets `boot`, saved and applied like an edit of that one field (turning it off rewrites the installed configuration so the program no longer starts with the computer), and answers the program's overview row. Setting the value it already has changes nothing and answers the row, except that a change saved earlier and not applied is applied now. A program started when it is first used (`lazy_load`) cannot also start at boot: `boot: true` is refused with 409 `LAZY_PROGRAM` and nothing changes. Applying the change can restart a running program, as an edit does. Errors carry a `code` and a fixed sentence; the reason is only in the daemon log.
      */
     async __setProgramBoot(id, data, _templateVars, requestOptions) {
       this._refuseTemplateVarsIn(requestOptions, "requestOptions", this._facadeLabel ?? "daemon.programs.disableBoot");
@@ -89811,7 +91109,7 @@ var HoodySDK = (() => {
     - Not saved with permanent programs (temporary only); tracked separately with its result, so it survives a daemon restart
     - Never started automatically on reboot
     - Lifetime: an optional `ttl` bounds the whole execution from launch, across retries and restarts; `expires_at` is that deadline. When it passes the program is stopped and `last_run.error` reads `ttl expired` (within about 10 seconds after the deadline, so not exact).
-    - Results: once the program finishes (`exited` with no restart to follow, `fatal`, or stopped through the stop endpoint) its definition is withdrawn and its status, `last_run` and logs stay readable for 10 minutes; then status and logs answer 404. Log files are never deleted.
+    - Results: once the program finishes (`exited` with no restart to follow, `fatal`, or stopped through the stop endpoint) its definition is withdrawn and its status, `last_run` and logs stay readable for 10 minutes; then status and logs answer 404. Its log files stay on disk longer: the default ones are deleted once unused for the log retention (30 days unless configured otherwise), a file named with `stdout_logfile` or `stderr_logfile` is not.
     - Daemon restart: a program that finished while the daemon was down keeps its recorded exit code; one still running is stopped and its `last_run.error` reads `daemon restarted before the program finished`.
     - The returned `temporary_id` has the form `quick_<milliseconds>_<sequence>`; it is not a numeric program id. Every response after creation carries it, errors included.
     - `wait: true` returns when the command finishes (200, `status: "exited"` and `last_run`, whatever the exit code) or when a long-running program is running. A wait that times out does not cancel the launch. A start whose reply was lost answers 502 and is never retried.
@@ -90082,14 +91380,14 @@ var HoodySDK = (() => {
     /**
        * Stop ephemeral program
        *
-       * Stops the program, records its result and withdraws its definition. The entry is KEPT: its status, `last_run` and logs stay readable for 10 minutes after it finished, and its log files are never deleted.
+       * Stops the program, records its result and withdraws its definition. The entry is KEPT: its status, `last_run` and logs stay readable for 10 minutes after it finished; stopping deletes no log file.
     
     **Actions performed:**
     1. Stop the program (a stop that is not confirmed is logged and does not end the request)
     2. Record the result with `status: "stopped"`: the run's own report when there is one, otherwise the process manager's record
     3. Withdraw the program's definition
     
-    **Result:** `cleaned_up: true` means the withdrawal was CONFIRMED: the program's definition is gone. `cleaned_up: false` means the result is recorded but the withdrawal is still owed; the entry remembers that, and the daemon retries it in the background and at its next start before the entry is ever dropped. Either way the answer is 200. Once the withdrawal is confirmed the program cannot start again; while it is still owed and the stop itself was not confirmed, the program may still be restarted under its `autorestart` policy until a retry completes the withdrawal.
+    **Result:** `cleaned_up: true` means the withdrawal was CONFIRMED: the program's definition is gone. `cleaned_up: false` means the result is recorded but the withdrawal is still owed; the entry remembers that, and the daemon retries it in the background and at its next start before the entry is ever dropped. There is one exception: when tmux was uninstalled, or the program's account deleted, while the program ran in tmux, its command may still be running and cannot be ended any more. The definition is then gone and nothing is retried. The stop that withdrew it answers `cleaned_up: false`; a later stop can answer `true`, which then says only that the definition is gone. Either way the answer is 200. Once the withdrawal is confirmed the program cannot start again; while it is still owed and the stop itself was not confirmed, the program may still be restarted under its `autorestart` policy until a retry completes the withdrawal.
     
     Stopping a program that already finished changes nothing about its result and answers 200 (completing a withdrawal that was still owed); an id that is unknown, or whose retention has ended, is a 404.
        */
@@ -126246,7 +127544,7 @@ var HoodySDK = (() => {
     /**
      * Trigger a new desktop notification
      *
-     * Shows a desktop notification on the target display with `notify-send`. Input is validated before anything is sent: values that are too long or contain NUL bytes, a summary or category that is blank after sanitization, and a non-empty body that becomes empty after removing ASCII control characters other than tabs, newlines and carriage returns are rejected with 400, never truncated or silently dropped. Those three characters and non-ASCII control characters are retained. A 503 means the target display or its notification session is not available: `DISPLAY_NOT_AVAILABLE` is answered at once when the display is not running and the computer has no display server to start it; `DISPLAY_NOT_READY` (with `Retry-After`) when the display's notification session is not available (it did not come up in time, or stopped accepting connections). A 500 (`DISPATCH_FAILED`) means the notification was valid but `notify-send` failed or timed out.
+     * Shows a desktop notification on the target display with `notify-send`. Input is validated before anything is sent: values that are too long or contain NUL bytes, a summary or category that is blank after sanitization, and a non-empty body that becomes empty after removing ASCII control characters other than tabs, newlines and carriage returns are rejected with 400, never truncated or silently dropped. Those three characters and non-ASCII control characters are retained. The first notification on a display starts it: when that takes longer than 12 seconds the answer is a 202: the notification is not shown yet and will appear as soon as the display is up, within about five minutes. A 503 means nothing was sent: `DISPLAY_NOT_AVAILABLE` is answered at once when the display is not running and the computer has no display server to start it; `DISPLAY_NOT_READY` (with `Retry-After`) when the display's session could not be started or stopped accepting connections, known within those 12 seconds; `TOO_MANY_WAITING` (with `Retry-After`) when 16 notifications of this display, or 32 of all displays, are already waiting. A 500 (`DISPATCH_FAILED`) means the notification was valid but `notify-send` failed or timed out; after a timeout it may have been shown.
      */
     async send(data, _templateVars, requestOptions) {
       this._refuseTemplateVarsIn(requestOptions, "requestOptions", "notifications.send");
@@ -135853,8 +137151,9 @@ var HoodySDK = (() => {
      *
      * Retrieve the current or final results of a command execution. Can be called while command is running or after completion. On a terminal-N service URL the command must belong to terminal N (the request's terminal_id is set from the hostname label): a command of another terminal is answered 404 COMMAND_NOT_FOUND, the same as an id that does not exist. The terminal-0 hostname reaches the commands of ephemeral sessions (the ones started with ephemeral=true) and no others, so a command started there is read and aborted there. A direct request without a terminal_id reaches any command.
      */
-    async get(command_id, _templateVars, requestOptions) {
-      this._refuseTemplateVarsIn(requestOptions, "requestOptions", "terminal.commands.get");
+    async get(command_id, options, _templateVars) {
+      const { include_output, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      this._refuseTemplateVarsIn(options, "options", "terminal.commands.get");
       if (command_id === void 0 || command_id === null) {
         throw new ValidationError("command_id is required", "command_id");
       }
@@ -135866,7 +137165,13 @@ var HoodySDK = (() => {
           throw new ValidationError("command_id must match pattern: ^[0-9]{1,5}$", "command_id");
         }
       }
+      if (include_output !== void 0 && include_output !== null) {
+      }
       const requestData = {};
+      requestData.query = {};
+      if (include_output !== void 0) {
+        requestData.query["include_output"] = include_output;
+      }
       let requestUrl = this.buildTemplateUrl(`/api/v1/terminal/result/{command_id}`, _templateVars || {}, requestData.query, { "command_id": command_id });
       requestUrl = requestUrl.replace("{command_id}", () => {
         const v = String(command_id);
@@ -135883,48 +137188,48 @@ var HoodySDK = (() => {
         }
         return encodeURIComponent(v);
       });
-      this._mergeCallHeaders(requestData, requestOptions == null ? void 0 : requestOptions.headers);
-      if (requestOptions == null ? void 0 : requestOptions.signal) {
-        requestData.signal = requestOptions.signal;
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
       }
-      if ((requestOptions == null ? void 0 : requestOptions.timeoutMs) !== void 0) {
-        requestData.timeoutMs = requestOptions.timeoutMs;
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
       }
-      if ((requestOptions == null ? void 0 : requestOptions.retries) !== void 0) {
-        requestData.retries = requestOptions.retries;
+      if (retries !== void 0) {
+        requestData.retries = retries;
       }
-      if ((requestOptions == null ? void 0 : requestOptions.retryDelayMs) !== void 0) {
-        requestData.retryDelayMs = requestOptions.retryDelayMs;
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
       }
-      if ((requestOptions == null ? void 0 : requestOptions.retryOnStatuses) !== void 0) {
-        requestData.retryOnStatuses = requestOptions.retryOnStatuses;
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
       }
-      if ((requestOptions == null ? void 0 : requestOptions.middlewareContext) !== void 0) {
-        requestData.middlewareContext = requestOptions.middlewareContext;
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
       }
-      if ((requestOptions == null ? void 0 : requestOptions.authRetry) !== void 0) {
-        requestData.authRetry = requestOptions.authRetry;
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
       }
-      if ((requestOptions == null ? void 0 : requestOptions.cache) !== void 0) {
-        requestData.cache = requestOptions.cache;
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
       }
-      if ((requestOptions == null ? void 0 : requestOptions.rawResponse) !== void 0) {
-        requestData.rawResponse = requestOptions.rawResponse;
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
       }
-      if ((requestOptions == null ? void 0 : requestOptions.responseType) !== void 0) {
-        requestData.responseType = requestOptions.responseType;
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
       }
-      if ((requestOptions == null ? void 0 : requestOptions.responseIsFinal) === true) {
+      if (responseIsFinal === true) {
         requestData.responseIsFinal = true;
       }
-      if ((requestOptions == null ? void 0 : requestOptions.keyedInProgressWait) !== void 0) {
-        requestData.keyedInProgressWait = requestOptions.keyedInProgressWait;
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
       }
-      if ((requestOptions == null ? void 0 : requestOptions.redactBodyKeys) !== void 0) {
-        requestData.redactBodyKeys = requestOptions.redactBodyKeys;
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
       }
-      if ((requestOptions == null ? void 0 : requestOptions.maxResponseBytes) !== void 0) {
-        requestData.maxResponseBytes = requestOptions.maxResponseBytes;
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
       }
       requestData.bodyAsData = true;
       return this.http.get(requestUrl, requestData);
@@ -135932,7 +137237,7 @@ var HoodySDK = (() => {
     /**
      * Get terminal command history
      *
-     * Retrieve the API command results the terminal session still keeps, oldest first. Older results are removed as new ones are added, so the list is not every command ever run in the session. Each entry reports the status and exit status the same way as GET /api/v1/terminal/result/{command_id}: status is queued, running, completed, timed_out or cancelled, exit_code is null until it is known, and completion and started say how the command ended and whether it began.
+     * Retrieve the API command results the terminal session still keeps, oldest first. Older results are removed as new ones are added and when finished results hold too much output together, so the list is not every command ever run in the session. Each entry reports the status and exit status the same way as GET /api/v1/terminal/result/{command_id}: status is queued, running, completed, timed_out or cancelled, exit_code is null until it is known, and completion and started say how the command ended and whether it began.
      */
     async list(terminal_id, _templateVars, requestOptions) {
       this._refuseTemplateVarsIn(requestOptions, "requestOptions", "terminal.commands.list");
@@ -138886,7 +140191,7 @@ var HoodySDK = (() => {
     /**
      * WebSocket terminal connection
      *
-     * Establishes WebSocket connection for real-time bidirectional terminal I/O. Multiple clients can share the same terminal session using the same terminal_id; a client that omits terminal_id joins the shared terminal "1" unless it asks for ephemeral=true. Request the `tty` subprotocol. The protocol uses binary framing where the first byte indicates message type. After the upgrade the client MUST send the JSON_DATA handshake frame (the JSON object itself, starting with '{', carrying columns and rows); the server spawns the session's process only once that frame arrives, so a client that never sends it gets no shell. Resizing is WebSocket-only (the RESIZE_TERMINAL frame); there is no REST resize. The session-creation parameters (everything except terminal_id, readonly, reset and cmd; see cmd) take effect only when this connection creates the session; joining a session that is already running ignores them. Supports session sharing, read-only mode, SSH connections, PID attachment, and comprehensive terminal features. A terminal_id that belongs to a hoody-daemon program (a program configured with terminal_id) attaches to that program's terminal: every client sees its screen and writable clients type into it, the program gets the smallest size among the writable clients (read-only clients count only when none is writable), and the session-creation parameters, cmd and pid are ignored. Such a connection is closed with code 4404 and reason `daemon program not running` when the program is not running, with 4404 and `daemon program ended` when it ends while attached (a later attach reaches a restarted program), and with 4409 when a local session already holds the id.
+     * Establishes WebSocket connection for real-time bidirectional terminal I/O. Multiple clients can share the same terminal session using the same terminal_id; a client that omits terminal_id joins the shared terminal "1" unless it asks for ephemeral=true. Request the `tty` subprotocol. The protocol uses binary framing where the first byte indicates message type. After the upgrade the client MUST send the JSON_DATA handshake frame (the JSON object itself, starting with '{', carrying columns and rows); the server spawns the session's process only once that frame arrives, so a client that never sends it gets no shell. Resizing is WebSocket-only (the RESIZE_TERMINAL frame); there is no REST resize. The session-creation parameters (everything except terminal_id, readonly, reset and cmd; see cmd) take effect only when this connection creates the session; joining a session that is already running ignores them. Supports session sharing, read-only mode, SSH connections, PID attachment, and comprehensive terminal features. A terminal_id that belongs to a hoody-daemon program (a program configured with terminal_id) attaches to that program's terminal: every client sees its screen and writable clients type into it, the program gets the smallest size among the writable clients (read-only clients count only when none is writable), and the session-creation parameters, cmd and pid are ignored. Such a connection is closed with code 4404 and reason `daemon program not running` when the program is not running, with 4404 and `daemon program ended` when it ends while attached (a later attach reaches a restarted program), and with 4409 when a local session already holds the id. A session that cannot be started sends a line starting with `ERROR:` and closes with 4400 when the request is at fault (for example its cwd does not exist), else with 1011. On a terminal whose shell or ssh has ended, a connection that names no target (ssh_host, user, shell, cwd) starts the stored one again; one that names another SSH host or user starts that, without the stored credentials.
      * @param wsOptions - The socket's own settings: `reconnect` (default true), `connectTimeoutMs`
      * (1 to 600000, default 30000), `transport` ("ws" opens with the `ws` package only, which
      * shows the status and body of a refused upgrade; default "auto").
@@ -139610,7 +140915,7 @@ var HoodySDK = (() => {
     /**
      * List all system processes
      *
-     * Returns the processes with CPU, memory, and state information. Supports filtering, sorting, and limiting results. `cpu_percent` is the process's CPU time over its lifetime (above 100 on several cores); `mem_percent` is resident memory over total memory; `vsize` and `rss` are bytes; `output_type` is what the process's stdout is (`pty`, `pipe`, `null`, `file`, `other`, or `unknown` when it cannot be read). `total_processes` equals `process_count`: both count the processes returned.
+     * Returns the processes with CPU, memory, and state information. Supports filtering, sorting, and limiting results. `cpu_percent` is the process's average CPU use since it started, in percent of one core (above 100 on several cores), not its use right now; `mem_percent` is resident memory over total memory; `vsize` and `rss` are bytes; `output_type` is what the process's stdout is (`pty`, `pipe`, `null`, `file`, `other`, or `unknown` when it cannot be read). `process_count` is the number of processes returned, `total_processes` the number that match `filter` before `limit` is applied.
      */
     async list(options, _templateVars) {
       const { sort, limit, filter, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -140310,7 +141615,7 @@ var HoodySDK = (() => {
     /**
      * List all listening network ports
      *
-     * Returns JSON array of all TCP/UDP ports with process information and extensive filtering options. `cwd` is the owning process's working directory, present only when it can be read
+     * Returns JSON array of all TCP/UDP ports with process information and extensive filtering options. `pid`, `user`, `program`, `cmdline` and `cwd` describe the process that has the socket open; when several do (a server and its workers), the one that started first, so the server and not a worker. `cwd` is present only when it can be read
      */
     async listPorts(options, _templateVars) {
       const { protocol: protocol4, user, port, ip, skip_program, http_only, hoody_only, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -140464,7 +141769,7 @@ var HoodySDK = (() => {
     /**
      * Get system resources and statistics
      *
-     * Returns system statistics: memory (KiB), CPU (`usage_percent` over the time since the previous call, 0 on the first call; load averages; cumulative jiffies), uptime (`null` fields when /proc/uptime cannot be read), per-interface network counters and per-disk I/O counters (`disk`, omitted when /proc/diskstats cannot be read)
+     * Returns system statistics: memory (KiB), CPU, uptime (`null` fields when /proc/uptime cannot be read), per-interface network counters and per-disk I/O counters. `memory.used_kb` is the total minus `available_kb`. `cpu.usage_percent` is the computer's own CPU use, from 0 to 100 of the CPU it may use, over the time since the previous call; it is 0 on the first call, and calls less than half a second apart get the same figure. `cpu.user`, `nice`, `system`, `idle` and `iowait` are the cumulative jiffies of /proc/stat, which can include other computers on the same server: do not work out this computer's CPU use from them. `disk` holds this computer's own reads and writes (sectors of 512 bytes) and is omitted when it has no such counters
      */
     async getStats(_templateVars, requestOptions) {
       this._refuseTemplateVarsIn(requestOptions, "requestOptions", "terminal.system.getStats");
@@ -141575,7 +142880,7 @@ var HoodySDK = (() => {
     /**
      * Upload a raw file slice into a drop
      *
-     * Appends the raw request body to the staged file at `path` starting at byte `offset`. The body is NOT JSON: it is the raw slice bytes, at most `max_slice` bytes as returned by drop-begin. `offset` MUST equal the file's current staged size, else the request returns 409 with the current size in the JSON error body so the client can resume. Missing or wrong `token`, an unknown drop, or a sealed drop return 409. Byte/count caps return 413.
+     * Appends the raw request body to the staged file at `path` starting at byte `offset`. The body is NOT JSON: it is the raw slice bytes, at most `max_slice` bytes as returned by drop-begin. `offset` MUST equal the file's current staged size, else the request returns 409 with the current size in the JSON error body so the client can resume. Missing or wrong `token`, an unknown drop, or a sealed drop return 409. Byte/count caps return 413; when a file or the drop would grow past its size cap, what was staged of that file is removed. When all staged files together reach the server's global cap, committed drops at least 5 minutes old are removed to make room, oldest first; if that is not enough the upload is 413.
      * @param options.contentType - Content-Type of the request body (the bytes sent). It takes one value, 'application/octet-stream', which is also the default.
      */
     async writeChunk(data, options, _templateVars) {
@@ -141692,7 +142997,7 @@ var HoodySDK = (() => {
     /**
      * Finalize a drop and inject the OSC frame
      *
-     * Verifies the JSON manifest DRAFT (`items`) against the staged bytes (existence, size, and sha256 `h` when present; zero-size items are created; `d:1` entries are empty directories), writes the canonical `manifest.json`, SEALS the drop, and injects ONE OSC 8472 frame into the terminal's PTY input carrying the base64url staging root and the manifest sha256. PTY sessions only (else 409). A duplicate commit of an already-sealed drop with a valid token re-injects the same frame and returns 200 (idempotent retry rescue).
+     * Verifies the JSON manifest DRAFT (`items`) against the staged bytes (existence, size, and sha256 `h` when present; zero-size items are created; `d:1` entries are empty directories), writes the canonical `manifest.json`, SEALS the drop, and injects ONE OSC 8472 frame into the terminal's PTY input carrying the base64url staging root and the manifest sha256. With `h` on large files the answer comes once they have been read; a file changed meanwhile is a 409, and a client that disconnects before the answer commits nothing. PTY sessions only (else 409). A duplicate commit of an already-sealed drop with a valid token re-injects the same frame and returns 200 (idempotent retry rescue).
      */
     async finalize(data, options, _templateVars) {
       const { drop, token, terminal_id, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -150178,7 +151483,7 @@ var HoodySDK = (() => {
     - `hoody_pipe_hashed_bytes_total` (counter): bytes hashed for `?sha256`
     - `hoody_pipe_rejections_total{reason}` (counter): `pending_cap` and `spectator_cap` (one per refused request), `active_cap` (one per refused pipe), `wait_timeout` (one per sender or receiver whose `wait` passed), `idle_timeout` (one per transfer ended by the 5-minute idle limit), `ws_cap` (one per refused `?ws` request), `live_cap` (one per refused live request), `sender_key` (one per POST or PUT refused because the name is held and its sender key is missing or wrong)
     - `hoody_pipe_ws_pairs_active{state="waiting|paired"}` (gauge) and `hoody_pipe_ws_relayed_bytes_total` (counter): `?ws` pairs and the message payload bytes they relayed, both directions
-    - `hoody_pipe_live_viewer_joins_total` (counter) and `hoody_pipe_live_viewers_cut_total{reason="overflow|stall"}` (counter): live viewers counted at their first byte, and those cut off for falling behind (`overflow`) or for taking nothing for 60 s (`stall`)
+    - `hoody_pipe_live_viewer_joins_total` (counter) and `hoody_pipe_live_viewers_cut_total{reason="overflow|stall"}` (counter): live viewers counted at their first byte, and those cut off for falling behind (`overflow`) or for taking nothing for 60 s while data waited (`stall`)
     
     Only reachable at `/api/v1/pipe/metrics`. A bare `/metrics` returns 404 with the body `[ERROR] '/metrics' is not a valid path. Use '/api/v1/pipe/metrics'.\n`, so a scraper pointed at the root fails at once instead of waiting as a receiver. Both are matched like health (case-insensitive, one trailing `/` or `.` allowed). `HEAD` returns the headers only; `OPTIONS` returns 204 like health; other methods return 405 with `Allow: GET, HEAD, OPTIONS`. Responses carry `Cache-Control: no-store`.
        */
@@ -150725,7 +152030,7 @@ var HoodySDK = (() => {
     
     **Headers forwarded from sender:**
     - `Content-Type`: sender's content type (dangerous types rewritten to text/plain; foreign params dropped except a safe charset)
-    - `Content-Length`: only when the sender provided a valid `^\d{1,19}$` value AND the body is non-multipart (multipart parts use chunked encoding)
+    - `Content-Length` is normally not sent: the response uses chunked encoding, so a download shows no total size (only a body of a few hundred bytes at most may carry the header). When the sender of an ordinary transfer (not `live`) declared a valid length and the body is not multipart, `GET /{path}?status` has it as `totalBytes` once the transfer streams
     - `Content-Disposition`: if provided (e.g. `attachment; filename="report.pdf"`); a sender-supplied `inline` is upgraded to `attachment` unless the effective Content-Type is on the inline-safe allowlist (image/audio/video/text/plain/application/pdf, excluding image/svg+xml)
     - `X-Piping`: custom metadata from sender
     - `X-Hoody-Pipe`: custom metadata from sender
@@ -151142,7 +152447,7 @@ var HoodySDK = (() => {
     
     **Headers forwarded from sender:**
     - `Content-Type`: sender's content type (dangerous types rewritten to text/plain; foreign params dropped except a safe charset)
-    - `Content-Length`: only when the sender provided a valid `^\d{1,19}$` value AND the body is non-multipart (multipart parts use chunked encoding)
+    - `Content-Length` is normally not sent: the response uses chunked encoding, so a download shows no total size (only a body of a few hundred bytes at most may carry the header). When the sender of an ordinary transfer (not `live`) declared a valid length and the body is not multipart, `GET /{path}?status` has it as `totalBytes` once the transfer streams
     - `Content-Disposition`: if provided (e.g. `attachment; filename="report.pdf"`); a sender-supplied `inline` is upgraded to `attachment` unless the effective Content-Type is on the inline-safe allowlist (image/audio/video/text/plain/application/pdf, excluding image/svg+xml)
     - `X-Piping`: custom metadata from sender
     - `X-Hoody-Pipe`: custom metadata from sender
@@ -158813,7 +160118,7 @@ var HoodySDK = (() => {
     /**
      * Merge document content
      *
-     * Merges content into an existing document. Top-level keys replace the stored ones; `blocks` (a map by block id, or a list of blocks with ids) merges by block id: a sent block replaces the stored block with that id, all other blocks are kept. Removing blocks takes a PUT.
+     * Merges content into the document; a page or record nobody has written yet counts as an empty one and gets its document. Top-level keys replace the stored ones; `blocks` (a map by block id, or a list of blocks with ids) merges by block id: a sent block replaces the stored block with that id, all other blocks are kept. Removing blocks takes a PUT.
      */
     async update(notebookId, nodeId, data, options, _templateVars) {
       const { ifMatch, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -159202,7 +160507,7 @@ var HoodySDK = (() => {
     /**
      * Get document content
      *
-     * Retrieves document content for a node. Supports block filtering via blockIds and line range queries.
+     * Retrieves document content for a node. A page or record nobody has written yet answers an empty document (no blocks, no ETag); reading it stores nothing. Supports block filtering via blockIds and line range queries.
      */
     async __getDocument200Text(notebookId, nodeId, options, _templateVars) {
       const { blockIds, lines, output, includeComments, ticket, ifNoneMatch, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -159346,7 +160651,7 @@ var HoodySDK = (() => {
     /**
      * Get document content
      *
-     * Retrieves document content for a node. Supports block filtering via blockIds and line range queries.
+     * Retrieves document content for a node. A page or record nobody has written yet answers an empty document (no blocks, no ETag); reading it stores nothing. Supports block filtering via blockIds and line range queries.
      */
     async __getDocument200Json(notebookId, nodeId, options, _templateVars) {
       const { blockIds, lines, output, includeComments, ticket, ifNoneMatch, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -172338,6 +173643,7 @@ var HoodySDK = (() => {
      * Async iterator helper for paginated operation list.
      * Advances option `offset` (offset); starts where the caller's arguments say.
      * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * The server may end one text search early; the walk then goes on by itself. A call with `beforeId` or `last` is one page: if its search ended before the page was full, the iterator throws after its rows, and the `...All` helper rejects without them.
      */
     async *listIterator(...args) {
       refuseRetiredOptions(args[0], "proxyLogs.listIterator", [["containerId", "computerId"]]);
@@ -172352,7 +173658,11 @@ var HoodySDK = (() => {
       const advanceSlot = { kind: "options", index: 0, key: "offset" };
       const limitSlot = { kind: "options", index: 0, key: "limit" };
       const singlePageSlots = [{ kind: "options", index: 0, key: "beforeId" }, { kind: "options", index: 0, key: "last" }];
-      const singlePageNoStartSlots = [];
+      const singlePageNoStartSlots = [{ kind: "options", index: 0, key: "beforeId" }];
+      const searchDown = { kind: "options", index: 0, key: "beforeId" };
+      const searchUp = { kind: "options", index: 0, key: "afterId" };
+      const searchDrops = [{ kind: "options", index: 0, key: "offset" }, { kind: "options", index: 0, key: "last" }];
+      const searchSizes = [{ kind: "options", index: 0, key: "last" }, { kind: "options", index: 0, key: "limit" }];
       const defaultLimit = 200;
       const maxPages = 1e3;
       const requestArgs = [...args];
@@ -172393,7 +173703,7 @@ var HoodySDK = (() => {
       const onePage = singlePageSlots.some((slot) => readSlot(slot) !== void 0);
       const noMovingValue = singlePageNoStartSlots.some((slot) => readSlot(slot) !== void 0);
       if (limitSlot !== null && defaultLimit !== null && readSlot(limitSlot) === void 0) {
-        writeSlot(limitSlot, defaultLimit);
+        writeSlot(limitSlot, Math.max(defaultLimit, ...searchSizes.map((slot) => asCount(readSlot(slot)) ?? 0)));
       }
       const startPosition = position;
       const startCursor = cursor;
@@ -172406,6 +173716,9 @@ var HoodySDK = (() => {
       let previousIdentities;
       let largestTotal;
       const fromFirstRow = advanceMode === "cursor" ? startCursor === void 0 : advanceMode === "page" ? startPosition <= 1 : startPosition === 0;
+      let goOn;
+      let lastId;
+      const searchesUp = readSlot(searchUp) !== void 0;
       for (let pageCount = 1; ; pageCount += 1) {
         if (pageCount > maxPages) {
           throw new Error(`listIterator: stopped after ${maxPages} pages without reaching the end of the collection (paginationType ${paginationType}); narrow the request or page manually.`);
@@ -172417,7 +173730,7 @@ var HoodySDK = (() => {
             throw reason instanceof Error ? reason : new Error("Paginator aborted before fetching next page.");
           }
         }
-        if (advanceSlot !== null && !noMovingValue) {
+        if (advanceSlot !== null && !noMovingValue && goOn === void 0) {
           writeSlot(advanceSlot, advanceMode === "cursor" ? cursor : position);
         }
         const response = await this.list(...requestArgs);
@@ -172435,6 +173748,34 @@ var HoodySDK = (() => {
           throw new Error(`listIterator: the response holds ${pageItems.length} of ${total} items and the operation has no page, offset or cursor parameter to fetch the rest.`);
         }
         const totalCount = typeof total === "number" && Number.isFinite(total) ? total : void 0;
+        const endedEarly = this.getPathValue(response, "data.incomplete") === true;
+        const lastItem = pageItems[pageItems.length - 1];
+        if (typeof (lastItem == null ? void 0 : lastItem.id) === "number" && Number.isSafeInteger(lastItem.id)) lastId = lastItem.id;
+        if (endedEarly || goOn !== void 0) {
+          const skipLost = endedEarly && goOn === void 0 && startPosition > 0 && fetchedCount + pageItems.length === 0;
+          fetchedCount += pageItems.length;
+          for (const item of pageItems) {
+            yield item;
+          }
+          const at = endedEarly ? this.getPathValue(response, "data.continueId") : lastId;
+          if (onePage) {
+            const asked = searchSizes.map((slot) => asCount(readSlot(slot))).find((size) => size !== void 0);
+            if (asked !== void 0 && pageItems.length >= asked) return;
+            throw new Error(`listIterator: the server ended the search before this page was full, so older items may match too; read on with ${searchDown.key} ${String(at)}, without last.`);
+          }
+          if (!endedEarly && (pageItems.length === 0 || totalCount !== void 0 && totalCount <= pageItems.length)) return;
+          if (skipLost) {
+            throw new Error(`listIterator: the server ended the search before it had found the ${startPosition} items to skip; narrow the request, or read on with ${(searchesUp ? searchUp : searchDown).key} instead of ${advanceSlot.key}.`);
+          }
+          const further = typeof at !== "number" || !Number.isSafeInteger(at) ? void 0 : lastId === void 0 ? at : searchesUp ? Math.max(at, lastId) : Math.min(at, lastId);
+          if (further === void 0 || goOn !== void 0 && (searchesUp ? further <= goOn : further >= goOn)) {
+            throw new Error("listIterator: the server ended the search early without saying where it goes on; stopping instead of returning a partial list.");
+          }
+          goOn = further;
+          for (const slot of searchDrops) writeSlot(slot, void 0);
+          writeSlot(searchesUp ? searchUp : searchDown, further);
+          continue;
+        }
         if (totalCount !== void 0) largestTotal = largestTotal === void 0 ? totalCount : Math.max(largestTotal, totalCount);
         if (pageItems.length === 0) {
           if (advanceMode === "cursor" && nextCursorPath !== null) {
@@ -172519,6 +173860,7 @@ var HoodySDK = (() => {
      * Fetch every item across all pages for operation list, as one array.
      * Use listIterator to read page by page.
      * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * The server may end one text search early; the walk then goes on by itself. A call with `beforeId` or `last` is one page: if its search ended before the page was full, the iterator throws after its rows, and the `...All` helper rejects without them.
      */
     async listAll(...args) {
       refuseRetiredOptions(args[0], "proxyLogs.listAll", [["containerId", "computerId"]]);
@@ -172532,7 +173874,7 @@ var HoodySDK = (() => {
     /**
      * Get log statistics
      *
-     * Without a filter, the overall statistics of the logs. On the per-computer logs URL, any of the read filters below makes these the statistics of exactly the entries a `GET /_logs` with the same filters selects, so `total` equals that read's `total`. Stats have no paging: `afterId`, `beforeId`, `last`, `offset` and `limit` are refused. Add `bucketMs` (with `sinceMs`) to count them per time bucket as well. Every per-computer reply also carries `retention` and `features`, the list of read capabilities this server has.
+     * Without a filter, the overall statistics of the logs. On the per-computer logs URL, any of the read filters below makes these the statistics of exactly the entries a `GET /_logs` with the same filters selects, so `total` equals that read's `total`, unless either reply says `incomplete`. Stats have no paging: `afterId`, `beforeId`, `last`, `offset` and `limit` are refused. Add `bucketMs` (with `sinceMs`) to count them per time bucket as well. Every per-computer reply also carries `retention` and `features`, the list of read capabilities this server has.
      */
     async getStats(options, _templateVars) {
       const { serviceName, excludeService, traceId, level, path, status, minStatus, maxStatus, botUrl, kind, method, source, sinceMs, untilMs, bucketMs, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -172884,7 +174226,7 @@ var HoodySDK = (() => {
         requestData.maxResponseBytes = maxResponseBytes;
       }
       requestData.bodyAsData = true;
-      return this.http.streamEvents("get", requestUrl, requestData, { documentedErrorCodes: { INVALID_QUERY_PARAMETER: "Invalid query parameter" } });
+      return this.http.streamEvents("get", requestUrl, requestData, { documentedErrorCodes: { INVALID_QUERY_PARAMETER: "Invalid query parameter", LOGS_SCOPE_UNAVAILABLE: "Log cannot be read" } });
     }
   };
 
@@ -180909,7 +182251,9 @@ var HoodySDK = (() => {
     ProvidersAuthService: () => ProvidersAuthService,
     ProvidersOauthService: () => ProvidersOauthService,
     ProvidersService: () => ProvidersService,
+    RealmsSecretsService: () => RealmsSecretsService,
     RealmsService: () => RealmsService2,
+    RealmsTokensService: () => RealmsTokensService,
     ScriptsService: () => ScriptsService2,
     ScriptsTemplatesService: () => ScriptsTemplatesService,
     SessionsApprovalService: () => SessionsApprovalService,
@@ -196761,7 +198105,7 @@ var HoodySDK = (() => {
     /**
      * Post a message to a Bot.
      *
-     * Queues a message for the Bot and answers 202. When the Bot is free the message is posted within a few seconds and turn_id names the Bot turn it started; while the Bot is busy the answer comes at once with state queued, and the message is posted when the Bot's current turn ends. Upload files first or send inline attachments. A message with files may have no caption. With a retry key, the order, names and bytes of the files must match. Each message reaches the Bot with its own id and the time it was accepted. When the Bot's turn ends, every message accepted before the Bot's next post is put together goes out in that post, in order, so a correction sent while the Bot was busy is read with the message it corrects; a message accepted after that waits for the turn after. A delegate reads at its own cutoff: everything the Bot passes on to it before its next step is read together at that step. A correction the Bot passes on after the delegate already took the first message reaches it at its following step, in order; nothing already passed on is taken back. A message sent while a gate on the Bot's own session waits for you (pending_gate on GET /api/v1/agent/bots/{id}) declines that gate, telling the Bot you sent a new message, and is posted when the Bot's turn ends. The Bot's reply arrives on GET /api/v1/agent/bots/{id}/stream and in GET /api/v1/agent/bots/{id}/log. Only a turn started from a posted message may approve or answer a delegate's gate; a turn started from a delegate event cannot. The Bot sees which door a message came through (the terminal app, a compat door, voice); this route adds none, and a via or from in the body is refused 400. With an Idempotency-Key, a retry with the same key and text returns the same message_id and the message's current state, and queues nothing again (state dropped when the Bot stopped trying to deliver it. Check the reason before retrying under a new key); the same key with a different text, or one already used for another message through another door, is refused 422: a Bot has one set of client keys, shared by this route, the terminal app, the spoken-message route, the OpenAI and Anthropic doors and the MCP door (ask and ask_audio); a voice call takes no client key. A key starting with "compat:" or "chan:" is refused 400. A key is remembered while its message is queued and for at least 24 hours after the message was accepted. At most 4096 keys are remembered at once: a new keyed message beyond that is refused 429 and nothing is queued (send it later, or without a key). Follow the message by message_id: its `user` row in the log carries it (written when the message is accepted, so it can come before the reply to an earlier message), and the `bot` row with the reply lists it in message_ids once its turn ends (a turn that fails or stops at its step limit also lists it on its [error], [provider] or [limit] system row, which may be the only row about it). A 503 means the message was not queued: send it again. If details.reason is outcome_unknown, an inline file may have been stored before queuing failed. A Bot lives in one realm: global (not tied to a realm: its delegates see every computer of the account) or a realm id. X-Hoody-Realm (or ?realm=) names the realm; omitted, the agent's current realm. A realm this login does not serve, or a Bot id the realm does not hold, answers 404 not_found. "all" is accepted only as ?realm=all on GET /api/v1/agent/bots and POST /api/v1/agent/bots/resume; anywhere else it is 400 bad_request. An agent pinned to one realm refuses any other realm, and "all", with 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+     * Queues a message for the Bot and answers 202. When the Bot is free the message is posted within a few seconds and turn_id names the Bot turn it started; while the Bot is busy the answer comes at once with state queued, and the message is posted when the Bot's current turn ends. Upload files first or send inline attachments. A message with files may have no caption. With a retry key, the order, names and bytes of the files must match. Each message reaches the Bot with its own id and the time it was accepted. When the Bot's turn ends, every message accepted before the Bot's next post is put together goes out in that post, in order, so a correction sent while the Bot was busy is read with the message it corrects; a message accepted after that waits for the turn after. A delegate reads at its own cutoff: everything the Bot passes on to it before its next step is read together at that step. A correction the Bot passes on after the delegate already took the first message reaches it at its following step, in order; nothing already passed on is taken back. A message sent while a gate on the Bot's own session waits for you (pending_gate on GET /api/v1/agent/bots/{id}) declines that gate, telling the Bot you sent a new message, and is posted when the Bot's turn ends. The Bot's reply arrives on GET /api/v1/agent/bots/{id}/stream and in GET /api/v1/agent/bots/{id}/log. Only a turn started from a posted message may approve or answer a delegate's gate; a turn started from a delegate event cannot. The Bot sees which door a message came through (a compat door, voice, a chat channel); this route adds none, and a via or from in the body is refused 400. With an Idempotency-Key, a retry with the same key and text returns the same message_id and the message's current state, and queues nothing again (state dropped when the Bot stopped trying to deliver it. Check the reason before retrying under a new key); the same key with a different text, or one already used for another message through another door, is refused 422: a Bot has one set of client keys, shared by this route, the spoken-message route, the OpenAI and Anthropic doors and the MCP door (ask and ask_audio); a voice call takes no client key. A key starting with "compat:" or "chan:" is refused 400. A key is remembered while its message is queued and for at least 24 hours after the message was accepted. At most 4096 keys are remembered at once: a new keyed message beyond that is refused 429 and nothing is queued (send it later, or without a key). Follow the message by message_id: its `user` row in the log carries it (written when the message is accepted, so it can come before the reply to an earlier message), and the `bot` row with the reply lists it in message_ids once its turn ends (a turn that fails or stops at its step limit also lists it on its [error], [provider] or [limit] system row, which may be the only row about it). A 503 means the message was not queued: send it again. If details.reason is outcome_unknown, an inline file may have been stored before queuing failed. A Bot lives in one realm: global (not tied to a realm: its delegates see every computer of the account) or a realm id. X-Hoody-Realm (or ?realm=) names the realm; omitted, the agent's current realm. A realm this login does not serve, or a Bot id the realm does not hold, answers 404 not_found. "all" is accepted only as ?realm=all on GET /api/v1/agent/bots and POST /api/v1/agent/bots/resume; anywhere else it is 400 bad_request. An agent pinned to one realm refuses any other realm, and "all", with 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
      */
     async send(id, data, options, _templateVars) {
       const { idempotencyKey, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -196953,7 +198297,7 @@ var HoodySDK = (() => {
     /**
      * Read a Bot message by its idempotency key.
      *
-     * Answers what became of a message posted to the Bot with an Idempotency-Key (POST /api/v1/agent/bots/{id}/messages, the terminal app, the spoken-message route, or the OpenAI, Anthropic and MCP doors with a client key) whose answer was lost, without sending it again: its message_id and whether it is queued, posted or dropped. {key} is that Idempotency-Key (1–255 printable ASCII, no whitespace; URL-encode it); a key starting with "compat:" or "chan:" is refused 400. A read queues and posts nothing. 404 message_not_found proves nothing (the key may have expired 24 hours after its message was accepted, or the message is still on its way): read the log before sending the message again. There is no retire: a Bot message can always be read in the log. Cache-Control: no-store. A Bot lives in one realm: global (not tied to a realm: its delegates see every computer of the account) or a realm id. X-Hoody-Realm (or ?realm=) names the realm; omitted, the agent's current realm. A realm this login does not serve, or a Bot id the realm does not hold, answers 404 not_found. "all" is accepted only as ?realm=all on GET /api/v1/agent/bots and POST /api/v1/agent/bots/resume; anywhere else it is 400 bad_request. An agent pinned to one realm refuses any other realm, and "all", with 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
+     * Answers what became of a message posted to the Bot with an Idempotency-Key (POST /api/v1/agent/bots/{id}/messages, the spoken-message route, or the OpenAI, Anthropic and MCP doors with a client key) whose answer was lost, without sending it again: its message_id and whether it is queued, posted or dropped. {key} is that Idempotency-Key (1–255 printable ASCII, no whitespace; URL-encode it); a key starting with "compat:" or "chan:" is refused 400. A read queues and posts nothing. 404 message_not_found proves nothing (the key may have expired 24 hours after its message was accepted, or the message is still on its way): read the log before sending the message again. There is no retire: a Bot message can always be read in the log. Cache-Control: no-store. A Bot lives in one realm: global (not tied to a realm: its delegates see every computer of the account) or a realm id. X-Hoody-Realm (or ?realm=) names the realm; omitted, the agent's current realm. A realm this login does not serve, or a Bot id the realm does not hold, answers 404 not_found. "all" is accepted only as ?realm=all on GET /api/v1/agent/bots and POST /api/v1/agent/bots/resume; anywhere else it is 400 bad_request. An agent pinned to one realm refuses any other realm, and "all", with 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
      */
     async getByKey(id, key, options, _templateVars) {
       const { agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -199110,7 +200454,7 @@ var HoodySDK = (() => {
     /**
      * List the gates waiting for a human.
      *
-     * Lists every gate this gateway can answer that is waiting for a human, across the sessions GET /api/v1/agent/sessions shows (the same realm, owner, X-Hoody-Cwd / X-Hoody-Config-Dir and include_system handling): each live session's own confirm or question and, on a helper_gates session, each helper's (a background task's pending gate is its helper's gate, with task_id). Answer one with POST /api/v1/agent/sessions/{id}/confirm or /api/v1/agent/sessions/{id}/answer, sending its gate_id. A gate is listed only while this gateway holds its session live: a session held only by another client (the TUI) is not listed until it is attached here. A Bot's tool call, parked on the Bot's own session as a question with frame_request kind bot.dispatch, bot.peek or bot.answer_gate, is not listed and not counted: the Bot runtime answers it. Each item's gate object is the daemon's redacted description of that gate, exactly as GET /api/v1/agent/sessions/{id}/state shows it, and is published only when the daemon still reports the same gate the gateway read first: a gate that resolved or changed during the read is left out and counted in meta.omitted (read again). Order: oldest parked first, then session_id, then generation. Pagination: ?page=N&limit=M (1-based page; an invalid page or limit is 400 bad_request). A page holds at most 100 items: an omitted or zero limit, or one above 100, means 100, and meta.limit echoes the value used. meta.total counts every gate parked when the list was read. The `gates` token of GET /api/v1/agent/changes moves when a gate parks or resolves. Realm: ?realm= (or the X-Hoody-Realm header) lists one realm: "global" (gates not tied to a realm) or a 24-hex realm id; ?realm=all lists every realm this login serves (query only, never the header). Omitted, the agent's current realm. Every row carries its realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm lists only that realm: any other value, all included, is 400 realm_scope_unsupported. A computer header is 400 realm_scope_unsupported. Cache-Control: no-store.
+     * Lists every gate this gateway can answer that is waiting for a human, across the sessions GET /api/v1/agent/sessions shows (the same realm, owner, X-Hoody-Cwd / X-Hoody-Config-Dir and include_system handling): each live session's own confirm or question and, on a helper_gates session, each helper's (a background task's pending gate is its helper's gate, with task_id). Answer one with POST /api/v1/agent/sessions/{id}/confirm or /api/v1/agent/sessions/{id}/answer, sending its gate_id. A gate is listed only while this gateway holds its session live: a session held only by another client is not listed until it is attached here. A Bot's tool call, parked on the Bot's own session as a question with frame_request kind bot.dispatch, bot.peek or bot.answer_gate, is not listed and not counted: the Bot runtime answers it. Each item's gate object is the daemon's redacted description of that gate, exactly as GET /api/v1/agent/sessions/{id}/state shows it, and is published only when the daemon still reports the same gate the gateway read first: a gate that resolved or changed during the read is left out and counted in meta.omitted (read again). Order: oldest parked first, then session_id, then generation. Pagination: ?page=N&limit=M (1-based page; an invalid page or limit is 400 bad_request). A page holds at most 100 items: an omitted or zero limit, or one above 100, means 100, and meta.limit echoes the value used. meta.total counts every gate parked when the list was read. The `gates` token of GET /api/v1/agent/changes moves when a gate parks or resolves. Realm: ?realm= (or the X-Hoody-Realm header) lists one realm: "global" (gates not tied to a realm) or a 24-hex realm id; ?realm=all lists every realm this login serves (query only, never the header). Omitted, the agent's current realm. Every row carries its realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm lists only that realm: any other value, all included, is 400 realm_scope_unsupported. A computer header is 400 realm_scope_unsupported. Cache-Control: no-store.
      */
     async list(options, _templateVars) {
       const { include_system, agentRealm, page, limit, cwd, configDir, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -204568,6 +205912,88 @@ var HoodySDK = (() => {
       return this.http.get(requestUrl, requestData);
     }
     /**
+     * Check one port of this agent&#x27;s computer through its Hoody link.
+     *
+     * Checks one port of the computer this agent runs on through its Hoody link, the way the Hub does before it offers to open a link a delegate gave. The agent sends a readiness probe to its own link and then, when the proxy says the port can be checked, one GET: anonymous (no cookies, no credentials), from this computer, at most 10 seconds. The proxy decides on its own whether to let the check in, so a browser may be let in where the check is not, or refused where it passed. A check is a real request: it can start a program registered for that port, and where the owner set a proxy hook that matches it, run that hook. It is its own GET from this computer, separate from the person's Open: opening the link later sends the person's own request again. It creates no alias, changes no access rule, keeps no record and only ever checks this computer. A link whose query carries a credential is never checked or repeated. An exact link checked in the last 30 seconds is answered from that check, with that check's own at, and a check of it still running is waited for; nothing is sent again. After changing or restarting the program, wait out those 30 seconds, then check again. The 30 seconds live in the agent's memory only. realm (query, required, exactly once): "global" or the 24-hex realm id of this computer; the X-Hoody-Realm header is refused. The answer is 200 for every check that ran or was skipped (outcome and reason say which); a refusal is never a 200.
+     */
+    async checkPortLink(data, options, _templateVars) {
+      const { realm, cwd, configDir, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      refuseRetiredOptions(options, "agent.kit.checkPortLink", [["XHoodyCwd", "cwd"], ["XHoodyConfigDir", "configDir"]]);
+      this._refuseTemplateVarsIn(options, "options", "agent.kit.checkPortLink");
+      if (data === void 0 || data === null) {
+        throw new ValidationError("data is required", "data");
+      }
+      if (realm === void 0 || realm === null) {
+        throw new ValidationError("realm is required", "realm");
+      }
+      if (realm !== void 0 && realm !== null) {
+      }
+      if (cwd !== void 0 && cwd !== null) {
+      }
+      if (configDir !== void 0 && configDir !== null) {
+      }
+      const requestData = {};
+      requestData.body = data;
+      if (typeof data === "string") requestData.jsonStringBody = true;
+      requestData.query = {};
+      if (realm !== void 0) {
+        requestData.query["realm"] = realm;
+      }
+      let requestUrl = this.buildTemplateUrl(`/api/v1/agent/hoody/port-check`, _templateVars || {}, requestData.query, void 0, requestData.body);
+      requestData.headers = requestData.headers || {};
+      if (cwd !== void 0) {
+        requestData.headers["X-Hoody-Cwd"] = String(cwd);
+      }
+      if (configDir !== void 0) {
+        requestData.headers["X-Hoody-Config-Dir"] = String(configDir);
+      }
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.post(requestUrl, requestData);
+    }
+    /**
      * Prometheus metrics.
      *
      * Prometheus exposition of the hoody_agent_* series: hoody_agent_build_info (gauge, always 1, label service), hoody_agent_start_time_seconds, hoody_agent_uptime_seconds, hoody_agent_http_requests_total (every request served), hoody_agent_http_errors_total (responses with status 500 or above), hoody_agent_http_rate_limited_total (429 rate_limited), hoody_agent_http_stream_rejected_total (stream attaches refused with 503), hoody_agent_http_cors_preflight_total, hoody_agent_http_client_ip_denied_total (requests refused with 403 `forbidden`), hoody_agent_active_streams, hoody_agent_jobs_inflight, hoody_agent_jobs_total, hoody_agent_process_pid, hoody_agent_github_account_failures_total (labels kind and source) and hoody_agent_github_account_observations_total (label kind). The HTTP counters carry no labels.
@@ -204626,9 +206052,69 @@ var HoodySDK = (() => {
       return this.http.get(requestUrl, requestData);
     }
     /**
+     * Restart the agent.
+     *
+     * Shuts the agent down and starts it again with the same settings. It answers 202 before the shutdown begins; the restart is done when GET /api/v1/agent/version answers with another start_id. start_id (required) is the one that operation answers now: when the agent has started again since, 409 start_changed and nothing is restarted, so repeating a request whose answer was lost never restarts the agent twice. While the agent works (a turn, a background task, shell or workflow run, a Bot's work, a waiter still waiting, a completion or schedule suggestion, a script or secrets being written), 409 agent_busy and nothing is restarted, unless force is true. Any other request being answered does not hold a restart back. Any work in progress when the shutdown begins is interrupted, work that started after the check included. Open streams end; saved sessions can be opened again. When work cannot be stopped in time the agent exits instead of starting itself again, and comes back only if the computer is set up to restart it. Process-wide: every scope header is 400 realm_scope_unsupported.
+     */
+    async restart(data, _templateVars, requestOptions) {
+      this._refuseTemplateVarsIn(requestOptions, "requestOptions", "agent.kit.restart");
+      if (data === void 0 || data === null) {
+        throw new ValidationError("data is required", "data");
+      }
+      const requestData = {};
+      requestData.body = data;
+      if (typeof data === "string") requestData.jsonStringBody = true;
+      let requestUrl = this.buildTemplateUrl(`/api/v1/agent/restart`, _templateVars || {}, requestData.query, void 0, requestData.body);
+      this._mergeCallHeaders(requestData, requestOptions == null ? void 0 : requestOptions.headers);
+      if (requestOptions == null ? void 0 : requestOptions.signal) {
+        requestData.signal = requestOptions.signal;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.timeoutMs) !== void 0) {
+        requestData.timeoutMs = requestOptions.timeoutMs;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.retries) !== void 0) {
+        requestData.retries = requestOptions.retries;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.retryDelayMs) !== void 0) {
+        requestData.retryDelayMs = requestOptions.retryDelayMs;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.retryOnStatuses) !== void 0) {
+        requestData.retryOnStatuses = requestOptions.retryOnStatuses;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.middlewareContext) !== void 0) {
+        requestData.middlewareContext = requestOptions.middlewareContext;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.authRetry) !== void 0) {
+        requestData.authRetry = requestOptions.authRetry;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.cache) !== void 0) {
+        requestData.cache = requestOptions.cache;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.rawResponse) !== void 0) {
+        requestData.rawResponse = requestOptions.rawResponse;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.responseType) !== void 0) {
+        requestData.responseType = requestOptions.responseType;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.responseIsFinal) === true) {
+        requestData.responseIsFinal = true;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.keyedInProgressWait) !== void 0) {
+        requestData.keyedInProgressWait = requestOptions.keyedInProgressWait;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.redactBodyKeys) !== void 0) {
+        requestData.redactBodyKeys = requestOptions.redactBodyKeys;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.maxResponseBytes) !== void 0) {
+        requestData.maxResponseBytes = requestOptions.maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.post(requestUrl, requestData);
+    }
+    /**
      * Agent API version and capabilities.
      *
-     * Returns the HTTP API contract version (api_version), the build version, the session protocol version, the gateway's realm pin (pinned_realm), and the capability list: one row per feature a client may depend on, each with supported (this build knows it) and available (its route/event is mounted here). Answered by the gateway alone (no daemon call); Cache-Control: no-store so a proxy never serves a stale capability list across a deploy. The answer describes the running gateway, so it takes no scope: any scope header (realm, working directory, config directory or computer) returns 400 realm_scope_unsupported.
+     * Returns the HTTP API contract version (api_version), the build version, the session protocol version, the gateway's realm pin (pinned_realm), the id of the running start of the agent (start_id), and the capability list: one row per feature a client may depend on, each with supported (this build knows it) and available (its route/event is mounted here). Cache-Control: no-store so a proxy never serves a stale capability list across a deploy. The answer describes the running gateway, so it takes no scope: any scope header (realm, working directory, config directory or computer) returns 400 realm_scope_unsupported.
      */
     async getVersion(_templateVars, requestOptions) {
       this._refuseTemplateVarsIn(requestOptions, "requestOptions", "agent.kit.getVersion");
@@ -205544,7 +207030,7 @@ var HoodySDK = (() => {
     /**
      * Switch the agent&#x27;s active realm.
      *
-     * Switches the realm the agent is working in, exactly like the realm selector of its terminal interface: the selection is saved and applies to every client, and it is the realm new sessions bind to by default and the realm session listing uses on an agent without a pinned realm. realm_id is a 24-hex realm id, or an empty string for all realms. An agent logged in with a realm-limited token may select only a realm its login serves (GET /api/v1/agent/hoody/auth/status lists them in realm_ids): any other realm, or all realms, is refused 403 realm_not_allowed, and while the login's realms cannot be read yet the switch is refused 503 restriction_unknown. Sessions already open keep their own realm. The selection is process-wide, so any realm, computer, cwd or config-dir header is refused 400.
+     * Switches the realm the agent is working in: the selection is saved and applies to every client, and it is the realm new sessions bind to by default and the realm session listing uses on an agent without a pinned realm. realm_id is a 24-hex realm id, or an empty string for all realms. An agent logged in with a realm-limited token may select only a realm its login serves (GET /api/v1/agent/hoody/auth/status lists them in realm_ids): any other realm, or all realms, is refused 403 realm_not_allowed, and while the login's realms cannot be read yet the switch is refused 503 restriction_unknown. Sessions already open keep their own realm. The selection is process-wide, so any realm, computer, cwd or config-dir header is refused 400.
      */
     async use(data, _templateVars, requestOptions) {
       this._refuseTemplateVarsIn(requestOptions, "requestOptions", "agent.realms.use");
@@ -205889,6 +207375,395 @@ var HoodySDK = (() => {
 
   // generated/agent/realms.service.ts
   var RealmsService2 = class extends RealmsServiceBase2 {
+    // Add custom properties here
+  };
+
+  // generated/agent/realms-tokens.service.generated.ts
+  var RealmsTokensServiceBase = class {
+    constructor(http, namespace, defaultUrlTemplateVariables, urlTemplatePattern) {
+      this.defaultUrlTemplateVariables = defaultUrlTemplateVariables;
+      __publicField(this, "http");
+      __publicField(this, "_kitNamespace");
+      __publicField(this, "urlTemplatePattern");
+      this._kitNamespace = namespace;
+      this.http = namespace ? this._wrapHttpClient(http, namespace) : http;
+      this.urlTemplatePattern = urlTemplatePattern;
+    }
+    /**
+     * Wrap HttpClient to auto-inject _kitNamespace into middlewareContext
+     */
+    _wrapHttpClient(http, ns) {
+      const dataIndexByMethod = {
+        get: 1,
+        post: 1,
+        put: 1,
+        patch: 1,
+        delete: 1,
+        head: 1,
+        options: 1,
+        mkcol: 1,
+        copy: 1,
+        move: 1,
+        lock: 1,
+        unlock: 1,
+        propfind: 1,
+        proppatch: 1,
+        checkauth: 1,
+        logout: 1,
+        prepareUpgrade: 1,
+        request: 2,
+        stream: 2,
+        streamEvents: 2
+      };
+      return new Proxy(http, {
+        get: (target, prop) => {
+          const val = target[prop];
+          if (typeof val === "function" && typeof prop === "string" && Object.prototype.hasOwnProperty.call(dataIndexByMethod, prop)) {
+            return (...args) => {
+              const dataIndex = dataIndexByMethod[prop];
+              const data = args[dataIndex] ? { ...args[dataIndex] } : {};
+              data.middlewareContext = { ...data.middlewareContext, _kitNamespace: ns };
+              args[dataIndex] = data;
+              return val.apply(target, args);
+            };
+          }
+          return typeof val === "function" ? val.bind(target) : val;
+        }
+      });
+    }
+    /**
+     * Refuse URL template variables given in the argument next to `_templateVars`. Where a method
+     * has an options bag, `_templateVars` comes after it; where it has none, before
+     * `requestOptions`. An operation that gains its first query or header parameter therefore moves
+     * `_templateVars` one argument right, and a call written for the old order
+     * (`delete(path, { computerId })`) put the target in the bag, which dropped it: the call ran
+     * on the client's own computer. The mirror of the request-option check in buildTemplateUrl.
+     *
+     * @param declared - The keys the operation itself takes as parameters (proxyLogs.list's
+     *   projectId filter): those name something in that argument and pass.
+     */
+    _refuseTemplateVarsIn(argument, slot, method, declared = []) {
+      if (argument === null || typeof argument !== "object") return;
+      const values = argument;
+      const misplaced = ["projectId", "computerId", "serviceIndex", "serverName", "server", "containerId"].filter((key) => values[key] !== void 0 && !declared.includes(key));
+      if (misplaced.length === 0) return;
+      const vars = "{ " + misplaced.join(", ") + " }";
+      throw new ValidationError(
+        method + ": " + misplaced.join(", ") + ": URL template variable" + (misplaced.length > 1 ? "s" : "") + " passed in " + (slot === "options" ? "the options argument. Pass them in the argument after it: (..., options, " + vars + ")" : "the request options argument. Pass them in the argument before it: (..., " + vars + ", requestOptions)"),
+        misplaced[0]
+      );
+    }
+    /**
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
+     * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
+     * is. The layer itself is never changed.
+     */
+    _currentTemplateVarNames(layer, source) {
+      const out = { ...layer };
+      for (const [retired, current] of [["containerId", "computerId"], ["containersDomain", "computersDomain"]]) {
+        const given = layer == null ? void 0 : layer[retired];
+        delete out[retired];
+        if (given === void 0) continue;
+        const named = out[current] ?? (layer == null ? void 0 : layer[current]);
+        if (named !== void 0 && String(named) !== String(given)) {
+          throw new ValidationError(
+            retired + " and " + current + " have different values in the " + (source === "client" ? "client" : "call") + "'s URL template variables (" + JSON.stringify(given) + ", " + JSON.stringify(named) + "): " + retired + " is the earlier name of " + current + ". Pass " + current + " only.",
+            retired
+          );
+        }
+        out[current] = named ?? given;
+      }
+      return out;
+    }
+    /**
+     * Build URL with template variables or fallback to baseURL
+     *
+     * @param path - API endpoint path
+     * @param variables - Method-level template variables to override defaults
+     * @param query - The request's query parameters. In template mode, a kit whose host index the
+     *   proxy enforces (terminal_id, browser_id, the display selectors, code's id) takes its
+     *   serviceIndex from the matching parameter, unless the call names a serviceIndex itself.
+     *   The terminal kit's `ephemeral` with no terminal id takes index 0, the proxy's
+     *   "no terminal id" host, where the kit can create the fresh session.
+     * @param pathParams - The request's path parameters. One that names the kit's index
+     *   (`/history/{terminal_id}`) picks the host before the query does.
+     * @param body - The request body. A field that names the kit's index (the terminal kit's
+     *   `/create` `terminal_id`) picks the host after the query.
+     * @returns Full URL (template mode) or path only (baseURL mode)
+     */
+    buildTemplateUrl(path, variables, query2, pathParams, body) {
+      var _a2, _b, _c;
+      const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
+      if (misplaced.length > 0) {
+        throw new ValidationError(
+          misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+          misplaced[0]
+        );
+      }
+      const urlPattern = this.urlTemplatePattern || "https://{projectId}-{computerId}-agent-{serviceIndex}.{serverName}.{computersDomain}";
+      const allVariables = { ...this._currentTemplateVarNames(this.defaultUrlTemplateVariables, "client"), ...this._currentTemplateVarNames(variables, "call") };
+      if (Object.keys(allVariables).length > 0) {
+        const indexParam = findRequestServiceIndex(this._kitNamespace, query2, pathParams, body);
+        const conflict = serviceIndexConflict(this._kitNamespace, variables.serviceIndex, query2, pathParams, body);
+        if (conflict) {
+          throw new ValidationError(conflict, "serviceIndex");
+        }
+        if (indexParam && variables.serviceIndex === void 0) {
+          if (indexParam.index === void 0) {
+            throw new ValidationError(
+              indexParam.param + " " + JSON.stringify(indexParam.value) + " cannot be addressed: the kit host carries it as a non-negative integer index",
+              indexParam.param
+            );
+          }
+          allVariables.serviceIndex = indexParam.index;
+        }
+      }
+      if (variables.server !== void 0 && variables.serverName === void 0) allVariables.serverName = variables.server;
+      for (const [retired, current] of [["containerId", "computerId"], ["containersDomain", "computersDomain"]]) {
+        if (allVariables[current] !== void 0) allVariables[retired] = allVariables[current];
+      }
+      const hasVariables = Object.keys(allVariables).length > 0;
+      if (!hasVariables) {
+        return path;
+      }
+      let url2 = urlPattern;
+      for (const [key, value2] of Object.entries(allVariables)) {
+        if (value2 !== void 0) {
+          url2 = url2.replace(`{${key}}`, () => String(value2));
+        }
+      }
+      if (url2.includes("{") && url2.includes("}")) {
+        const processRef = globalThis.process;
+        if ((_a2 = processRef == null ? void 0 : processRef.env) == null ? void 0 : _a2.SDK_DEBUG) {
+          console.warn(`[Hoody SDK] URL template has unreplaced variables: ${url2}`);
+          console.warn(`[Hoody SDK] Falling back to baseURL mode.`);
+        }
+        return path;
+      }
+      const kitHost = ((_c = (_b = /^[a-z][a-z0-9+.-]*:\/\/([^/?#]*)/i.exec(url2)) == null ? void 0 : _b[1]) == null ? void 0 : _c.replace(/:\d*$/, "")) ?? "";
+      if (kitHost.endsWith("]") || /\.(?:\d+|0x[0-9a-f]*)$/i.test(kitHost)) {
+        throw new ValidationError(
+          "The API base URL is an IP address, so no computer kit host can be built from it (kit hosts are subdomains of the API host). Use a DNS name for the base URL: localhost works for a local API.",
+          "baseURL"
+        );
+      }
+      const hostLabel = /^([a-z][a-z0-9+.-]*:\/\/)([^./?#:]+)/i.exec(url2);
+      if (hostLabel && hostLabel[2].length > 63) {
+        const fitted = hostLabel[2].replace(/-terminal-(\d+)$/, "-t-$1");
+        url2 = hostLabel[1] + fitted + url2.slice(hostLabel[0].length);
+      }
+      return `${url2}${path}`;
+    }
+    /**
+     * The header names a credential given for ONE socket would travel in: a per-call kitAuth's own
+     * (password: Authorization; jwt or token: its `header`, else Authorization; computerClaim: both
+     * claim headers; a token read from a query parameter, or ip: none, it rides the URL or is absent),
+     * and the credential headers of the call. The WebSocket client refuses a browser connect when
+     * one of them would be dropped.
+     */
+    _wsCredentialHeaders(kitAuth, callHeaders) {
+      const names = [];
+      const auth = kitAuth;
+      if (auth !== void 0 && auth !== null && typeof auth === "object") {
+        if (auth.type === "password") {
+          names.push("Authorization");
+        } else if (auth.type === "jwt" || auth.type === "token") {
+          const viaQuery = auth.type === "token" && typeof auth.param === "string" && auth.param.trim() !== "";
+          if (!viaQuery) names.push(typeof auth.header === "string" && auth.header.trim() !== "" ? auth.header.trim() : "Authorization");
+        } else if (auth.type === "computerClaim") {
+          names.push("X-Hoody-Computer-Claim", "X-Hoody-Token");
+        }
+      }
+      for (const name of Object.keys(callHeaders ?? {})) {
+        if (/^(authorization|cookie|proxy-authorization|x-hoody-(token|computer-claim))$/i.test(name)) names.push(name);
+      }
+      return names;
+    }
+    /**
+     * Merge a call's `headers` option into requestData.headers. A name already set there (a
+     * declared header parameter that was passed) is kept, compared case-insensitively. The client
+     * folds header names by case, the last value winning, so a per-call Content-Type or Accept
+     * replaces its default. Authorization and X-Hoody-Client-ID / -Name are set by the client
+     * after these, so a per-call copy would be dropped without a word (or sent, with no token
+     * configured): they are refused, and credentials for another identity belong in another client.
+     */
+    _mergeCallHeaders(requestData, headers) {
+      if (!headers) return;
+      const merged = { ...requestData.headers ?? {} };
+      const present = new Set(Object.keys(merged).map((name) => name.toLowerCase()));
+      for (const [name, value2] of Object.entries(headers)) {
+        const lower = name.toLowerCase();
+        if (lower === "authorization" || lower === "x-hoody-client-id" || lower === "x-hoody-client-name") {
+          throw new TypeError(`headers: '${name}' is set by the client and cannot be passed per call`);
+        }
+        if (value2 === void 0 || present.has(lower)) continue;
+        merged[name] = String(value2);
+        present.add(lower);
+      }
+      requestData.headers = merged;
+    }
+    /**
+     * Read nested values from objects using dotted paths.
+     * Example: "data.items" or "data.pagination.total"
+     */
+    getPathValue(input, path) {
+      if (!path) return void 0;
+      const segments = path.split(".").filter(Boolean);
+      let current = input;
+      for (const segment of segments) {
+        if (current === void 0 || current === null) {
+          return void 0;
+        }
+        if (Array.isArray(current) && segment === "length") {
+          current = current.length;
+          continue;
+        }
+        if (typeof current !== "object") {
+          return void 0;
+        }
+        current = current[segment];
+      }
+      return current;
+    }
+    /**
+     * List the agent&#x27;s realm tokens.
+     *
+     * Lists the platform tokens the agent made for itself, up to two for each realm: shell (what its commands use in the realm) and supervisor (what the agent itself uses there, which can also read the realm's secrets). Never carries a token or any part of one. Only realms the agent's login serves are listed, and on an agent pinned to one realm only that realm. complete false means a stored token could not be read, so the list may be short. Process-wide: every scope header is 400 realm_scope_unsupported.
+     */
+    async list(_templateVars, requestOptions) {
+      this._refuseTemplateVarsIn(requestOptions, "requestOptions", "agent.realms.tokens.list");
+      const requestData = {};
+      let requestUrl = this.buildTemplateUrl(`/api/v1/agent/hoody/realm-tokens`, _templateVars || {}, requestData.query);
+      this._mergeCallHeaders(requestData, requestOptions == null ? void 0 : requestOptions.headers);
+      if (requestOptions == null ? void 0 : requestOptions.signal) {
+        requestData.signal = requestOptions.signal;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.timeoutMs) !== void 0) {
+        requestData.timeoutMs = requestOptions.timeoutMs;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.retries) !== void 0) {
+        requestData.retries = requestOptions.retries;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.retryDelayMs) !== void 0) {
+        requestData.retryDelayMs = requestOptions.retryDelayMs;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.retryOnStatuses) !== void 0) {
+        requestData.retryOnStatuses = requestOptions.retryOnStatuses;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.middlewareContext) !== void 0) {
+        requestData.middlewareContext = requestOptions.middlewareContext;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.authRetry) !== void 0) {
+        requestData.authRetry = requestOptions.authRetry;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.cache) !== void 0) {
+        requestData.cache = requestOptions.cache;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.rawResponse) !== void 0) {
+        requestData.rawResponse = requestOptions.rawResponse;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.responseType) !== void 0) {
+        requestData.responseType = requestOptions.responseType;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.responseIsFinal) === true) {
+        requestData.responseIsFinal = true;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.keyedInProgressWait) !== void 0) {
+        requestData.keyedInProgressWait = requestOptions.keyedInProgressWait;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.redactBodyKeys) !== void 0) {
+        requestData.redactBodyKeys = requestOptions.redactBodyKeys;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.maxResponseBytes) !== void 0) {
+        requestData.maxResponseBytes = requestOptions.maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.get(requestUrl, requestData);
+    }
+    /**
+     * Revoke the agent&#x27;s tokens for a realm.
+     *
+     * Revokes both of the agent's tokens for the realm, removes them from the agent and stops the agent making new ones there until someone selects that realm again. It cuts the agent's own access to the realm, and commands running there with the token lose it. Read the reply: platform_confirmed false means the platform did not confirm every revoke, so a token may still work until it is revoked or expires; pending counts the revokes that are not confirmed. Nothing retries them on a timer: the agent tries again when it logs out, changes account or makes a new token for the realm. Sending this request again retries them now, and it is a full new revoke: it also revokes any token the agent has made for the realm since, for example after someone selected the realm again, and stops new ones again. It does not touch the agent's login or any other token of the account. An agent pinned to one realm refuses any other (400 realm_scope_unsupported). Realm, computer and folder headers are 400 realm_scope_unsupported.
+     */
+    async revoke(realm_id, _templateVars, requestOptions) {
+      this._refuseTemplateVarsIn(requestOptions, "requestOptions", "agent.realms.tokens.revoke");
+      if (realm_id === void 0 || realm_id === null) {
+        throw new ValidationError("realm_id is required", "realm_id");
+      }
+      if (typeof realm_id !== "string" && (typeof realm_id !== "number" || !Number.isFinite(realm_id))) {
+        throw new ValidationError("agent.realms.tokens.revoke(realm_id): expected string, got " + (realm_id === null ? "null" : Array.isArray(realm_id) ? "array" : typeof realm_id === "number" ? "number " + realm_id : typeof realm_id), "realm_id");
+      }
+      if (realm_id !== void 0 && realm_id !== null) {
+      }
+      const requestData = {};
+      let requestUrl = this.buildTemplateUrl(`/api/v1/agent/hoody/realm-tokens/{realm_id}`, _templateVars || {}, requestData.query, { "realm_id": realm_id });
+      requestUrl = requestUrl.replace("{realm_id}", () => {
+        const v = String(realm_id);
+        let d = v;
+        try {
+          d = decodeURIComponent(v);
+        } catch {
+        }
+        if (v === "") {
+          throw new ValidationError("realm_id must not be empty", "realm_id");
+        }
+        if (v === "." || v === ".." || d === "." || d === "..") {
+          throw new ValidationError('realm_id must not be a "." or ".." path segment', "realm_id");
+        }
+        return encodeURIComponent(v);
+      });
+      this._mergeCallHeaders(requestData, requestOptions == null ? void 0 : requestOptions.headers);
+      if (requestOptions == null ? void 0 : requestOptions.signal) {
+        requestData.signal = requestOptions.signal;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.timeoutMs) !== void 0) {
+        requestData.timeoutMs = requestOptions.timeoutMs;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.retries) !== void 0) {
+        requestData.retries = requestOptions.retries;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.retryDelayMs) !== void 0) {
+        requestData.retryDelayMs = requestOptions.retryDelayMs;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.retryOnStatuses) !== void 0) {
+        requestData.retryOnStatuses = requestOptions.retryOnStatuses;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.middlewareContext) !== void 0) {
+        requestData.middlewareContext = requestOptions.middlewareContext;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.authRetry) !== void 0) {
+        requestData.authRetry = requestOptions.authRetry;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.cache) !== void 0) {
+        requestData.cache = requestOptions.cache;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.rawResponse) !== void 0) {
+        requestData.rawResponse = requestOptions.rawResponse;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.responseType) !== void 0) {
+        requestData.responseType = requestOptions.responseType;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.responseIsFinal) === true) {
+        requestData.responseIsFinal = true;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.keyedInProgressWait) !== void 0) {
+        requestData.keyedInProgressWait = requestOptions.keyedInProgressWait;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.redactBodyKeys) !== void 0) {
+        requestData.redactBodyKeys = requestOptions.redactBodyKeys;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.maxResponseBytes) !== void 0) {
+        requestData.maxResponseBytes = requestOptions.maxResponseBytes;
+      }
+      requestData.responseIsFinal = true;
+      requestData.bodyAsData = true;
+      return this.http.delete(requestUrl, requestData);
+    }
+  };
+
+  // generated/agent/realms-tokens.service.ts
+  var RealmsTokensService = class extends RealmsTokensServiceBase {
     // Add custom properties here
   };
 
@@ -206574,7 +208449,7 @@ var HoodySDK = (() => {
     /**
      * Get the tool-call rules.
      *
-     * Returns the tool-call rules of a realm's settings with no session: the same `rules` block GET /api/v1/agent/hooks returns, without its session half (`live`, `timeout_ms` and `scopes`; no `session`, `stale`, `active` or `note`, which compare against a running session). Use it where no session is live, such as a rules panel whose home session was reaped; to see what one live session checks and tells an agent, use GET /api/v1/agent/sessions/{id}/rules/applies. The `user` scope (the realm's profile) is always read. X-Hoody-Cwd adds the `project` and `local` scopes of that directory; without it those scopes are not read or listed. X-Hoody-Config-Dir reads the override's `project` and `local` scopes, and there is no `user` scope. Both must be absolute paths: a relative one is 400 bad_request, whichever header carries it. A settings file whose real location (symlinks resolved) is another realm's profile, or the Global realm's for a scoped realm, is never read, and no symlink is followed when it is opened. When it is the `user` file or under X-Hoody-Config-Dir, the whole read is 404 not_found. When it is the `project` or `local` file of X-Hoody-Cwd (a scoped realm's cwd at or above the home directory, or a project `.hoody` linked into a profile), that layer is left out with a message in `warnings` and no revision, and a session started with that cwd leaves it out too. A file that cannot be read (not a regular file, over 4 MiB, unreadable) or parsed is left out with a message in `warnings`, like a skipped layer or a dropped rule. `live` merges the scopes it read in load order, as a session started with the same cwd loads them. Each `scopes[].revision` is the value the POST /api/v1/agent/hooks/rules expected_revision is checked against, for a write through a session in the same realm; the rules and the revisions come from one read of each file, so they always describe the same state. While an account switch is in flight during the read, it is refused with 503 service_unavailable rather than answered for the outgoing account; retry shortly. A box whose account identity is never resolved (an environment token only) is answered. A gateway pinned to a realm the signed-in account may not use gets 404 not_found, as the other realm-scoped reads do. The block also lists the user scope's per-computer exec trust grants (`exec_trust`; revoke one with POST /api/v1/agent/hooks/rules). The `rules` change token (GET /api/v1/agent/changes) moves when these files change, with or without a live session. Writes still need a live session: POST /api/v1/agent/hooks/begin-write, then POST /api/v1/agent/hooks/rules. Cache-Control: no-store. Realm: X-Hoody-Realm (or ?realm=) selects the realm: "global" (not tied to a realm) or a 24-hex realm id. Omitted, the agent's current realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm acts only in that realm: any other value is 400 realm_scope_unsupported. A computer header is 400 realm_scope_unsupported.
+     * Returns the tool-call rules of a realm's settings with no session: the same `rules` block GET /api/v1/agent/hooks returns, without its session half (`live`, `timeout_ms` and `scopes`; no `session`, `stale`, `active` or `note`, which compare against a running session). Use it where no session is live, such as a settings page whose session has ended; to see what one live session checks and tells an agent, use GET /api/v1/agent/sessions/{id}/rules/applies. The `user` scope (the realm's profile) is always read. X-Hoody-Cwd adds the `project` and `local` scopes of that directory; without it those scopes are not read or listed. X-Hoody-Config-Dir reads the override's `project` and `local` scopes, and there is no `user` scope. Both must be absolute paths: a relative one is 400 bad_request, whichever header carries it. A settings file whose real location (symlinks resolved) is another realm's profile, or the Global realm's for a scoped realm, is never read, and no symlink is followed when it is opened. When it is the `user` file or under X-Hoody-Config-Dir, the whole read is 404 not_found. When it is the `project` or `local` file of X-Hoody-Cwd (a scoped realm's cwd at or above the home directory, or a project `.hoody` linked into a profile), that layer is left out with a message in `warnings` and no revision, and a session started with that cwd leaves it out too. A file that cannot be read (not a regular file, over 4 MiB, unreadable) or parsed is left out with a message in `warnings`, like a skipped layer or a dropped rule. `live` merges the scopes it read in load order, as a session started with the same cwd loads them. Each `scopes[].revision` is the value the POST /api/v1/agent/hooks/rules expected_revision is checked against, for a write through a session in the same realm; the rules and the revisions come from one read of each file, so they always describe the same state. While an account switch is in flight during the read, it is refused with 503 service_unavailable rather than answered for the outgoing account; retry shortly. A box whose account identity is never resolved (an environment token only) is answered. A gateway pinned to a realm the signed-in account may not use gets 404 not_found, as the other realm-scoped reads do. The block also lists the user scope's per-computer exec trust grants (`exec_trust`; revoke one with POST /api/v1/agent/hooks/rules). The `rules` change token (GET /api/v1/agent/changes) moves when these files change, with or without a live session. Writes still need a live session: POST /api/v1/agent/hooks/begin-write, then POST /api/v1/agent/hooks/rules. Cache-Control: no-store. Realm: X-Hoody-Realm (or ?realm=) selects the realm: "global" (not tied to a realm) or a 24-hex realm id. Omitted, the agent's current realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm acts only in that realm: any other value is 400 realm_scope_unsupported. A computer header is 400 realm_scope_unsupported.
      */
     async getRules(options, _templateVars) {
       const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -206647,7 +208522,7 @@ var HoodySDK = (() => {
     /**
      * Set the tool-call rules.
      *
-     * Replaces the tool-call rules in one settings scope. Rules are sentences checked by Jev before every tool call that is not read-only: a `limit` rule the call breaks denies it, and a `check_in` rule the call falls under asks the user first. ask_question_to_user, report_outcome and request_view are checked only by a rule whose `tools` list names them. The Bot's control tools (stop, peek, delegates, answer_gate, wait) are never checked, not even by a rule that names them: a checked rule whose `tools` lists only them covers no call, so it is saved with a warning and left out of every count (the hooks summary, GET /api/v1/agent/sessions/{id}/rules/applies, the trust hash). If Jev cannot answer in time, the call is not let through: the main session asks, and a helper agent is denied. This is a guarded WRITE: it requires the begin-write nonce minted by POST /api/v1/agent/hooks/begin-write for op:rules_set plus a live session_id. `rules` is the COMPLETE list for the scope and is validated all-or-nothing; send an empty array to remove every rule. The same write also carries the per-computer exec trust grants (`exec_trust`, user scope only): the Rules panel adds and revokes them here, and with `exec_trust` sent `rules` may be omitted. Rules are part of the hook trust hash, so on a Hoody computer the new set holds every covered call until it is acknowledged: read the GET /api/v1/agent/hooks `trust.hash`, then call POST /api/v1/agent/hooks/trust/ack. The reply carries the session's rules and effective timeout after the reload, the scope's new `revision`, and `warnings` (always present, usually empty): one names each checked rule that covers no call; and when the saved set has checked rules and Jev cannot check any call right now (Jev disabled, or no usable key for its model's provider), the rules are still saved, but every call they cover asks first, or is denied where no one can be asked. The GET /api/v1/agent/hooks `rules` block carries the same `warnings`. Coverage: rules check the session's own tool calls, helper agents, workflow steps (including inline $(bash:…) and execute_if shells), tool_orchestrator inner calls, a trusted skill's !`cmd` shell commands, loop stop_when probes (only rules whose `tools` list names the probed tool, since every probe tool is read-only), a fusion member's read-only exploration calls (only rules whose `tools` list names the tool; a check-in there is denied, since no one can be asked) and POST /api/v1/agent/tools/{name}/run. Only these routes are checked: a tool run through any other entry point is not. A rule is matched by tool NAME, so a rule scoped to bash does not cover tools that run code by other means (run_codex, hoody_exec_run and similar): leave `tools` empty, or list those tools too. Jev judges a call by its arguments, not by what they lead to: for bash it sees the command line, never the body of a script or test suite the command runs. So a command naming a destructive-sounding script (`wipe-database --dry-run`) can be denied even when it only previews, while destructive steps hidden inside a test command (`npm test`) go unrecognized; and a rule scoped to write_file or edit_file does not cover a file a bash command writes. Rules check what a call says, and an approval covers only the invocation it shows, not what that command then runs: where a limit must hold whatever a command runs, rely on restrictions the operating system enforces, such as the shell sandbox where it is available or file permissions. An oversized input fails closed, except a file-writing tool's (write_file, edit_file and their minified forms), which Jev sees as the path, the size and the first and last 8 KiB of each long text field. Auto-reply never approves a rules check-in: it is denied. Known limits: Jev is shown a workflow's own `env` values, except credential-named ones and ones the secret scrub changes, which it sees only as a withheld placeholder (a command that runs such a value as code is refused); and a confirmed run (confirm:true, which POST /api/v1/agent/tools/{name}/run accepts only with the parked run's confirm_token) passes a check-in, never a limit. Guidance and playbook rules share the list and the revision, but Jev never checks them: each covered session and helper gets them in a delimited team-rules block of its system prompt (guidance first, then playbooks, each in settings order), at most 8192 bytes of rule lines per agent; GET /api/v1/agent/sessions/{id}/rules/applies names what did not fit. A project-scope guidance or playbook rule comes from the repository's own project settings file, so a repository can add text to the prompt. A scope holds at most 32 checked rules and 32 guidance and playbook rules, capped separately; across the loaded settings files each kind keeps its first 32 and the rest is dropped with a warning, so guidance and playbook rules never displace a checked rule. A guidance or playbook rule's text must not spell a <system-reminder> tag (matched case-insensitively on a compatibility-folded form, with spaces, underscores or dashes (a minus sign included) between the words, and an HTML-entity bracket with or without its semicolon or a \u003c / \x3c escape) or contain an invisible format character (refused 400 bad_request; dropped with a warning at load). A session sees an edit from its next model request (its next turn at the latest); a helper keeps the rules it was spawned with. prompt_blocks `team_rules: false` drops the block. They are not in the trust hash: adding one never holds checked calls pending an ack, and their text reaches the model on a Hoody computer without an ack (like the user's agent instructions). Each rule in the reply and in GET /api/v1/agent/hooks carries applies_as (checked | prompt), derived from kind, and scope (user | project | local) with, on project and local rules, folder; an applies_as, scope or folder sent here is ignored. A limit or check_in rule may carry a `when` condition over the calls the acting agent made earlier in its turn (see rules[].when). A row whose id names a stored rule that has a condition must carry the `when` key, or the write is refused 400 bad_request and nothing is written: an editor that does not know `when` cannot drop a condition silently. Send `when: []` to remove it. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     * Replaces the tool-call rules in one settings scope. Rules are sentences checked by Jev before every tool call that is not read-only: a `limit` rule the call breaks denies it, and a `check_in` rule the call falls under asks the user first. ask_question_to_user, report_outcome and request_view are checked only by a rule whose `tools` list names them. The Bot's control tools (stop, peek, delegates, answer_gate, wait) are never checked, not even by a rule that names them: a checked rule whose `tools` lists only them covers no call, so it is saved with a warning and left out of every count (the hooks summary, GET /api/v1/agent/sessions/{id}/rules/applies, the trust hash). If Jev cannot answer in time, the call is not let through: the main session asks, and a helper agent is denied. This is a guarded WRITE: it requires the begin-write nonce minted by POST /api/v1/agent/hooks/begin-write for op:rules_set plus a live session_id. `rules` is the COMPLETE list for the scope and is validated all-or-nothing; send an empty array to remove every rule. The same write also carries the per-computer exec trust grants (`exec_trust`, user scope only): they are added and revoked here, and with `exec_trust` sent `rules` may be omitted. Rules are part of the hook trust hash, so on a Hoody computer the new set holds every covered call until it is acknowledged: read the GET /api/v1/agent/hooks `trust.hash`, then call POST /api/v1/agent/hooks/trust/ack. The reply carries the session's rules and effective timeout after the reload, the scope's new `revision`, and `warnings` (always present, usually empty): one names each checked rule that covers no call; and when the saved set has checked rules and Jev cannot check any call right now (Jev disabled, or no usable key for its model's provider), the rules are still saved, but every call they cover asks first, or is denied where no one can be asked. The GET /api/v1/agent/hooks `rules` block carries the same `warnings`. Coverage: rules check the session's own tool calls, helper agents, workflow steps (including inline $(bash:…) and execute_if shells), tool_orchestrator inner calls, a trusted skill's !`cmd` shell commands, loop stop_when probes (only rules whose `tools` list names the probed tool, since every probe tool is read-only), a fusion member's read-only exploration calls (only rules whose `tools` list names the tool; a check-in there is denied, since no one can be asked) and POST /api/v1/agent/tools/{name}/run. Only these routes are checked: a tool run through any other entry point is not. A rule is matched by tool NAME, so a rule scoped to bash does not cover tools that run code by other means (run_codex, hoody_exec_run and similar): leave `tools` empty, or list those tools too. Jev judges a call by its arguments, not by what they lead to: for bash it sees the command line, never the body of a script or test suite the command runs. So a command naming a destructive-sounding script (`wipe-database --dry-run`) can be denied even when it only previews, while destructive steps hidden inside a test command (`npm test`) go unrecognized; and a rule scoped to write_file or edit_file does not cover a file a bash command writes. Rules check what a call says, and an approval covers only the invocation it shows, not what that command then runs: where a limit must hold whatever a command runs, rely on restrictions the operating system enforces, such as the shell sandbox where it is available or file permissions. An oversized input fails closed, except a file-writing tool's (write_file, edit_file and their minified forms), which Jev sees as the path, the size and the first and last 8 KiB of each long text field. Auto-reply never approves a rules check-in: it is denied. Known limits: Jev is shown a workflow's own `env` values, except credential-named ones and ones the secret scrub changes, which it sees only as a withheld placeholder (a command that runs such a value as code is refused); and a confirmed run (confirm:true, which POST /api/v1/agent/tools/{name}/run accepts only with the parked run's confirm_token) passes a check-in, never a limit. Guidance and playbook rules share the list and the revision, but Jev never checks them: each covered session and helper gets them in a delimited team-rules block of its system prompt (guidance first, then playbooks, each in settings order), at most 8192 bytes of rule lines per agent; GET /api/v1/agent/sessions/{id}/rules/applies names what did not fit. A project-scope guidance or playbook rule comes from the repository's own project settings file, so a repository can add text to the prompt. A scope holds at most 32 checked rules and 32 guidance and playbook rules, capped separately; across the loaded settings files each kind keeps its first 32 and the rest is dropped with a warning, so guidance and playbook rules never displace a checked rule. A guidance or playbook rule's text must not spell a <system-reminder> tag (matched case-insensitively on a compatibility-folded form, with spaces, underscores or dashes (a minus sign included) between the words, and an HTML-entity bracket with or without its semicolon or a \u003c / \x3c escape) or contain an invisible format character (refused 400 bad_request; dropped with a warning at load). A session sees an edit from its next model request (its next turn at the latest); a helper keeps the rules it was spawned with. prompt_blocks `team_rules: false` drops the block. They are not in the trust hash: adding one never holds checked calls pending an ack, and their text reaches the model on a Hoody computer without an ack (like the user's agent instructions). Each rule in the reply and in GET /api/v1/agent/hooks carries applies_as (checked | prompt), derived from kind, and scope (user | project | local) with, on project and local rules, folder; an applies_as, scope or folder sent here is ignored. A limit or check_in rule may carry a `when` condition over the calls the acting agent made earlier in its turn (see rules[].when). A row whose id names a stored rule that has a condition must carry the `when` key, or the write is refused 400 bad_request and nothing is written: an editor that does not know `when` cannot drop a condition silently. Send `when: []` to remove it. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
      */
     async setRules(data, options, _templateVars) {
       var _a2;
@@ -208959,7 +210834,7 @@ var HoodySDK = (() => {
     /**
      * Export logs as a downloadable file.
      *
-     * Streams the filtered, ALWAYS-redacted log set as a download (Content-Disposition: attachment). MEDIA TYPE FOLLOWS ?format: jsonl (the default, one wire row per line) is served as application/x-ndjson, and txt (human-readable) as text/plain; charset=utf-8. Both media types are declared on the 200 below; branch on the response Content-Type (or on the ?format you sent). Local sources export a point-in-time-consistent snapshot of the in-daemon ring (bounded at the seq observed when the export starts); source=activity|events|proxy exports ONE platform query page, at most the source's own page maximum (see limit), and marks the export partial when more remained. Platform exports use the gateway's pinned realm when set, otherwise the agent's active realm. Every export ends with an in-band terminator (jsonl: a final {"_hoody_export":{...}} line; txt: a trailing '# export: ...' comment). It carries rows/gap/partial, and the jsonl form adds complete:true, which is the terminator SENTINEL, not an outcome: it is written as true unconditionally and the txt form omits it, so read the terminator's PRESENCE as "the download finished" and gap/partial for whether the content is whole. Its absence means the download was truncated. Filters mirror the Logs tab (source, min_level, comp, session_id, text, since, until, event, tool, model, status, method, min_status, max_status, errors_only, event_type, resource_type, computer, kind, host). Note the computer filter is `computer`, NOT `computer_id`: computer_id is a reserved scope-identity key the gateway strips from every query, and the handler lifts `computer` back onto the daemon's computer_id filter. ?since_seq exports incrementally; ?limit caps total rows; ?filename overrides the download name (reduced to a safe basename). A filter this route does not take (run_id, or the level alias: send min_level) is rejected 400 bad_request instead of being ignored. A realm header returns 400 realm_scope_unsupported.
+     * Streams the filtered, ALWAYS-redacted log set as a download (Content-Disposition: attachment). MEDIA TYPE FOLLOWS ?format: jsonl (the default, one wire row per line) is served as application/x-ndjson, and txt (human-readable) as text/plain; charset=utf-8. Both media types are declared on the 200 below; branch on the response Content-Type (or on the ?format you sent). Local sources export a point-in-time-consistent snapshot of the in-daemon ring (bounded at the seq observed when the export starts); source=activity|events|proxy exports ONE platform query page, at most the source's own page maximum (see limit), and marks the export partial when more remained. Platform exports use the gateway's pinned realm when set, otherwise the agent's active realm. Every export ends with an in-band terminator (jsonl: a final {"_hoody_export":{...}} line; txt: a trailing '# export: ...' comment). It carries rows/gap/partial, and the jsonl form adds complete:true, which is the terminator SENTINEL, not an outcome: it is written as true unconditionally and the txt form omits it, so read the terminator's PRESENCE as "the download finished" and gap/partial for whether the content is whole. Its absence means the download was truncated. Filters are those of GET /api/v1/agent/logs (source, min_level, comp, session_id, text, since, until, event, tool, model, status, method, min_status, max_status, errors_only, event_type, resource_type, computer, kind, host). Note the computer filter is `computer`, NOT `computer_id`: computer_id is a reserved scope-identity key the gateway strips from every query, and the handler lifts `computer` back onto the daemon's computer_id filter. ?since_seq exports incrementally; ?limit caps total rows; ?filename overrides the download name (reduced to a safe basename). A filter this route does not take (run_id, or the level alias: send min_level) is rejected 400 bad_request instead of being ignored. A realm header returns 400 realm_scope_unsupported.
      */
     async export(options, _templateVars) {
       const { source, min_level, comp, session_id, text, since, until, event, tool, model, status, method, min_status, max_status, errors_only, event_type, resource_type, computer, kind, host, since_seq, limit, format, filename, cwd, configDir, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -210076,6 +211951,66 @@ var HoodySDK = (() => {
         items.push(item);
       }
       return items;
+    }
+    /**
+     * Suggest a schedule from words.
+     *
+     * Turns a description such as "weekdays at 9" into one cron schedule with one tool-free call to model. It creates and changes no schedule. The description is SENT TO THE MODEL'S PROVIDER and the call is billed: every reply, a failed one included (details.cost_usd), carries what it cost. The spend caps bound a chat and a turn and this call belongs to neither, so its cost counts toward no cap; when the spend settings are not valid the call is refused (409 spend_cap) as a turn would be. model must be a concrete model (provider/model); a fusion/ composite is refused. text over 400 bytes is refused, never cut. Process-wide: every scope header is 400 realm_scope_unsupported.
+     */
+    async suggestSchedule(data, _templateVars, requestOptions) {
+      this._refuseTemplateVarsIn(requestOptions, "requestOptions", "agent.loops.suggestSchedule");
+      if (data === void 0 || data === null) {
+        throw new ValidationError("data is required", "data");
+      }
+      const requestData = {};
+      requestData.body = data;
+      if (typeof data === "string") requestData.jsonStringBody = true;
+      let requestUrl = this.buildTemplateUrl(`/api/v1/agent/schedules/suggest`, _templateVars || {}, requestData.query, void 0, requestData.body);
+      this._mergeCallHeaders(requestData, requestOptions == null ? void 0 : requestOptions.headers);
+      if (requestOptions == null ? void 0 : requestOptions.signal) {
+        requestData.signal = requestOptions.signal;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.timeoutMs) !== void 0) {
+        requestData.timeoutMs = requestOptions.timeoutMs;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.retries) !== void 0) {
+        requestData.retries = requestOptions.retries;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.retryDelayMs) !== void 0) {
+        requestData.retryDelayMs = requestOptions.retryDelayMs;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.retryOnStatuses) !== void 0) {
+        requestData.retryOnStatuses = requestOptions.retryOnStatuses;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.middlewareContext) !== void 0) {
+        requestData.middlewareContext = requestOptions.middlewareContext;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.authRetry) !== void 0) {
+        requestData.authRetry = requestOptions.authRetry;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.cache) !== void 0) {
+        requestData.cache = requestOptions.cache;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.rawResponse) !== void 0) {
+        requestData.rawResponse = requestOptions.rawResponse;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.responseType) !== void 0) {
+        requestData.responseType = requestOptions.responseType;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.responseIsFinal) === true) {
+        requestData.responseIsFinal = true;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.keyedInProgressWait) !== void 0) {
+        requestData.keyedInProgressWait = requestOptions.keyedInProgressWait;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.redactBodyKeys) !== void 0) {
+        requestData.redactBodyKeys = requestOptions.redactBodyKeys;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.maxResponseBytes) !== void 0) {
+        requestData.maxResponseBytes = requestOptions.maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.post(requestUrl, requestData);
     }
     /**
      * Create a loop.
@@ -211872,7 +213807,7 @@ var HoodySDK = (() => {
     /**
      * Trigger a memory consolidation pass.
      *
-     * Enqueues a consolidation pass for a project. Consolidation spends multi-LLM passes and evolves memory state irreversibly, so it is a guarded write: it requires the single-use intent from POST /api/v1/agent/memory/write-intents (op "consolidate", same project) in the body as `nonce`. The intent binds the store, the realm it was minted in, the op and the project, so a wipe_project intent, an intent for another project, or one minted before a realm switch is refused. A missing, expired, spent or mismatched intent is refused 409 write_intent_invalid and nothing is enqueued. Every request that passes the request checks spends the intent, whether the pass is then enqueued or refused (a realm that no longer matches, a missing project, an unavailable store, a full queue), so a retry needs a fresh one. A request refused by the request checks does not spend the intent (for example a malformed or unsupported realm, a computer header, an X-Hoody-Cwd or X-Hoody-Config-Dir header that is not valid UTF-8, a body that cannot be read, a failed admin authorization, a 403, or a rate limit (429)); the intent stays valid until it expires. The pass runs in the background: a 200 means it was enqueued, not finished. 503 consolidate_unavailable when the maintenance queue is full or memory is disabled; retry shortly with a fresh intent. The agent's own memory_consolidate tool is unaffected: it still needs an interactive human. Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. X-Hoody-Config-Dir selects the install. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     * Enqueues a consolidation pass for a project. Consolidation spends multi-LLM passes and evolves memory state irreversibly, so it is a guarded write: it requires the single-use intent from POST /api/v1/agent/memory/write-intents (op "consolidate", same project) in the body as `nonce`. The intent binds the store, the realm it was minted in, the op and the project, so a wipe_project intent, an intent for another project, or one minted before a realm switch is refused. A missing, expired, spent or mismatched intent is refused 409 write_intent_invalid and nothing is enqueued. Every request that passes the request checks spends the intent, whether the pass is then enqueued or refused (a realm that no longer matches, a missing project, an unavailable store, a full queue), so a retry needs a fresh one. A request refused by the request checks does not spend the intent (for example a malformed or unsupported realm, a computer header, an X-Hoody-Cwd or X-Hoody-Config-Dir header that is not valid UTF-8, a body that cannot be read, a failed admin authorization, a 403, or a rate limit (429)); the intent stays valid until it expires. The pass runs in the background: a 200 means it was enqueued, not finished. 503 consolidate_unavailable when the maintenance queue is full or memory is disabled; retry shortly with a fresh intent. The agent's own memory_consolidate tool is unaffected: it asks with an ordinary approval card. Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. X-Hoody-Config-Dir selects the install. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
      */
     async consolidate(data, options, _templateVars) {
       const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -212826,9 +214761,87 @@ var HoodySDK = (() => {
       return this.http.get(requestUrl, requestData);
     }
     /**
+     * Erase the whole local memory store.
+     *
+     * Deletes a realm's local memory store, every project in it, and lets the agent start an empty one. IRREVERSIBLE. It is also the repair of a store that is damaged and no longer opens (GET /api/v1/agent/memory/status: `recoverable` true), so it does not need a readable store. Requires the single-use intent from POST /api/v1/agent/memory/write-intents (op "wipe_store") in the body as `nonce`; every request that passes the request checks spends the intent, whether the erasure then succeeds or is refused, so a retry needs a fresh one. An intent for a project never erases the store, nor the reverse. Running sessions continue with an empty store, and none re-injects erased content; what they capture from then on is kept, unless memory is off. While another agent process has the store open, nothing is deleted: 409 memory_store_in_use. A failure is 500 memory_wipe_failed, and details.partly_deleted says whether some of the store is gone. `wiped` true is answered only when all of it is. Only a local store can be erased. Memory kept on a realm's data host is refused, 409 memory_wipe_unsupported: erase it per project with DELETE /api/v1/agent/memory/projects/{project}. X-Hoody-Config-Dir selects the install. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     */
+    async deleteStore(data, options, _templateVars) {
+      const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      refuseRetiredOptions(options, "agent.memory.deleteStore", [["realm", "agentRealm"], ["XHoodyCwd", "cwd"], ["XHoodyConfigDir", "configDir"], ["XHoodyRealm", "agentRealm"]]);
+      this._refuseTemplateVarsIn(options, "options", "agent.memory.deleteStore");
+      if (data === void 0 || data === null) {
+        throw new ValidationError("data is required", "data");
+      }
+      if (cwd !== void 0 && cwd !== null) {
+      }
+      if (configDir !== void 0 && configDir !== null) {
+      }
+      if (agentRealm !== void 0 && agentRealm !== null) {
+      }
+      const requestData = {};
+      requestData.body = data;
+      if (typeof data === "string") requestData.jsonStringBody = true;
+      let requestUrl = this.buildTemplateUrl(`/api/v1/agent/memory/store`, _templateVars || {}, requestData.query, void 0, requestData.body);
+      requestData.headers = requestData.headers || {};
+      if (cwd !== void 0) {
+        requestData.headers["X-Hoody-Cwd"] = String(cwd);
+      }
+      if (configDir !== void 0) {
+        requestData.headers["X-Hoody-Config-Dir"] = String(configDir);
+      }
+      if (agentRealm !== void 0) {
+        requestData.headers["X-Hoody-Realm"] = String(agentRealm);
+      }
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.delete(requestUrl, requestData);
+    }
+    /**
      * Begin a guarded memory write (intent).
      *
-     * Mints the single-use intent a guarded memory write requires. The intent binds {store, op, project} and is rejected for any other operation or project. Every guarded write that passes the request checks spends it, whether the write then succeeds or is refused (a realm that no longer matches, a missing project), so every retry needs a fresh one. A request refused by the request checks does not spend the intent (for example a malformed or unsupported realm, a computer header, an X-Hoody-Cwd or X-Hoody-Config-Dir header that is not valid UTF-8, a body that cannot be read, a failed admin authorization, a 403, or a rate limit (429)); the intent stays valid until it expires. `op` is "wipe_project" (the intent for DELETE /api/v1/agent/memory/projects/{project}) or "consolidate" (the intent for POST /api/v1/agent/memory/consolidate); an intent minted for one never authorizes the other. It also binds the realm it was minted in (the named realm, else the active one), so a realm switch between the mint and the write invalidates it rather than acting on another realm's project. It binds the account the agent's login belongs to as well, so an intent minted under one account never authorizes a write under another; while the login is changing accounts no intent is minted and a presented one is refused (409 write_intent_invalid, details.retryable true), and while the agent's stored sign-in cannot be read the same refusal has details.retryable false: only signing the agent in again clears it. It expires, so mint it when you submit rather than when a form opens. When the agent already holds the most unexpired intents it keeps, the answer is 429 memory_write_intents_full with a Retry-After header; that is not the request rate limit (rate_limited). Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. X-Hoody-Config-Dir selects the install. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     * Mints the single-use intent a guarded memory write requires. The intent binds {store, op, project} and is rejected for any other operation or project. Every guarded write that passes the request checks spends it, whether the write then succeeds or is refused (a realm that no longer matches, a missing project), so every retry needs a fresh one. A request refused by the request checks does not spend the intent (for example a malformed or unsupported realm, a computer header, an X-Hoody-Cwd or X-Hoody-Config-Dir header that is not valid UTF-8, a body that cannot be read, a failed admin authorization, a 403, or a rate limit (429)); the intent stays valid until it expires. `op` is "wipe_project" (the intent for DELETE /api/v1/agent/memory/projects/{project}), "consolidate" (the intent for POST /api/v1/agent/memory/consolidate) or "wipe_store" (the intent for DELETE /api/v1/agent/memory/store); an intent minted for one never authorizes another. "wipe_store" takes no `project`, binds the one store it was minted for, and is minted for a damaged store too: `scope` in the reply says what the erasure would delete, or that the store cannot be read. Show it to the person who decides. Where the realm's memory is not a local store it is refused, 409 memory_wipe_unsupported. It also binds the realm it was minted in (the named realm, else the active one), so a realm switch between the mint and the write invalidates it rather than acting on another realm's project. It binds the account the agent's login belongs to as well, so an intent minted under one account never authorizes a write under another; while the login is changing accounts no intent is minted and a presented one is refused (409 write_intent_invalid, details.retryable true), and while the agent's stored sign-in cannot be read the same refusal has details.retryable false: only signing the agent in again clears it. It expires, so mint it when you submit rather than when a form opens. When the agent already holds the most unexpired intents it keeps, the answer is 429 memory_write_intents_full with a Retry-After header; that is not the request rate limit (rate_limited). Naming a realm whose memory is not connected on the agent right now answers 503 service_unavailable with Retry-After; the request never connects it. X-Hoody-Config-Dir selects the install. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
      */
     async createWriteIntent(data, options, _templateVars) {
       const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -216699,6 +218712,89 @@ var HoodySDK = (() => {
       return this.http.post(requestUrl, requestData);
     }
     /**
+     * Set the rotation order of a provider&#x27;s accounts.
+     *
+     * Sets the order in which a provider's pooled accounts take over when the active one hits its limit; GET /api/v1/agent/providers/{id}/auth/accounts lists them in that order. keys names every current account exactly once, in the new order: when it does not (an account was added or removed since the list was read, or a key repeats), 409 account_order_mismatch and nothing changes. The active account, the cooldowns and the sign-ins stay as they are. Access is decided by the computer's proxy permission policy. Returns the resulting secret-free account pool. 422 oauth_unsupported.
+     */
+    async setOrder(id, data, _templateVars, requestOptions) {
+      this._refuseTemplateVarsIn(requestOptions, "requestOptions", "agent.providers.accounts.setOrder");
+      if (id === void 0 || id === null) {
+        throw new ValidationError("id is required", "id");
+      }
+      if (typeof id !== "string" && (typeof id !== "number" || !Number.isFinite(id))) {
+        throw new ValidationError("agent.providers.accounts.setOrder(id): expected string, got " + (id === null ? "null" : Array.isArray(id) ? "array" : typeof id === "number" ? "number " + id : typeof id), "id");
+      }
+      if (id !== void 0 && id !== null) {
+      }
+      if (data === void 0 || data === null) {
+        throw new ValidationError("data is required", "data");
+      }
+      const requestData = {};
+      requestData.body = data;
+      if (typeof data === "string") requestData.jsonStringBody = true;
+      let requestUrl = this.buildTemplateUrl(`/api/v1/agent/providers/{id}/auth/accounts/order`, _templateVars || {}, requestData.query, { "id": id }, requestData.body);
+      requestUrl = requestUrl.replace("{id}", () => {
+        const v = String(id);
+        let d = v;
+        try {
+          d = decodeURIComponent(v);
+        } catch {
+        }
+        if (v === "") {
+          throw new ValidationError("id must not be empty", "id");
+        }
+        if (v === "." || v === ".." || d === "." || d === "..") {
+          throw new ValidationError('id must not be a "." or ".." path segment', "id");
+        }
+        return encodeURIComponent(v);
+      });
+      this._mergeCallHeaders(requestData, requestOptions == null ? void 0 : requestOptions.headers);
+      if (requestOptions == null ? void 0 : requestOptions.signal) {
+        requestData.signal = requestOptions.signal;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.timeoutMs) !== void 0) {
+        requestData.timeoutMs = requestOptions.timeoutMs;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.retries) !== void 0) {
+        requestData.retries = requestOptions.retries;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.retryDelayMs) !== void 0) {
+        requestData.retryDelayMs = requestOptions.retryDelayMs;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.retryOnStatuses) !== void 0) {
+        requestData.retryOnStatuses = requestOptions.retryOnStatuses;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.middlewareContext) !== void 0) {
+        requestData.middlewareContext = requestOptions.middlewareContext;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.authRetry) !== void 0) {
+        requestData.authRetry = requestOptions.authRetry;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.cache) !== void 0) {
+        requestData.cache = requestOptions.cache;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.rawResponse) !== void 0) {
+        requestData.rawResponse = requestOptions.rawResponse;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.responseType) !== void 0) {
+        requestData.responseType = requestOptions.responseType;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.responseIsFinal) === true) {
+        requestData.responseIsFinal = true;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.keyedInProgressWait) !== void 0) {
+        requestData.keyedInProgressWait = requestOptions.keyedInProgressWait;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.redactBodyKeys) !== void 0) {
+        requestData.redactBodyKeys = requestOptions.redactBodyKeys;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.maxResponseBytes) !== void 0) {
+        requestData.maxResponseBytes = requestOptions.maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.put(requestUrl, requestData);
+    }
+    /**
      * Remove a pooled OAuth account.
      *
      * Drops one pooled OAuth account for a provider, including while its endpoint is disabled. The {key} path value names the account. Access is decided by the computer's proxy permission policy. Returns the resulting secret-free account pool. 422 oauth_unsupported.
@@ -217639,6 +219735,432 @@ var HoodySDK = (() => {
     // Add custom properties here
   };
 
+  // generated/agent/realms-secrets.service.generated.ts
+  var RealmsSecretsServiceBase = class {
+    constructor(http, namespace, defaultUrlTemplateVariables, urlTemplatePattern) {
+      this.defaultUrlTemplateVariables = defaultUrlTemplateVariables;
+      __publicField(this, "http");
+      __publicField(this, "_kitNamespace");
+      __publicField(this, "urlTemplatePattern");
+      this._kitNamespace = namespace;
+      this.http = namespace ? this._wrapHttpClient(http, namespace) : http;
+      this.urlTemplatePattern = urlTemplatePattern;
+    }
+    /**
+     * Wrap HttpClient to auto-inject _kitNamespace into middlewareContext
+     */
+    _wrapHttpClient(http, ns) {
+      const dataIndexByMethod = {
+        get: 1,
+        post: 1,
+        put: 1,
+        patch: 1,
+        delete: 1,
+        head: 1,
+        options: 1,
+        mkcol: 1,
+        copy: 1,
+        move: 1,
+        lock: 1,
+        unlock: 1,
+        propfind: 1,
+        proppatch: 1,
+        checkauth: 1,
+        logout: 1,
+        prepareUpgrade: 1,
+        request: 2,
+        stream: 2,
+        streamEvents: 2
+      };
+      return new Proxy(http, {
+        get: (target, prop) => {
+          const val = target[prop];
+          if (typeof val === "function" && typeof prop === "string" && Object.prototype.hasOwnProperty.call(dataIndexByMethod, prop)) {
+            return (...args) => {
+              const dataIndex = dataIndexByMethod[prop];
+              const data = args[dataIndex] ? { ...args[dataIndex] } : {};
+              data.middlewareContext = { ...data.middlewareContext, _kitNamespace: ns };
+              args[dataIndex] = data;
+              return val.apply(target, args);
+            };
+          }
+          return typeof val === "function" ? val.bind(target) : val;
+        }
+      });
+    }
+    /**
+     * Refuse URL template variables given in the argument next to `_templateVars`. Where a method
+     * has an options bag, `_templateVars` comes after it; where it has none, before
+     * `requestOptions`. An operation that gains its first query or header parameter therefore moves
+     * `_templateVars` one argument right, and a call written for the old order
+     * (`delete(path, { computerId })`) put the target in the bag, which dropped it: the call ran
+     * on the client's own computer. The mirror of the request-option check in buildTemplateUrl.
+     *
+     * @param declared - The keys the operation itself takes as parameters (proxyLogs.list's
+     *   projectId filter): those name something in that argument and pass.
+     */
+    _refuseTemplateVarsIn(argument, slot, method, declared = []) {
+      if (argument === null || typeof argument !== "object") return;
+      const values = argument;
+      const misplaced = ["projectId", "computerId", "serviceIndex", "serverName", "server", "containerId"].filter((key) => values[key] !== void 0 && !declared.includes(key));
+      if (misplaced.length === 0) return;
+      const vars = "{ " + misplaced.join(", ") + " }";
+      throw new ValidationError(
+        method + ": " + misplaced.join(", ") + ": URL template variable" + (misplaced.length > 1 ? "s" : "") + " passed in " + (slot === "options" ? "the options argument. Pass them in the argument after it: (..., options, " + vars + ")" : "the request options argument. Pass them in the argument before it: (..., " + vars + ", requestOptions)"),
+        misplaced[0]
+      );
+    }
+    /**
+     * One layer of URL template variables (the client's defaults, or one call's) with each older
+     * alias of a variable read under its current name. A layer that gives both names different values is refused, as it names two
+     * targets; the same value under both is one. Each name is read, not listed, as the `server` alias
+     * is. The layer itself is never changed.
+     */
+    _currentTemplateVarNames(layer, source) {
+      const out = { ...layer };
+      for (const [retired, current] of [["containerId", "computerId"], ["containersDomain", "computersDomain"]]) {
+        const given = layer == null ? void 0 : layer[retired];
+        delete out[retired];
+        if (given === void 0) continue;
+        const named = out[current] ?? (layer == null ? void 0 : layer[current]);
+        if (named !== void 0 && String(named) !== String(given)) {
+          throw new ValidationError(
+            retired + " and " + current + " have different values in the " + (source === "client" ? "client" : "call") + "'s URL template variables (" + JSON.stringify(given) + ", " + JSON.stringify(named) + "): " + retired + " is the earlier name of " + current + ". Pass " + current + " only.",
+            retired
+          );
+        }
+        out[current] = named ?? given;
+      }
+      return out;
+    }
+    /**
+     * Build URL with template variables or fallback to baseURL
+     *
+     * @param path - API endpoint path
+     * @param variables - Method-level template variables to override defaults
+     * @param query - The request's query parameters. In template mode, a kit whose host index the
+     *   proxy enforces (terminal_id, browser_id, the display selectors, code's id) takes its
+     *   serviceIndex from the matching parameter, unless the call names a serviceIndex itself.
+     *   The terminal kit's `ephemeral` with no terminal id takes index 0, the proxy's
+     *   "no terminal id" host, where the kit can create the fresh session.
+     * @param pathParams - The request's path parameters. One that names the kit's index
+     *   (`/history/{terminal_id}`) picks the host before the query does.
+     * @param body - The request body. A field that names the kit's index (the terminal kit's
+     *   `/create` `terminal_id`) picks the host after the query.
+     * @returns Full URL (template mode) or path only (baseURL mode)
+     */
+    buildTemplateUrl(path, variables, query2, pathParams, body) {
+      var _a2, _b, _c;
+      const misplaced = Object.keys(variables).filter((key) => variables[key] !== void 0 && ["signal", "timeoutMs", "retries", "retryDelayMs", "retryOnStatuses", "middlewareContext", "authRetry", "cache", "rawResponse", "responseType", "responseIsFinal", "keyedInProgressWait", "redactBodyKeys", "maxResponseBytes", "headers", "contentType"].includes(key));
+      if (misplaced.length > 0) {
+        throw new ValidationError(
+          misplaced.join(", ") + ": request option" + (misplaced.length > 1 ? "s" : "") + " passed as URL template variables (projectId, computerId, serviceIndex, serverName). Pass request options in the argument after them: (..., undefined, { " + misplaced.join(", ") + " })",
+          misplaced[0]
+        );
+      }
+      const urlPattern = this.urlTemplatePattern || "https://{projectId}-{computerId}-agent-{serviceIndex}.{serverName}.{computersDomain}";
+      const allVariables = { ...this._currentTemplateVarNames(this.defaultUrlTemplateVariables, "client"), ...this._currentTemplateVarNames(variables, "call") };
+      if (Object.keys(allVariables).length > 0) {
+        const indexParam = findRequestServiceIndex(this._kitNamespace, query2, pathParams, body);
+        const conflict = serviceIndexConflict(this._kitNamespace, variables.serviceIndex, query2, pathParams, body);
+        if (conflict) {
+          throw new ValidationError(conflict, "serviceIndex");
+        }
+        if (indexParam && variables.serviceIndex === void 0) {
+          if (indexParam.index === void 0) {
+            throw new ValidationError(
+              indexParam.param + " " + JSON.stringify(indexParam.value) + " cannot be addressed: the kit host carries it as a non-negative integer index",
+              indexParam.param
+            );
+          }
+          allVariables.serviceIndex = indexParam.index;
+        }
+      }
+      if (variables.server !== void 0 && variables.serverName === void 0) allVariables.serverName = variables.server;
+      for (const [retired, current] of [["containerId", "computerId"], ["containersDomain", "computersDomain"]]) {
+        if (allVariables[current] !== void 0) allVariables[retired] = allVariables[current];
+      }
+      const hasVariables = Object.keys(allVariables).length > 0;
+      if (!hasVariables) {
+        return path;
+      }
+      let url2 = urlPattern;
+      for (const [key, value2] of Object.entries(allVariables)) {
+        if (value2 !== void 0) {
+          url2 = url2.replace(`{${key}}`, () => String(value2));
+        }
+      }
+      if (url2.includes("{") && url2.includes("}")) {
+        const processRef = globalThis.process;
+        if ((_a2 = processRef == null ? void 0 : processRef.env) == null ? void 0 : _a2.SDK_DEBUG) {
+          console.warn(`[Hoody SDK] URL template has unreplaced variables: ${url2}`);
+          console.warn(`[Hoody SDK] Falling back to baseURL mode.`);
+        }
+        return path;
+      }
+      const kitHost = ((_c = (_b = /^[a-z][a-z0-9+.-]*:\/\/([^/?#]*)/i.exec(url2)) == null ? void 0 : _b[1]) == null ? void 0 : _c.replace(/:\d*$/, "")) ?? "";
+      if (kitHost.endsWith("]") || /\.(?:\d+|0x[0-9a-f]*)$/i.test(kitHost)) {
+        throw new ValidationError(
+          "The API base URL is an IP address, so no computer kit host can be built from it (kit hosts are subdomains of the API host). Use a DNS name for the base URL: localhost works for a local API.",
+          "baseURL"
+        );
+      }
+      const hostLabel = /^([a-z][a-z0-9+.-]*:\/\/)([^./?#:]+)/i.exec(url2);
+      if (hostLabel && hostLabel[2].length > 63) {
+        const fitted = hostLabel[2].replace(/-terminal-(\d+)$/, "-t-$1");
+        url2 = hostLabel[1] + fitted + url2.slice(hostLabel[0].length);
+      }
+      return `${url2}${path}`;
+    }
+    /**
+     * The header names a credential given for ONE socket would travel in: a per-call kitAuth's own
+     * (password: Authorization; jwt or token: its `header`, else Authorization; computerClaim: both
+     * claim headers; a token read from a query parameter, or ip: none, it rides the URL or is absent),
+     * and the credential headers of the call. The WebSocket client refuses a browser connect when
+     * one of them would be dropped.
+     */
+    _wsCredentialHeaders(kitAuth, callHeaders) {
+      const names = [];
+      const auth = kitAuth;
+      if (auth !== void 0 && auth !== null && typeof auth === "object") {
+        if (auth.type === "password") {
+          names.push("Authorization");
+        } else if (auth.type === "jwt" || auth.type === "token") {
+          const viaQuery = auth.type === "token" && typeof auth.param === "string" && auth.param.trim() !== "";
+          if (!viaQuery) names.push(typeof auth.header === "string" && auth.header.trim() !== "" ? auth.header.trim() : "Authorization");
+        } else if (auth.type === "computerClaim") {
+          names.push("X-Hoody-Computer-Claim", "X-Hoody-Token");
+        }
+      }
+      for (const name of Object.keys(callHeaders ?? {})) {
+        if (/^(authorization|cookie|proxy-authorization|x-hoody-(token|computer-claim))$/i.test(name)) names.push(name);
+      }
+      return names;
+    }
+    /**
+     * Merge a call's `headers` option into requestData.headers. A name already set there (a
+     * declared header parameter that was passed) is kept, compared case-insensitively. The client
+     * folds header names by case, the last value winning, so a per-call Content-Type or Accept
+     * replaces its default. Authorization and X-Hoody-Client-ID / -Name are set by the client
+     * after these, so a per-call copy would be dropped without a word (or sent, with no token
+     * configured): they are refused, and credentials for another identity belong in another client.
+     */
+    _mergeCallHeaders(requestData, headers) {
+      if (!headers) return;
+      const merged = { ...requestData.headers ?? {} };
+      const present = new Set(Object.keys(merged).map((name) => name.toLowerCase()));
+      for (const [name, value2] of Object.entries(headers)) {
+        const lower = name.toLowerCase();
+        if (lower === "authorization" || lower === "x-hoody-client-id" || lower === "x-hoody-client-name") {
+          throw new TypeError(`headers: '${name}' is set by the client and cannot be passed per call`);
+        }
+        if (value2 === void 0 || present.has(lower)) continue;
+        merged[name] = String(value2);
+        present.add(lower);
+      }
+      requestData.headers = merged;
+    }
+    /**
+     * Read nested values from objects using dotted paths.
+     * Example: "data.items" or "data.pagination.total"
+     */
+    getPathValue(input, path) {
+      if (!path) return void 0;
+      const segments = path.split(".").filter(Boolean);
+      let current = input;
+      for (const segment of segments) {
+        if (current === void 0 || current === null) {
+          return void 0;
+        }
+        if (Array.isArray(current) && segment === "length") {
+          current = current.length;
+          continue;
+        }
+        if (typeof current !== "object") {
+          return void 0;
+        }
+        current = current[segment];
+      }
+      return current;
+    }
+    /**
+     * Copy named secrets into a realm.
+     *
+     * Copies the named secrets from the realm from into the destination realm, once: a later change in the source is not followed. A name the destination already has is never overwritten, and one the source does not have is skipped; both are in not_copied. Replies carry names only. When the answer to the write is lost the reply is 503 outcome_unknown and the write is not sent again. Copies made by this agent run one at a time, but the store has no version check: a change to the destination's secrets made elsewhere at the same moment can be lost. The destination is the realm in the path and is never global. from is required and is never guessed: a 24-hex realm id, or global for the account's own secrets. A login limited to specific realms must serve both (403 realm_not_allowed; global is never one of them). An agent pinned to one realm refuses any other, so it cannot copy at all (400 realm_scope_unsupported). Realm, computer and folder headers are 400 realm_scope_unsupported.
+     */
+    async copy(realm_id, data, _templateVars, requestOptions) {
+      this._refuseTemplateVarsIn(requestOptions, "requestOptions", "agent.realms.secrets.copy");
+      if (realm_id === void 0 || realm_id === null) {
+        throw new ValidationError("realm_id is required", "realm_id");
+      }
+      if (typeof realm_id !== "string" && (typeof realm_id !== "number" || !Number.isFinite(realm_id))) {
+        throw new ValidationError("agent.realms.secrets.copy(realm_id): expected string, got " + (realm_id === null ? "null" : Array.isArray(realm_id) ? "array" : typeof realm_id === "number" ? "number " + realm_id : typeof realm_id), "realm_id");
+      }
+      if (realm_id !== void 0 && realm_id !== null) {
+      }
+      if (data === void 0 || data === null) {
+        throw new ValidationError("data is required", "data");
+      }
+      const requestData = {};
+      requestData.body = data;
+      if (typeof data === "string") requestData.jsonStringBody = true;
+      let requestUrl = this.buildTemplateUrl(`/api/v1/agent/realms/{realm_id}/secrets/copy`, _templateVars || {}, requestData.query, { "realm_id": realm_id }, requestData.body);
+      requestUrl = requestUrl.replace("{realm_id}", () => {
+        const v = String(realm_id);
+        let d = v;
+        try {
+          d = decodeURIComponent(v);
+        } catch {
+        }
+        if (v === "") {
+          throw new ValidationError("realm_id must not be empty", "realm_id");
+        }
+        if (v === "." || v === ".." || d === "." || d === "..") {
+          throw new ValidationError('realm_id must not be a "." or ".." path segment', "realm_id");
+        }
+        return encodeURIComponent(v);
+      });
+      this._mergeCallHeaders(requestData, requestOptions == null ? void 0 : requestOptions.headers);
+      if (requestOptions == null ? void 0 : requestOptions.signal) {
+        requestData.signal = requestOptions.signal;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.timeoutMs) !== void 0) {
+        requestData.timeoutMs = requestOptions.timeoutMs;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.retries) !== void 0) {
+        requestData.retries = requestOptions.retries;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.retryDelayMs) !== void 0) {
+        requestData.retryDelayMs = requestOptions.retryDelayMs;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.retryOnStatuses) !== void 0) {
+        requestData.retryOnStatuses = requestOptions.retryOnStatuses;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.middlewareContext) !== void 0) {
+        requestData.middlewareContext = requestOptions.middlewareContext;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.authRetry) !== void 0) {
+        requestData.authRetry = requestOptions.authRetry;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.cache) !== void 0) {
+        requestData.cache = requestOptions.cache;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.rawResponse) !== void 0) {
+        requestData.rawResponse = requestOptions.rawResponse;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.responseType) !== void 0) {
+        requestData.responseType = requestOptions.responseType;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.responseIsFinal) === true) {
+        requestData.responseIsFinal = true;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.keyedInProgressWait) !== void 0) {
+        requestData.keyedInProgressWait = requestOptions.keyedInProgressWait;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.redactBodyKeys) !== void 0) {
+        requestData.redactBodyKeys = requestOptions.redactBodyKeys;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.maxResponseBytes) !== void 0) {
+        requestData.maxResponseBytes = requestOptions.maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.post(requestUrl, requestData);
+    }
+    /**
+     * List the secrets that can be copied into a realm.
+     *
+     * Lists the names of the secrets the realm from holds and whether the destination realm already has each one. Names only: no value, and no part of one, is ever in the reply. The destination is the realm in the path and is never global. from is required and is never guessed: a 24-hex realm id, or global for the account's own secrets. A login limited to specific realms must serve both (403 realm_not_allowed; global is never one of them). An agent pinned to one realm refuses any other, so it cannot copy at all (400 realm_scope_unsupported). Realm, computer and folder headers are 400 realm_scope_unsupported.
+     */
+    async getCopyPlan(realm_id, options, _templateVars) {
+      const { from, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      this._refuseTemplateVarsIn(options, "options", "agent.realms.secrets.getCopyPlan");
+      if (realm_id === void 0 || realm_id === null) {
+        throw new ValidationError("realm_id is required", "realm_id");
+      }
+      if (typeof realm_id !== "string" && (typeof realm_id !== "number" || !Number.isFinite(realm_id))) {
+        throw new ValidationError("agent.realms.secrets.getCopyPlan(realm_id): expected string, got " + (realm_id === null ? "null" : Array.isArray(realm_id) ? "array" : typeof realm_id === "number" ? "number " + realm_id : typeof realm_id), "realm_id");
+      }
+      if (realm_id !== void 0 && realm_id !== null) {
+      }
+      if (from === void 0 || from === null) {
+        throw new ValidationError("from is required", "from");
+      }
+      if (from !== void 0 && from !== null) {
+      }
+      const requestData = {};
+      requestData.query = {};
+      if (from !== void 0) {
+        requestData.query["from"] = from;
+      }
+      let requestUrl = this.buildTemplateUrl(`/api/v1/agent/realms/{realm_id}/secrets/copy-plan`, _templateVars || {}, requestData.query, { "realm_id": realm_id });
+      requestUrl = requestUrl.replace("{realm_id}", () => {
+        const v = String(realm_id);
+        let d = v;
+        try {
+          d = decodeURIComponent(v);
+        } catch {
+        }
+        if (v === "") {
+          throw new ValidationError("realm_id must not be empty", "realm_id");
+        }
+        if (v === "." || v === ".." || d === "." || d === "..") {
+          throw new ValidationError('realm_id must not be a "." or ".." path segment', "realm_id");
+        }
+        return encodeURIComponent(v);
+      });
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.get(requestUrl, requestData);
+    }
+  };
+
+  // generated/agent/realms-secrets.service.ts
+  var RealmsSecretsService = class extends RealmsSecretsServiceBase {
+    // Add custom properties here
+  };
+
   // generated/agent/scripts.service.generated.ts
   var ScriptsServiceBase2 = class {
     constructor(http, namespace, defaultUrlTemplateVariables, urlTemplatePattern) {
@@ -217993,6 +220515,91 @@ var HoodySDK = (() => {
       requestData.body = data;
       if (typeof data === "string") requestData.jsonStringBody = true;
       let requestUrl = this.buildTemplateUrl(`/api/v1/agent/script-instances/delete`, _templateVars || {}, requestData.query, void 0, requestData.body);
+      requestData.headers = requestData.headers || {};
+      if (idempotencyKey !== void 0 && idempotencyKey !== null) {
+        requestData.headers["Idempotency-Key"] = String(idempotencyKey);
+      }
+      if (cwd !== void 0) {
+        requestData.headers["X-Hoody-Cwd"] = String(cwd);
+      }
+      if (configDir !== void 0) {
+        requestData.headers["X-Hoody-Config-Dir"] = String(configDir);
+      }
+      if (agentRealm !== void 0) {
+        requestData.headers["X-Hoody-Realm"] = String(agentRealm);
+      }
+      requestData.declaredIdempotencyKeyHeader = "Idempotency-Key";
+      this._mergeCallHeaders(requestData, __callHeaders);
+      requestData.idempotencyKeyHeader = "Idempotency-Key";
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.post(requestUrl, requestData);
+    }
+    /**
+     * Move or rename a managed script.
+     *
+     * Moves the script at path on the computer computer_id to to_path, only if its revision is still if_revision, then moves the agent's record of the script there too, so that it stays managed: a minted token is not revoked and is recorded at to_path, and a public address of the old path is removed, with none made for the new one. The answer's record says how that second step ended. With moved, the agent repeats a removal of the old address that was not confirmed at once. kept_at_old_path means the file moved but its record did not, for example because the address could not be removed: the script at to_path is not managed, its token and old address stay recorded at path, and deleting a script at path can revoke that token and so end the moved script's access. The same request with the same Idempotency-Key tries that step again. It works only while nothing is at path, to_path still holds the script at if_revision, nothing has changed either record since and every realm can be read, and while the agent remembers the key (up to 24 hours, and not after it restarts). The script answers at the URL of its new path, and its schedule runs from there. to_path is never overwritten: an occupied one is 409 script_exists, one held by a managed script or an address is 409 path_reserved. The revision is checked just before the move, not in one step with it, so a write in that moment is moved too; a changed revision is 409 kit_refused with kit_code REVISION_MISMATCH and the current revision, as for the delete. A computer that reports no revisions is 409 guard_unavailable. When another realm manages the script at path it is 409 managed_elsewhere and nothing is sent. When ownership of either path cannot be read, or the script's record cannot be reserved for the move, it is 503 ownership_unknown and nothing is sent. An agent login limited to some realms cannot move scripts here: it cannot see whether another realm holds either path. For a realm it serves it gets 403 realm_not_allowed with details.reason realm_limited_login, and a retry does not help; sign the agent in with an all-realms login. When the cause is the agent's own Hoody login it is 409 not_logged_in or hoody_auth_expired. When the computer's scripts or its public addresses cannot be read it is 503 kit_unavailable. After any of these this request has moved nothing; an earlier one that the agent forgot in a restart may have. A result that is unknown is 503 outcome_unknown: send the same request with the same Idempotency-Key to settle it, before you put or delete anything at path. A retry never moves the file again; it answers with replayed true once nothing is at path and to_path holds the script at if_revision, and 503 outcome_unknown until then. After a restart of the agent the same request is a new one, which is refused when nothing is at path. The proof is by content: an identical script that someone else put at to_path counts as moved. If the script turns out to be still at path, send the move with a new key; that can be 409 path_reserved until the agent has released both paths, which can take most of an hour. Realm: X-Hoody-Realm (or ?realm=) selects the realm: "global" (not tied to a realm) or a 24-hex realm id. Omitted, the agent's current realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm acts only in that realm: any other value is 400 realm_scope_unsupported. A computer header is 400 realm_scope_unsupported.
+     */
+    async moveInstance(data, options, _templateVars) {
+      const { idempotencyKey, cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      refuseRetiredOptions(options, "agent.scripts.moveInstance", [["IdempotencyKey", "idempotencyKey"], ["realm", "agentRealm"], ["XHoodyCwd", "cwd"], ["XHoodyConfigDir", "configDir"], ["XHoodyRealm", "agentRealm"]]);
+      this._refuseTemplateVarsIn(options, "options", "agent.scripts.moveInstance");
+      if (data === void 0 || data === null) {
+        throw new ValidationError("data is required", "data");
+      }
+      if (idempotencyKey !== void 0 && idempotencyKey !== null) {
+      }
+      if (cwd !== void 0 && cwd !== null) {
+      }
+      if (configDir !== void 0 && configDir !== null) {
+      }
+      if (agentRealm !== void 0 && agentRealm !== null) {
+      }
+      const requestData = {};
+      requestData.body = data;
+      if (typeof data === "string") requestData.jsonStringBody = true;
+      let requestUrl = this.buildTemplateUrl(`/api/v1/agent/script-instances/move`, _templateVars || {}, requestData.query, void 0, requestData.body);
       requestData.headers = requestData.headers || {};
       if (idempotencyKey !== void 0 && idempotencyKey !== null) {
         requestData.headers["Idempotency-Key"] = String(idempotencyKey);
@@ -221353,6 +223960,143 @@ var HoodySDK = (() => {
       return this.http.get(requestUrl, requestData);
     }
     /**
+     * Read the end of a background shell&#x27;s output.
+     *
+     * Reads the last part of what one background shell of the path session has written, also while the session is working and after the job ended (for as long as the job is listed). Control characters are removed and secrets are redacted before the text is cut to tail_bytes, so it can be shorter than the job's own output. When earlier output is left out (truncated true), the text starts after the first line end or space that was read, so a secret on one line is not shown cut in two; output with neither shows nothing. Redaction goes by what secrets look like: one it does not recognize, or the end of a value of many lines that began long before the text, can still show. readable false: the output could not be read just now, and text is empty; for a job on a computer the state is then usually unknown. A job on a computer answers at most 16384 bytes. To follow a job, ask again. The session must be open.
+     */
+    async getShellOutput(id, job_id, options, _templateVars) {
+      const { tail_bytes, cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      refuseRetiredOptions(options, "agent.sessions.getShellOutput", [["realm", "agentRealm"], ["XHoodyCwd", "cwd"], ["XHoodyConfigDir", "configDir"], ["XHoodyComputer", "toolComputer"], ["XHoodyRealm", "agentRealm"], ["XHoodyContainer", "toolComputer"]]);
+      this._refuseTemplateVarsIn(options, "options", "agent.sessions.getShellOutput");
+      if (id === void 0 || id === null) {
+        throw new ValidationError("id is required", "id");
+      }
+      if (typeof id !== "string" && (typeof id !== "number" || !Number.isFinite(id))) {
+        throw new ValidationError("agent.sessions.getShellOutput(id): expected string, got " + (id === null ? "null" : Array.isArray(id) ? "array" : typeof id === "number" ? "number " + id : typeof id), "id");
+      }
+      if (id !== void 0 && id !== null) {
+      }
+      if (job_id === void 0 || job_id === null) {
+        throw new ValidationError("job_id is required", "job_id");
+      }
+      if (typeof job_id !== "string" && (typeof job_id !== "number" || !Number.isFinite(job_id))) {
+        throw new ValidationError("agent.sessions.getShellOutput(job_id): expected string, got " + (job_id === null ? "null" : Array.isArray(job_id) ? "array" : typeof job_id === "number" ? "number " + job_id : typeof job_id), "job_id");
+      }
+      if (job_id !== void 0 && job_id !== null) {
+      }
+      if (tail_bytes !== void 0 && tail_bytes !== null) {
+        const __named = typeof tail_bytes === "string" && /^-?\d+$/.test(tail_bytes) ? Number(tail_bytes) : tail_bytes;
+        {
+          const tail_bytes2 = __named;
+          if (typeof tail_bytes2 !== "number" || !Number.isFinite(tail_bytes2) || !Number.isInteger(tail_bytes2)) {
+            throw new ValidationError("tail_bytes must be an integer", "tail_bytes");
+          }
+        }
+      }
+      if (cwd !== void 0 && cwd !== null) {
+      }
+      if (configDir !== void 0 && configDir !== null) {
+      }
+      if (toolComputer !== void 0 && toolComputer !== null) {
+      }
+      if (agentRealm !== void 0 && agentRealm !== null) {
+      }
+      const requestData = {};
+      requestData.query = {};
+      if (tail_bytes !== void 0) {
+        requestData.query["tail_bytes"] = tail_bytes;
+      }
+      let requestUrl = this.buildTemplateUrl(`/api/v1/agent/sessions/{id}/bash-jobs/{job_id}/output`, _templateVars || {}, requestData.query, { "id": id, "job_id": job_id });
+      requestUrl = requestUrl.replace("{id}", () => {
+        const v = String(id);
+        let d = v;
+        try {
+          d = decodeURIComponent(v);
+        } catch {
+        }
+        if (v === "") {
+          throw new ValidationError("id must not be empty", "id");
+        }
+        if (v === "." || v === ".." || d === "." || d === "..") {
+          throw new ValidationError('id must not be a "." or ".." path segment', "id");
+        }
+        return encodeURIComponent(v);
+      });
+      requestUrl = requestUrl.replace("{job_id}", () => {
+        const v = String(job_id);
+        let d = v;
+        try {
+          d = decodeURIComponent(v);
+        } catch {
+        }
+        if (v === "") {
+          throw new ValidationError("job_id must not be empty", "job_id");
+        }
+        if (v === "." || v === ".." || d === "." || d === "..") {
+          throw new ValidationError('job_id must not be a "." or ".." path segment', "job_id");
+        }
+        return encodeURIComponent(v);
+      });
+      requestData.headers = requestData.headers || {};
+      if (cwd !== void 0) {
+        requestData.headers["X-Hoody-Cwd"] = String(cwd);
+      }
+      if (configDir !== void 0) {
+        requestData.headers["X-Hoody-Config-Dir"] = String(configDir);
+      }
+      if (toolComputer !== void 0) {
+        requestData.headers["X-Hoody-Computer"] = String(toolComputer);
+      }
+      if (agentRealm !== void 0) {
+        requestData.headers["X-Hoody-Realm"] = String(agentRealm);
+      }
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.get(requestUrl, requestData);
+    }
+    /**
      * Stop one of a session&#x27;s background shells.
      *
      * Stops one background shell the path session started. outcome stopped: the job is no longer running (already_ended true when it had ended before this stop). failed: the job is still running (reason still_running), or its record cannot be acted on safely so nothing was signalled (reason unsafe_record). unknown: the stop's result could not be confirmed (reason unconfirmed: no readable answer, or the job's main process on its computer is gone without having recorded an exit, so other processes it started may still run; or end_not_seen when the job did not exit within a few seconds of the signal); the job may or may not still be running, so list the jobs to read it back. An Idempotency-Key header is required: a retry with the same key answers the first call's outcome (duplicate true) and never stops anything again; the same key for another job is 422. Keys are remembered for 24 hours (and while their stop runs), until the agent restarts; a retry after a restart stops again, which for an ended job answers stopped with already_ended. A key whose job does not exist is not remembered. When too many recent stops are remembered, a new key is refused 503 service_unavailable with Retry-After and nothing is stopped. The session must be open.
@@ -221484,9 +224228,9 @@ var HoodySDK = (() => {
       return this.http.post(requestUrl, requestData);
     }
     /**
-     * Close the session (teardown).
+     * Close this gateway&#x27;s connection to a session.
      *
-     * Tears the session down (the daemon cancels it and removes the live session).
+     * Closes the connection this gateway holds to the session, for every client of this gateway: their streams of it end. When no other client is connected, the session then ends: its running work is cancelled and it is no longer live (its saved conversation stays). While another client is connected, it keeps running and can be attached again. To end a session for everyone, send POST /api/v1/agent/sessions/{id}/commands with kind stop and close true.
      */
     async close(id, options, _templateVars) {
       const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -222555,9 +225299,123 @@ var HoodySDK = (() => {
       return this.http.get(requestUrl, requestData);
     }
     /**
+       * Make a script from any template in a session&#x27;s realm.
+       *
+       * Renders template with vars and writes it to script_path on the computer computer_id, create-only: an occupied path is 409 script_exists and is never overwritten. The session must be live; its owner and the realm it started in decide the templates, the token and the record. Unlike instantiating a template without a session, this also takes templates that need a token: the agent makes one token for this script alone, limited to that realm and to the template's permissions, with an expiry. The token is written into the script and is never in a reply.
+    
+    publish true also gives the script a public address that is hard to guess. A script that spends a token, or whose template asks for a caller key, is published only with a caller_key it checks (422 caller_auth_required, caller_auth_mismatch). A template that neither spends a token nor asks for a key can be published without one, and then anyone with the address can use it. With or without an address, the computer also serves the script at route, under that computer's own access rules.
+    
+    caller_key is exactly 43 base64url characters. The script checks it or the request is refused. A built-in template that needs a key gets a generated one when you send none: it is in the first reply only, so send your own when your client may lose a reply.
+    
+    The script can be made while its address is not: read public_address.state. A result that is unknown is 503 outcome_unknown and is not run again; the same request with the same Idempotency-Key settles it when the computer and the record prove the script was made. It is also the answer when the platform's reply was lost while the token was being made: no script was written, an unused token can exist, and sending the request again makes no second one. With script management on for the realm, the agent then looks for that token and revokes it, and keeps script_path reserved meanwhile: usually for one to two hours, longer while the computer or the account's token list cannot be read. After that, use a new Idempotency-Key. Until script management is turned on for the realm nothing looks for that token, which lasts until it expires, and there is no proof that a script was made: the answer stays 503, and after a restart of the agent the retry is 409 script_exists, or runs as a new request when no script was written. Look at the computer's scripts then. 503 scripts_store_unavailable with details.degrade_kind not_warm or no_host_elected means the realm's record is not ready yet: list the computer's scripts once, then send the request again. The computer header is 400 realm_scope_unsupported: name the computer in the body.
+       */
+    async createScriptInstance(id, data, options, _templateVars) {
+      const { idempotencyKey, cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      refuseRetiredOptions(options, "agent.sessions.createScriptInstance", [["IdempotencyKey", "idempotencyKey"], ["realm", "agentRealm"], ["XHoodyCwd", "cwd"], ["XHoodyConfigDir", "configDir"], ["XHoodyRealm", "agentRealm"]]);
+      this._refuseTemplateVarsIn(options, "options", "agent.sessions.createScriptInstance");
+      if (id === void 0 || id === null) {
+        throw new ValidationError("id is required", "id");
+      }
+      if (typeof id !== "string" && (typeof id !== "number" || !Number.isFinite(id))) {
+        throw new ValidationError("agent.sessions.createScriptInstance(id): expected string, got " + (id === null ? "null" : Array.isArray(id) ? "array" : typeof id === "number" ? "number " + id : typeof id), "id");
+      }
+      if (id !== void 0 && id !== null) {
+      }
+      if (data === void 0 || data === null) {
+        throw new ValidationError("data is required", "data");
+      }
+      if (idempotencyKey !== void 0 && idempotencyKey !== null) {
+      }
+      if (cwd !== void 0 && cwd !== null) {
+      }
+      if (configDir !== void 0 && configDir !== null) {
+      }
+      if (agentRealm !== void 0 && agentRealm !== null) {
+      }
+      const requestData = {};
+      requestData.body = data;
+      if (typeof data === "string") requestData.jsonStringBody = true;
+      let requestUrl = this.buildTemplateUrl(`/api/v1/agent/sessions/{id}/script-instances`, _templateVars || {}, requestData.query, { "id": id }, requestData.body);
+      requestUrl = requestUrl.replace("{id}", () => {
+        const v = String(id);
+        let d = v;
+        try {
+          d = decodeURIComponent(v);
+        } catch {
+        }
+        if (v === "") {
+          throw new ValidationError("id must not be empty", "id");
+        }
+        if (v === "." || v === ".." || d === "." || d === "..") {
+          throw new ValidationError('id must not be a "." or ".." path segment', "id");
+        }
+        return encodeURIComponent(v);
+      });
+      requestData.headers = requestData.headers || {};
+      if (idempotencyKey !== void 0 && idempotencyKey !== null) {
+        requestData.headers["Idempotency-Key"] = String(idempotencyKey);
+      }
+      if (cwd !== void 0) {
+        requestData.headers["X-Hoody-Cwd"] = String(cwd);
+      }
+      if (configDir !== void 0) {
+        requestData.headers["X-Hoody-Config-Dir"] = String(configDir);
+      }
+      if (agentRealm !== void 0) {
+        requestData.headers["X-Hoody-Realm"] = String(agentRealm);
+      }
+      requestData.declaredIdempotencyKeyHeader = "Idempotency-Key";
+      this._mergeCallHeaders(requestData, __callHeaders);
+      requestData.idempotencyKeyHeader = "Idempotency-Key";
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.post(requestUrl, requestData);
+    }
+    /**
      * List the slash commands a session&#x27;s chat offers.
      *
-     * Returns the commands a user can type after a slash in a LIVE session's chat, in display order: the built-in commands, then the session's enabled skills (only those the session's skill settings and its agent allow; names and descriptions, never a skill's body). Each entry says whether it takes an argument and whether only the terminal app runs it (tui_only). A skill entry also says where the skill comes from (source: bundled, project, user or config) and, when the agent does not trust it, untrusted; built-in entries carry neither. To run one that is not tui_only, send it as the text of a turn (POST /api/v1/agent/sessions/{id}/turns or /messages), for example `/compact` or `/<skill> <text>`. Two forms only a person at the terminal app may run are refused in a turn sent through this API: `/memory consolidate` and `/memory wipe CONFIRM`. A skill named like a built-in command, or exit, is not listed: what its text does then depends on its arguments and on the client. The skills are the ones the session last announced to its clients, so a skill enabled a moment ago shows once the session has re-read its skills. Pagination: pass ?page=N&limit=M for a window; omit limit for the full list. 404 when the session is not live.
+     * Returns the commands a user can type after a slash in a LIVE session's chat, in display order: the built-in commands, then the session's enabled skills (only those the session's skill settings and its agent allow; names and descriptions, never a skill's body). Each entry says whether it takes an argument and whether the agent leaves it to a client to run (tui_only). A skill entry also says where the skill comes from (source: bundled, project, user or config) and, when the agent does not trust it, untrusted; built-in entries carry neither. To run one that is not tui_only, send it as the text of a turn (POST /api/v1/agent/sessions/{id}/turns or /messages), for example `/compact` or `/<skill> <text>`. Two forms are refused in a turn sent through this API: `/memory consolidate` (use POST /api/v1/agent/memory/consolidate) and `/memory wipe CONFIRM` (erase the whole store with DELETE /api/v1/agent/memory/store, or one project's memory with DELETE /api/v1/agent/memory/projects/{project}). A skill named like a built-in command, or exit, is not listed: what its text does then depends on its arguments and on the client. The skills are the ones the session last announced to its clients, so a skill enabled a moment ago shows once the session has re-read its skills. Pagination: pass ?page=N&limit=M for a window; omit limit for the full list. 404 when the session is not live.
      */
     async listSlashCommands(id, options, _templateVars) {
       const { page, limit, cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -224335,7 +227193,7 @@ var HoodySDK = (() => {
     /**
      * Turn Allow everything on or off for this chat.
      *
-     * Flips the session's YOLO auto-approve on or off: the same power as the TUI's YOLO toggle, including clearing actions the agent otherwise reserves for a person (a caller that can reach this API is treated as having that permission). Answered from the daemon's own acknowledgement. Arming is refused with 409 approval_policy_locked on a locked policy and 409 approval_policy_active on an "always" policy. Disarming is permitted under either policy. Returns the applied {yolo}. Emits event.yolo_mode.
+     * Flips the session's YOLO auto-approve on or off, including clearing actions the agent otherwise reserves for a person (a caller that can reach this API is treated as having that permission). Answered from the daemon's own acknowledgement. Arming is refused with 409 approval_policy_locked on a locked policy and 409 approval_policy_active on an "always" policy. Disarming is permitted under either policy. Returns the applied {yolo}. Emits event.yolo_mode.
      */
     async __setSessionYolo(id, data, options, _templateVars) {
       const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -227677,7 +230535,7 @@ var HoodySDK = (() => {
       return current;
     }
     /**
-     * Cancel the active turn (Esc), or one named turn.
+     * Cancel the active turn, or one named turn.
      *
      * With turn_id (JSON body or ?turn_id=): cancels ONLY that turn: the turn_id returned when it was dispatched (POST /api/v1/agent/sessions/{id}/messages, prompt:sync, prompt:stream's X-Hoody-Turn-Id header, a workflow run). It is cancelled if it is running, the moment it starts if it is still queued, and not at all if it already ended, so a late Stop can never stop a newer turn, including one started by another client on the same session. Only that turn's job is marked cancel_requested; it settles with the turn's outcome (canceled, or succeeded when the turn completed before the cancel reached it). A direct tool run is not touched. The reply's matched is true when the id named the turn this gateway is running; false for an id that already ended or is not this gateway's (a benign race: no job was marked). Without turn_id: stops whatever turn is running on the shared session (the historical behaviour, which can stop a turn another client started), marks the session's in-flight dispatch jobs cancel_requested (each settles with its turn's outcome), and aborts an in-flight in-session direct tool run (POST /api/v1/agent/sessions/{id}/tools/{name}/run), which holds the same serial turn slot. Either form spares the session and background tasks (distinct from close).
      */
@@ -228633,7 +231491,7 @@ var HoodySDK = (() => {
     /**
      * Dispatch a turn (fire-and-observe).
      *
-     * Dispatches a user turn and returns {job_id, session_id, turn_id}; observe agent_done on the session's stream (its turn_id matches). turn_id names this turn for a scoped cancel (POST /api/v1/agent/sessions/{id}/cancel with turn_id), which can never stop a later turn. Refuses a new turn when the session already has a parked gate (409 gate_parked, the parked gate under details.pending_gate) or a turn is already running (409 turn_in_flight): single-writer, no duplicate parked turns. ADMISSION: an input that carries neither an Idempotency-Key nor a turn_id (an interactive TUI turn) still runs when its admission cannot be recorded, and gets no receipt; keyed and gateway-dispatched (turn-identified) inputs are refused 503 admission_write_failed instead, because an unrecorded turn could let a retry run twice. Keyed receipts are kept, so a replay always answers with its stored receipt; after a daemon restart every non-terminal turn reports state interrupted with effects_may_have_occurred:true and is never re-run.
+     * Dispatches a user turn and returns {job_id, session_id, turn_id}; observe agent_done on the session's stream (its turn_id matches). turn_id names this turn for a scoped cancel (POST /api/v1/agent/sessions/{id}/cancel with turn_id), which can never stop a later turn. Refuses a new turn when the session already has a parked gate (409 gate_parked, the parked gate under details.pending_gate) or a turn is already running (409 turn_in_flight): single-writer, no duplicate parked turns. ADMISSION: an input that carries neither an Idempotency-Key nor a turn_id (one from another kind of client) still runs when its admission cannot be recorded, and gets no receipt; keyed and gateway-dispatched (turn-identified) inputs are refused 503 admission_write_failed instead, because an unrecorded turn could let a retry run twice. Keyed receipts are kept, so a replay always answers with its stored receipt; after a daemon restart every non-terminal turn reports state interrupted with effects_may_have_occurred:true and is never re-run.
      */
     async __postSessionMessage(id, data, options, _templateVars) {
       const { idempotencyKey, cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -229018,7 +231876,7 @@ var HoodySDK = (() => {
     /**
      * Send a message, an interrupt or a stop to a session.
      *
-     * Sends a command to a live session, whether it is working or idle, and returns 202 with its receipt once the agent has recorded it. The Idempotency-Key header is required: a retry with the same key and the same command returns the stored receipt (duplicate true) and admits nothing; the same key with a different command is 422 idempotency_key_reused. A key is remembered while its command waits and for 24 hours after the command settled (committed, superseded, refused or failed); after that its receipt is gone (GET is 404) and the same key admits a new command. A session remembers at most 4096 keys: a command with a new key beyond that is 429 idempotency_keys_exhausted. A stop is never refused because of the remembered-key limit, and its key is remembered like any other. kind message: the text reaches the session at its next step: before its next model request, before its next tool call (a tool call the model asked for in the same response and that has not started is not run, and its result says so), or when the turn would end. An idle session starts a turn for it; a session whose model cannot run (no API key or login for its provider) keeps it queued, says why on the session stream (event.error no_credentials or session_unconfigured), and delivers it once a key is stored or the session switches to a model that can run. Commands that are waiting when the session reaches a step are delivered together, in the order they were sent, as one user message. on_gate deny (the default) declines a confirmation or question the session is waiting on ("declined: the user sent a new message") so the message is read at once; on_gate wait leaves it waiting, and the message waits behind it. A Claude Code session reads the message only when its turn ends (command_capability turn_end); on_gate deny still declines its confirmations, and every confirmation it asks for while the message waits, so the turn ends and the message is read. A fusion model, or a turn started by a loop or a finished background task, also reads the message when the turn ends, and on_gate deny does not decline what that turn is waiting on. kind interrupt: stops the work the session was running when the interrupt was sent, then delivers the text as a new turn; background tasks, background workflow runs and background shells keep running (a stop ends them). Its receipt says whether work was running (interrupted). kind stop: stops all of the session's work, pauses its loops, and supersedes every message and interrupt sent before it that has not been delivered; its receipt lists what it stopped (stopped). With close true the session is then closed, and later commands are 409 session_closed. A stop carries no text. order (optional) orders one caller's commands: a message or interrupt with a lower order than a stop already received is superseded at once. A new message or interrupt whose text starts with a slash command of the session (a name GET /api/v1/agent/sessions/{id}/slash-commands returns, such as /clear, /compact or a skill, or /exit) is 400 slash_command_unsupported and nothing is admitted: send a command the agent runs with POST /api/v1/agent/sessions/{id}/turns in its own syntax (a bare /clear, say; a tui_only one runs only in the terminal client). Each text is at most 32 KiB (more is 400 bad_request); the text waiting on one session is at most 128 KiB (more is 429 command_queue_full with Retry-After). A configured UserPromptSubmit hook sees each message before delivery and can refuse it (state refused, reason hook). event.command_committed announces delivered commands on the session stream and event.command_settled the ones that ended otherwise; GET /api/v1/agent/sessions/{id}/commands/{command_id} reads a receipt. Commands reach live sessions only: a closed session is 409 session_closed and an unknown one 404; a headless or internal session is 409 command_unsupported.
+     * Sends a command to a live session, whether it is working or idle, and returns 202 with its receipt once the agent has recorded it. The Idempotency-Key header is required: a retry with the same key and the same command returns the stored receipt (duplicate true) and admits nothing; the same key with a different command is 422 idempotency_key_reused. A key is remembered while its command waits and for 24 hours after the command settled (committed, superseded, refused or failed); after that its receipt is gone (GET is 404) and the same key admits a new command. A session remembers at most 4096 keys: a command with a new key beyond that is 429 idempotency_keys_exhausted. A stop is never refused because of the remembered-key limit, and its key is remembered like any other. kind message: the text reaches the session at its next step: before its next model request, before its next tool call (a tool call the model asked for in the same response and that has not started is not run, and its result says so), or when the turn would end. An idle session starts a turn for it; a session whose model cannot run (no API key or login for its provider) keeps it queued, says why on the session stream (event.error no_credentials or session_unconfigured), and delivers it once a key is stored or the session switches to a model that can run. Commands that are waiting when the session reaches a step are delivered together, in the order they were sent, as one user message. on_gate deny (the default) declines a confirmation or question the session is waiting on ("declined: the user sent a new message") so the message is read at once; on_gate wait leaves it waiting, and the message waits behind it. A Claude Code session reads the message only when its turn ends (command_capability turn_end); on_gate deny still declines its confirmations, and every confirmation it asks for while the message waits, so the turn ends and the message is read. A fusion model, or a turn started by a loop or a finished background task, also reads the message when the turn ends, and on_gate deny does not decline what that turn is waiting on. kind interrupt: stops the work the session was running when the interrupt was sent, then delivers the text as a new turn; background tasks, background workflow runs and background shells keep running (a stop ends them). Its receipt says whether work was running (interrupted); one sent just after a turn ended can still answer interrupted true. kind stop: stops all of the session's work, pauses its loops, and supersedes every message and interrupt sent before it that has not been delivered; its receipt lists what it stopped (stopped). With close true the session is then closed, and later commands are 409 session_closed. A stop carries no text. order (optional) orders one caller's commands: a message or interrupt with a lower order than a stop already received is superseded at once. A new message or interrupt whose text starts with a slash command of the session (a name GET /api/v1/agent/sessions/{id}/slash-commands returns, such as /clear, /compact or a skill, or /exit) is 400 slash_command_unsupported and nothing is admitted: send a command the agent runs with POST /api/v1/agent/sessions/{id}/turns in its own syntax (a bare /clear, say; the agent runs no tui_only one). Each text is at most 32 KiB (more is 400 bad_request); the text waiting on one session is at most 128 KiB (more is 429 command_queue_full with Retry-After). A configured UserPromptSubmit hook sees each message before delivery and can refuse it (state refused, reason hook). event.command_committed announces delivered commands on the session stream and event.command_settled the ones that ended otherwise; GET /api/v1/agent/sessions/{id}/commands/{command_id} reads a receipt. Commands reach live sessions only: a closed session is 409 session_closed and an unknown one 404; a headless or internal session is 409 command_unsupported.
      */
     async send(id, data, options, _templateVars) {
       const { idempotencyKey, cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -233318,7 +236176,7 @@ var HoodySDK = (() => {
      * Deletes one USER workflow definition. An unmodified system workflow cannot be deleted (is_error:true; hide it instead via POST /api/v1/agent/workflows/{name}/hide); deleting a customised system workflow removes the customisation. Access is decided by the computer's proxy permission policy. A workflow that does not exist is 404 not_found "workflow not found", and so is a realm this login does not serve. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
      */
     async delete(name, options, _templateVars) {
-      const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      const { expected_revision, cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       refuseRetiredOptions(options, "agent.workflows.delete", [["realm", "agentRealm"], ["XHoodyCwd", "cwd"], ["XHoodyConfigDir", "configDir"], ["XHoodyRealm", "agentRealm"]]);
       this._refuseTemplateVarsIn(options, "options", "agent.workflows.delete");
       if (name === void 0 || name === null) {
@@ -233329,6 +236187,8 @@ var HoodySDK = (() => {
       }
       if (name !== void 0 && name !== null) {
       }
+      if (expected_revision !== void 0 && expected_revision !== null) {
+      }
       if (cwd !== void 0 && cwd !== null) {
       }
       if (configDir !== void 0 && configDir !== null) {
@@ -233336,6 +236196,10 @@ var HoodySDK = (() => {
       if (agentRealm !== void 0 && agentRealm !== null) {
       }
       const requestData = {};
+      requestData.query = {};
+      if (expected_revision !== void 0) {
+        requestData.query["expected_revision"] = expected_revision;
+      }
       let requestUrl = this.buildTemplateUrl(`/api/v1/agent/workflows/{name}`, _templateVars || {}, requestData.query, { "name": name });
       requestUrl = requestUrl.replace("{name}", () => {
         const v = String(name);
@@ -233411,7 +236275,7 @@ var HoodySDK = (() => {
     /**
      * Run a workflow in a new session.
      *
-     * Opens a new session and dispatches the named workflow onto it in one call, returning 202 {job_id, session_id, run_id, turn_id}. Equivalent to POST /api/v1/agent/sessions followed by POST /api/v1/agent/sessions/{id}/workflows/{name}/runs: the run's events flow on that session's stream, a gate it parks is answered through that session, and job.run_id is null until the workflow loop registers the run. Once the run ends, the job carries its result: GET /api/v1/agent/jobs/{job_id}/result returns the run's status, output, declared outputs and per-step outcomes. The name is checked against the new session's own realm and project: an unknown name is a 404 and the session is closed without being recorded. The check is best-effort: if the workflow list cannot be read the run is dispatched anyway and an unknown name fails on the session stream. An Idempotency-Key header is refused (400): workflow runs are not deduplicated, so before retrying a run whose response was lost, check GET /api/v1/agent/workflows/runs for it. The session is an ordinary session: it stays listed, and the gateway releases it once it is idle with no attached client, and a parked gate counts as idle, so a run that parks a gate while nobody is attached is cancelled after the idle timeout (5 minutes). Attach to the session's stream to answer its gates, or start it with headless:true to have them decided without a human. If the request ends after the run was sent but before the daemon confirmed it, the session is closed (cancelling the run) since its ids were never returned. The POST /api/v1/agent/sessions fields attach, fork, fork_turn_idx, backend, delegated_agent, approval, expected_binding, prompt_blocks, model_settings, helper_gates, outcome_claims, frame_tools, follow_realm_backend and origin are refused (400) when present, even as false or null, never ignored: create the session first and use POST /api/v1/agent/sessions/{id}/workflows/{name}/runs.
+     * Opens a new session and dispatches the named workflow onto it in one call, returning 202 {job_id, session_id, run_id, turn_id}. Equivalent to POST /api/v1/agent/sessions followed by POST /api/v1/agent/sessions/{id}/workflows/{name}/runs: the run's events flow on that session's stream, a gate it parks is answered through that session, and job.run_id is null until the workflow loop registers the run. Once the run ends, the job carries its result: GET /api/v1/agent/jobs/{job_id}/result returns the run's status, output, declared outputs and per-step outcomes. The name is checked against the new session's own realm and project: an unknown name is a 404 and the session is closed without being recorded. The check is best-effort: if the workflow list cannot be read the run is dispatched anyway and an unknown name fails on the session stream. An Idempotency-Key header is refused (400): workflow runs are not deduplicated, so before retrying a run whose response was lost, check GET /api/v1/agent/workflows/runs for it. The session is an ordinary session: it stays listed, and the gateway releases it once it is idle with no attached client, and a parked gate counts as idle, so a run that parks a gate while nobody is attached is cancelled after the idle timeout (5 minutes). Attach to the session's stream to answer its gates, or start it with headless:true to have them decided without a human. With headless:true a question step does not wait either: it takes the step's next_steps, and fails the run when it has none. If the request ends after the run was sent but before the daemon confirmed it, the session is closed (cancelling the run) since its ids were never returned. The POST /api/v1/agent/sessions fields attach, fork, fork_turn_idx, backend, delegated_agent, approval, expected_binding, prompt_blocks, model_settings, helper_gates, outcome_claims, frame_tools, follow_realm_backend and origin are refused (400) when present, even as false or null, never ignored: create the session first and use POST /api/v1/agent/sessions/{id}/workflows/{name}/runs.
      */
     async start(name, data, options, _templateVars) {
       const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -233514,7 +236378,7 @@ var HoodySDK = (() => {
     /**
      * Set or clear a workflow&#x27;s summary.
      *
-     * Replaces one workflow's summary (the one-line description shown in the Workflows tab and in GET /api/v1/agent/workflows), or clears it with summary:"". Only that field is written, atomically, so a concurrent edit to the steps is never overwritten. Setting the summary of a shipped system workflow the realm has no copy of yet saves a copy of it first. A workflow supplied by the project (listed with project:true) is refused (400): its steps run without confirmation, so it cannot be copied into your own workflows by an edit: copy it explicitly first. An unknown name is a 404 not_found. A failure to read or write the workflow file is a 500 store_failed. Pass expected_revision (the revision from GET /api/v1/agent/workflows/{name}?include_revision=true) to refuse the write if the workflow changed since that read: the refusal is 409 revision_conflict with details.current_revision. The revision is bound to the realm this request resolves to: on a gateway without a realm pin, a revision read while another realm was active is refused 409 revision_conflict (details.current_revision is this realm's), never written into the other realm. A 409 revision_conflict can also come back WITHOUT expected_revision when the realm's profile was swapped underneath the write: re-read and retry. A workflow that does not exist is 404 not_found "workflow not found", and so is a realm this login does not serve. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     * Replaces one workflow's summary (the one-line description shown in GET /api/v1/agent/workflows), or clears it with summary:"". Only that field is written, atomically, so a concurrent edit to the steps is never overwritten. Setting the summary of a shipped system workflow the realm has no copy of yet saves a copy of it first. A workflow supplied by the project (listed with project:true) is refused (400): its steps run without confirmation, so it cannot be copied into your own workflows by an edit: copy it explicitly first. An unknown name is a 404 not_found. A failure to read or write the workflow file is a 500 store_failed. Pass expected_revision (the revision from GET /api/v1/agent/workflows/{name}?include_revision=true) to refuse the write if the workflow changed since that read: the refusal is 409 revision_conflict with details.current_revision. The revision is bound to the realm this request resolves to: on a gateway without a realm pin, a revision read while another realm was active is refused 409 revision_conflict (details.current_revision is this realm's), never written into the other realm. A 409 revision_conflict can also come back WITHOUT expected_revision when the realm's profile was swapped underneath the write: re-read and retry. A workflow that does not exist is 404 not_found "workflow not found", and so is a realm this login does not serve. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
      */
     async setSummary(name, data, options, _templateVars) {
       const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -233615,7 +236479,7 @@ var HoodySDK = (() => {
     /**
      * Hide or un-hide a workflow.
      *
-     * Hides one workflow from the Workflows tab (recorded in settings.json "ui.hidden_workflows"). Hiding is the ONLY way to remove a SYSTEM workflow from view: system workflows are re-seeded on every boot and can never be deleted; user workflows can be hidden too. Pass hidden:false in the body to un-hide. A hide stays private to its realm. Access is decided by the computer's proxy permission policy. A realm this login does not serve is 404 not_found "workflow not found". Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     * Hides one workflow from the lists people pick from (recorded in settings.json "ui.hidden_workflows"). Hiding is the ONLY way to remove a SYSTEM workflow from view: system workflows are re-seeded on every boot and can never be deleted; user workflows can be hidden too. Pass hidden:false in the body to un-hide. A hide stays private to its realm. Access is decided by the computer's proxy permission policy. A realm this login does not serve is 404 not_found "workflow not found". Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
      */
     async __hideWorkflow(name, data, options, _templateVars) {
       const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -234062,7 +236926,7 @@ var HoodySDK = (() => {
     /**
      * Patch settings.
      *
-     * Applies a SHALLOW top-level merge into the home settings.json (a nil value deletes a key): a top-level key you send replaces that whole key. Process-wide config (global/no-realm): settings have no realm dimension, so a per-request realm header returns 400 realm_scope_unsupported. SECURITY: security-load-bearing keys (deny_list, deny_urls, features, allowed_directories, hooks, disableAllHooks, mcp_servers, tools, rules, rules_timeout_ms, shipped_hooks, exec_trust, audio, hoody, hoody_skills_source) cannot be modified over HTTP and return 403 settings_key_protected: change features with PATCH /api/v1/agent/settings/features and MCP servers with the /api/v1/agent/mcp routes, and edit settings.json at the host to change a guardrail. A non-null top-level "model" is rejected 400: nothing consumes it (pin a model on the chat agent via PATCH /api/v1/agent/agents/{name}/model, or switch a live session via PATCH /api/v1/agent/sessions/{id}/model); {"model":null} still deletes a previously-persisted value. "session_title_model" (a provider/model string) picks the model that names chats; absent or "" uses each chat's own model (turn naming off with the session_titles feature, PATCH /api/v1/agent/settings/features). Returns {status, settings}: settings is the resulting home object.
+     * Applies a SHALLOW top-level merge into the home settings.json (a nil value deletes a key): a top-level key you send replaces that whole key. Process-wide config (global/no-realm): settings have no realm dimension, so a per-request realm header returns 400 realm_scope_unsupported. SECURITY: security-load-bearing keys (deny_list, deny_urls, features, allowed_directories, hooks, disableAllHooks, mcp_servers, tools, rules, rules_timeout_ms, shipped_hooks, exec_trust, audio, hoody, hoody_skills_source) cannot be modified over HTTP and return 403 settings_key_protected: change features with PATCH /api/v1/agent/settings/features, the default speech models with PATCH /api/v1/agent/settings/speech, the search programs and the review panel with PATCH /api/v1/agent/settings/tools and MCP servers with the /api/v1/agent/mcp routes, and edit settings.json at the host to change a guardrail. A non-null top-level "model" is rejected 400: nothing consumes it (pin a model on the chat agent via PATCH /api/v1/agent/agents/{name}/model, or switch a live session via PATCH /api/v1/agent/sessions/{id}/model); {"model":null} still deletes a previously-persisted value. "session_title_model" (a provider/model string) picks the model that names chats; absent or "" uses each chat's own model (turn naming off with the session_titles feature, PATCH /api/v1/agent/settings/features). "memory_model", "embeddings_model" and "memory" here are the Global realm's: set another realm's with PATCH /api/v1/agent/settings/memory. Returns {status, settings}: settings is the resulting home object.
      */
     async update(data, _templateVars, requestOptions) {
       this._refuseTemplateVarsIn(requestOptions, "requestOptions", "agent.settings.update");
@@ -234251,9 +237115,140 @@ var HoodySDK = (() => {
       return this.http.put(requestUrl, requestData);
     }
     /**
+     * Get a realm&#x27;s default chat agent.
+     *
+     * Reads the chat agent a new session of the realm starts on when its create names none. The settings of the folder a session works in may still name another agent for that folder. 500 store_failed when the realm's settings file cannot be read or parsed. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     */
+    async getDefaultAgent(options, _templateVars) {
+      const { agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      refuseRetiredOptions(options, "agent.settings.getDefaultAgent", [["realm", "agentRealm"], ["XHoodyRealm", "agentRealm"]]);
+      this._refuseTemplateVarsIn(options, "options", "agent.settings.getDefaultAgent");
+      if (agentRealm !== void 0 && agentRealm !== null) {
+      }
+      const requestData = {};
+      let requestUrl = this.buildTemplateUrl(`/api/v1/agent/settings/default-agent`, _templateVars || {}, requestData.query);
+      requestData.headers = requestData.headers || {};
+      if (agentRealm !== void 0) {
+        requestData.headers["X-Hoody-Realm"] = String(agentRealm);
+      }
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.get(requestUrl, requestData);
+    }
+    /**
+     * Set a realm&#x27;s default chat agent.
+     *
+     * Sets the chat agent new sessions of the realm start on when their create names none, when it is still expected_agent (from GET /api/v1/agent/settings/default-agent); otherwise 409 default_agent_changed with details.current_agent and nothing is written. The agent's own realm can change between the read and the write, so name the realm the read answered. The agent must exist in the realm (422 unknown_chat_agent), and an agent that runs only in sessions started for it (a Bot's, for example) is 400 bad_request. Sessions already open keep their agent, and the settings of the folder a session works in may still name another. 500 store_failed when the realm's settings file cannot be read, parsed or written; a damaged file is left as it is. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     */
+    async setDefaultAgent(data, options, _templateVars) {
+      const { agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      refuseRetiredOptions(options, "agent.settings.setDefaultAgent", [["realm", "agentRealm"], ["XHoodyRealm", "agentRealm"]]);
+      this._refuseTemplateVarsIn(options, "options", "agent.settings.setDefaultAgent");
+      if (data === void 0 || data === null) {
+        throw new ValidationError("data is required", "data");
+      }
+      if (agentRealm !== void 0 && agentRealm !== null) {
+      }
+      const requestData = {};
+      requestData.body = data;
+      if (typeof data === "string") requestData.jsonStringBody = true;
+      let requestUrl = this.buildTemplateUrl(`/api/v1/agent/settings/default-agent`, _templateVars || {}, requestData.query, void 0, requestData.body);
+      requestData.headers = requestData.headers || {};
+      if (agentRealm !== void 0) {
+        requestData.headers["X-Hoody-Realm"] = String(agentRealm);
+      }
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.put(requestUrl, requestData);
+    }
+    /**
      * List the agent features.
      *
-     * Lists the agent features this agent shows: read_agents_md and read_claude_md (load a folder's AGENTS.md / CLAUDE.md into the chat), account_rotation (switch to another signed-in account of a provider when one hits its limit), session_titles (give a chat without a title a person chose a short title made by a model after its first finished exchange; the model is the settings key session_title_model, else the chat's own model, or Hoody's helper model for a Claude Code session; a fusion chat gets a title only when session_title_model is set, and daemon-managed and Bot sessions get none) and hooks_agent_self_trust (shown, never changed here). Values come from the agent's home settings; a folder's own settings may still set a feature for chats in that folder. 500 store_failed when the settings file cannot be read or parsed: the values are then unknown. Process-wide: every scope header is 400 realm_scope_unsupported.
+     * Lists the agent features this agent shows: read_agents_md and read_claude_md (load a folder's AGENTS.md / CLAUDE.md into the chat), account_rotation (switch to another signed-in account of a provider when one hits its limit), session_titles (give a chat without a title a person chose a short title made by a model after its first finished exchange; the model is the settings key session_title_model, else the chat's own model, or Hoody's helper model for a Claude Code session; a fusion chat gets a title only when session_title_model is set, and daemon-managed and Bot sessions get none) and hooks_agent_self_trust (shown here; it can be turned off over HTTP by its own route and never on). Values come from the agent's home settings; a folder's own settings may still set a feature for chats in that folder. 500 store_failed when the settings file cannot be read or parsed: the values are then unknown. Process-wide: every scope header is 400 realm_scope_unsupported.
      */
     async listFeatures(_templateVars, requestOptions) {
       this._refuseTemplateVarsIn(requestOptions, "requestOptions", "agent.settings.listFeatures");
@@ -234319,6 +237314,309 @@ var HoodySDK = (() => {
       requestData.body = data;
       if (typeof data === "string") requestData.jsonStringBody = true;
       let requestUrl = this.buildTemplateUrl(`/api/v1/agent/settings/features`, _templateVars || {}, requestData.query, void 0, requestData.body);
+      this._mergeCallHeaders(requestData, requestOptions == null ? void 0 : requestOptions.headers);
+      if (requestOptions == null ? void 0 : requestOptions.signal) {
+        requestData.signal = requestOptions.signal;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.timeoutMs) !== void 0) {
+        requestData.timeoutMs = requestOptions.timeoutMs;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.retries) !== void 0) {
+        requestData.retries = requestOptions.retries;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.retryDelayMs) !== void 0) {
+        requestData.retryDelayMs = requestOptions.retryDelayMs;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.retryOnStatuses) !== void 0) {
+        requestData.retryOnStatuses = requestOptions.retryOnStatuses;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.middlewareContext) !== void 0) {
+        requestData.middlewareContext = requestOptions.middlewareContext;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.authRetry) !== void 0) {
+        requestData.authRetry = requestOptions.authRetry;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.cache) !== void 0) {
+        requestData.cache = requestOptions.cache;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.rawResponse) !== void 0) {
+        requestData.rawResponse = requestOptions.rawResponse;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.responseType) !== void 0) {
+        requestData.responseType = requestOptions.responseType;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.responseIsFinal) === true) {
+        requestData.responseIsFinal = true;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.keyedInProgressWait) !== void 0) {
+        requestData.keyedInProgressWait = requestOptions.keyedInProgressWait;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.redactBodyKeys) !== void 0) {
+        requestData.redactBodyKeys = requestOptions.redactBodyKeys;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.maxResponseBytes) !== void 0) {
+        requestData.maxResponseBytes = requestOptions.maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.patch(requestUrl, requestData);
+    }
+    /**
+     * Turn agent hook self-trust off.
+     *
+     * Turns hooks_agent_self_trust off in the agent's home settings, so an agent no longer acknowledges a hook change after a person confirmed it: the change waits for a person's own review. Off only: any value but false (true, null, a string, a number, an object) is 403 settings_key_protected and nothing is written. Hooks acknowledged earlier stay acknowledged. 500 store_failed when the settings file cannot be read, parsed or written; a damaged file is left as it is. Answers the features after the write. Process-wide: every scope header is 400 realm_scope_unsupported.
+     */
+    async disableHooksAgentSelfTrust(data, _templateVars, requestOptions) {
+      this._refuseTemplateVarsIn(requestOptions, "requestOptions", "agent.settings.disableHooksAgentSelfTrust");
+      if (data === void 0 || data === null) {
+        throw new ValidationError("data is required", "data");
+      }
+      const requestData = {};
+      requestData.body = data;
+      if (typeof data === "string") requestData.jsonStringBody = true;
+      let requestUrl = this.buildTemplateUrl(`/api/v1/agent/settings/features/hooks_agent_self_trust`, _templateVars || {}, requestData.query, void 0, requestData.body);
+      this._mergeCallHeaders(requestData, requestOptions == null ? void 0 : requestOptions.headers);
+      if (requestOptions == null ? void 0 : requestOptions.signal) {
+        requestData.signal = requestOptions.signal;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.timeoutMs) !== void 0) {
+        requestData.timeoutMs = requestOptions.timeoutMs;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.retries) !== void 0) {
+        requestData.retries = requestOptions.retries;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.retryDelayMs) !== void 0) {
+        requestData.retryDelayMs = requestOptions.retryDelayMs;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.retryOnStatuses) !== void 0) {
+        requestData.retryOnStatuses = requestOptions.retryOnStatuses;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.middlewareContext) !== void 0) {
+        requestData.middlewareContext = requestOptions.middlewareContext;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.authRetry) !== void 0) {
+        requestData.authRetry = requestOptions.authRetry;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.cache) !== void 0) {
+        requestData.cache = requestOptions.cache;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.rawResponse) !== void 0) {
+        requestData.rawResponse = requestOptions.rawResponse;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.responseType) !== void 0) {
+        requestData.responseType = requestOptions.responseType;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.responseIsFinal) === true) {
+        requestData.responseIsFinal = true;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.keyedInProgressWait) !== void 0) {
+        requestData.keyedInProgressWait = requestOptions.keyedInProgressWait;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.redactBodyKeys) !== void 0) {
+        requestData.redactBodyKeys = requestOptions.redactBodyKeys;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.maxResponseBytes) !== void 0) {
+        requestData.maxResponseBytes = requestOptions.maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.put(requestUrl, requestData);
+    }
+    /**
+     * Get a realm&#x27;s memory models and context budget.
+     *
+     * Reads the models a realm's memory uses and how much of a prompt memories may take. A realm other than Global has its own values and never takes them from the home settings PATCH /api/v1/agent/settings writes. 500 store_failed when the settings file cannot be read or parsed: the values are then unknown. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     */
+    async getMemory(options, _templateVars) {
+      const { agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      refuseRetiredOptions(options, "agent.settings.getMemory", [["realm", "agentRealm"], ["XHoodyRealm", "agentRealm"]]);
+      this._refuseTemplateVarsIn(options, "options", "agent.settings.getMemory");
+      if (agentRealm !== void 0 && agentRealm !== null) {
+      }
+      const requestData = {};
+      let requestUrl = this.buildTemplateUrl(`/api/v1/agent/settings/memory`, _templateVars || {}, requestData.query);
+      requestData.headers = requestData.headers || {};
+      if (agentRealm !== void 0) {
+        requestData.headers["X-Hoody-Realm"] = String(agentRealm);
+      }
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.get(requestUrl, requestData);
+    }
+    /**
+     * Change a realm&#x27;s memory models and context budget.
+     *
+     * Changes the settings the body names, in one write, when they still have expected_revision (from GET /api/v1/agent/settings/memory in the same realm); otherwise 409 revision_conflict with details.current_revision and nothing is written. One left out keeps its value and null removes it. Setting a model sends memory text to its provider: excerpts of tool input and output and summaries to memory_model, memory texts and searches to embeddings_model, with secrets removed. Sessions already open follow a change of a model within about a minute, a removed one included; a new budget_tokens applies when a project's memories are next gathered for its prompts, normally after the next turn there. A model must name a provider the agent has (422 model_unavailable); its key, and whether the provider serves the model, are not checked here. When the realm's settings.local.json sets a named setting to another value the change is 409 memory_settings_overridden (details.fields) and nothing is written. 500 store_failed when the settings file cannot be read, parsed or written; a damaged file is left as it is. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     */
+    async updateMemory(data, options, _templateVars) {
+      const { agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      refuseRetiredOptions(options, "agent.settings.updateMemory", [["realm", "agentRealm"], ["XHoodyRealm", "agentRealm"]]);
+      this._refuseTemplateVarsIn(options, "options", "agent.settings.updateMemory");
+      if (data === void 0 || data === null) {
+        throw new ValidationError("data is required", "data");
+      }
+      if (agentRealm !== void 0 && agentRealm !== null) {
+      }
+      const requestData = {};
+      requestData.body = data;
+      if (typeof data === "string") requestData.jsonStringBody = true;
+      let requestUrl = this.buildTemplateUrl(`/api/v1/agent/settings/memory`, _templateVars || {}, requestData.query, void 0, requestData.body);
+      requestData.headers = requestData.headers || {};
+      if (agentRealm !== void 0) {
+        requestData.headers["X-Hoody-Realm"] = String(agentRealm);
+      }
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.patch(requestUrl, requestData);
+    }
+    /**
+     * Get the default speech models.
+     *
+     * Reads the speech models used when neither a call nor its Bot names one, and whether the Hoody AI voices fill in for a model that is not set. 500 store_failed when the settings file cannot be read or parsed: the values are then unknown. Process-wide: every scope header is 400 realm_scope_unsupported.
+     */
+    async getSpeech(_templateVars, requestOptions) {
+      this._refuseTemplateVarsIn(requestOptions, "requestOptions", "agent.settings.getSpeech");
+      const requestData = {};
+      let requestUrl = this.buildTemplateUrl(`/api/v1/agent/settings/speech`, _templateVars || {}, requestData.query);
+      this._mergeCallHeaders(requestData, requestOptions == null ? void 0 : requestOptions.headers);
+      if (requestOptions == null ? void 0 : requestOptions.signal) {
+        requestData.signal = requestOptions.signal;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.timeoutMs) !== void 0) {
+        requestData.timeoutMs = requestOptions.timeoutMs;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.retries) !== void 0) {
+        requestData.retries = requestOptions.retries;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.retryDelayMs) !== void 0) {
+        requestData.retryDelayMs = requestOptions.retryDelayMs;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.retryOnStatuses) !== void 0) {
+        requestData.retryOnStatuses = requestOptions.retryOnStatuses;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.middlewareContext) !== void 0) {
+        requestData.middlewareContext = requestOptions.middlewareContext;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.authRetry) !== void 0) {
+        requestData.authRetry = requestOptions.authRetry;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.cache) !== void 0) {
+        requestData.cache = requestOptions.cache;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.rawResponse) !== void 0) {
+        requestData.rawResponse = requestOptions.rawResponse;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.responseType) !== void 0) {
+        requestData.responseType = requestOptions.responseType;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.responseIsFinal) === true) {
+        requestData.responseIsFinal = true;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.keyedInProgressWait) !== void 0) {
+        requestData.keyedInProgressWait = requestOptions.keyedInProgressWait;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.redactBodyKeys) !== void 0) {
+        requestData.redactBodyKeys = requestOptions.redactBodyKeys;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.maxResponseBytes) !== void 0) {
+        requestData.maxResponseBytes = requestOptions.maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.get(requestUrl, requestData);
+    }
+    /**
+     * Change the default speech models.
+     *
+     * Changes the settings the body names, in one write; one left out keeps its value and null removes it. A change applies to the next speech call. A model must be in the catalogue with the capability, as for a Bot's own speech settings (422 model_unavailable); its key is not checked here. Any other name, the daily speech limits included, is 403 settings_key_protected and nothing is written. 500 store_failed when the settings file cannot be read, parsed or written; a damaged file is left as it is. Process-wide: every scope header is 400 realm_scope_unsupported.
+     */
+    async updateSpeech(data, _templateVars, requestOptions) {
+      this._refuseTemplateVarsIn(requestOptions, "requestOptions", "agent.settings.updateSpeech");
+      const requestData = {};
+      requestData.body = data;
+      if (typeof data === "string") requestData.jsonStringBody = true;
+      let requestUrl = this.buildTemplateUrl(`/api/v1/agent/settings/speech`, _templateVars || {}, requestData.query, void 0, requestData.body);
       this._mergeCallHeaders(requestData, requestOptions == null ? void 0 : requestOptions.headers);
       if (requestOptions == null ? void 0 : requestOptions.signal) {
         requestData.signal = requestOptions.signal;
@@ -234479,6 +237777,249 @@ var HoodySDK = (() => {
       }
       requestData.bodyAsData = true;
       return this.http.put(requestUrl, requestData);
+    }
+    /**
+     * Get whether Claude Code sessions are offered Claude&#x27;s tool names.
+     *
+     * Reads the switch in a realm's settings. Claude Code sessions always have Hoody's tools under Hoody's names; when this is on they are also offered under Claude's own names (Read, Edit, Bash, Grep, …), with fewer options. A tool runs under the same permissions by either name. The settings of the folder a session works in can also turn it on for that folder. 500 store_failed when the settings file cannot be read or parsed: the values are then unknown. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     */
+    async getToolAliases(options, _templateVars) {
+      const { agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      refuseRetiredOptions(options, "agent.settings.getToolAliases", [["realm", "agentRealm"], ["XHoodyRealm", "agentRealm"]]);
+      this._refuseTemplateVarsIn(options, "options", "agent.settings.getToolAliases");
+      if (agentRealm !== void 0 && agentRealm !== null) {
+      }
+      const requestData = {};
+      let requestUrl = this.buildTemplateUrl(`/api/v1/agent/settings/tool-aliases`, _templateVars || {}, requestData.query);
+      requestData.headers = requestData.headers || {};
+      if (agentRealm !== void 0) {
+        requestData.headers["X-Hoody-Realm"] = String(agentRealm);
+      }
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.get(requestUrl, requestData);
+    }
+    /**
+     * Turn Claude&#x27;s tool names on or off for Claude Code sessions.
+     *
+     * Sets the switch in a realm's settings. Claude Code sessions always have Hoody's tools under Hoody's names; when this is on they are also offered under Claude's own names (Read, Edit, Bash, Grep, …), with fewer options. A tool runs under the same permissions by either name. The settings of the folder a session works in can also turn it on for that folder. A session started after the change has it from its start; one already running accepts the names from its next tool call, and is offered them when it next lists its tools. 500 store_failed when the settings file cannot be read, parsed or written; a damaged file is left as it is. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
+     */
+    async setToolAliases(data, options, _templateVars) {
+      const { agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      refuseRetiredOptions(options, "agent.settings.setToolAliases", [["realm", "agentRealm"], ["XHoodyRealm", "agentRealm"]]);
+      this._refuseTemplateVarsIn(options, "options", "agent.settings.setToolAliases");
+      if (data === void 0 || data === null) {
+        throw new ValidationError("data is required", "data");
+      }
+      if (agentRealm !== void 0 && agentRealm !== null) {
+      }
+      const requestData = {};
+      requestData.body = data;
+      if (typeof data === "string") requestData.jsonStringBody = true;
+      let requestUrl = this.buildTemplateUrl(`/api/v1/agent/settings/tool-aliases`, _templateVars || {}, requestData.query, void 0, requestData.body);
+      requestData.headers = requestData.headers || {};
+      if (agentRealm !== void 0) {
+        requestData.headers["X-Hoody-Realm"] = String(agentRealm);
+      }
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.put(requestUrl, requestData);
+    }
+    /**
+     * Get the search programs and the review panel switch.
+     *
+     * Reads which programs the search tools run on the agent's own computer and whether agents have the review panel, as set and as the running agent uses them. 500 store_failed when the settings file cannot be read or parsed: the values are then unknown. Process-wide: every scope header is 400 realm_scope_unsupported.
+     */
+    async getTools(_templateVars, requestOptions) {
+      this._refuseTemplateVarsIn(requestOptions, "requestOptions", "agent.settings.getTools");
+      const requestData = {};
+      let requestUrl = this.buildTemplateUrl(`/api/v1/agent/settings/tools`, _templateVars || {}, requestData.query);
+      this._mergeCallHeaders(requestData, requestOptions == null ? void 0 : requestOptions.headers);
+      if (requestOptions == null ? void 0 : requestOptions.signal) {
+        requestData.signal = requestOptions.signal;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.timeoutMs) !== void 0) {
+        requestData.timeoutMs = requestOptions.timeoutMs;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.retries) !== void 0) {
+        requestData.retries = requestOptions.retries;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.retryDelayMs) !== void 0) {
+        requestData.retryDelayMs = requestOptions.retryDelayMs;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.retryOnStatuses) !== void 0) {
+        requestData.retryOnStatuses = requestOptions.retryOnStatuses;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.middlewareContext) !== void 0) {
+        requestData.middlewareContext = requestOptions.middlewareContext;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.authRetry) !== void 0) {
+        requestData.authRetry = requestOptions.authRetry;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.cache) !== void 0) {
+        requestData.cache = requestOptions.cache;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.rawResponse) !== void 0) {
+        requestData.rawResponse = requestOptions.rawResponse;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.responseType) !== void 0) {
+        requestData.responseType = requestOptions.responseType;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.responseIsFinal) === true) {
+        requestData.responseIsFinal = true;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.keyedInProgressWait) !== void 0) {
+        requestData.keyedInProgressWait = requestOptions.keyedInProgressWait;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.redactBodyKeys) !== void 0) {
+        requestData.redactBodyKeys = requestOptions.redactBodyKeys;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.maxResponseBytes) !== void 0) {
+        requestData.maxResponseBytes = requestOptions.maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.get(requestUrl, requestData);
+    }
+    /**
+     * Change the search programs and the review panel switch.
+     *
+     * Changes the settings the body names, in one write; one left out keeps its value and null removes it. The agent reads them when it starts, so a change applies to every session after the next restart (POST /api/v1/agent/restart); restart_required says whether one is needed. rg and fd must be installed where the agent runs, or the default is used. What agents may search or read is the same with every program. Any other name is 403 settings_key_protected and nothing is written. 500 store_failed when the settings file cannot be read, parsed or written; a damaged file is left as it is. Process-wide: every scope header is 400 realm_scope_unsupported.
+     */
+    async updateTools(data, _templateVars, requestOptions) {
+      this._refuseTemplateVarsIn(requestOptions, "requestOptions", "agent.settings.updateTools");
+      const requestData = {};
+      requestData.body = data;
+      if (typeof data === "string") requestData.jsonStringBody = true;
+      let requestUrl = this.buildTemplateUrl(`/api/v1/agent/settings/tools`, _templateVars || {}, requestData.query, void 0, requestData.body);
+      this._mergeCallHeaders(requestData, requestOptions == null ? void 0 : requestOptions.headers);
+      if (requestOptions == null ? void 0 : requestOptions.signal) {
+        requestData.signal = requestOptions.signal;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.timeoutMs) !== void 0) {
+        requestData.timeoutMs = requestOptions.timeoutMs;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.retries) !== void 0) {
+        requestData.retries = requestOptions.retries;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.retryDelayMs) !== void 0) {
+        requestData.retryDelayMs = requestOptions.retryDelayMs;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.retryOnStatuses) !== void 0) {
+        requestData.retryOnStatuses = requestOptions.retryOnStatuses;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.middlewareContext) !== void 0) {
+        requestData.middlewareContext = requestOptions.middlewareContext;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.authRetry) !== void 0) {
+        requestData.authRetry = requestOptions.authRetry;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.cache) !== void 0) {
+        requestData.cache = requestOptions.cache;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.rawResponse) !== void 0) {
+        requestData.rawResponse = requestOptions.rawResponse;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.responseType) !== void 0) {
+        requestData.responseType = requestOptions.responseType;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.responseIsFinal) === true) {
+        requestData.responseIsFinal = true;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.keyedInProgressWait) !== void 0) {
+        requestData.keyedInProgressWait = requestOptions.keyedInProgressWait;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.redactBodyKeys) !== void 0) {
+        requestData.redactBodyKeys = requestOptions.redactBodyKeys;
+      }
+      if ((requestOptions == null ? void 0 : requestOptions.maxResponseBytes) !== void 0) {
+        requestData.maxResponseBytes = requestOptions.maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.patch(requestUrl, requestData);
     }
     /**
      * Read where agents may work.
@@ -234811,7 +238352,7 @@ var HoodySDK = (() => {
     /**
      * List fusion composites.
      *
-     * Lists the persisted model-fusion composites. Pass ?include_invalid=true to also receive the entries that failed validation as a TOP-LEVEL `invalid` array beside `items` (each with the failure reason and its stable raw-file index; never mixed into or paginated with the selectable items) so a broken composite is DIAGNOSABLE. The fusion operations address a composite by SLUG, so they cannot delete or repair an invalid entry with no usable slug, or one of two entries sharing a slug. Fix or remove those entries by editing the fusion.json configuration file inside the computer. global/no-realm: composites are process-wide config with no realm dimension, so a per-request realm header returns 400 realm_scope_unsupported. X-Hoody-Cwd is not read; X-Hoody-Config-Dir selects the composites file.
+     * Lists the persisted model-fusion composites. Pass ?include_invalid=true to also receive the entries that failed validation as a TOP-LEVEL `invalid` array beside `items` (each with the failure reason and its stable raw-file index; never mixed into or paginated with the selectable items) so a broken composite is DIAGNOSABLE. An invalid entry is addressed by its index and content, not by a slug (it may have no usable one, or share one): POST /api/v1/agent/settings/fusion/invalid/{index}/repair replaces it and POST /api/v1/agent/settings/fusion/invalid/{index}/delete removes it. global/no-realm: composites are process-wide config with no realm dimension, so a per-request realm header returns 400 realm_scope_unsupported. X-Hoody-Cwd is not read; X-Hoody-Config-Dir selects the composites file.
      */
     async list(options, _templateVars) {
       const { include_invalid, page, limit, cwd, configDir, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -235096,6 +238637,198 @@ var HoodySDK = (() => {
         items.push(item);
       }
       return items;
+    }
+    /**
+     * Remove a broken fusion entry.
+     *
+     * Removes one stored fusion entry that failed validation, and no other: an entry that shares its slug stays. The entry is one GET /api/v1/agent/settings/fusion?include_invalid=true lists under invalid: {index} is its index and expected_spec its spec, sent back unchanged. When the stored entry is not that one any more, or is a valid composite, 409 fusion_entry_changed and nothing is written. A write can move the other entries, so list again before the next one. X-Hoody-Cwd is not read; X-Hoody-Config-Dir selects the composites file.
+     */
+    async deleteInvalid(index, data, options, _templateVars) {
+      const { cwd, configDir, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      refuseRetiredOptions(options, "agent.fusions.deleteInvalid", [["XHoodyCwd", "cwd"], ["XHoodyConfigDir", "configDir"]]);
+      this._refuseTemplateVarsIn(options, "options", "agent.fusions.deleteInvalid");
+      if (index === void 0 || index === null) {
+        throw new ValidationError("index is required", "index");
+      }
+      if (typeof index !== "string" && (typeof index !== "number" || !Number.isFinite(index))) {
+        throw new ValidationError("agent.fusions.deleteInvalid(index): expected string, got " + (index === null ? "null" : Array.isArray(index) ? "array" : typeof index === "number" ? "number " + index : typeof index), "index");
+      }
+      if (index !== void 0 && index !== null) {
+      }
+      if (data === void 0 || data === null) {
+        throw new ValidationError("data is required", "data");
+      }
+      if (cwd !== void 0 && cwd !== null) {
+      }
+      if (configDir !== void 0 && configDir !== null) {
+      }
+      const requestData = {};
+      requestData.body = data;
+      if (typeof data === "string") requestData.jsonStringBody = true;
+      let requestUrl = this.buildTemplateUrl(`/api/v1/agent/settings/fusion/invalid/{index}/delete`, _templateVars || {}, requestData.query, { "index": index }, requestData.body);
+      requestUrl = requestUrl.replace("{index}", () => {
+        const v = String(index);
+        let d = v;
+        try {
+          d = decodeURIComponent(v);
+        } catch {
+        }
+        if (v === "") {
+          throw new ValidationError("index must not be empty", "index");
+        }
+        if (v === "." || v === ".." || d === "." || d === "..") {
+          throw new ValidationError('index must not be a "." or ".." path segment', "index");
+        }
+        return encodeURIComponent(v);
+      });
+      requestData.headers = requestData.headers || {};
+      if (cwd !== void 0) {
+        requestData.headers["X-Hoody-Cwd"] = String(cwd);
+      }
+      if (configDir !== void 0) {
+        requestData.headers["X-Hoody-Config-Dir"] = String(configDir);
+      }
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.post(requestUrl, requestData);
+    }
+    /**
+     * Replace a broken fusion entry.
+     *
+     * Replaces one stored fusion entry that failed validation with a valid composite, in one write: the broken entry is never lost on a refusal. The entry is one GET /api/v1/agent/settings/fusion?include_invalid=true lists under invalid: {index} is its index and expected_spec its spec, sent back unchanged. When the stored entry is not that one any more, or is a valid composite, 409 fusion_entry_changed and nothing is written. A write can move the other entries, so list again before the next one. X-Hoody-Cwd is not read; X-Hoody-Config-Dir selects the composites file. The new spec is checked as in PUT /api/v1/agent/settings/fusion/{slug}; another entry with the same name is replaced by it, and a different name whose slug another entry has is 400 bad_request.
+     */
+    async repairInvalid(index, data, options, _templateVars) {
+      const { cwd, configDir, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+      refuseRetiredOptions(options, "agent.fusions.repairInvalid", [["XHoodyCwd", "cwd"], ["XHoodyConfigDir", "configDir"]]);
+      this._refuseTemplateVarsIn(options, "options", "agent.fusions.repairInvalid");
+      if (index === void 0 || index === null) {
+        throw new ValidationError("index is required", "index");
+      }
+      if (typeof index !== "string" && (typeof index !== "number" || !Number.isFinite(index))) {
+        throw new ValidationError("agent.fusions.repairInvalid(index): expected string, got " + (index === null ? "null" : Array.isArray(index) ? "array" : typeof index === "number" ? "number " + index : typeof index), "index");
+      }
+      if (index !== void 0 && index !== null) {
+      }
+      if (data === void 0 || data === null) {
+        throw new ValidationError("data is required", "data");
+      }
+      if (cwd !== void 0 && cwd !== null) {
+      }
+      if (configDir !== void 0 && configDir !== null) {
+      }
+      const requestData = {};
+      requestData.body = data;
+      if (typeof data === "string") requestData.jsonStringBody = true;
+      let requestUrl = this.buildTemplateUrl(`/api/v1/agent/settings/fusion/invalid/{index}/repair`, _templateVars || {}, requestData.query, { "index": index }, requestData.body);
+      requestUrl = requestUrl.replace("{index}", () => {
+        const v = String(index);
+        let d = v;
+        try {
+          d = decodeURIComponent(v);
+        } catch {
+        }
+        if (v === "") {
+          throw new ValidationError("index must not be empty", "index");
+        }
+        if (v === "." || v === ".." || d === "." || d === "..") {
+          throw new ValidationError('index must not be a "." or ".." path segment', "index");
+        }
+        return encodeURIComponent(v);
+      });
+      requestData.headers = requestData.headers || {};
+      if (cwd !== void 0) {
+        requestData.headers["X-Hoody-Cwd"] = String(cwd);
+      }
+      if (configDir !== void 0) {
+        requestData.headers["X-Hoody-Config-Dir"] = String(configDir);
+      }
+      this._mergeCallHeaders(requestData, __callHeaders);
+      if (signal) {
+        requestData.signal = signal;
+      }
+      if (timeoutMs !== void 0) {
+        requestData.timeoutMs = timeoutMs;
+      }
+      if (retries !== void 0) {
+        requestData.retries = retries;
+      }
+      if (retryDelayMs !== void 0) {
+        requestData.retryDelayMs = retryDelayMs;
+      }
+      if (retryOnStatuses !== void 0) {
+        requestData.retryOnStatuses = retryOnStatuses;
+      }
+      if (middlewareContext !== void 0) {
+        requestData.middlewareContext = middlewareContext;
+      }
+      if (authRetry !== void 0) {
+        requestData.authRetry = authRetry;
+      }
+      if (cache2 !== void 0) {
+        requestData.cache = cache2;
+      }
+      if (rawResponse !== void 0) {
+        requestData.rawResponse = rawResponse;
+      }
+      if (responseType !== void 0) {
+        requestData.responseType = responseType;
+      }
+      if (responseIsFinal === true) {
+        requestData.responseIsFinal = true;
+      }
+      if (keyedInProgressWait !== void 0) {
+        requestData.keyedInProgressWait = keyedInProgressWait;
+      }
+      if (redactBodyKeys !== void 0) {
+        requestData.redactBodyKeys = redactBodyKeys;
+      }
+      if (maxResponseBytes !== void 0) {
+        requestData.maxResponseBytes = maxResponseBytes;
+      }
+      requestData.bodyAsData = true;
+      return this.http.post(requestUrl, requestData);
     }
     /**
      * Create or update a fusion composite.
@@ -238347,15 +242080,12 @@ var HoodySDK = (() => {
     /**
      * File a todo.
      *
-     * Files a new master todo. Deterministic triage (normalize, fingerprint-dedupe, defaults) runs server-side. A filing is deduped (deduped true, the open todo returned) only when an open todo of the same owner has the same normalized title, cwd, computer and realm AND the same body (whitespace runs compared as one space; the body it was first filed with matches too, after an edit); a different body files a new todo. Realm: X-Hoody-Realm (or ?realm=) selects the realm: "global" (not tied to a realm) or a 24-hex realm id. Omitted, the agent's current realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm acts only in that realm: any other value is 400 realm_scope_unsupported. A realm's view holds its own todos and the global ones; a todo it cannot see is 404 not_found.
+     * Files a new master todo. Deterministic triage (normalize, fingerprint-dedupe, defaults) runs server-side. A filing is deduped (deduped true, the open todo returned) only when an open todo of the same owner has the same normalized title, cwd, computer and realm AND the same body (whitespace runs compared as one space; the body it was first filed with matches too, after an edit); a different body files a new todo. With title_auto the todo can be sent without a title: it is filed at once under its body's first line, and an LLM triage pass names it; tags_auto has that pass choose the labels. The pass starts right away unless one is already running (a later pass takes the todo then), covers untriaged inbox todos of the todo's realm, and spends model budget. As for any inbox todo, it can also set the priority, the state and the suggested agent, and ask for a person; with full automation a todo it makes ready may then run. When triage is turned off, the title stays the body's first line and the labels stay as sent. A todo sent with title_auto is always filed, never deduped. To file a todo with your own title and have it triaged now, call POST /api/v1/agent/todos/triage next; it takes the first 10 inbox todos in list order. Realm: X-Hoody-Realm (or ?realm=) selects the realm: "global" (not tied to a realm) or a 24-hex realm id. Omitted, the agent's current realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm acts only in that realm: any other value is 400 realm_scope_unsupported. A realm's view holds its own todos and the global ones; a todo it cannot see is 404 not_found.
      */
     async create(data, options, _templateVars) {
       const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       refuseRetiredOptions(options, "agent.todos.create", [["realm", "agentRealm"], ["XHoodyCwd", "cwd"], ["XHoodyConfigDir", "configDir"], ["XHoodyComputer", "toolComputer"], ["XHoodyRealm", "agentRealm"], ["XHoodyContainer", "toolComputer"]]);
       this._refuseTemplateVarsIn(options, "options", "agent.todos.create");
-      if (data === void 0 || data === null) {
-        throw new ValidationError("data is required", "data");
-      }
       if (cwd !== void 0 && cwd !== null) {
       }
       if (configDir !== void 0 && configDir !== null) {
@@ -239755,7 +243485,7 @@ var HoodySDK = (() => {
     /**
      * Run a todo&#x27;s orchestrator.
      *
-     * Dispatches a background worker to autonomously work a todo and returns {job_id, session_id}. The request itself counts as the human approval and no further confirmation is asked (the model-facing run_todo tool, by contrast, refuses an autonomous caller). Access is decided by the computer's proxy permission policy; the daemon's own admin check may still refuse with 403 admin_unauthorized when the daemon was started with a separate administrator token, which an HTTP request cannot supply. The minted job completes at DISPATCH (it carries the worker session_id for correlation, but the job does NOT follow the worker's run): a `succeeded` job means the run was STARTED, not that the TODO is finished. Poll the TODO itself (GET /api/v1/agent/todos/{id}): it lands in `review` when the worker is done. Realm: X-Hoody-Realm (or ?realm=) selects the realm: "global" (not tied to a realm) or a 24-hex realm id. Omitted, the agent's current realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm acts only in that realm: any other value is 400 realm_scope_unsupported. A realm's view holds its own todos and the global ones; a todo it cannot see is 404 not_found.
+     * Dispatches a background worker to autonomously work a todo and returns {job_id, session_id}. The request itself counts as the human approval and no further confirmation is asked (the model-facing run_todo tool takes an ordinary approval). Access is decided by the computer's proxy permission policy; the daemon's own admin check may still refuse with 403 admin_unauthorized when the daemon was started with a separate administrator token, which an HTTP request cannot supply. The minted job completes at DISPATCH (it carries the worker session_id for correlation, but the job does NOT follow the worker's run): a `succeeded` job means the run was STARTED, not that the TODO is finished. Poll the TODO itself (GET /api/v1/agent/todos/{id}): it lands in `review` when the worker is done. Realm: X-Hoody-Realm (or ?realm=) selects the realm: "global" (not tied to a realm) or a 24-hex realm id. Omitted, the agent's current realm. A realm this login does not serve is 404 not_found. An agent pinned to one realm acts only in that realm: any other value is 400 realm_scope_unsupported. A realm's view holds its own todos and the global ones; a todo it cannot see is 404 not_found.
      */
     async start(id, data, options, _templateVars) {
       const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -243038,7 +246768,7 @@ var HoodySDK = (() => {
   };
 
   // generated/version.ts
-  var SDK_VERSION = "1.0.7";
+  var SDK_VERSION = "1.0.8";
 
   // lib/http-wire.ts
   var RETRY_SAFE_CODES2 = ["FILE_PATH_BUSY", "PATH_BUSY"];
@@ -247242,7 +250972,7 @@ var HoodySDK = (() => {
       __publicField(this, "proxyLogs");
       __publicField(this, "vm");
       __publicField(this, "agent");
-      var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B, _C, _D, _E, _F, _G, _H, _I, _J, _K, _L, _M, _N, _O, _P, _Q, _R, _S, _T, _U, _V, _W, _X, _Y, _Z, __, _$, _aa, _ba, _ca, _da, _ea, _fa, _ga, _ha, _ia, _ja, _ka, _la, _ma, _na, _oa, _pa, _qa, _ra, _sa, _ta, _ua, _va, _wa, _xa, _ya, _za, _Aa, _Ba, _Ca, _Da, _Ea, _Fa, _Ga, _Ha, _Ia, _Ja, _Ka, _La, _Ma, _Na, _Oa, _Pa, _Qa, _Ra, _Sa, _Ta, _Ua, _Va, _Wa, _Xa, _Ya, _Za, __a, _$a, _ab, _bb, _cb, _db, _eb, _fb, _gb, _hb, _ib, _jb, _kb, _lb, _mb, _nb, _ob, _pb, _qb, _rb, _sb, _tb, _ub, _vb, _wb, _xb, _yb, _zb, _Ab, _Bb, _Cb, _Db, _Eb, _Fb, _Gb, _Hb, _Ib, _Jb, _Kb, _Lb, _Mb, _Nb, _Ob, _Pb, _Qb, _Rb, _Sb, _Tb, _Ub, _Vb, _Wb, _Xb, _Yb, _Zb, __b, _$b, _ac, _bc, _cc, _dc, _ec, _fc, _gc, _hc, _ic, _jc, _kc, _lc, _mc, _nc, _oc, _pc, _qc, _rc, _sc, _tc, _uc, _vc, _wc, _xc, _yc, _zc, _Ac, _Bc, _Cc, _Dc, _Ec, _Fc, _Gc, _Hc, _Ic, _Jc, _Kc, _Lc, _Mc, _Nc, _Oc, _Pc, _Qc, _Rc, _Sc, _Tc, _Uc;
+      var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B, _C, _D, _E, _F, _G, _H, _I, _J, _K, _L, _M, _N, _O, _P, _Q, _R, _S, _T, _U, _V, _W, _X, _Y, _Z, __, _$, _aa, _ba, _ca, _da, _ea, _fa, _ga, _ha, _ia, _ja, _ka, _la, _ma, _na, _oa, _pa, _qa, _ra, _sa, _ta, _ua, _va, _wa, _xa, _ya, _za, _Aa, _Ba, _Ca, _Da, _Ea, _Fa, _Ga, _Ha, _Ia, _Ja, _Ka, _La, _Ma, _Na, _Oa, _Pa, _Qa, _Ra, _Sa, _Ta, _Ua, _Va, _Wa, _Xa, _Ya, _Za, __a, _$a, _ab, _bb, _cb, _db, _eb, _fb, _gb, _hb, _ib, _jb, _kb, _lb, _mb, _nb, _ob, _pb, _qb, _rb, _sb, _tb, _ub, _vb, _wb, _xb, _yb, _zb, _Ab, _Bb, _Cb, _Db, _Eb, _Fb, _Gb, _Hb, _Ib, _Jb, _Kb, _Lb, _Mb, _Nb, _Ob, _Pb, _Qb, _Rb, _Sb, _Tb, _Ub, _Vb, _Wb, _Xb, _Yb, _Zb, __b, _$b, _ac, _bc, _cc, _dc, _ec, _fc, _gc, _hc, _ic, _jc, _kc, _lc, _mc, _nc, _oc, _pc, _qc, _rc, _sc, _tc, _uc, _vc, _wc, _xc, _yc, _zc, _Ac, _Bc, _Cc, _Dc, _Ec, _Fc, _Gc, _Hc, _Ic, _Jc, _Kc, _Lc, _Mc, _Nc, _Oc, _Pc, _Qc, _Rc, _Sc, _Tc, _Uc, _Vc, _Wc;
       refuseRetiredOptions(config, "HoodyClient", [["forceIPv4", "forceIpv4"], ["forceIPv4Cache", "forceIpv4Cache"]]);
       this.ownCredentials = config.credentials ? config.credentials : void 0;
       this.session = _SESSION_HANDOFF.get(config) ?? _newSessionState(this.ownCredentials);
@@ -247387,6 +251117,7 @@ var HoodySDK = (() => {
       this.api = {
         abuseNotices: new AbuseNoticesService(apiHttp, "api", this.realmId),
         activity: new ActivityService(apiHttp, "api", this.realmId),
+        addresses: new AddressesService(apiHttp, "api", this.realmId),
         ai: new AiService(apiHttp, "api", this.realmId),
         auth: Object.assign(new AuthService(apiHttp, "api", this.realmId), {
           device: new AuthDeviceService(apiHttp, "api", this.realmId),
@@ -247710,32 +251441,35 @@ var HoodySDK = (() => {
           auth: new ProvidersAuthService(kitHttp("agent"), "agent", (_wc = this.urlTemplates) == null ? void 0 : _wc["agent"], this.getKitUrlTemplatePattern("agent")),
           oauth: new ProvidersOauthService(kitHttp("agent"), "agent", (_xc = this.urlTemplates) == null ? void 0 : _xc["agent"], this.getKitUrlTemplatePattern("agent"))
         }),
-        realms: new RealmsService2(kitHttp("agent"), "agent", (_yc = this.urlTemplates) == null ? void 0 : _yc["agent"], this.getKitUrlTemplatePattern("agent")),
-        scripts: Object.assign(new ScriptsService2(kitHttp("agent"), "agent", (_zc = this.urlTemplates) == null ? void 0 : _zc["agent"], this.getKitUrlTemplatePattern("agent")), {
-          templates: new ScriptsTemplatesService(kitHttp("agent"), "agent", (_Ac = this.urlTemplates) == null ? void 0 : _Ac["agent"], this.getKitUrlTemplatePattern("agent"))
+        realms: Object.assign(new RealmsService2(kitHttp("agent"), "agent", (_yc = this.urlTemplates) == null ? void 0 : _yc["agent"], this.getKitUrlTemplatePattern("agent")), {
+          secrets: new RealmsSecretsService(kitHttp("agent"), "agent", (_zc = this.urlTemplates) == null ? void 0 : _zc["agent"], this.getKitUrlTemplatePattern("agent")),
+          tokens: new RealmsTokensService(kitHttp("agent"), "agent", (_Ac = this.urlTemplates) == null ? void 0 : _Ac["agent"], this.getKitUrlTemplatePattern("agent"))
         }),
-        sessions: Object.assign(new SessionsService4(kitHttp("agent"), "agent", (_Bc = this.urlTemplates) == null ? void 0 : _Bc["agent"], this.getKitUrlTemplatePattern("agent")), {
-          approval: new SessionsApprovalService(kitHttp("agent"), "agent", (_Cc = this.urlTemplates) == null ? void 0 : _Cc["agent"], this.getKitUrlTemplatePattern("agent")),
-          approverLease: new SessionsApproverLeaseService(kitHttp("agent"), "agent", (_Dc = this.urlTemplates) == null ? void 0 : _Dc["agent"], this.getKitUrlTemplatePattern("agent")),
-          attachments: new SessionsAttachmentsService(kitHttp("agent"), "agent", (_Ec = this.urlTemplates) == null ? void 0 : _Ec["agent"], this.getKitUrlTemplatePattern("agent")),
-          autoReply: new SessionsAutoReplyService(kitHttp("agent"), "agent", (_Fc = this.urlTemplates) == null ? void 0 : _Fc["agent"], this.getKitUrlTemplatePattern("agent")),
-          autoReview: new SessionsAutoReviewService(kitHttp("agent"), "agent", (_Gc = this.urlTemplates) == null ? void 0 : _Gc["agent"], this.getKitUrlTemplatePattern("agent")),
-          commands: new SessionsCommandsService(kitHttp("agent"), "agent", (_Hc = this.urlTemplates) == null ? void 0 : _Hc["agent"], this.getKitUrlTemplatePattern("agent")),
-          parallelHelpers: new SessionsParallelHelpersService(kitHttp("agent"), "agent", (_Ic = this.urlTemplates) == null ? void 0 : _Ic["agent"], this.getKitUrlTemplatePattern("agent")),
-          tasks: new SessionsTasksService(kitHttp("agent"), "agent", (_Jc = this.urlTemplates) == null ? void 0 : _Jc["agent"], this.getKitUrlTemplatePattern("agent")),
-          tools: new SessionsToolsService(kitHttp("agent"), "agent", (_Kc = this.urlTemplates) == null ? void 0 : _Kc["agent"], this.getKitUrlTemplatePattern("agent")),
-          turns: new SessionsTurnsService(kitHttp("agent"), "agent", (_Lc = this.urlTemplates) == null ? void 0 : _Lc["agent"], this.getKitUrlTemplatePattern("agent")),
-          waiters: new SessionsWaitersService(kitHttp("agent"), "agent", (_Mc = this.urlTemplates) == null ? void 0 : _Mc["agent"], this.getKitUrlTemplatePattern("agent"))
+        scripts: Object.assign(new ScriptsService2(kitHttp("agent"), "agent", (_Bc = this.urlTemplates) == null ? void 0 : _Bc["agent"], this.getKitUrlTemplatePattern("agent")), {
+          templates: new ScriptsTemplatesService(kitHttp("agent"), "agent", (_Cc = this.urlTemplates) == null ? void 0 : _Cc["agent"], this.getKitUrlTemplatePattern("agent"))
         }),
-        settings: new SettingsService(kitHttp("agent"), "agent", (_Nc = this.urlTemplates) == null ? void 0 : _Nc["agent"], this.getKitUrlTemplatePattern("agent")),
-        skills: Object.assign(new SkillsService(kitHttp("agent"), "agent", (_Oc = this.urlTemplates) == null ? void 0 : _Oc["agent"], this.getKitUrlTemplatePattern("agent")), {
-          hub: new SkillsHubService(kitHttp("agent"), "agent", (_Pc = this.urlTemplates) == null ? void 0 : _Pc["agent"], this.getKitUrlTemplatePattern("agent"))
+        sessions: Object.assign(new SessionsService4(kitHttp("agent"), "agent", (_Dc = this.urlTemplates) == null ? void 0 : _Dc["agent"], this.getKitUrlTemplatePattern("agent")), {
+          approval: new SessionsApprovalService(kitHttp("agent"), "agent", (_Ec = this.urlTemplates) == null ? void 0 : _Ec["agent"], this.getKitUrlTemplatePattern("agent")),
+          approverLease: new SessionsApproverLeaseService(kitHttp("agent"), "agent", (_Fc = this.urlTemplates) == null ? void 0 : _Fc["agent"], this.getKitUrlTemplatePattern("agent")),
+          attachments: new SessionsAttachmentsService(kitHttp("agent"), "agent", (_Gc = this.urlTemplates) == null ? void 0 : _Gc["agent"], this.getKitUrlTemplatePattern("agent")),
+          autoReply: new SessionsAutoReplyService(kitHttp("agent"), "agent", (_Hc = this.urlTemplates) == null ? void 0 : _Hc["agent"], this.getKitUrlTemplatePattern("agent")),
+          autoReview: new SessionsAutoReviewService(kitHttp("agent"), "agent", (_Ic = this.urlTemplates) == null ? void 0 : _Ic["agent"], this.getKitUrlTemplatePattern("agent")),
+          commands: new SessionsCommandsService(kitHttp("agent"), "agent", (_Jc = this.urlTemplates) == null ? void 0 : _Jc["agent"], this.getKitUrlTemplatePattern("agent")),
+          parallelHelpers: new SessionsParallelHelpersService(kitHttp("agent"), "agent", (_Kc = this.urlTemplates) == null ? void 0 : _Kc["agent"], this.getKitUrlTemplatePattern("agent")),
+          tasks: new SessionsTasksService(kitHttp("agent"), "agent", (_Lc = this.urlTemplates) == null ? void 0 : _Lc["agent"], this.getKitUrlTemplatePattern("agent")),
+          tools: new SessionsToolsService(kitHttp("agent"), "agent", (_Mc = this.urlTemplates) == null ? void 0 : _Mc["agent"], this.getKitUrlTemplatePattern("agent")),
+          turns: new SessionsTurnsService(kitHttp("agent"), "agent", (_Nc = this.urlTemplates) == null ? void 0 : _Nc["agent"], this.getKitUrlTemplatePattern("agent")),
+          waiters: new SessionsWaitersService(kitHttp("agent"), "agent", (_Oc = this.urlTemplates) == null ? void 0 : _Oc["agent"], this.getKitUrlTemplatePattern("agent"))
         }),
-        todos: new TodosService(kitHttp("agent"), "agent", (_Qc = this.urlTemplates) == null ? void 0 : _Qc["agent"], this.getKitUrlTemplatePattern("agent")),
-        tools: new ToolsService(kitHttp("agent"), "agent", (_Rc = this.urlTemplates) == null ? void 0 : _Rc["agent"], this.getKitUrlTemplatePattern("agent")),
-        usage: new UsageService(kitHttp("agent"), "agent", (_Sc = this.urlTemplates) == null ? void 0 : _Sc["agent"], this.getKitUrlTemplatePattern("agent")),
-        workflows: Object.assign(new WorkflowsService(kitHttp("agent"), "agent", (_Tc = this.urlTemplates) == null ? void 0 : _Tc["agent"], this.getKitUrlTemplatePattern("agent")), {
-          runs: new WorkflowsRunsService(kitHttp("agent"), "agent", (_Uc = this.urlTemplates) == null ? void 0 : _Uc["agent"], this.getKitUrlTemplatePattern("agent"))
+        settings: new SettingsService(kitHttp("agent"), "agent", (_Pc = this.urlTemplates) == null ? void 0 : _Pc["agent"], this.getKitUrlTemplatePattern("agent")),
+        skills: Object.assign(new SkillsService(kitHttp("agent"), "agent", (_Qc = this.urlTemplates) == null ? void 0 : _Qc["agent"], this.getKitUrlTemplatePattern("agent")), {
+          hub: new SkillsHubService(kitHttp("agent"), "agent", (_Rc = this.urlTemplates) == null ? void 0 : _Rc["agent"], this.getKitUrlTemplatePattern("agent"))
+        }),
+        todos: new TodosService(kitHttp("agent"), "agent", (_Sc = this.urlTemplates) == null ? void 0 : _Sc["agent"], this.getKitUrlTemplatePattern("agent")),
+        tools: new ToolsService(kitHttp("agent"), "agent", (_Tc = this.urlTemplates) == null ? void 0 : _Tc["agent"], this.getKitUrlTemplatePattern("agent")),
+        usage: new UsageService(kitHttp("agent"), "agent", (_Uc = this.urlTemplates) == null ? void 0 : _Uc["agent"], this.getKitUrlTemplatePattern("agent")),
+        workflows: Object.assign(new WorkflowsService(kitHttp("agent"), "agent", (_Vc = this.urlTemplates) == null ? void 0 : _Vc["agent"], this.getKitUrlTemplatePattern("agent")), {
+          runs: new WorkflowsRunsService(kitHttp("agent"), "agent", (_Wc = this.urlTemplates) == null ? void 0 : _Wc["agent"], this.getKitUrlTemplatePattern("agent"))
         })
       });
       this.installAuthLifecycleHooks();
@@ -249935,10 +253669,11 @@ var HoodySDK = (() => {
         }
         let pollResponse;
         try {
-          pollResponse = await terminalApi.commands.get(
+          const typedTerminal = terminalApi;
+          pollResponse = await typedTerminal.commands.get(
             commandId,
-            templateVars,
-            { signal }
+            signal ? { signal } : {},
+            templateVars
           );
         } catch (err) {
           const is404 = (err == null ? void 0 : err.statusCode) === 404 || (err == null ? void 0 : err.status) === 404;
@@ -264298,7 +268033,7 @@ ${bodyStr}`
       return isInt(n, LIMITS.bandMin, LIMITS.bandMax) || isInt(n, LIMITS.legacyMin, LIMITS.legacyMax);
     }
     function validHandle(h) {
-      return isObj(h) && launchTerminal(h.terminal_id) && typeof h.incarnation === "string" && INCARNATION.test(h.incarnation) && isInt(h.command_id, 1, 65535) && (h.launch_tag === void 0 || typeof h.launch_tag === "string" && LAUNCH_TAG.test(h.launch_tag)) && (h.kind === void 0 || h.kind === "oci" || h.kind === "app") && (h.opens_in === void 0 || own(OPENS_IN, h.opens_in)) && (h.web === void 0 || isObj(h.web) && isInt(h.web.port, 1, 65535));
+      return isObj(h) && launchTerminal(h.terminal_id) && typeof h.incarnation === "string" && INCARNATION.test(h.incarnation) && isInt(h.command_id, 1, 65535) && (h.launch_tag === void 0 || typeof h.launch_tag === "string" && LAUNCH_TAG.test(h.launch_tag)) && (h.kind === void 0 || h.kind === "oci" || h.kind === "app") && (h.opens_in === void 0 || own(OPENS_IN, h.opens_in)) && (h.web === void 0 || isObj(h.web) && isInt(h.web.port, 1, 65535)) && (h.computer === void 0 || computerRefOk(h.computer));
     }
     function formatHandle(h) {
       return h.terminal_id + ":" + h.incarnation + ":" + h.command_id;
@@ -264327,10 +268062,15 @@ ${bodyStr}`
     }
     function computerIdOf(c) {
       if (!isObj(c)) return void 0;
-      if (typeof c.computer === "string") return c.computer;
-      if (typeof c.computer_id === "string") return c.computer_id;
-      if (typeof c.container === "string") return c.container;
+      var keys = ["computer_id", "computer", "container"];
+      for (var i = 0; i < keys.length; i++) {
+        if (c[keys[i]] !== void 0) return typeof c[keys[i]] === "string" ? c[keys[i]] : void 0;
+      }
       return void 0;
+    }
+    function computerRefOk(c) {
+      var id = computerIdOf(c);
+      return isObj(c) && typeof c.project === "string" && c.project !== "" && typeof id === "string" && id !== "";
     }
     function copyHandle(h) {
       var out = {
@@ -264362,7 +268102,10 @@ ${bodyStr}`
       if (!deps || typeof deps.send !== "function") throw new TypeError("createRunOpen: deps.send is required");
       var send = deps.send;
       var user = typeof deps.user === "string" && deps.user ? deps.user : "user";
-      var computer = isObj(deps.computer) ? deps.computer : void 0;
+      if (deps.computer !== void 0 && deps.computer !== null && !computerRefOk(deps.computer)) {
+        throw new TypeError("createRunOpen: deps.computer must name a project and a computer");
+      }
+      var computer = deps.computer == null ? void 0 : deps.computer;
       var now = typeof deps.now === "function" ? deps.now : function() {
         return Date.now();
       };
@@ -265221,6 +268964,7 @@ ${bodyStr}`
       exitCodeFor,
       parseTarget,
       formatHandle,
+      computerIdOf,
       message: fill,
       scrubResolveAnswer
     });
@@ -265248,7 +268992,7 @@ ${bodyStr}`
       display: kitService(client.display, "display")
     };
     const vars = services.run.defaultUrlTemplateVariables ?? {};
-    if (vars.projectId === void 0 || vars.computerId === void 0) {
+    if (!vars.projectId || !vars.computerId) {
       throw new Error("run.open needs a computer-scoped client (client.withComputer(...))");
     }
     const send = async (target, method, path, query2, body) => {
@@ -265706,8 +269450,10 @@ ${bodyStr}`
     }
     /**
      * Send a message (or a whole conversation) through the OpenAI chat door and return the
-     * Bot's reply. One Bot is one shared conversation: the Bot answers your last message
-     * and may put updates it logged since the last answer in front of the reply.
+     * Bot's reply. One Bot is one shared conversation: the Bot answers your last message.
+     * An earlier reply it still owes this key can stand in front of the reply. Other news
+     * (a finished task, a notice) is not in the answer: read it with the MCP `updates`
+     * tool or the live events.
      */
     async chat(input, options = {}) {
       var _a2;
@@ -268808,7 +272554,7 @@ ${bodyStr}`
      * The name is encoded per segment (`/` stays a separator, leading `/`s are
      * dropped). The noscript page puts its `path` into the form's URL as it is, so
      * it gets the encoded name, and the form posts to the pipe the SDK uses;
-     * its single path field takes no `/`. `n` is written only above 1,
+     * a name with `/` is refused for it. `n` is written only above 1,
      * `autostart`, `sha256` and `live` only when true. A reserved name, a
      * `.`/`..` segment, a control character or backslash, an option the page
      * does not take, or an out-of-range value throws instead of building a link
@@ -273075,6 +276821,10 @@ ${bodyStr}`
             "class": "excluded",
             "reasonCode": "not-supported"
           },
+          "allowedOrigins": {
+            "class": "excluded",
+            "reasonCode": "mutating"
+          },
           "display": {
             "class": "forced",
             "reasonCode": "forced",
@@ -274121,7 +277871,7 @@ ${bodyStr}`
             "enum": [
               false
             ],
-            "publicDescription": "Set false to turn print forwarding off."
+            "publicDescription": "Accepted, has no effect."
           },
           "file_transfer": {
             "wire": "file_transfer",

@@ -316,7 +316,9 @@ async function execImpl(command, options) {
             }
             let pollResponse;
             try {
-                pollResponse = await terminalApi.commands.get(commandId, templateVars, { signal });
+                // Typed on purpose: `get` gained a query option, which moved `templateVars` one argument right.
+                const typedTerminal = terminalApi;
+                pollResponse = await typedTerminal.commands.get(commandId, signal ? { signal } : {}, templateVars);
             }
             catch (err) {
                 // Status code checks only: a message substring could match by

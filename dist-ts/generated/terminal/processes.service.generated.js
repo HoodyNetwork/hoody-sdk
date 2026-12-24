@@ -494,7 +494,7 @@ export class ProcessesServiceBase {
     /**
      * List all system processes
      *
-     * Returns the processes with CPU, memory, and state information. Supports filtering, sorting, and limiting results. `cpu_percent` is the process's CPU time over its lifetime (above 100 on several cores); `mem_percent` is resident memory over total memory; `vsize` and `rss` are bytes; `output_type` is what the process's stdout is (`pty`, `pipe`, `null`, `file`, `other`, or `unknown` when it cannot be read). `total_processes` equals `process_count`: both count the processes returned.
+     * Returns the processes with CPU, memory, and state information. Supports filtering, sorting, and limiting results. `cpu_percent` is the process's average CPU use since it started, in percent of one core (above 100 on several cores), not its use right now; `mem_percent` is resident memory over total memory; `vsize` and `rss` are bytes; `output_type` is what the process's stdout is (`pty`, `pipe`, `null`, `file`, `other`, or `unknown` when it cannot be read). `process_count` is the number of processes returned, `total_processes` the number that match `filter` before `limit` is applied.
      */
     async list(options, _templateVars) {
         const { sort, limit, filter, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};

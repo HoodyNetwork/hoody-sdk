@@ -136,6 +136,7 @@ export declare abstract class ProxyLogsServiceBase {
      * Async iterator helper for paginated operation list.
      * Advances option `offset` (offset); starts where the caller's arguments say.
      * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * The server may end one text search early; the walk then goes on by itself. A call with `beforeId` or `last` is one page: if its search ended before the page was full, the iterator throws after its rows, and the `...All` helper rejects without them.
      */
     listIterator(...args: Parameters<ProxyLogsServiceBase['list']>): AsyncGenerator<(NonNullable<ProxyLogsListResponse> extends {
         data?: infer T0;
@@ -146,6 +147,7 @@ export declare abstract class ProxyLogsServiceBase {
      * Fetch every item across all pages for operation list, as one array.
      * Use listIterator to read page by page.
      * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * The server may end one text search early; the walk then goes on by itself. A call with `beforeId` or `last` is one page: if its search ended before the page was full, the iterator throws after its rows, and the `...All` helper rejects without them.
      */
     listAll(...args: Parameters<ProxyLogsServiceBase['list']>): Promise<(NonNullable<ProxyLogsListResponse> extends {
         data?: infer T0;
@@ -155,7 +157,7 @@ export declare abstract class ProxyLogsServiceBase {
     /**
      * Get log statistics
      *
-     * Without a filter, the overall statistics of the logs. On the per-computer logs URL, any of the read filters below makes these the statistics of exactly the entries a `GET /_logs` with the same filters selects, so `total` equals that read's `total`. Stats have no paging: `afterId`, `beforeId`, `last`, `offset` and `limit` are refused. Add `bucketMs` (with `sinceMs`) to count them per time bucket as well. Every per-computer reply also carries `retention` and `features`, the list of read capabilities this server has.
+     * Without a filter, the overall statistics of the logs. On the per-computer logs URL, any of the read filters below makes these the statistics of exactly the entries a `GET /_logs` with the same filters selects, so `total` equals that read's `total`, unless either reply says `incomplete`. Stats have no paging: `afterId`, `beforeId`, `last`, `offset` and `limit` are refused. Add `bucketMs` (with `sinceMs`) to count them per time bucket as well. Every per-computer reply also carries `retention` and `features`, the list of read capabilities this server has.
      */
     getStats(options?: {
         serviceName?: string;

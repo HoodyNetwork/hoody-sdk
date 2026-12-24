@@ -157,8 +157,7 @@ export interface BotUrlClientOptions {
     zone?: string;
     /**
      * The platform domain whose Bot zone is accepted besides `hoody.bot`, for example the
-     * domain of your account's API base URL. Default: the platform this SDK was deployed or
-     * released for (production: `hoody.bot` alone). A platform with no Bot zone adds nothing.
+     * domain of your account's API base URL. Default: the SDK's own platform domain. A platform with no Bot zone adds nothing.
      */
     platform?: string;
 }
@@ -357,8 +356,10 @@ export declare class BotUrlClient {
     }): Promise<BotUrlModel[]>;
     /**
      * Send a message (or a whole conversation) through the OpenAI chat door and return the
-     * Bot's reply. One Bot is one shared conversation: the Bot answers your last message
-     * and may put updates it logged since the last answer in front of the reply.
+     * Bot's reply. One Bot is one shared conversation: the Bot answers your last message.
+     * An earlier reply it still owes this key can stand in front of the reply. Other news
+     * (a finished task, a notice) is not in the answer: read it with the MCP `updates`
+     * tool or the live events.
      */
     chat(input: string | BotUrlChatMessage[], options?: BotUrlChatOptions): Promise<BotUrlChatResult>;
     /**

@@ -193,7 +193,7 @@ export declare abstract class SystemServiceBase {
     /**
      * List all listening network ports
      *
-     * Returns JSON array of all TCP/UDP ports with process information and extensive filtering options. `cwd` is the owning process's working directory, present only when it can be read
+     * Returns JSON array of all TCP/UDP ports with process information and extensive filtering options. `pid`, `user`, `program`, `cmdline` and `cwd` describe the process that has the socket open; when several do (a server and its workers), the one that started first, so the server and not a worker. `cwd` is present only when it can be read
      */
     listPorts(options?: {
         protocol?: string;
@@ -256,7 +256,7 @@ export declare abstract class SystemServiceBase {
     /**
      * Get system resources and statistics
      *
-     * Returns system statistics: memory (KiB), CPU (`usage_percent` over the time since the previous call, 0 on the first call; load averages; cumulative jiffies), uptime (`null` fields when /proc/uptime cannot be read), per-interface network counters and per-disk I/O counters (`disk`, omitted when /proc/diskstats cannot be read)
+     * Returns system statistics: memory (KiB), CPU, uptime (`null` fields when /proc/uptime cannot be read), per-interface network counters and per-disk I/O counters. `memory.used_kb` is the total minus `available_kb`. `cpu.usage_percent` is the computer's own CPU use, from 0 to 100 of the CPU it may use, over the time since the previous call; it is 0 on the first call, and calls less than half a second apart get the same figure. `cpu.user`, `nice`, `system`, `idle` and `iowait` are the cumulative jiffies of /proc/stat, which can include other computers on the same server: do not work out this computer's CPU use from them. `disk` holds this computer's own reads and writes (sectors of 512 bytes) and is omitted when it has no such counters
      */
     getStats(_templateVars?: {
         projectId?: string;

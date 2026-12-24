@@ -545,8 +545,10 @@ export class BotUrlClient {
     }
     /**
      * Send a message (or a whole conversation) through the OpenAI chat door and return the
-     * Bot's reply. One Bot is one shared conversation: the Bot answers your last message
-     * and may put updates it logged since the last answer in front of the reply.
+     * Bot's reply. One Bot is one shared conversation: the Bot answers your last message.
+     * An earlier reply it still owes this key can stand in front of the reply. Other news
+     * (a finished task, a notice) is not in the answer: read it with the MCP `updates`
+     * tool or the live events.
      */
     async chat(input, options = {}) {
         const messages = typeof input === 'string' ? [{ role: 'user', content: input }] : input;

@@ -7,7 +7,7 @@
  * To add custom methods, extend this class in ProvidersAccountsService.
  */
 import { HttpClient } from '../http-client.js';
-import type { AgentProvidersAccountsListResponse, AgentProvidersAccountsAddRequest, AgentProvidersAccountsAddResponse, AgentProvidersAccountsRemoveResponse, AgentProvidersAccountsUseRequest, AgentProvidersAccountsUseResponse } from '../types.js';
+import type { AgentProvidersAccountsListResponse, AgentProvidersAccountsAddRequest, AgentProvidersAccountsAddResponse, AgentProvidersAccountsSetOrderRequest, AgentProvidersAccountsSetOrderResponse, AgentProvidersAccountsRemoveResponse, AgentProvidersAccountsUseRequest, AgentProvidersAccountsUseResponse } from '../types.js';
 export declare abstract class ProvidersAccountsServiceBase {
     private defaultUrlTemplateVariables?;
     protected readonly http: HttpClient;
@@ -155,6 +155,34 @@ export declare abstract class ProvidersAccountsServiceBase {
         serverName?: string;
         server?: string;
     }): Promise<AgentProvidersAccountsAddResponse>;
+    /**
+     * Set the rotation order of a provider&#x27;s accounts.
+     *
+     * Sets the order in which a provider's pooled accounts take over when the active one hits its limit; GET /api/v1/agent/providers/{id}/auth/accounts lists them in that order. keys names every current account exactly once, in the new order: when it does not (an account was added or removed since the list was read, or a key repeats), 409 account_order_mismatch and nothing changes. The active account, the cooldowns and the sign-ins stay as they are. Access is decided by the computer's proxy permission policy. Returns the resulting secret-free account pool. 422 oauth_unsupported.
+     */
+    setOrder(id: string, data: AgentProvidersAccountsSetOrderRequest, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }, requestOptions?: {
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }): Promise<AgentProvidersAccountsSetOrderResponse>;
     /**
      * Remove a pooled OAuth account.
      *

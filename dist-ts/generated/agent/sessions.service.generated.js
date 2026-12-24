@@ -1738,6 +1738,170 @@ export class SessionsServiceBase {
         return this.http.get(requestUrl, requestData);
     }
     /**
+     * Read the end of a background shell&#x27;s output.
+     *
+     * Reads the last part of what one background shell of the path session has written, also while the session is working and after the job ended (for as long as the job is listed). Control characters are removed and secrets are redacted before the text is cut to tail_bytes, so it can be shorter than the job's own output. When earlier output is left out (truncated true), the text starts after the first line end or space that was read, so a secret on one line is not shown cut in two; output with neither shows nothing. Redaction goes by what secrets look like: one it does not recognize, or the end of a value of many lines that began long before the text, can still show. readable false: the output could not be read just now, and text is empty; for a job on a computer the state is then usually unknown. A job on a computer answers at most 16384 bytes. To follow a job, ask again. The session must be open.
+     */
+    async getShellOutput(id, job_id, options, _templateVars) {
+        const { tail_bytes, cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        // Retired option names are refused by name, never dropped.
+        refuseRetiredOptions(options, 'agent.sessions.getShellOutput', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyComputer', 'toolComputer'], ['XHoodyRealm', 'agentRealm'], ['XHoodyContainer', 'toolComputer']]);
+        this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.getShellOutput');
+        // Validate required parameter: id
+        if (id === undefined || id === null) {
+            throw new ValidationError('id is required', 'id');
+        }
+        // Path parameter id reaches the URL through String(): refuse any other type than its own.
+        if (typeof id !== 'string' && (typeof id !== 'number' || !Number.isFinite(id))) {
+            throw new ValidationError('agent.sessions.getShellOutput(id): expected string, got ' + (id === null ? 'null' : Array.isArray(id) ? 'array' : typeof id === 'number' ? 'number ' + id : typeof id), 'id');
+        }
+        // Runtime constraint validation for id
+        if (id !== undefined && id !== null) {
+        }
+        // Validate required parameter: job_id
+        if (job_id === undefined || job_id === null) {
+            throw new ValidationError('job_id is required', 'job_id');
+        }
+        // Path parameter job_id reaches the URL through String(): refuse any other type than its own.
+        if (typeof job_id !== 'string' && (typeof job_id !== 'number' || !Number.isFinite(job_id))) {
+            throw new ValidationError('agent.sessions.getShellOutput(job_id): expected string, got ' + (job_id === null ? 'null' : Array.isArray(job_id) ? 'array' : typeof job_id === 'number' ? 'number ' + job_id : typeof job_id), 'job_id');
+        }
+        // Runtime constraint validation for job_id
+        if (job_id !== undefined && job_id !== null) {
+        }
+        // Runtime constraint validation for tail_bytes
+        if (tail_bytes !== undefined && tail_bytes !== null) {
+            // An integer written as a string ('42', an id read back from a response or a CLI argument)
+            // is the same value on the wire: it is checked as the integer it names.
+            const __named = typeof tail_bytes === 'string' && /^-?\d+$/.test(tail_bytes) ? Number(tail_bytes) : tail_bytes;
+            // Checked under the parameter's own name, shadowed by the number for this block.
+            {
+                const tail_bytes = __named;
+                if (typeof tail_bytes !== 'number' || !Number.isFinite(tail_bytes) || !Number.isInteger(tail_bytes)) {
+                    throw new ValidationError('tail_bytes must be an integer', 'tail_bytes');
+                }
+            }
+        }
+        // Runtime constraint validation for cwd
+        if (cwd !== undefined && cwd !== null) {
+        }
+        // Runtime constraint validation for configDir
+        if (configDir !== undefined && configDir !== null) {
+        }
+        // Runtime constraint validation for toolComputer
+        if (toolComputer !== undefined && toolComputer !== null) {
+        }
+        // Runtime constraint validation for agentRealm
+        if (agentRealm !== undefined && agentRealm !== null) {
+        }
+        const requestData = {};
+        // Build query params, filtering out undefined values (allows proxy auto-population)
+        requestData.query = {};
+        if (tail_bytes !== undefined) {
+            requestData.query['tail_bytes'] = tail_bytes;
+        }
+        // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
+        // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
+        // the query or the body, picks the host.
+        let requestUrl = this.buildTemplateUrl(`/api/v1/agent/sessions/{id}/bash-jobs/{job_id}/output`, _templateVars || {}, requestData.query, { 'id': id, 'job_id': job_id });
+        // Replace path parameters
+        requestUrl = requestUrl.replace('{' + 'id' + '}', () => {
+            const v = String(id);
+            let d = v;
+            try {
+                d = decodeURIComponent(v);
+            }
+            catch { /* malformed escape cannot decode to a dot segment */ }
+            // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+            if (v === '') {
+                throw new ValidationError('id must not be empty', 'id');
+            }
+            if (v === '.' || v === '..' || d === '.' || d === '..') {
+                throw new ValidationError('id must not be a "." or ".." path segment', 'id');
+            }
+            return encodeURIComponent(v);
+        });
+        requestUrl = requestUrl.replace('{' + 'job_id' + '}', () => {
+            const v = String(job_id);
+            let d = v;
+            try {
+                d = decodeURIComponent(v);
+            }
+            catch { /* malformed escape cannot decode to a dot segment */ }
+            // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+            if (v === '') {
+                throw new ValidationError('job_id must not be empty', 'job_id');
+            }
+            if (v === '.' || v === '..' || d === '.' || d === '..') {
+                throw new ValidationError('job_id must not be a "." or ".." path segment', 'job_id');
+            }
+            return encodeURIComponent(v);
+        });
+        // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+        requestData.headers = requestData.headers || {};
+        if (cwd !== undefined) {
+            requestData.headers['X-Hoody-Cwd'] = String(cwd);
+        }
+        if (configDir !== undefined) {
+            requestData.headers['X-Hoody-Config-Dir'] = String(configDir);
+        }
+        if (toolComputer !== undefined) {
+            requestData.headers['X-Hoody-Computer'] = String(toolComputer);
+        }
+        if (agentRealm !== undefined) {
+            requestData.headers['X-Hoody-Realm'] = String(agentRealm);
+        }
+        // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+        this._mergeCallHeaders(requestData, __callHeaders);
+        if (signal) {
+            requestData.signal = signal;
+        }
+        if (timeoutMs !== undefined) {
+            requestData.timeoutMs = timeoutMs;
+        }
+        if (retries !== undefined) {
+            requestData.retries = retries;
+        }
+        if (retryDelayMs !== undefined) {
+            requestData.retryDelayMs = retryDelayMs;
+        }
+        if (retryOnStatuses !== undefined) {
+            requestData.retryOnStatuses = retryOnStatuses;
+        }
+        if (middlewareContext !== undefined) {
+            requestData.middlewareContext = middlewareContext;
+        }
+        if (authRetry !== undefined) {
+            requestData.authRetry = authRetry;
+        }
+        if (cache !== undefined) {
+            requestData.cache = cache;
+        }
+        if (rawResponse !== undefined) {
+            requestData.rawResponse = rawResponse;
+        }
+        if (responseType !== undefined) {
+            requestData.responseType = responseType;
+        }
+        // A caller may make any call final (never sent again once it may have arrived); an
+        // x-non-idempotent operation is final whatever the caller passes.
+        if (responseIsFinal === true) {
+            requestData.responseIsFinal = true;
+        }
+        if (keyedInProgressWait !== undefined) {
+            requestData.keyedInProgressWait = keyedInProgressWait;
+        }
+        if (redactBodyKeys !== undefined) {
+            requestData.redactBodyKeys = redactBodyKeys;
+        }
+        if (maxResponseBytes !== undefined) {
+            requestData.maxResponseBytes = maxResponseBytes;
+        }
+        // Another party's body: `data` is that body, never unwrapped as an envelope.
+        requestData.bodyAsData = true;
+        return this.http.get(requestUrl, requestData);
+    }
+    /**
      * Stop one of a session&#x27;s background shells.
      *
      * Stops one background shell the path session started. outcome stopped: the job is no longer running (already_ended true when it had ended before this stop). failed: the job is still running (reason still_running), or its record cannot be acted on safely so nothing was signalled (reason unsafe_record). unknown: the stop's result could not be confirmed (reason unconfirmed: no readable answer, or the job's main process on its computer is gone without having recorded an exit, so other processes it started may still run; or end_not_seen when the job did not exit within a few seconds of the signal); the job may or may not still be running, so list the jobs to read it back. An Idempotency-Key header is required: a retry with the same key answers the first call's outcome (duplicate true) and never stops anything again; the same key for another job is 422. Keys are remembered for 24 hours (and while their stop runs), until the agent restarts; a retry after a restart stops again, which for an ended job answers stopped with already_ended. A key whose job does not exist is not remembered. When too many recent stops are remembered, a new key is refused 503 service_unavailable with Retry-After and nothing is stopped. The session must be open.
@@ -1896,9 +2060,9 @@ export class SessionsServiceBase {
         return this.http.post(requestUrl, requestData);
     }
     /**
-     * Close the session (teardown).
+     * Close this gateway&#x27;s connection to a session.
      *
-     * Tears the session down (the daemon cancels it and removes the live session).
+     * Closes the connection this gateway holds to the session, for every client of this gateway: their streams of it end. When no other client is connected, the session then ends: its running work is cancelled and it is no longer live (its saved conversation stays). While another client is connected, it keeps running and can be attached again. To end a session for everyone, send POST /api/v1/agent/sessions/{id}/commands with kind stop and close true.
      */
     async close(id, options, _templateVars) {
         const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -3202,9 +3366,149 @@ export class SessionsServiceBase {
         return this.http.get(requestUrl, requestData);
     }
     /**
+     * Make a script from any template in a session&#x27;s realm.
+     *
+     * Renders template with vars and writes it to script_path on the computer computer_id, create-only: an occupied path is 409 script_exists and is never overwritten. The session must be live; its owner and the realm it started in decide the templates, the token and the record. Unlike instantiating a template without a session, this also takes templates that need a token: the agent makes one token for this script alone, limited to that realm and to the template's permissions, with an expiry. The token is written into the script and is never in a reply.
+  
+  publish true also gives the script a public address that is hard to guess. A script that spends a token, or whose template asks for a caller key, is published only with a caller_key it checks (422 caller_auth_required, caller_auth_mismatch). A template that neither spends a token nor asks for a key can be published without one, and then anyone with the address can use it. With or without an address, the computer also serves the script at route, under that computer's own access rules.
+  
+  caller_key is exactly 43 base64url characters. The script checks it or the request is refused. A built-in template that needs a key gets a generated one when you send none: it is in the first reply only, so send your own when your client may lose a reply.
+  
+  The script can be made while its address is not: read public_address.state. A result that is unknown is 503 outcome_unknown and is not run again; the same request with the same Idempotency-Key settles it when the computer and the record prove the script was made. It is also the answer when the platform's reply was lost while the token was being made: no script was written, an unused token can exist, and sending the request again makes no second one. With script management on for the realm, the agent then looks for that token and revokes it, and keeps script_path reserved meanwhile: usually for one to two hours, longer while the computer or the account's token list cannot be read. After that, use a new Idempotency-Key. Until script management is turned on for the realm nothing looks for that token, which lasts until it expires, and there is no proof that a script was made: the answer stays 503, and after a restart of the agent the retry is 409 script_exists, or runs as a new request when no script was written. Look at the computer's scripts then. 503 scripts_store_unavailable with details.degrade_kind not_warm or no_host_elected means the realm's record is not ready yet: list the computer's scripts once, then send the request again. The computer header is 400 realm_scope_unsupported: name the computer in the body.
+     */
+    async createScriptInstance(id, data, options, _templateVars) {
+        const { idempotencyKey, cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        // Retired option names are refused by name, never dropped.
+        refuseRetiredOptions(options, 'agent.sessions.createScriptInstance', [['IdempotencyKey', 'idempotencyKey'], ['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
+        this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.createScriptInstance');
+        // Validate required parameter: id
+        if (id === undefined || id === null) {
+            throw new ValidationError('id is required', 'id');
+        }
+        // Path parameter id reaches the URL through String(): refuse any other type than its own.
+        if (typeof id !== 'string' && (typeof id !== 'number' || !Number.isFinite(id))) {
+            throw new ValidationError('agent.sessions.createScriptInstance(id): expected string, got ' + (id === null ? 'null' : Array.isArray(id) ? 'array' : typeof id === 'number' ? 'number ' + id : typeof id), 'id');
+        }
+        // Runtime constraint validation for id
+        if (id !== undefined && id !== null) {
+        }
+        // Validate required parameter: data
+        if (data === undefined || data === null) {
+            throw new ValidationError('data is required', 'data');
+        }
+        // Runtime constraint validation for idempotencyKey
+        if (idempotencyKey !== undefined && idempotencyKey !== null) {
+        }
+        // Runtime constraint validation for cwd
+        if (cwd !== undefined && cwd !== null) {
+        }
+        // Runtime constraint validation for configDir
+        if (configDir !== undefined && configDir !== null) {
+        }
+        // Runtime constraint validation for agentRealm
+        if (agentRealm !== undefined && agentRealm !== null) {
+        }
+        const requestData = {};
+        requestData.body = data;
+        // A string is a JSON value here ('123' is the string "123"): the client encodes it once
+        // when the request goes out as JSON, and sends it verbatim under a text or raw type.
+        if (typeof data === 'string')
+            requestData.jsonStringBody = true;
+        // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
+        // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
+        // the query or the body, picks the host.
+        let requestUrl = this.buildTemplateUrl(`/api/v1/agent/sessions/{id}/script-instances`, _templateVars || {}, requestData.query, { 'id': id }, requestData.body);
+        // Replace path parameters
+        requestUrl = requestUrl.replace('{' + 'id' + '}', () => {
+            const v = String(id);
+            let d = v;
+            try {
+                d = decodeURIComponent(v);
+            }
+            catch { /* malformed escape cannot decode to a dot segment */ }
+            // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+            if (v === '') {
+                throw new ValidationError('id must not be empty', 'id');
+            }
+            if (v === '.' || v === '..' || d === '.' || d === '..') {
+                throw new ValidationError('id must not be a "." or ".." path segment', 'id');
+            }
+            return encodeURIComponent(v);
+        });
+        // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+        requestData.headers = requestData.headers || {};
+        if (idempotencyKey !== undefined && idempotencyKey !== null) {
+            requestData.headers['Idempotency-Key'] = String(idempotencyKey);
+        }
+        if (cwd !== undefined) {
+            requestData.headers['X-Hoody-Cwd'] = String(cwd);
+        }
+        if (configDir !== undefined) {
+            requestData.headers['X-Hoody-Config-Dir'] = String(configDir);
+        }
+        if (agentRealm !== undefined) {
+            requestData.headers['X-Hoody-Realm'] = String(agentRealm);
+        }
+        // The server deduplicates on this header: a request that sends a key is retry-safe.
+        requestData.declaredIdempotencyKeyHeader = 'Idempotency-Key';
+        // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+        this._mergeCallHeaders(requestData, __callHeaders);
+        // One key per call, the same on every retry of it (the client fills one in when the caller
+        // sets none): the server answers a repeat with the first result, so this request may be
+        // retried like an idempotent one.
+        requestData.idempotencyKeyHeader = 'Idempotency-Key';
+        if (signal) {
+            requestData.signal = signal;
+        }
+        if (timeoutMs !== undefined) {
+            requestData.timeoutMs = timeoutMs;
+        }
+        if (retries !== undefined) {
+            requestData.retries = retries;
+        }
+        if (retryDelayMs !== undefined) {
+            requestData.retryDelayMs = retryDelayMs;
+        }
+        if (retryOnStatuses !== undefined) {
+            requestData.retryOnStatuses = retryOnStatuses;
+        }
+        if (middlewareContext !== undefined) {
+            requestData.middlewareContext = middlewareContext;
+        }
+        if (authRetry !== undefined) {
+            requestData.authRetry = authRetry;
+        }
+        if (cache !== undefined) {
+            requestData.cache = cache;
+        }
+        if (rawResponse !== undefined) {
+            requestData.rawResponse = rawResponse;
+        }
+        if (responseType !== undefined) {
+            requestData.responseType = responseType;
+        }
+        // A caller may make any call final (never sent again once it may have arrived); an
+        // x-non-idempotent operation is final whatever the caller passes.
+        if (responseIsFinal === true) {
+            requestData.responseIsFinal = true;
+        }
+        if (keyedInProgressWait !== undefined) {
+            requestData.keyedInProgressWait = keyedInProgressWait;
+        }
+        if (redactBodyKeys !== undefined) {
+            requestData.redactBodyKeys = redactBodyKeys;
+        }
+        if (maxResponseBytes !== undefined) {
+            requestData.maxResponseBytes = maxResponseBytes;
+        }
+        // Another party's body: `data` is that body, never unwrapped as an envelope.
+        requestData.bodyAsData = true;
+        return this.http.post(requestUrl, requestData);
+    }
+    /**
      * List the slash commands a session&#x27;s chat offers.
      *
-     * Returns the commands a user can type after a slash in a LIVE session's chat, in display order: the built-in commands, then the session's enabled skills (only those the session's skill settings and its agent allow; names and descriptions, never a skill's body). Each entry says whether it takes an argument and whether only the terminal app runs it (tui_only). A skill entry also says where the skill comes from (source: bundled, project, user or config) and, when the agent does not trust it, untrusted; built-in entries carry neither. To run one that is not tui_only, send it as the text of a turn (POST /api/v1/agent/sessions/{id}/turns or /messages), for example `/compact` or `/<skill> <text>`. Two forms only a person at the terminal app may run are refused in a turn sent through this API: `/memory consolidate` and `/memory wipe CONFIRM`. A skill named like a built-in command, or exit, is not listed: what its text does then depends on its arguments and on the client. The skills are the ones the session last announced to its clients, so a skill enabled a moment ago shows once the session has re-read its skills. Pagination: pass ?page=N&limit=M for a window; omit limit for the full list. 404 when the session is not live.
+     * Returns the commands a user can type after a slash in a LIVE session's chat, in display order: the built-in commands, then the session's enabled skills (only those the session's skill settings and its agent allow; names and descriptions, never a skill's body). Each entry says whether it takes an argument and whether the agent leaves it to a client to run (tui_only). A skill entry also says where the skill comes from (source: bundled, project, user or config) and, when the agent does not trust it, untrusted; built-in entries carry neither. To run one that is not tui_only, send it as the text of a turn (POST /api/v1/agent/sessions/{id}/turns or /messages), for example `/compact` or `/<skill> <text>`. Two forms are refused in a turn sent through this API: `/memory consolidate` (use POST /api/v1/agent/memory/consolidate) and `/memory wipe CONFIRM` (erase the whole store with DELETE /api/v1/agent/memory/store, or one project's memory with DELETE /api/v1/agent/memory/projects/{project}). A skill named like a built-in command, or exit, is not listed: what its text does then depends on its arguments and on the client. The skills are the ones the session last announced to its clients, so a skill enabled a moment ago shows once the session has re-read its skills. Pagination: pass ?page=N&limit=M for a window; omit limit for the full list. 404 when the session is not live.
      */
     async listSlashCommands(id, options, _templateVars) {
         const { page, limit, cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -5416,7 +5720,7 @@ export class SessionsServiceBase {
     /**
      * Turn Allow everything on or off for this chat.
      *
-     * Flips the session's YOLO auto-approve on or off: the same power as the TUI's YOLO toggle, including clearing actions the agent otherwise reserves for a person (a caller that can reach this API is treated as having that permission). Answered from the daemon's own acknowledgement. Arming is refused with 409 approval_policy_locked on a locked policy and 409 approval_policy_active on an "always" policy. Disarming is permitted under either policy. Returns the applied {yolo}. Emits event.yolo_mode.
+     * Flips the session's YOLO auto-approve on or off, including clearing actions the agent otherwise reserves for a person (a caller that can reach this API is treated as having that permission). Answered from the daemon's own acknowledgement. Arming is refused with 409 approval_policy_locked on a locked policy and 409 approval_policy_active on an "always" policy. Disarming is permitted under either policy. Returns the applied {yolo}. Emits event.yolo_mode.
      */
     async __setSessionYolo(id, data, options, _templateVars) {
         const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};

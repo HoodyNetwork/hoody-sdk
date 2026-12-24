@@ -3,8 +3,8 @@
  * docs-tool endpoints.
  *
  * Stores accepted origins at ~/.hoody/chats/chat-accept.json so the user only
- * confirms a non-allowlisted origin once. Atomic write via fs.open(path,
- * 'wx', 0o600) + rename; parent dir prepared by prepareChatsDir.
+ * confirms a non-allowlisted origin once. Atomic write via writeNewFileFor
+ * (0600) + rename; parent dir prepared by prepareChatsDir.
  *
  * Built-in allowlist (no prompt needed, always accepted):
  *   - the docs-chatbot service of the default platform, and of the platform the
